@@ -131,6 +131,8 @@ jobs:
     needs: build-all
     permissions:
       contents: write
+      # required to trigger the flutter-publish workflow
+      actions: write
     uses: ./.github/workflows/release-finish.yml
     with:
       version: ${{ github.event.inputs.version }}

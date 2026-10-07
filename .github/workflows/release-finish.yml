@@ -25,6 +25,8 @@ jobs:
     runs-on: ubuntu-22.04
     permissions:
       contents: write
+      # required to trigger the flutter-publish workflow
+      actions: write
     steps:
       # The branch head instead of the tag, so that a run that is started by hand
       # for an older version also has the current release scripts.
@@ -77,6 +79,15 @@ jobs:
           artifacts: "rxdb-sbom.cdx.json,rxdb-sbom.spdx.json"
           token: ${{ secrets.GITHUB_TOKEN }}
 
+
+      # Publish the Flutter package to pub.dev.
+      # Tags created with the GITHUB_TOKEN do not trigger other workflows,
+      # so the publish workflow is started explicitly on the new tag.
+      - name: Trigger publishing of the Flutter package
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run flutter-publish.yml --ref ${{ inputs.version }}
 
       # Notify rxdb-server to update its rxdb dependency
       # @link https://github.com/pubkey/rxdb-server/pull/376
