@@ -180,7 +180,7 @@ const myRxDatabase = await createRxDatabase({
 <Steps>
 
 #### 1. Install the package
-Install the [react-native-quick-sqlite npm module](https://www.npmjs.com/package/react-native-quick-sqlite)
+Install the [react-native-nitro-sqlite npm module](https://www.npmjs.com/package/react-native-nitro-sqlite) and its `react-native-nitro-modules` peer dependency. It replaces the deprecated `react-native-quick-sqlite` and works with the same `getSQLiteBasicsQuickSQLite()` helper.
 
 #### 2. Create the Database
 Import `getSQLiteBasicsQuickSQLite` from the SQLite plugin and use it to create a [RxDatabase](./rx-database.md):
@@ -193,7 +193,7 @@ import {
     getRxStorageSQLite,
     getSQLiteBasicsQuickSQLite
 } from 'rxdb-premium/plugins/storage-sqlite';
-import { open } from 'react-native-quick-sqlite';
+import { open } from 'react-native-nitro-sqlite';
 
 // create database
 const myRxDatabase = await createRxDatabase({
@@ -206,7 +206,7 @@ const myRxDatabase = await createRxDatabase({
 });
 ```
 
-If `react-native-quick-sqlite` does not work for you, as alternative you can use the [react-native-sqlite-2](https://www.npmjs.com/package/react-native-sqlite-2) library instead:
+If `react-native-nitro-sqlite` does not work for you, as alternative you can use the [react-native-sqlite-2](https://www.npmjs.com/package/react-native-sqlite-2) library instead:
 
 ```ts
 import {

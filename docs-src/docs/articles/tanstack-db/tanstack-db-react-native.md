@@ -36,7 +36,7 @@ The [SQLite RxStorage](../../rx-storage-sqlite.md) works on all mobile platforms
 Both versions connect to the concrete SQLite library through a so called `sqliteBasics` adapter:
 
 - **Expo**: install `expo-sqlite` and use `getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)`. Notice that `expo-sqlite` cannot be used on Android with Expo SDK version 50 or older. Older SDKs can fall back to the non-async `getSQLiteBasicsExpoSQLite(openDatabase)` adapter.
-- **Bare React Native**: use `react-native-quick-sqlite` with `getSQLiteBasicsQuickSQLite(open)`. It uses JSI to talk directly to C++ and bypasses the slow React Native bridge. When that library does not work for you, `react-native-sqlite-2` with `getSQLiteBasicsWebSQL(SQLite.openDatabase)` is the alternative.
+- **Bare React Native**: use `react-native-nitro-sqlite` with `getSQLiteBasicsQuickSQLite(open)`. It uses JSI to talk directly to C++ and bypasses the slow React Native bridge. When that library does not work for you, `react-native-sqlite-2` with `getSQLiteBasicsWebSQL(SQLite.openDatabase)` is the alternative.
 
 Also set `multiInstance: false` when creating the database, because React Native runs a single JavaScript process and does not need cross-instance coordination.
 
