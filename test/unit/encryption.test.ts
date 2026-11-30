@@ -41,6 +41,13 @@ import { getRxStorageMemory } from '../../plugins/storage-memory/index.mjs';
 import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
 
 
+/**
+ * Tests that hard-code the crypto-js storage must use a string password.
+ * getPassword() returns the password of the configured test storage,
+ * which can be of another type, like the CryptoKey of the web-crypto storage.
+ */
+const CRYPTO_JS_PASSWORD = 'myLongAndStupidPassword';
+
 describe('encryption.test.ts', () => {
     async function createEncryptedCollection(
         amount: number = 10,
@@ -613,7 +620,7 @@ describe('encryption.test.ts', () => {
                         storage: getRxStorageMemory()
                     })
                 }),
-                password: await getPassword()
+                password: CRYPTO_JS_PASSWORD
             });
             const collections = await db.addCollections({
                 test: {
@@ -671,7 +678,7 @@ describe('encryption.test.ts', () => {
                         storage: getRxStorageMemory()
                     })
                 }),
-                password: await getPassword()
+                password: CRYPTO_JS_PASSWORD
             });
             const collections = await db.addCollections({
                 test: {
@@ -735,7 +742,7 @@ describe('encryption.test.ts', () => {
                         storage: getRxStorageMemory()
                     })
                 }),
-                password: await getPassword()
+                password: CRYPTO_JS_PASSWORD
             });
             const collections = await db.addCollections({
                 test: {
@@ -802,7 +809,7 @@ describe('encryption.test.ts', () => {
                         storage: getRxStorageMemory()
                     })
                 }),
-                password: await getPassword()
+                password: CRYPTO_JS_PASSWORD
             });
             await AsyncTestUtil.assertThrows(
                 () => db.addCollections({
@@ -836,7 +843,7 @@ describe('encryption.test.ts', () => {
                         storage: getRxStorageMemory()
                     })
                 }),
-                password: await getPassword()
+                password: CRYPTO_JS_PASSWORD
             });
             let t = 0;
             for (const indexes of indexesWithEncryptedField) {
