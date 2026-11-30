@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX tests that wrapped the configured test storage with the crypto-js encryption failed when the test storage already has its own encryption, like the `encryption-web-crypto` RxStorage",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9884",
+            "linkText": "#9884"
+        }
+    ],
+    "priority": 1
+}

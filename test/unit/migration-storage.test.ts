@@ -17,9 +17,6 @@ addRxPlugin(RxDBAttachmentsPlugin);
 import {
     wrappedValidateAjvStorage
 } from '../../plugins/validate-ajv/index.mjs';
-import {
-    wrappedKeyEncryptionCryptoJsStorage
-} from '../../plugins/encryption-crypto-js/index.mjs';
 
 
 import {
@@ -48,6 +45,8 @@ import {
 
 import {
     HumanDocumentType,
+    getEncryptedStorage,
+    getPassword,
     human,
     isBun,
     isFastMode,
@@ -487,7 +486,7 @@ testStorages.forEach(storages => {
                 if (storages.createRxDatabaseOld !== createRxDatabase) {
                     return;
                 }
-                const password = 'my-password-' + randomToken(12);
+                const password = await getPassword();
                 const schema = {
                     version: 0,
                     primaryKey: 'id',
@@ -507,9 +506,7 @@ testStorages.forEach(storages => {
                 const oldDatabaseName = DB_PREFIX + randomToken(12);
                 const oldDb = await createRxDatabase({
                     name: oldDatabaseName,
-                    storage: wrappedKeyEncryptionCryptoJsStorage({
-                        storage: config.storage.getStorage()
-                    }),
+                    storage: getEncryptedStorage(),
                     password,
                     multiInstance: false
                 });
@@ -526,9 +523,7 @@ testStorages.forEach(storages => {
 
                 const db = await createRxDatabase({
                     name: DB_PREFIX + randomToken(12),
-                    storage: wrappedKeyEncryptionCryptoJsStorage({
-                        storage: config.storage.getStorage()
-                    }),
+                    storage: getEncryptedStorage(),
                     password,
                     multiInstance: false
                 });
@@ -541,9 +536,7 @@ testStorages.forEach(storages => {
                 await migrateStorage({
                     database: db,
                     oldDatabaseName,
-                    oldStorage: wrappedKeyEncryptionCryptoJsStorage({
-                        storage: config.storage.getStorage()
-                    }),
+                    oldStorage: getEncryptedStorage(),
                     batchSize: 1
                 });
 
