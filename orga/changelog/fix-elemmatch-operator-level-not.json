@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX queries with `$elemMatch` and an operator-level `$not` like `{ tags: { $elemMatch: { $not: { $gte: 'a' } } } }` returned wrong documents because the operator values inside `$not` were wrapped into `$eq`",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9894",
+            "linkText": "#9894"
+        }
+    ],
+    "priority": 5
+}

@@ -290,7 +290,6 @@ export async function runQueryUpdateFunction<RxDocType, RxQueryResult>(
  * and recurses into $and, $or, $nor arrays and $not objects.
  */
 const SELECTOR_ARRAY_OPERATORS = new Set(['$and', '$or', '$nor']);
-const SELECTOR_OBJECT_OPERATORS = new Set(['$not']);
 function shouldNormalizeElemMatchSelector(elemMatch: any): boolean {
     const keys = Object.keys(elemMatch);
     if (keys.length === 0) {
@@ -307,9 +306,9 @@ function shouldNormalizeElemMatchSelector(elemMatch: any): boolean {
     /**
      * If all keys are operators, only recurse for selector operators.
      * This avoids breaking operator payloads like
-     * { $regex: 'x', $options: 'i' } or { $eq: 'foo' }.
+     * { $regex: 'x', $options: 'i' }, { $eq: 'foo' } or { $not: { $gte: 'a' } }.
      */
-    return keys.some(key => SELECTOR_ARRAY_OPERATORS.has(key) || SELECTOR_OBJECT_OPERATORS.has(key));
+    return keys.some(key => SELECTOR_ARRAY_OPERATORS.has(key));
 }
 function normalizeQuerySelectorShorthands(selector: any): void {
     Object
