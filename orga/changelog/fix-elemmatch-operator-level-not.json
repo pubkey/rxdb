@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX queries with `$elemMatch` and an operator-level `$not` like `{ tags: { $elemMatch: { $not: { $gte: 'a' } } } }` returned wrong documents because the operator values inside `$not` were wrapped into `$eq`",
+    "links": [],
+    "priority": 5
+}

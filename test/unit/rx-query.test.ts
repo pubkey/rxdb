@@ -2681,6 +2681,67 @@ describe('rx-query.test.ts', () => {
             assert.strictEqual(result.length, 0);
             c.database.remove();
         });
+        it('$elemMatch with an operator-level $not must not change the operator values', async () => {
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            const collections = await db.addCollections({
+                items: {
+                    schema: {
+                        version: 0,
+                        primaryKey: 'id',
+                        type: 'object',
+                        properties: {
+                            id: {
+                                type: 'string',
+                                maxLength: 100
+                            },
+                            tags: {
+                                type: 'array',
+                                items: {
+                                    type: 'string'
+                                }
+                            }
+                        },
+                        required: ['id', 'tags']
+                    }
+                }
+            });
+            await collections.items.bulkInsert([
+                { id: 'a', tags: ['b'] },
+                { id: 'b', tags: ['0'] },
+                { id: 'c', tags: ['abc'] }
+            ]);
+
+            const gteResult = await collections.items.find({
+                selector: {
+                    tags: {
+                        $elemMatch: {
+                            $not: {
+                                $gte: 'a'
+                            }
+                        }
+                    }
+                }
+            }).exec();
+            assert.deepStrictEqual(gteResult.map(d => d.id), ['b']);
+
+            const regexResult = await collections.items.find({
+                selector: {
+                    tags: {
+                        $elemMatch: {
+                            $not: {
+                                $regex: '^a'
+                            }
+                        }
+                    }
+                }
+            }).exec();
+            assert.deepStrictEqual(regexResult.map(d => d.id), ['a', 'b']);
+
+            await db.close();
+        });
         it('#4586 query-builder copies other param', async () => {
             const col = await humansCollection.create(0);
             const q = col.find();
