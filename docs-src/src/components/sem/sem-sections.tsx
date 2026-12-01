@@ -1,0 +1,640 @@
+import React, { CSSProperties, ReactNode, useEffect, useState } from 'react';
+import Layout from '@theme/Layout';
+import Head from '@docusaurus/Head';
+import { Button } from '../button';
+import { Faq, FaqItem } from '../faq';
+import { ComparisonTable, ComparisonRow } from '../comparison-table';
+import { REVIEW_ITEMS } from '../review-block';
+import { SOCIAL_PROOF_VALUES } from '../trophy';
+import { triggerTrackingEvent } from '../trigger-event';
+import { SemCode } from './sem-code';
+
+/**
+ * Building blocks for the SEM (Google Ads) landingpage templates.
+ * Every template in src/pages/sem/templates/ is composed of these
+ * sections so that layouts can be iterated by reordering or swapping
+ * sections instead of copying the homepage.
+ *
+ * Design rules from docs-src/AGENTS.md apply: square corners,
+ * 2px borders, the pink-to-purple gradient for the primary action.
+ */
+
+const MAX_WIDTH = 1140;
+
+
+/**
+ * Some review logos are white and need a dark background,
+ * others are dark and need a light one. REVIEW_ITEMS tells which.
+ */
+function logoBackground(item: { logoStyle: string; }): string {
+    return item.logoStyle.includes('black') ? '#1c2233' : '#e9eaf0';
+}
+
+export const semStyles: Record<string, CSSProperties> = {
+    section: {
+        width: '100%',
+        padding: '72px 16px',
+        boxSizing: 'border-box',
+    },
+    inner: {
+        maxWidth: MAX_WIDTH,
+        margin: '0 auto',
+    },
+    eyebrow: {
+        display: 'inline-block',
+        fontSize: 13,
+        fontWeight: 700,
+        letterSpacing: 1.5,
+        textTransform: 'uppercase',
+        color: 'var(--color-top)',
+        marginBottom: 14,
+    },
+    h2: {
+        fontSize: 32,
+        lineHeight: 1.25,
+        fontWeight: 700,
+        margin: '0 0 20px 0',
+        color: '#fff',
+    },
+    lead: {
+        fontSize: 18,
+        lineHeight: 1.6,
+        color: '#c9cbd6',
+        margin: 0,
+    },
+    card: {
+        border: '2px solid #2c3550',
+        background: '#141826',
+        padding: 24,
+        boxSizing: 'border-box',
+    },
+};
+
+export type SemBackground = 'darkest' | 'dark' | 'gradient';
+
+function backgroundOf(bg: SemBackground = 'darkest'): string {
+    switch (bg) {
+        case 'dark':
+            return 'var(--bg-color)';
+        case 'gradient':
+            return 'linear-gradient(135deg, #752a8a 0%, #b2218b 50%, #ED168F 100%)';
+        default:
+            return 'var(--bg-color-dark)';
+    }
+}
+
+/**
+ * Page shell. With `focused` the regular docs navbar and footer are
+ * hidden and replaced by a slim header with one call to action, so the
+ * visitor from the ad has no exits besides the conversion goal.
+ */
+export function SemLayout(props: {
+    metaTitle: string;
+    metaDescription: string;
+    focused?: boolean;
+    headerCta?: { label: string; href: string; };
+    children: ReactNode;
+}) {
+    return <>
+        <Head>
+            <body className={'homepage sem-template' + (props.focused ? ' sem-focused' : '')} />
+            <meta name="robots" content="noindex, nofollow" />
+            {props.focused ? <style>{`
+                .sem-focused .navbar, .sem-focused footer, .sem-focused .call-to-action-popup { display: none !important; }
+            `}</style> : null}
+        </Head>
+        <Layout
+            title={props.metaTitle}
+            description={props.metaDescription}
+            noFooter={props.focused}
+        >
+            {props.focused ? <SemSlimHeader cta={props.headerCta} /> : null}
+            <main style={{ background: 'var(--bg-color-dark)' }}>
+                {props.children}
+            </main>
+        </Layout>
+    </>;
+}
+
+export function SemSlimHeader(props: { cta?: { label: string; href: string; }; }) {
+    return <div style={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+        background: 'rgba(13, 15, 24, 0.92)',
+        backdropFilter: 'blur(6px)',
+        borderBottom: '2px solid #1c2233',
+    }}>
+        <div style={{
+            ...semStyles.inner,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '12px 16px',
+        }}>
+            <a href="/" style={{ display: 'flex', alignItems: 'center' }}>
+                <img src="/files/logo/logo_text_white.svg" alt="RxDB" style={{ height: 30 }} />
+            </a>
+            {props.cta ? <Button primary href={props.cta.href}
+                style={{ height: 38, fontSize: 14 }}
+                onClick={() => triggerTrackingEvent('sem_header_cta', 0.4)}
+            >{props.cta.label}</Button> : null}
+        </div>
+    </div>;
+}
+
+export function SemSection(props: {
+    bg?: SemBackground;
+    id?: string;
+    eyebrow?: ReactNode;
+    title?: ReactNode;
+    lead?: ReactNode;
+    centered?: boolean;
+    compact?: boolean;
+    children?: ReactNode;
+}) {
+    return <section id={props.id} style={{
+        ...semStyles.section,
+        padding: props.compact ? '40px 16px' : semStyles.section.padding,
+        background: backgroundOf(props.bg),
+    }}>
+        <div style={semStyles.inner}>
+            {(props.eyebrow || props.title || props.lead) ? <div style={{
+                textAlign: props.centered ? 'center' : 'left',
+                maxWidth: props.centered ? 760 : 820,
+                margin: props.centered ? '0 auto 40px auto' : '0 0 40px 0',
+            }}>
+                {props.eyebrow ? <div style={semStyles.eyebrow}>{props.eyebrow}</div> : null}
+                {props.title ? <h2 style={semStyles.h2} className="sem-h2">{props.title}</h2> : null}
+                {props.lead ? <p style={semStyles.lead}>{props.lead}</p> : null}
+            </div> : null}
+            {props.children}
+        </div>
+    </section>;
+}
+
+/**
+ * Copyable install command, the most common first action of a developer.
+ */
+export function InstallCommand(props: { command?: string; }) {
+    const command = props.command ?? 'npm install rxdb rxjs';
+    const [copied, setCopied] = useState(false);
+    return <div style={{
+        display: 'flex',
+        alignItems: 'stretch',
+        border: '2px solid #2c3550',
+        background: '#0a0c14',
+        fontSize: 15,
+        maxWidth: 420,
+        width: '100%',
+    }}>
+        <code style={{
+            flex: 1,
+            minWidth: 0,
+            background: 'transparent',
+            border: 'none',
+            padding: '11px 14px',
+            color: '#fff',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+        }}><span style={{ color: 'var(--color-top)' }}>$</span> {command}</code>
+        <button
+            type="button"
+            onClick={() => {
+                navigator.clipboard?.writeText(command);
+                setCopied(true);
+                triggerTrackingEvent('sem_install_copy', 0.3);
+                setTimeout(() => setCopied(false), 1500);
+            }}
+            style={{
+                border: 'none',
+                borderLeft: '2px solid #2c3550',
+                background: '#141826',
+                color: copied ? '#50FA7B' : '#fff',
+                padding: '0 16px',
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                fontSize: 13,
+                fontWeight: 700,
+                minWidth: 78,
+            }}
+        >{copied ? 'Copied' : 'Copy'}</button>
+    </div>;
+}
+
+export type SemCta = {
+    label: ReactNode;
+    href: string;
+    trackingId: string;
+};
+
+export function CtaRow(props: {
+    primary: SemCta;
+    secondary?: SemCta;
+    note?: ReactNode;
+    centered?: boolean;
+}) {
+    const secondary = props.secondary;
+    return <div style={{ textAlign: props.centered ? 'center' : 'left' }}>
+        <div style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 12,
+            justifyContent: props.centered ? 'center' : 'flex-start',
+        }}>
+            <Button primary href={props.primary.href}
+                onClick={() => triggerTrackingEvent(props.primary.trackingId, 0.4)}
+            >{props.primary.label}</Button>
+            {secondary ? <Button href={secondary.href}
+                onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}
+            >{secondary.label}</Button> : null}
+        </div>
+        {props.note ? <div style={{ marginTop: 12, fontSize: 13, color: '#9aa0b4' }}>{props.note}</div> : null}
+    </div>;
+}
+
+/**
+ * Hero with copy on the left and a visual (code, diagram, table)
+ * on the right. Stacks on mobile.
+ */
+export function SplitHero(props: {
+    eyebrow?: ReactNode;
+    iconUrl?: string;
+    title: ReactNode;
+    text: ReactNode;
+    bullets?: ReactNode[];
+    below?: ReactNode;
+    visual: ReactNode;
+    visualWidth?: number;
+}) {
+    return <section className="sem-hero" style={{
+        ...semStyles.section,
+        background: 'radial-gradient(ellipse at 85% 0%, rgba(178, 33, 139, 0.28), transparent 55%), linear-gradient(to bottom, #0f1424, #0D0F18)',
+    }}>
+        <div style={{ ...semStyles.inner, display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'center' }}>
+            <div style={{ flex: '1 1 420px', minWidth: 0 }}>
+                {props.iconUrl ? <img src={props.iconUrl} alt="" style={{ display: 'block', height: 44, marginBottom: 18 }} /> : null}
+                {props.eyebrow ? <div style={semStyles.eyebrow}>{props.eyebrow}</div> : null}
+                <h1 className="sem-h1" style={{
+                    fontSize: 44,
+                    lineHeight: 1.15,
+                    margin: '0 0 20px 0',
+                    color: '#fff',
+                }}>{props.title}</h1>
+                <p style={{ ...semStyles.lead, marginBottom: props.bullets ? 8 : 28 }}>{props.text}</p>
+                {props.bullets ? <ul style={{ listStyle: 'none', padding: 0, margin: '18px 0 26px 0' }}>
+                    {props.bullets.map((bullet, i) => <li key={i} style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 10, color: '#fff', fontWeight: 700 }}>
+                        <span style={{ width: 10, height: 10, background: 'var(--color-top)', flexShrink: 0 }} />
+                        {bullet}
+                    </li>)}
+                </ul> : null}
+                {props.below}
+            </div>
+            <div style={{ flex: `1 1 ${props.visualWidth ?? 460}px`, minWidth: 0 }}>
+                {props.visual}
+            </div>
+        </div>
+    </section>;
+}
+
+export function CenteredHero(props: {
+    eyebrow?: ReactNode;
+    title: ReactNode;
+    text: ReactNode;
+    below?: ReactNode;
+    visual?: ReactNode;
+}) {
+    return <section className="sem-hero" style={{
+        ...semStyles.section,
+        background: 'radial-gradient(ellipse at 50% -10%, rgba(237, 22, 143, 0.30), transparent 60%), #0D0F18',
+        textAlign: 'center',
+    }}>
+        <div style={{ ...semStyles.inner, maxWidth: 860 }}>
+            {props.eyebrow ? <div style={semStyles.eyebrow}>{props.eyebrow}</div> : null}
+            <h1 className="sem-h1" style={{ fontSize: 48, lineHeight: 1.15, margin: '0 0 22px 0', color: '#fff' }}>{props.title}</h1>
+            <p style={{ ...semStyles.lead, fontSize: 19, marginBottom: 32 }}>{props.text}</p>
+            {props.below}
+        </div>
+        {props.visual ? <div style={{ ...semStyles.inner, marginTop: 48 }}>{props.visual}</div> : null}
+    </section>;
+}
+
+/**
+ * Thin strip with verifiable numbers directly below the hero.
+ */
+export function ProofBar(props: { items?: { value: ReactNode; label: ReactNode; }[]; }) {
+    const items = props.items ?? [
+        { value: SOCIAL_PROOF_VALUES.github.toLocaleString('en-US'), label: 'GitHub stars' },
+        { value: SOCIAL_PROOF_VALUES.discord.toLocaleString('en-US'), label: 'Discord members' },
+        { value: 'Since 2016', label: 'in production use' },
+        { value: 'Apache 2.0', label: 'open-source core' },
+    ];
+    return <div style={{ background: '#0a0c14', borderTop: '2px solid #1c2233', borderBottom: '2px solid #1c2233' }}>
+        <div style={{
+            ...semStyles.inner,
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(160px, 100%), 1fr))',
+            padding: '0 16px',
+        }}>
+            {items.map((item, i) => <div key={i} style={{
+                padding: '20px 12px',
+                textAlign: 'center',
+                borderLeft: i === 0 ? 'none' : '2px solid #1c2233',
+            }}>
+                <div style={{ fontSize: 22, fontWeight: 800, color: '#fff' }}>{item.value}</div>
+                <div style={{ fontSize: 13, color: '#9aa0b4' }}>{item.label}</div>
+            </div>)}
+        </div>
+    </div>;
+}
+
+/**
+ * Logos of companies that published a review of RxDB.
+ */
+export function LogoWall(props: { title?: ReactNode; }) {
+    const logos = REVIEW_ITEMS.filter(item => item.logo);
+    return <div style={{ padding: '28px 16px', background: 'var(--bg-color-dark)' }}>
+        <div style={{ ...semStyles.inner, textAlign: 'center' }}>
+            <div style={{ fontSize: 13, color: '#9aa0b4', marginBottom: 18, letterSpacing: 1, textTransform: 'uppercase' }}>
+                {props.title ?? 'Used in production by'}
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center', alignItems: 'center' }}>
+                {logos.map(item => <div key={item.label} style={{
+                    background: logoBackground(item),
+                    border: '2px solid ' + logoBackground(item),
+                    width: 132,
+                    height: 56,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                }}>
+                    <img
+                        src={item.logo}
+                        alt={item.label}
+                        loading="lazy"
+                        style={{ maxHeight: 32, maxWidth: 104, objectFit: 'contain', filter: 'grayscale(100%)' }}
+                    />
+                </div>)}
+            </div>
+        </div>
+    </div>;
+}
+
+export function FeatureGrid(props: {
+    items: { title: ReactNode; text: ReactNode; href?: string; }[];
+    columns?: number;
+}) {
+    return <div style={{
+        display: 'grid',
+        gridTemplateColumns: `repeat(auto-fit, minmax(min(${props.columns === 2 ? 460 : 300}px, 100%), 1fr))`,
+        gap: 20,
+    }}>
+        {props.items.map((item, i) => <div key={i} style={semStyles.card}>
+            <div style={{ width: 32, height: 4, background: 'linear-gradient(90deg, var(--color-top), var(--color-middle))', marginBottom: 16 }} />
+            <h3 style={{ fontSize: 19, margin: '0 0 10px 0', color: '#fff' }}>{item.title}</h3>
+            <p style={{ margin: 0, color: '#c9cbd6', fontSize: 15, lineHeight: 1.6 }}>{item.text}</p>
+            {item.href ? <a href={item.href} style={{ display: 'inline-block', marginTop: 12, fontSize: 14 }}>Read more</a> : null}
+        </div>)}
+    </div>;
+}
+
+/**
+ * Numbered steps in a row, used for "how it works".
+ */
+export function StepsRow(props: { steps: { title: ReactNode; text?: ReactNode; code?: string; }[]; }) {
+    return <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
+        gap: 20,
+    }}>
+        {props.steps.map((step, i) => <div key={i} style={{ ...semStyles.card, display: 'flex', flexDirection: 'column' }}>
+            <div style={{
+                width: 40,
+                height: 40,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'linear-gradient(90deg, var(--color-top), var(--color-middle))',
+                color: '#fff',
+                fontWeight: 800,
+                fontSize: 18,
+                marginBottom: 16,
+            }}>{i + 1}</div>
+            <h3 style={{ fontSize: 19, margin: '0 0 8px 0', color: '#fff' }}>{step.title}</h3>
+            {step.text ? <p style={{ margin: '0 0 14px 0', color: '#c9cbd6', fontSize: 15, lineHeight: 1.6 }}>{step.text}</p> : null}
+            {step.code ? <div style={{ marginTop: 'auto' }}><SemCode code={step.code} compact /></div> : null}
+        </div>)}
+    </div>;
+}
+
+/**
+ * Two-column "before / after" block for problem-solution pages.
+ */
+export function BeforeAfter(props: {
+    before: { title: ReactNode; items: ReactNode[]; };
+    after: { title: ReactNode; items: ReactNode[]; };
+}) {
+    const col = (data: { title: ReactNode; items: ReactNode[]; }, good: boolean) => <div style={{
+        ...semStyles.card,
+        borderColor: good ? 'var(--color-top)' : '#2c3550',
+        background: good ? 'rgba(237, 22, 143, 0.06)' : '#141826',
+    }}>
+        <h3 style={{ fontSize: 20, margin: '0 0 18px 0', color: '#fff' }}>{data.title}</h3>
+        <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            {data.items.map((item, i) => <li key={i} style={{
+                display: 'flex',
+                gap: 12,
+                alignItems: 'flex-start',
+                padding: '10px 0',
+                borderTop: i === 0 ? 'none' : '2px solid #1c2233',
+                color: '#dfe1ea',
+                fontSize: 15,
+                lineHeight: 1.5,
+            }}>
+                <span style={{ color: good ? '#50FA7B' : '#ff5c7a', fontWeight: 800, width: 16, flexShrink: 0 }}>{good ? '✓' : '✕'}</span>
+                <span>{item}</span>
+            </li>)}
+        </ul>
+    </div>;
+    return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 20 }}>
+        {col(props.before, false)}
+        {col(props.after, true)}
+    </div>;
+}
+
+/**
+ * One large testimonial taken from REVIEW_ITEMS.
+ */
+export function Testimonial(props: { label: string; }) {
+    const review = REVIEW_ITEMS.find(item => item.label === props.label);
+    if (!review) {
+        return null;
+    }
+    return <figure style={{
+        margin: 0,
+        borderLeft: '4px solid var(--color-top)',
+        padding: '8px 0 8px 28px',
+        maxWidth: 860,
+    }}>
+        <blockquote style={{
+            margin: 0,
+            padding: 0,
+            border: 'none',
+            fontSize: 21,
+            lineHeight: 1.5,
+            color: '#fff',
+            background: 'transparent',
+        }}>&ldquo;{review.description.trim()}&rdquo;</blockquote>
+        <figcaption style={{ marginTop: 18, display: 'flex', alignItems: 'center', gap: 14, color: '#9aa0b4', fontSize: 14 }}>
+            {review.logo ? <span style={{ background: logoBackground(review), padding: '6px 10px', display: 'inline-flex' }}><img src={review.logo} alt={review.label} loading="lazy" style={{ height: 22, maxWidth: 100, objectFit: 'contain', filter: 'grayscale(100%)' }} /></span> : null}
+            <span><b style={{ color: '#fff' }}>{review.label}</b> ({review.location})</span>
+            {review.caseStudyHref ? <a href={review.caseStudyHref}>Read the case study</a> : null}
+        </figcaption>
+    </figure>;
+}
+
+export function TestimonialGrid(props: { labels: string[]; }) {
+    const reviews = props.labels
+        .map(label => REVIEW_ITEMS.find(item => item.label === label))
+        .filter(Boolean) as typeof REVIEW_ITEMS;
+    return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: 20 }}>
+        {reviews.map(review => <div key={review.label} style={{ ...semStyles.card, display: 'flex', flexDirection: 'column' }}>
+            <p style={{ margin: '0 0 18px 0', color: '#dfe1ea', fontSize: 15, lineHeight: 1.6 }}>&ldquo;{review.description.trim()}&rdquo;</p>
+            <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 12, fontSize: 14, color: '#9aa0b4' }}>
+                {review.logo ? <span style={{ background: logoBackground(review), padding: '5px 8px', display: 'inline-flex' }}><img src={review.logo} alt={review.label} loading="lazy" style={{ height: 18, maxWidth: 80, objectFit: 'contain', filter: 'grayscale(100%)' }} /></span> : null}
+                <span><b style={{ color: '#fff' }}>{review.label}</b> ({review.location})</span>
+            </div>
+        </div>)}
+    </div>;
+}
+
+/**
+ * Horizontal bar chart for one benchmark metric. Lower is better.
+ */
+export function BenchmarkBars(props: {
+    title: ReactNode;
+    unit?: string;
+    rows: { name: string; value: number; highlight?: boolean; }[];
+    source?: { href: string; label: ReactNode; };
+}) {
+    const max = Math.max(...props.rows.map(r => r.value));
+    return <div style={semStyles.card}>
+        <div style={{ fontSize: 15, color: '#fff', fontWeight: 700, marginBottom: 18 }}>
+            {props.title} <span style={{ color: '#9aa0b4', fontWeight: 400 }}>(lower is better)</span>
+        </div>
+        {props.rows.map(row => <div key={row.name} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+            <div style={{ width: 150, fontSize: 14, color: row.highlight ? '#fff' : '#c9cbd6', fontWeight: row.highlight ? 700 : 400, flexShrink: 0 }}>{row.name}</div>
+            <div style={{ flex: 1, background: '#0a0c14', height: 26 }}>
+                <div style={{
+                    width: `${Math.max(2, (row.value / max) * 100)}%`,
+                    height: '100%',
+                    background: row.highlight ? 'linear-gradient(90deg, var(--color-top), var(--color-middle))' : '#3a4360',
+                }} />
+            </div>
+            <div style={{ width: 80, textAlign: 'right', fontSize: 14, color: '#fff' }}>{row.value}{props.unit ?? ' ms'}</div>
+        </div>)}
+        {props.source ? <div style={{ marginTop: 8, fontSize: 13 }}><a href={props.source.href}>{props.source.label}</a></div> : null}
+    </div>;
+}
+
+export function SemComparison(props: { columns: ReactNode[]; rows: ComparisonRow[]; }) {
+    return <div className="sem-comparison">
+        <ComparisonTable columns={props.columns} rows={props.rows} />
+    </div>;
+}
+
+export function SemFaq(props: { items: { question: string; answer: ReactNode; }[]; }) {
+    return <div style={{ maxWidth: 860 }}>
+        <Faq>
+            {props.items.map(item => <FaqItem key={item.question} question={item.question}>{item.answer}</FaqItem>)}
+        </Faq>
+    </div>;
+}
+
+/**
+ * Closing section that repeats the single conversion goal.
+ */
+export function FinalCta(props: {
+    title: ReactNode;
+    text?: ReactNode;
+    primary: SemCta;
+    secondary?: SemCta;
+    install?: boolean;
+}) {
+    const secondary = props.secondary;
+    return <section style={{ ...semStyles.section, background: backgroundOf('gradient'), textAlign: 'center' }}>
+        <div style={{ ...semStyles.inner, maxWidth: 760 }}>
+            <h2 style={{ ...semStyles.h2, fontSize: 36 }}>{props.title}</h2>
+            {props.text ? <p style={{ ...semStyles.lead, color: '#fff', marginBottom: 28 }}>{props.text}</p> : null}
+            {props.install ? <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}><InstallCommand /></div> : null}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
+                <Button href={props.primary.href}
+                    style={{ background: '#fff', color: '#0D0F18', border: '2px solid #fff', fontWeight: 800 }}
+                    onClick={() => triggerTrackingEvent(props.primary.trackingId, 0.4)}
+                >{props.primary.label}</Button>
+                {secondary ? <Button href={secondary.href}
+                    onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}
+                >{secondary.label}</Button> : null}
+            </div>
+        </div>
+    </section>;
+}
+
+/**
+ * Bar fixed to the bottom of the viewport on mobile only, so the main
+ * action stays reachable while the visitor scrolls.
+ */
+export function StickyMobileCta(props: { cta: SemCta; }) {
+    const [visible, setVisible] = useState(false);
+    useEffect(() => {
+        const onScroll = () => setVisible(window.scrollY > 500);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
+    }, []);
+    return <>
+        <style>{`
+            .sem-sticky-cta { display: none; }
+            @media (max-width: 900px) {
+                .sem-sticky-cta { display: block; }
+                .sem-template main { padding-bottom: 76px; }
+            }
+        `}</style>
+        <div className="sem-sticky-cta" style={{
+            position: 'fixed',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 60,
+            padding: '12px 16px',
+            background: 'rgba(13, 15, 24, 0.96)',
+            borderTop: '2px solid #2c3550',
+            transform: visible ? 'translateY(0)' : 'translateY(110%)',
+            transition: 'transform 0.2s ease-out',
+        }}>
+            <Button primary href={props.cta.href} style={{ width: '100%' }}
+                onClick={() => triggerTrackingEvent(props.cta.trackingId + '_sticky', 0.4)}
+            >{props.cta.label}</Button>
+        </div>
+    </>;
+}
+
+export function SemResponsiveStyles() {
+    return <style>{`
+        .sem-template .sem-h1 b, .sem-template .sem-h2 b {
+            background: linear-gradient(90deg, var(--color-top), #c86cf0);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .sem-template .sem-hero { padding: 64px 16px 56px 16px !important; }
+        .sem-comparison td:first-child, .sem-comparison th:first-child { text-align: left; }
+        @media (max-width: 900px) {
+            .sem-template .sem-hero { padding: 28px 16px 40px 16px !important; }
+            .sem-template .sem-h1 { font-size: 30px !important; margin-bottom: 14px !important; }
+            .sem-template .sem-h2 { font-size: 26px !important; }
+            .sem-template .sem-hero p { font-size: 16px !important; line-height: 1.5 !important; }
+        }
+    `}</style>;
+}
