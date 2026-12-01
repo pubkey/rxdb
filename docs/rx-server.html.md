@@ -155,12 +155,21 @@ const client = createRestClient(
 const response = await client.query({ selector: {} });
 ```
 
+With `patch()` you send only the fields that change. All other fields of the stored document keep their value:
+
+```ts
+await client.patch([
+    { id: 'todo1', done: true }
+]);
+```
+
 The REST endpoint exposes the following paths:
 
 - **query [POST]**: Fetch the results of a NoSQL query.
 - **query/observe [GET]**: Observe a query's results via [Server Send Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events).
 - **get [POST]**: Fetch multiple documents by their primary key.
 - **set [POST]**: Write multiple documents at once.
+- **patch [POST]**: Update multiple documents with the given fields, or insert them when they do not exist.
 - **delete [POST]**: Delete multiple documents by their primary key.
 
 ## CORS
@@ -169,9 +178,10 @@ When creating a server or adding endpoints, you can specify a [CORS](https://dev
 Endpoint cors always overwrite server cors. The default is the wildcard `*` which allows all requests.
 
 ```ts
-const myServer = await startRxServer({
+const myServer = await createRxServer({
     database: myDatabase,
-    cors: 'http://example.com'
+    adapter: RxServerAdapterExpress,
+    cors: 'http://example.com',
     port: 443
 });
 const endpoint = await server.addReplicationEndpoint({
@@ -187,9 +197,11 @@ To authenticate users and to make user-specific data available on server request
 
 An auth handler gets the given headers object as input and returns the auth data in the format `{ data: {}, validUntil: 1706579817126}`.
 The `data` field can contain any data that can be used afterwards in the queryModifier and changeValidator.
-The `validUntil` field contains the unix timestamp in milliseconds at which the authentication is no longer valid and the client will get disconnected.
+The `validUntil` field contains the unix timestamp in milliseconds at which the authentication is no longer valid.
 
-For example your authHandler could get the `Authorization` header and parse the [JSON web token](https://jwt.io/) to identify the user and store the user id in the `data` field for later use.
+The `authHandler` runs on every request and, on open streams like the replication `/pullStream` and the REST `/query/observe`, again before each event is sent. When the returned `validUntil` has passed, or when the `authHandler` throws, the request is not allowed: it is answered with `401 Unauthorized`, and an open stream is closed so that the client reconnects and gets the `401`.
+
+For example your authHandler could get the `Authorization` header and parse the [JSON web token](https://jwt.io/) to identify the user and store the user id in the `data` field for later use. Notice that the `exp` claim of a JSON web token is in seconds, so set `validUntil: payload.exp * 1000`.
 
 ## Query modifier
 
@@ -224,15 +236,15 @@ The change validator is a JavaScript function that is used to restrict which doc
 For example you could restrict clients to only change specific document fields or to not do any document writes at all.
 It can also be used to validate change document data before storing it at the server.
 
-In this example we restrict clients from doing inserts and only allow updates. For that we check if the change contains an `assumedMasterState` property and return false to block the write.
+In this example we restrict clients from doing inserts and only allow updates. An insert has no `assumedMasterState` property, so we return `false` to block the write when it is missing.
 
 ```ts
 
 function myChangeValidator(authData, change) {
     if(change.assumedMasterState) {
-        return false;
-    } else {
         return true;
+    } else {
+        return false;
     }
 }
 
@@ -279,6 +291,7 @@ Indexes come with a performance burden. You should only use the indexes you need
 ## Server-only fields
 
 All endpoints can be created with the `serverOnlyFields` set which defines some fields to only exist on the server, not on the clients. Clients will not see that fields and cannot do writes where one of the `serverOnlyFields` is set.
+Clients also cannot filter or sort by a server-only field in the queries of the [REST endpoint](#rest-endpoint). Such a query is answered with `400 Bad Request`. The [queryModifier](#query-modifier) of the endpoint can still use the server-only fields.
 Notice that when you use `serverOnlyFields` you likely need to have a different schema on the server than the schema that is used on the clients.
 
 ```ts
@@ -301,14 +314,16 @@ When you have fields that should only be modified by the server, but not by the 
 ```ts
 
 const myChangeValidator = function(authData, change){
-    if(
-        change.newDocumentState.priority !==
-        change.assumedMasterState.priority
-    ){
-        throw new Error('priority is readonly');
+    if(!change.assumedMasterState) {
+        // inserts have no assumedMasterState
+        return true;
     }
+    return change.newDocumentState.priority ===
+        change.assumedMasterState.priority;
 }
 ```
+
+The `changeValidator` has to return `true` to allow the write and `false` to block it. A write that is blocked is answered with `403 Forbidden`.
 
 ## $regex queries not allowed
 

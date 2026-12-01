@@ -32,11 +32,11 @@ Depending on your environment, different SQLite adapters are recommended:
 
 ### React Native CLI
 
-For bare React Native projects, use `react-native-quick-sqlite`. It uses JSI (JavaScript Interface) to communicate directly with C++, effectively bypassing the slow React Native Bridge.
+For bare React Native projects, use `react-native-nitro-sqlite`, the successor of the deprecated `react-native-quick-sqlite`. It uses JSI (JavaScript Interface) to communicate directly with C++, effectively bypassing the slow React Native Bridge.
 
 **Installation**:
 ```bash
-npm install rxdb rxjs react-native-quick-sqlite
+npm install rxdb rxjs react-native-nitro-sqlite react-native-nitro-modules
 ```
 
 **Configuration**:
@@ -46,7 +46,7 @@ import {
     getRxStorageSQLite,
     getSQLiteBasicsQuickSQLite
 } from 'rxdb-premium/plugins/storage-sqlite';
-import { open } from 'react-native-quick-sqlite';
+import { open } from 'react-native-nitro-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',

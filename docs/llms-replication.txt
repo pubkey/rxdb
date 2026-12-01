@@ -348,7 +348,11 @@ Lets say for authentication you need to add a [bearer token](https://swagger.io/
 
 const myCustomFetch = (url, options) => {
 
-    // flat clone the given options to not mutate the input
+    /**
+     * Flat clone the given options to not mutate the input.
+     * Keep the 'signal' of the options. RxDB uses it to abort
+     * the long polling request on pause() and cancel().
+     */
     const optionsWithAuth = Object.assign({}, options);
     // ensure the headers property exists
     if(!optionsWithAuth.headers) {
@@ -705,6 +709,8 @@ To achieve real-time updates, this plugin uses **WebRTC** to signal changes betw
 1.  Devices create "signal files" in a `signaling` subfolder on Google Drive.
 2.  Other devices detect these files, read the WebRTC connection data, and establish a direct P2P connection with each other.
 3.  When a device makes a write, it sends a "RESYNC" signal via WebRTC to all connected peers to notify them about the change.
+
+The signaling and the WebRTC connections are closed on [`pause()`](./rx-replication-state.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
 
 #### Polyfill for Node.js
 
@@ -1147,7 +1153,7 @@ const pullStreamQueryBuilder = (headers) => {
 };
 ```
 
-With the `pullStreamQueryBuilder` you can then start a realtime replication.
+With the `pullStreamQueryBuilder` you can then start a realtime replication. The websocket subscription of the pull stream is closed when you call [`pause()`](./rx-replication-state.md#pause) or `cancel()`, and `start()` after a pause opens a new one.
 
 ```js
 const replicationState = replicateGraphQL(
@@ -1690,6 +1696,45 @@ const replicationState = await replicateRxCollection({
 });
 ```
 
+#### Close the pullStream$ connection on pause
+
+A [paused](./rx-replication-state.md#pause) replication does not need the events of the `pull.stream$`. But the replication does not know the connection that is behind your observable, so the `EventSource` stays open when you call `pause()` or `cancel()`. Close the connection at the place where you pause or cancel the replication, and open a new one before you call `start()` again.
+
+```ts
+// > client.ts
+function openEventSource() {
+    const eventSource = new EventSource(
+        'http://localhost/pullStream',
+        { withCredentials: true }
+    );
+    eventSource.onmessage = event => {
+        const eventData = JSON.parse(event.data);
+        myPullStream$.next({
+            documents: eventData.documents,
+            checkpoint: eventData.checkpoint
+        });
+    };
+    eventSource.onopen = () => myPullStream$.next('RESYNC');
+    eventSource.onerror = () => myPullStream$.next('RESYNC');
+    return eventSource;
+}
+let eventSource = openEventSource();
+
+// pause: close the connection, then pause the replication
+eventSource.close();
+await replicationState.pause();
+
+// resume: open a new connection, then start the replication again
+eventSource = openEventSource();
+await replicationState.start();
+
+// cancel: close the connection, it is no longer needed
+eventSource.close();
+await replicationState.cancel();
+```
+
+When a replication is started after a pause, it runs one resync cycle by itself, which fetches the changes that happened on the server during the pause with the [checkpoint iteration](./replication.md#checkpoint-iteration). But the new connection is not open at that moment. A write that happens on the server after the pull of that resync cycle and before the connection is open is in neither of them, and the next event of the stream moves the checkpoint past it. Therefore the example emits the `RESYNC` flag in `onopen`, each time a connection is open, also after an automatic reconnect.
+
 ### Missing implementation details
 
 In this tutorial we only covered the basics of doing a HTTP replication between RxDB clients and a server. We did not cover the following aspects of the implementation:
@@ -1774,6 +1819,8 @@ To achieve real-time updates, this plugin uses **WebRTC** to signal changes betw
 1.  Devices create "signal files" in a `signaling` subfolder on OneDrive.
 2.  Other devices detect these files, read the WebRTC connection data, and establish a direct P2P connection with each other.
 3.  When a device makes a write, it sends a "RESYNC" signal via WebRTC to all connected peers to notify them about the change.
+
+The signaling and the WebRTC connections are closed on [`pause()`](./rx-replication-state.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
 
 #### Polyfill for Node.js
 

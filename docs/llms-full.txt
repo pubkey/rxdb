@@ -4176,7 +4176,7 @@ const myRxDatabase = await createRxDatabase({
 #### Usage with **React Native**
 
 ##### 1. Install the package
-Install the [react-native-quick-sqlite npm module](https://www.npmjs.com/package/react-native-quick-sqlite)
+Install the [react-native-nitro-sqlite npm module](https://www.npmjs.com/package/react-native-nitro-sqlite) and its `react-native-nitro-modules` peer dependency. It replaces the deprecated `react-native-quick-sqlite` and works with the same `getSQLiteBasicsQuickSQLite()` helper.
 
 ##### 2. Create the Database
 Import `getSQLiteBasicsQuickSQLite` from the SQLite plugin and use it to create a [RxDatabase](./rx-database.md):
@@ -4189,7 +4189,7 @@ import {
     getRxStorageSQLite,
     getSQLiteBasicsQuickSQLite
 } from 'rxdb-premium/plugins/storage-sqlite';
-import { open } from 'react-native-quick-sqlite';
+import { open } from 'react-native-nitro-sqlite';
 
 // create database
 const myRxDatabase = await createRxDatabase({
@@ -4202,7 +4202,7 @@ const myRxDatabase = await createRxDatabase({
 });
 ```
 
-If `react-native-quick-sqlite` does not work for you, as alternative you can use the [react-native-sqlite-2](https://www.npmjs.com/package/react-native-sqlite-2) library instead:
+If `react-native-nitro-sqlite` does not work for you, as alternative you can use the [react-native-sqlite-2](https://www.npmjs.com/package/react-native-sqlite-2) library instead:
 
 ```ts
 import {
@@ -6976,6 +6976,45 @@ const replicationState = await replicateRxCollection({
 });
 ```
 
+#### Close the pullStream$ connection on pause
+
+A [paused](./rx-replication-state.md#pause) replication does not need the events of the `pull.stream$`. But the replication does not know the connection that is behind your observable, so the `EventSource` stays open when you call `pause()` or `cancel()`. Close the connection at the place where you pause or cancel the replication, and open a new one before you call `start()` again.
+
+```ts
+// > client.ts
+function openEventSource() {
+    const eventSource = new EventSource(
+        'http://localhost/pullStream',
+        { withCredentials: true }
+    );
+    eventSource.onmessage = event => {
+        const eventData = JSON.parse(event.data);
+        myPullStream$.next({
+            documents: eventData.documents,
+            checkpoint: eventData.checkpoint
+        });
+    };
+    eventSource.onopen = () => myPullStream$.next('RESYNC');
+    eventSource.onerror = () => myPullStream$.next('RESYNC');
+    return eventSource;
+}
+let eventSource = openEventSource();
+
+// pause: close the connection, then pause the replication
+eventSource.close();
+await replicationState.pause();
+
+// resume: open a new connection, then start the replication again
+eventSource = openEventSource();
+await replicationState.start();
+
+// cancel: close the connection, it is no longer needed
+eventSource.close();
+await replicationState.cancel();
+```
+
+When a replication is started after a pause, it runs one resync cycle by itself, which fetches the changes that happened on the server during the pause with the [checkpoint iteration](./replication.md#checkpoint-iteration). But the new connection is not open at that moment. A write that happens on the server after the pull of that resync cycle and before the connection is open is in neither of them, and the next event of the stream moves the checkpoint past it. Therefore the example emits the `RESYNC` flag in `onopen`, each time a connection is open, also after an automatic reconnect.
+
 ### Missing implementation details
 
 In this tutorial we only covered the basics of doing a HTTP replication between RxDB clients and a server. We did not cover the following aspects of the implementation:
@@ -7384,7 +7423,7 @@ const pullStreamQueryBuilder = (headers) => {
 };
 ```
 
-With the `pullStreamQueryBuilder` you can then start a realtime replication.
+With the `pullStreamQueryBuilder` you can then start a realtime replication. The websocket subscription of the pull stream is closed when you call [`pause()`](./rx-replication-state.md#pause) or `cancel()`, and `start()` after a pause opens a new one.
 
 ```js
 const replicationState = replicateGraphQL(
@@ -7795,7 +7834,11 @@ Lets say for authentication you need to add a [bearer token](https://swagger.io/
 
 const myCustomFetch = (url, options) => {
 
-    // flat clone the given options to not mutate the input
+    /**
+     * Flat clone the given options to not mutate the input.
+     * Keep the 'signal' of the options. RxDB uses it to abort
+     * the long polling request on pause() and cancel().
+     */
     const optionsWithAuth = Object.assign({}, options);
     // ensure the headers property exists
     if(!optionsWithAuth.headers) {
@@ -9088,6 +9131,8 @@ To achieve real-time updates, this plugin uses **WebRTC** to signal changes betw
 2.  Other devices detect these files, read the WebRTC connection data, and establish a direct P2P connection with each other.
 3.  When a device makes a write, it sends a "RESYNC" signal via WebRTC to all connected peers to notify them about the change.
 
+The signaling and the WebRTC connections are closed on [`pause()`](./rx-replication-state.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
+
 #### Polyfill for Node.js
 
 WebRTC is native in browsers but requires a polyfill in Node.js. Use `createSimplePeerWrtc()` to wrap the polyfill for compatibility with `simple-peer`:
@@ -9288,6 +9333,8 @@ To achieve real-time updates, this plugin uses **WebRTC** to signal changes betw
 1.  Devices create "signal files" in a `signaling` subfolder on OneDrive.
 2.  Other devices detect these files, read the WebRTC connection data, and establish a direct P2P connection with each other.
 3.  When a device makes a write, it sends a "RESYNC" signal via WebRTC to all connected peers to notify them about the change.
+
+The signaling and the WebRTC connections are closed on [`pause()`](./rx-replication-state.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
 
 #### Polyfill for Node.js
 
@@ -9836,12 +9883,21 @@ const client = createRestClient(
 const response = await client.query({ selector: {} });
 ```
 
+With `patch()` you send only the fields that change. All other fields of the stored document keep their value:
+
+```ts
+await client.patch([
+    { id: 'todo1', done: true }
+]);
+```
+
 The REST endpoint exposes the following paths:
 
 - **query [POST]**: Fetch the results of a NoSQL query.
 - **query/observe [GET]**: Observe a query's results via [Server Send Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events).
 - **get [POST]**: Fetch multiple documents by their primary key.
 - **set [POST]**: Write multiple documents at once.
+- **patch [POST]**: Update multiple documents with the given fields, or insert them when they do not exist.
 - **delete [POST]**: Delete multiple documents by their primary key.
 
 ### CORS
@@ -9850,9 +9906,10 @@ When creating a server or adding endpoints, you can specify a [CORS](https://dev
 Endpoint cors always overwrite server cors. The default is the wildcard `*` which allows all requests.
 
 ```ts
-const myServer = await startRxServer({
+const myServer = await createRxServer({
     database: myDatabase,
-    cors: 'http://example.com'
+    adapter: RxServerAdapterExpress,
+    cors: 'http://example.com',
     port: 443
 });
 const endpoint = await server.addReplicationEndpoint({
@@ -9868,9 +9925,11 @@ To authenticate users and to make user-specific data available on server request
 
 An auth handler gets the given headers object as input and returns the auth data in the format `{ data: {}, validUntil: 1706579817126}`.
 The `data` field can contain any data that can be used afterwards in the queryModifier and changeValidator.
-The `validUntil` field contains the unix timestamp in milliseconds at which the authentication is no longer valid and the client will get disconnected.
+The `validUntil` field contains the unix timestamp in milliseconds at which the authentication is no longer valid.
 
-For example your authHandler could get the `Authorization` header and parse the [JSON web token](https://jwt.io/) to identify the user and store the user id in the `data` field for later use.
+The `authHandler` runs on every request and, on open streams like the replication `/pullStream` and the REST `/query/observe`, again before each event is sent. When the returned `validUntil` has passed, or when the `authHandler` throws, the request is not allowed: it is answered with `401 Unauthorized`, and an open stream is closed so that the client reconnects and gets the `401`.
+
+For example your authHandler could get the `Authorization` header and parse the [JSON web token](https://jwt.io/) to identify the user and store the user id in the `data` field for later use. Notice that the `exp` claim of a JSON web token is in seconds, so set `validUntil: payload.exp * 1000`.
 
 ### Query modifier
 
@@ -9905,15 +9964,15 @@ The change validator is a JavaScript function that is used to restrict which doc
 For example you could restrict clients to only change specific document fields or to not do any document writes at all.
 It can also be used to validate change document data before storing it at the server.
 
-In this example we restrict clients from doing inserts and only allow updates. For that we check if the change contains an `assumedMasterState` property and return false to block the write.
+In this example we restrict clients from doing inserts and only allow updates. An insert has no `assumedMasterState` property, so we return `false` to block the write when it is missing.
 
 ```ts
 
 function myChangeValidator(authData, change) {
     if(change.assumedMasterState) {
-        return false;
-    } else {
         return true;
+    } else {
+        return false;
     }
 }
 
@@ -9960,6 +10019,7 @@ Indexes come with a performance burden. You should only use the indexes you need
 ### Server-only fields
 
 All endpoints can be created with the `serverOnlyFields` set which defines some fields to only exist on the server, not on the clients. Clients will not see that fields and cannot do writes where one of the `serverOnlyFields` is set.
+Clients also cannot filter or sort by a server-only field in the queries of the [REST endpoint](#rest-endpoint). Such a query is answered with `400 Bad Request`. The [queryModifier](#query-modifier) of the endpoint can still use the server-only fields.
 Notice that when you use `serverOnlyFields` you likely need to have a different schema on the server than the schema that is used on the clients.
 
 ```ts
@@ -9982,14 +10042,16 @@ When you have fields that should only be modified by the server, but not by the 
 ```ts
 
 const myChangeValidator = function(authData, change){
-    if(
-        change.newDocumentState.priority !==
-        change.assumedMasterState.priority
-    ){
-        throw new Error('priority is readonly');
+    if(!change.assumedMasterState) {
+        // inserts have no assumedMasterState
+        return true;
     }
+    return change.newDocumentState.priority ===
+        change.assumedMasterState.priority;
 }
 ```
+
+The `changeValidator` has to return `true` to allow the write and `false` to block it. A write that is blocked is answered with `403 Forbidden`.
 
 ### $regex queries not allowed
 
@@ -10043,6 +10105,8 @@ import {
     getRxStorageFilesystemNode
 } from 'rxdb-premium/plugins/storage-filesystem-node';
 import { getMemoryMappedRxStorage } from 'rxdb-premium/plugins/storage-memory-mapped';
+import { createRxServer } from 'rxdb-server/plugins/server';
+import { RxServerAdapterExpress } from 'rxdb-server/plugins/adapter-express';
 const myRxDatabase = await createRxDatabase({
     name: 'mydb',
     storage: getMemoryMappedRxStorage({
@@ -10051,10 +10115,11 @@ const myRxDatabase = await createRxDatabase({
         })
     })
 });
-await myDatabase.addCollections({/* ... */});
+await myRxDatabase.addCollections({/* ... */});
 
-const myServer = await startRxServer({
+const myServer = await createRxServer({
     database: myRxDatabase,
+    adapter: RxServerAdapterExpress,
     port: 443
 });
 ```
@@ -35106,7 +35171,7 @@ The tools that call themselves SQLite sync solve different problems. Some replic
 
 #### 1. SQLite or Any Other Storage on the Device
 
-On mobile and desktop the [SQLite RxStorage](../rx-storage-sqlite.md) runs on top of the SQLite library that your platform already has: `expo-sqlite` or `react-native-quick-sqlite` in [React Native](../react-native-database.md), the Capacitor SQLite plugin in [Capacitor](../capacitor-database.md), `node:sqlite` in Node.js and Electron, and Tauri SQLite. RxDB Core ships a trial version that is limited to 500 documents. The production version is part of [RxDB Premium ](/premium/). In a browser you would usually pick [IndexedDB](../rx-storage-indexeddb.md) or [OPFS](../rx-storage-opfs.md) instead, because they need no WebAssembly download. Switching storages is a configuration change, not a rewrite.
+On mobile and desktop the [SQLite RxStorage](../rx-storage-sqlite.md) runs on top of the SQLite library that your platform already has: `expo-sqlite` or `react-native-nitro-sqlite` in [React Native](../react-native-database.md), the Capacitor SQLite plugin in [Capacitor](../capacitor-database.md), `node:sqlite` in Node.js and Electron, and Tauri SQLite. RxDB Core ships a trial version that is limited to 500 documents. The production version is part of [RxDB Premium ](/premium/). In a browser you would usually pick [IndexedDB](../rx-storage-indexeddb.md) or [OPFS](../rx-storage-opfs.md) instead, because they need no WebAssembly download. Switching storages is a configuration change, not a rewrite.
 
 #### 2. A Sync Engine With Checkpoints
 
@@ -38481,7 +38546,7 @@ The [SQLite RxStorage](../../rx-storage-sqlite.md) works on all mobile platforms
 Both versions connect to the concrete SQLite library through a so called `sqliteBasics` adapter:
 
 - **Expo**: install `expo-sqlite` and use `getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)`. Notice that `expo-sqlite` cannot be used on Android with Expo SDK version 50 or older. Older SDKs can fall back to the non-async `getSQLiteBasicsExpoSQLite(openDatabase)` adapter.
-- **Bare React Native**: use `react-native-quick-sqlite` with `getSQLiteBasicsQuickSQLite(open)`. It uses JSI to talk directly to C++ and bypasses the slow React Native bridge. When that library does not work for you, `react-native-sqlite-2` with `getSQLiteBasicsWebSQL(SQLite.openDatabase)` is the alternative.
+- **Bare React Native**: use `react-native-nitro-sqlite` with `getSQLiteBasicsQuickSQLite(open)`. It uses JSI to talk directly to C++ and bypasses the slow React Native bridge. When that library does not work for you, `react-native-sqlite-2` with `getSQLiteBasicsWebSQL(SQLite.openDatabase)` is the alternative.
 
 Also set `multiInstance: false` when creating the database, because React Native runs a single JavaScript process and does not need cross-instance coordination.
 
@@ -38692,7 +38757,7 @@ Different SQLite libraries have different APIs to open a database and run statem
 - `getSQLiteBasicsNodeNative()` for the `node:sqlite` module built into Node.js 22 and newer.
 - `getSQLiteBasicsNode()` for the `sqlite3` npm package.
 - `getSQLiteBasicsWasm()` for [wa-sqlite](https://github.com/rhashimoto/wa-sqlite), SQLite compiled to WebAssembly for the browser.
-- `getSQLiteBasicsQuickSQLite()` for `react-native-quick-sqlite` in bare React Native projects.
+- `getSQLiteBasicsQuickSQLite()` for `react-native-nitro-sqlite` in bare React Native projects.
 - `getSQLiteBasicsExpoSQLiteAsync()` for `expo-sqlite` in current Expo SDK versions, and `getSQLiteBasicsExpoSQLite()` for the non-async API of older Expo SDKs.
 - `getSQLiteBasicsWebSQL()` for `react-native-sqlite-2`.
 - `getSQLiteBasicsCapacitor()` for `@capacitor-community/sqlite` in Capacitor apps.
@@ -38829,7 +38894,7 @@ Keep in mind that SQLite via WebAssembly is slower than the [IndexedDB](../../rx
 
 On mobile and desktop, native SQLite is the recommended storage for RxDB and by extension for TanStack DB:
 
-- **React Native and Expo**: Use `getSQLiteBasicsQuickSQLite()` with `react-native-quick-sqlite` in bare projects, or `expo-sqlite` in Expo apps. Details are in the [React Native database guide](../../react-native-database.md) and the [TanStack DB React Native article](./tanstack-db-react-native.md).
+- **React Native and Expo**: Use `getSQLiteBasicsQuickSQLite()` with `react-native-nitro-sqlite` in bare projects, or `expo-sqlite` in Expo apps. Details are in the [React Native database guide](../../react-native-database.md) and the [TanStack DB React Native article](./tanstack-db-react-native.md).
 - **Electron**: Run the storage in the main process so database work does not block rendering. See the [Electron database guide](../../electron-database.md) and the [TanStack DB Electron article](./tanstack-db-electron.md).
 - **Capacitor**: Use `getSQLiteBasicsCapacitor()` with `@capacitor-community/sqlite`. See the [Capacitor database guide](../../capacitor-database.md) and the [TanStack DB Capacitor article](./tanstack-db-capacitor.md).
 
@@ -42335,11 +42400,11 @@ Depending on your environment, different SQLite adapters are recommended:
 
 #### React Native CLI
 
-For bare React Native projects, use `react-native-quick-sqlite`. It uses JSI (JavaScript Interface) to communicate directly with C++, effectively bypassing the slow React Native Bridge.
+For bare React Native projects, use `react-native-nitro-sqlite`, the successor of the deprecated `react-native-quick-sqlite`. It uses JSI (JavaScript Interface) to communicate directly with C++, effectively bypassing the slow React Native Bridge.
 
 **Installation**:
 ```bash
-npm install rxdb rxjs react-native-quick-sqlite
+npm install rxdb rxjs react-native-nitro-sqlite react-native-nitro-modules
 ```
 
 **Configuration**:
@@ -42349,7 +42414,7 @@ import {
     getRxStorageSQLite,
     getSQLiteBasicsQuickSQLite
 } from 'rxdb-premium/plugins/storage-sqlite';
-import { open } from 'react-native-quick-sqlite';
+import { open } from 'react-native-nitro-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
@@ -45489,6 +45554,10 @@ Pauses a running replication. The replication can later be resumed with `RxRepli
 await myRxReplicationState.pause();
 await myRxReplicationState.start(); // restart
 ```
+
+Changes that happen on the server during the pause are not lost. The resync cycle that `start()` runs after a pause fetches them with the [checkpoint iteration](./replication.md#checkpoint-iteration).
+
+With `replicateRxCollection()` RxDB does not know which connection is behind your `pull.stream$`, so it cannot close it. You have to [close and open the connection of your own pull stream](./replication-http.md#close-the-pullstream-connection-on-pause) next to your `pause()` and `start()` calls.
 
 ### remove()
 

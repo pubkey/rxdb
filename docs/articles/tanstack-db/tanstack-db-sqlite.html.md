@@ -31,7 +31,7 @@ Different SQLite libraries have different APIs to open a database and run statem
 - `getSQLiteBasicsNodeNative()` for the `node:sqlite` module built into Node.js 22 and newer.
 - `getSQLiteBasicsNode()` for the `sqlite3` npm package.
 - `getSQLiteBasicsWasm()` for [wa-sqlite](https://github.com/rhashimoto/wa-sqlite), SQLite compiled to WebAssembly for the browser.
-- `getSQLiteBasicsQuickSQLite()` for `react-native-quick-sqlite` in bare React Native projects.
+- `getSQLiteBasicsQuickSQLite()` for `react-native-nitro-sqlite` in bare React Native projects.
 - `getSQLiteBasicsExpoSQLiteAsync()` for `expo-sqlite` in current Expo SDK versions, and `getSQLiteBasicsExpoSQLite()` for the non-async API of older Expo SDKs.
 - `getSQLiteBasicsWebSQL()` for `react-native-sqlite-2`.
 - `getSQLiteBasicsCapacitor()` for `@capacitor-community/sqlite` in Capacitor apps.
@@ -168,7 +168,7 @@ Keep in mind that SQLite via WebAssembly is slower than the [IndexedDB](../../rx
 
 On mobile and desktop, native SQLite is the recommended storage for RxDB and by extension for TanStack DB:
 
-- **React Native and Expo**: Use `getSQLiteBasicsQuickSQLite()` with `react-native-quick-sqlite` in bare projects, or `expo-sqlite` in Expo apps. Details are in the [React Native database guide](../../react-native-database.md) and the [TanStack DB React Native article](./tanstack-db-react-native.md).
+- **React Native and Expo**: Use `getSQLiteBasicsQuickSQLite()` with `react-native-nitro-sqlite` in bare projects, or `expo-sqlite` in Expo apps. Details are in the [React Native database guide](../../react-native-database.md) and the [TanStack DB React Native article](./tanstack-db-react-native.md).
 - **Electron**: Run the storage in the main process so database work does not block rendering. See the [Electron database guide](../../electron-database.md) and the [TanStack DB Electron article](./tanstack-db-electron.md).
 - **Capacitor**: Use `getSQLiteBasicsCapacitor()` with `@capacitor-community/sqlite`. See the [Capacitor database guide](../../capacitor-database.md) and the [TanStack DB Capacitor article](./tanstack-db-capacitor.md).
 
