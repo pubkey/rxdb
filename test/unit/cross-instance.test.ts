@@ -165,12 +165,17 @@ describe('cross-instance.test.js', () => {
             let lastEmitted: string[] = [];
             let lastCount = -1;
             const eventsByDocId = new Map<string, number>();
+            const c2EventsByDocId = new Map<string, number>();
             const subs = [
                 query.$.subscribe(docs => lastEmitted = toState(docs)),
                 c1.count().$.subscribe(count => lastCount = count),
                 c1.$.subscribe(event => eventsByDocId.set(
                     event.documentId,
                     (eventsByDocId.get(event.documentId) ?? 0) + 1
+                )),
+                c2.$.subscribe(event => c2EventsByDocId.set(
+                    event.documentId,
+                    (c2EventsByDocId.get(event.documentId) ?? 0) + 1
                 ))
             ];
 
@@ -189,6 +194,13 @@ describe('cross-instance.test.js', () => {
                 await waitUntil(() => eventsByDocId.get(id) === 1);
                 heldEventsStorage.releaseEvents();
                 await waitUntil(() => eventsByDocId.get(id) === 2);
+                /**
+                 * c2 is used to read the correct state.
+                 * The event of the upsert of c1 arrives at c2 asynchronously,
+                 * so c2 must have it before its cached query result
+                 * contains the upsert.
+                 */
+                await waitUntil(() => c2EventsByDocId.get(id) === 2);
 
                 const storageState = toState(await c2.find({ sort: [{ passportId: 'asc' }] }).exec());
                 assert.strictEqual(storageState.length, i + 1);
