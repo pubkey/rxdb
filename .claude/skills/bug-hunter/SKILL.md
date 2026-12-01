@@ -197,3 +197,4 @@ Make sure `node_modules` matches `package.json` before you trust a local bundle 
 - The bug hunt session should continue finding bugs even when some bugs already have been found
 - It should pause when there are 15 or more bug pull requests are open. It should continue when a PR is merged or closed.
 - It should fully stop when there was no more bug found during two hours of running.
+- Open PRs must be observed and when they have merge conflicts with master they must be rebased
