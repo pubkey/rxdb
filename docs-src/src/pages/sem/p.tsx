@@ -34,7 +34,7 @@ type SemData = {
     version: number;
     metaTitle: string;
     metaDescription: string;
-    variations: { [letter: string]: SemVariation };
+    variations: { [letter: string]: SemVariation; };
 };
 
 const FETCH_TIMEOUT_MS = 3000;
@@ -55,9 +55,9 @@ function hidden(text: string) {
 }
 
 type State =
-    | { status: 'loading' }
-    | { status: 'fallback' }
-    | { status: 'ready', data: SemData, letter: string };
+    | { status: 'loading'; }
+    | { status: 'fallback'; }
+    | { status: 'ready'; data: SemData; letter: string; };
 
 export default function Page() {
     const [state, setState] = useState<State>({ status: 'loading' });
