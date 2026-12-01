@@ -2209,6 +2209,97 @@ describe('rx-storage-query-correctness.test.ts', () => {
             },
         ],
     });
+    testCorrectQueries<{ id: string; name?: string; age?: number; done: boolean; }>({
+        testTitle: 'null in a selector on optional indexed fields',
+        /**
+         * Dexie does not allow indexes on optional fields.
+         * @link https://github.com/pubkey/rxdb/pull/6643#issuecomment-2505310082
+         */
+        notRunIfTrue: () => config.storage.name.includes('dexie'),
+        data: [
+            { id: 'd1', name: 'alice', age: 10, done: false },
+            { id: 'd2', done: true },
+            { id: 'd3', name: '', age: 0, done: false }
+        ],
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: {
+                id: { type: 'string', maxLength: 100 },
+                name: { type: 'string', maxLength: 100 },
+                age: { type: 'number', minimum: 0, maximum: 100, multipleOf: 1 },
+                done: { type: 'boolean' }
+            },
+            required: ['id', 'done'],
+            indexes: ['name', 'age', ['done', 'name']]
+        },
+        queries: [
+            {
+                info: 'string $eq null',
+                query: { selector: { name: { $eq: null } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d2'],
+                selectorSatisfiedByIndex: false
+            },
+            {
+                info: 'number $eq null',
+                query: { selector: { age: { $eq: null } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d2'],
+                selectorSatisfiedByIndex: false
+            },
+            {
+                info: 'compound index with $eq null',
+                query: { selector: { done: true, name: { $eq: null } }, index: ['done', 'name'], sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d2'],
+                selectorSatisfiedByIndex: false
+            },
+            {
+                info: 'string $gt null',
+                query: { selector: { name: { $gt: null } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: []
+            }
+        ]
+    });
+    testCorrectQueries<{ id: string; name: string; age: number; done: boolean; }>({
+        testTitle: 'null in a selector on required indexed fields',
+        data: [
+            { id: 'd1', name: 'alice', age: 10, done: false },
+            { id: 'd2', name: '', age: 0, done: true }
+        ],
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: {
+                id: { type: 'string', maxLength: 100 },
+                name: { type: 'string', maxLength: 100 },
+                age: { type: 'number', minimum: 0, maximum: 100, multipleOf: 1 },
+                done: { type: 'boolean' }
+            },
+            required: ['id', 'name', 'age', 'done'],
+            indexes: ['name', 'age', 'done']
+        },
+        queries: [
+            {
+                info: 'string $eq null',
+                query: { selector: { name: { $eq: null } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: [],
+                selectorSatisfiedByIndex: false
+            },
+            {
+                info: 'number $eq null',
+                query: { selector: { age: { $eq: null } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: [],
+                selectorSatisfiedByIndex: false
+            },
+            {
+                info: 'boolean $eq null',
+                query: { selector: { done: { $eq: null } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: [],
+                selectorSatisfiedByIndex: false
+            }
+        ]
+    });
 
     /**
      * Edge cases for number comparison operators specifically

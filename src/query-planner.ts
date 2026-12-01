@@ -356,7 +356,10 @@ export function isSelectorSatisfiedByIndex(
         let lastUpperLogicOp: string | undefined;
 
         for (const op of operationKeys) {
-            if (!LOGICAL_OPERATORS.has(op)) {
+            if (
+                !LOGICAL_OPERATORS.has(op) ||
+                (operation as any)[op] === null
+            ) {
                 return false;
             }
             if (LOWER_BOUND_LOGICAL_OPERATORS.has(op)) {
