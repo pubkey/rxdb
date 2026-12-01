@@ -8,6 +8,7 @@ import { REVIEW_ITEMS } from '../review-block';
 import { SOCIAL_PROOF_VALUES } from '../trophy';
 import { triggerTrackingEvent } from '../trigger-event';
 import { SemCode } from './sem-code';
+import { VideoModal } from '../video-box';
 
 /**
  * Building blocks for the SEM (Google Ads) landingpage templates.
@@ -637,4 +638,154 @@ export function SemResponsiveStyles() {
             .sem-template .sem-hero p { font-size: 16px !important; line-height: 1.5 !important; }
         }
     `}</style>;
+}
+
+/**
+ * Two neutral columns "Pick X when ..." for head-to-head pages.
+ * Unlike BeforeAfter, neither side is marked as wrong.
+ */
+export function DecisionColumns(props: {
+    columns: { title: ReactNode; items: ReactNode[]; highlight?: boolean; }[];
+}) {
+    return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 20 }}>
+        {props.columns.map((col, ci) => <div key={ci} style={{
+            ...semStyles.card,
+            borderColor: col.highlight ? 'var(--color-top)' : '#2c3550',
+        }}>
+            <h3 style={{ fontSize: 20, margin: '0 0 18px 0', color: '#fff' }}>{col.title}</h3>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                {col.items.map((item, i) => <li key={i} style={{
+                    display: 'flex',
+                    gap: 12,
+                    padding: '10px 0',
+                    borderTop: i === 0 ? 'none' : '2px solid #1c2233',
+                    color: '#dfe1ea',
+                    fontSize: 15,
+                    lineHeight: 1.5,
+                }}>
+                    <span style={{ color: col.highlight ? 'var(--color-top)' : '#9aa0b4', fontWeight: 800, flexShrink: 0 }}>&rarr;</span>
+                    <span>{item}</span>
+                </li>)}
+            </ul>
+        </div>)}
+    </div>;
+}
+
+/**
+ * Plain two-column mapping table, for example "Realm API -> RxDB API".
+ */
+export function MappingTable(props: { head: [ReactNode, ReactNode]; rows: [ReactNode, ReactNode][]; }) {
+    const cell: CSSProperties = { padding: '12px 16px', borderBottom: '2px solid #1c2233', fontSize: 14, verticalAlign: 'top', textAlign: 'left' };
+    return <div style={{ overflowX: 'auto', border: '2px solid #2c3550' }}>
+        <table style={{ width: '100%', display: 'table', borderCollapse: 'collapse', margin: 0 }}>
+            <thead>
+                <tr style={{ background: '#141826' }}>
+                    <th style={{ ...cell, color: '#9aa0b4', width: '50%' }}>{props.head[0]}</th>
+                    <th style={{ ...cell, color: 'var(--color-top)' }}>{props.head[1]}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {props.rows.map((row, i) => <tr key={i} style={{ background: 'transparent' }}>
+                    <td style={{ ...cell, color: '#c9cbd6' }}>{row[0]}</td>
+                    <td style={{ ...cell, color: '#fff' }}>{row[1]}</td>
+                </tr>)}
+            </tbody>
+        </table>
+    </div>;
+}
+
+/**
+ * Highlighted notice, for example when a competitor product was shut down.
+ * Always state the date and link the primary source.
+ */
+export function SemNotice(props: { title: ReactNode; children: ReactNode; }) {
+    return <div style={{
+        border: '2px solid #febc2e',
+        background: 'rgba(254, 188, 46, 0.08)',
+        padding: '14px 18px',
+        fontSize: 15,
+        color: '#f3e7c6',
+        lineHeight: 1.5,
+        maxWidth: 640,
+    }}>
+        <b style={{ color: '#febc2e' }}>{props.title}</b> {props.children}
+    </div>;
+}
+
+/**
+ * Card with a concrete offer and its agenda, used on lead-gen pages
+ * where the conversion is a booked call instead of an install.
+ */
+export function OfferCard(props: {
+    title: ReactNode;
+    items: ReactNode[];
+    cta: SemCta;
+    note?: ReactNode;
+}) {
+    return <div style={{
+        ...semStyles.card,
+        borderColor: 'var(--color-top)',
+        background: '#141826',
+        padding: 32,
+    }}>
+        <div style={semStyles.eyebrow}>What the call covers</div>
+        <h3 style={{ fontSize: 22, margin: '0 0 18px 0', color: '#fff' }}>{props.title}</h3>
+        <ol style={{ margin: '0 0 26px 0', paddingLeft: 22, color: '#dfe1ea', fontSize: 15, lineHeight: 1.7 }}>
+            {props.items.map((item, i) => <li key={i} style={{ marginBottom: 6 }}>{item}</li>)}
+        </ol>
+        <Button primary href={props.cta.href} style={{ width: '100%' }}
+            onClick={() => triggerTrackingEvent(props.cta.trackingId, 0.6)}
+        >{props.cta.label}</Button>
+        {props.note ? <div style={{ marginTop: 12, fontSize: 13, color: '#9aa0b4', textAlign: 'center' }}>{props.note}</div> : null}
+    </div>;
+}
+
+/**
+ * Large 16:9 video teaser for video-first pages. The YouTube player
+ * only loads after the click, so the page stays fast.
+ */
+export function SemVideo(props: { videoId: string; title: string; duration: string; startAt?: number; }) {
+    const [open, setOpen] = useState(false);
+    return <>
+        <button
+            type="button"
+            onClick={() => {
+                setOpen(true);
+                triggerTrackingEvent('sem_video_open', 0.4);
+            }}
+            aria-label={'Play video: ' + props.title}
+            style={{
+                position: 'relative',
+                display: 'block',
+                width: '100%',
+                aspectRatio: '16 / 9',
+                padding: 0,
+                border: '2px solid #2c3550',
+                cursor: 'pointer',
+                backgroundColor: '#000',
+                backgroundImage: `url(/files/video-thumbnails/${props.videoId}.jpg)`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+                boxShadow: '0 30px 80px rgba(0, 0, 0, 0.45)',
+            }}
+        >
+            <span style={{
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
+                transform: 'translate(-50%, -50%)',
+                width: 84,
+                height: 84,
+                borderRadius: '50%',
+                background: 'linear-gradient(90deg, var(--color-top), var(--color-middle))',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+            }}>
+                <span style={{ width: 0, height: 0, borderTop: '16px solid transparent', borderBottom: '16px solid transparent', borderLeft: '26px solid #fff', marginLeft: 6 }} />
+            </span>
+            <span style={{ position: 'absolute', right: 0, bottom: 0, background: '#000', color: '#fff', fontSize: 14, padding: '4px 10px' }}>{props.duration}</span>
+        </button>
+        <VideoModal open={open} videoId={props.videoId} title={props.title} startAt={props.startAt} onClose={() => setOpen(false)} />
+    </>;
 }
