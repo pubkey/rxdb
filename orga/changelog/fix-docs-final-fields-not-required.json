@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the schema docs said that `final` fields are always required. Since RxDB 17, a `final` field does not have to be required. When it is not set on insert, it cannot be added later. Added a testcase for this behavior",
+    "links": [],
+    "priority": 2
+}
