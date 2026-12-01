@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX query-builder dropped the `index` of the query when more building steps were chained, for example `findOne({ selector: {}, index: ['dueAt'] }).where('priority').gt(5)`. The chained query then used another index and, without a `sort`, another sort order, so it returned other documents than the equal JSON query",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/blob/master/docs-src/docs/rx-query.md#setting-a-specific-index",
+            "linkText": "Setting a specific index"
+        }
+    ],
+    "priority": 4
+}
