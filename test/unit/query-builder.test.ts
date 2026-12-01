@@ -356,7 +356,7 @@ describe('query-builder.test.js', () => {
             c.database.close();
         });
         it('should keep the index of the query when more building steps are chained', async () => {
-            const c = await humansCollection.createBySchema(schemas.humanWithAllIndex);
+            const c = await humansCollection.createBySchema(schemas.humanAgeIndex);
             await c.bulkInsert([
                 { passportId: 'a', firstName: 'Alice', lastName: 'A', age: 9 },
                 { passportId: 'b', firstName: 'Bob', lastName: 'B', age: 5 },
