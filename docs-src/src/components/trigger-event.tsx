@@ -28,7 +28,7 @@ export type RedditEventType =
     | 'Lead'
     | 'Purchase';
 
-const CONVERSION_WORKER_URL = 'https://rxdb-events.daniel-meyer-e90.workers.dev';
+export const CONVERSION_WORKER_URL = 'https://rxdb-events.daniel-meyer-e90.workers.dev';
 /**
  * Written by storeAdClickId() in Root.tsx when the user lands with a
  * gclid/gbraid/wbraid URL param. Shape: { k, v, t }.
