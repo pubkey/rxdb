@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxLocalDocument.$` emitted an outdated state and missed the newer one when the observable was created before a write and subscribed after it",
+    "links": [],
+    "priority": 4
+}

@@ -1,4 +1,4 @@
-import { Observable } from 'rxjs';
+import { Observable, defer } from 'rxjs';
 import {
     distinctUntilChanged,
     filter,
@@ -101,7 +101,7 @@ const RxLocalDocumentPrototype: any = {
          * to not leak their state into the database-level local doc observable.
          */
         const parentIsDatabase = isRxDatabase(_this.parent);
-        return _this.parent.eventBulks$.pipe(
+        return defer(() => _this.parent.eventBulks$.pipe(
             filter((bulk: RxChangeEventBulk<any>) =>
                 !!bulk.isLocal &&
                 (parentIsDatabase ? !bulk.collectionName : true)
@@ -109,9 +109,10 @@ const RxLocalDocumentPrototype: any = {
             map((bulk: RxChangeEventBulk<any>) => bulk.events.find((ev: RxStorageChangeEvent<any>) => ev.documentId === id)),
             filter((event: RxStorageChangeEvent<any> | undefined) => !!event),
             map((changeEvent: any) => ensureNotFalsy(changeEvent).documentData),
-            startWith(state.docCache.getLatestDocumentData(this.primary)),
+            startWith(state.docCache.getLatestDocumentData(id)),
             distinctUntilChanged((prev: any, curr: any) => prev._rev === curr._rev),
-            map((docData: any) => state.docCache.getCachedRxDocument(docData)),
+            map((docData: any) => state.docCache.getCachedRxDocument(docData))
+        )).pipe(
             shareReplay(RXJS_SHARE_REPLAY_DEFAULTS)
         ) as Observable<any>;
     },
