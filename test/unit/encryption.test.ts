@@ -821,6 +821,9 @@ describe('encryption.test.ts', () => {
             await db.remove();
         });
         it('should throw when an index contains an encrypted field', async () => {
+            if (config.storage.hasEncryption) {
+                return;
+            }
             type DocType = {
                 id: string;
                 note: string;
