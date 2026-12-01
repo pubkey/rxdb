@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX a query with `null` in an `$eq`, `$gt`, `$gte`, `$lt` or `$lte` selector on an indexed field returned documents that do not match, for example `{ name: { $eq: null } }` returned all documents in the memory and localStorage RxStorage",
+    "links": [],
+    "priority": 6
+}
