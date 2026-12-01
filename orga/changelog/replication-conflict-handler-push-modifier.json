@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the conflict handler of a replication with a `push.modifier` got the `newDocumentState` and `assumedMasterState` in the output format of the push modifier instead of the local document format. A conflict handler that returned the `newDocumentState` wrote the push-modified document into the local collection",
+    "links": [],
+    "priority": 5
+}

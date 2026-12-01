@@ -408,6 +408,79 @@ describe('replication.test.ts', () => {
 
             await localCollection.database.close();
         });
+        it('should give the conflict handler the local document states and not the ones of the push modifier', async () => {
+            const conflictInputs: { newName: string; assumedName?: string; }[] = [];
+            const forkWinsConflictHandler: RxConflictHandler<HumanWithTimestampDocumentType> = {
+                isEqual: defaultConflictHandler.isEqual,
+                resolve(i) {
+                    conflictInputs.push({
+                        newName: i.newDocumentState.name,
+                        assumedName: i.assumedMasterState ? i.assumedMasterState.name : undefined
+                    });
+                    return Promise.resolve(i.newDocumentState);
+                }
+            };
+            const localCollection = await humansCollection.createHumanWithTimestamp(
+                0,
+                randomToken(10),
+                false,
+                config.storage.getStorage(),
+                forkWinsConflictHandler
+            );
+            await localCollection.insert(schemaObjects.humanWithTimestampData({
+                id: 'conflict-doc',
+                name: 'local'
+            }));
+
+            const SERVER_PREFIX = 'server:';
+            let pushCalls = 0;
+            const replicationState = replicateRxCollection<HumanWithTimestampDocumentType, any>({
+                collection: localCollection,
+                replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                live: false,
+                pull: {
+                    handler: (lastPulledCheckpoint: CheckpointType) => Promise.resolve({
+                        documents: [],
+                        checkpoint: lastPulledCheckpoint
+                    }),
+                    modifier: (doc) => {
+                        doc = clone(doc);
+                        doc.name = doc.name.slice(SERVER_PREFIX.length);
+                        return doc;
+                    }
+                },
+                push: {
+                    handler: (rows) => {
+                        pushCalls++;
+                        if (pushCalls > 1) {
+                            return Promise.resolve([]);
+                        }
+                        return Promise.resolve(
+                            rows.map(row => ({
+                                ...row.newDocumentState,
+                                name: SERVER_PREFIX + 'master'
+                            }))
+                        );
+                    },
+                    modifier: (doc) => {
+                        doc = clone(doc);
+                        doc.name = SERVER_PREFIX + doc.name;
+                        return doc;
+                    }
+                }
+            });
+            ensureReplicationHasNoErrors(replicationState);
+            await replicationState.awaitInitialReplication();
+
+            assert.deepStrictEqual(conflictInputs, [{
+                newName: 'local',
+                assumedName: undefined
+            }]);
+            const localDoc = await localCollection.findOne('conflict-doc').exec(true);
+            assert.strictEqual(localDoc.name, 'local');
+
+            await localCollection.database.close();
+        });
         it('should skip the document when the push-modifier returns null', async () => {
             const { localCollection, remoteCollection } = await getTestCollections({
                 local: 0,
