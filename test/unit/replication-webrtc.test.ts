@@ -5,6 +5,7 @@ import {
     RxCollection,
     defaultHashSha256,
     createRxDatabase,
+    ensureNotFalsy,
     RxError
 } from '../../plugins/core/index.mjs';
 
@@ -174,7 +175,8 @@ describe('replication-webrtc.test.ts', function () {
 
     async function syncCollections<RxDocType>(
         topic: string,
-        collections: RxCollection<RxDocType>[]
+        collections: RxCollection<RxDocType>[],
+        peerWrtc: SimplePeerWrtc = wrtc
     ): Promise<RxWebRTCReplicationPool<RxDocType, SimplePeer>[]> {
         const ret = await Promise.all(
             collections.map(async (collection) => {
@@ -185,7 +187,7 @@ describe('replication-webrtc.test.ts', function () {
                     // connectionHandlerCreator: getConnectionHandlerP2PCF(),
                     connectionHandlerCreator: getConnectionHandlerSimplePeer({
                         signalingServerUrl,
-                        wrtc,
+                        wrtc: peerWrtc,
                         webSocketConstructor
                     }),
                     pull: {},
@@ -293,6 +295,68 @@ describe('replication-webrtc.test.ts', function () {
         if (isFastMode()) {
             return;
         }
+        it('should reconnect when the remote side does not notice that a connection was closed', async () => {
+            /**
+             * Simulates a network that loses the packets which tell
+             * the remote side that a connection was closed.
+             */
+            const baseWrtc = wrtc ? wrtc : {
+                RTCPeerConnection,
+                RTCSessionDescription,
+                RTCIceCandidate
+            };
+            const closeLostConnections: { reallyClose(): void; }[] = [];
+            class RTCPeerConnectionWithLostClose extends baseWrtc.RTCPeerConnection {
+                constructor(configuration?: RTCConfiguration) {
+                    super(configuration);
+                    closeLostConnections.push(this);
+                    this.addEventListener('datachannel', (ev: RTCDataChannelEvent) => {
+                        ev.channel.close = () => { };
+                    });
+                }
+                createDataChannel(label: string, dataChannelDict?: RTCDataChannelInit): RTCDataChannel {
+                    const channel = super.createDataChannel(label, dataChannelDict);
+                    channel.close = () => { };
+                    return channel;
+                }
+                close() { }
+                reallyClose() {
+                    super.close();
+                }
+            }
+            const wrtcWithLostClose: SimplePeerWrtc = {
+                RTCPeerConnection: RTCPeerConnectionWithLostClose,
+                RTCSessionDescription: baseWrtc.RTCSessionDescription,
+                RTCIceCandidate: baseWrtc.RTCIceCandidate
+            };
+
+            const c1 = await humansCollection.create(1, 'aaa');
+            const c2 = await humansCollection.create(1, 'bbb');
+            const pools = await syncCollections(randomToken(10), [c1, c2], wrtcWithLostClose);
+            await awaitCollectionsInSync([c1, c2]);
+
+            /**
+             * Only one side of a connection is the initiator,
+             * so the connection is closed once on each side.
+             */
+            const closedPeers = new Set<SimplePeer>();
+            for (const pool of pools) {
+                let peer: SimplePeer | undefined;
+                await waitUntil(() => {
+                    peer = Array.from(pool.peerStates$.getValue().keys()).find(p => !closedPeers.has(p));
+                    return !!peer;
+                });
+                closedPeers.add(ensureNotFalsy(peer));
+                ensureNotFalsy(peer).destroy();
+
+                await c1.insert(schemaObjects.humanData());
+                await awaitCollectionsInSync([c1, c2]);
+            }
+
+            await c1.database.close();
+            await c2.database.close();
+            closeLostConnections.forEach(connection => connection.reallyClose());
+        });
         it('should not spin or crash when the signaling server is not reachable', async () => {
             if (!isNode) {
                 return;
