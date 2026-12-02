@@ -294,6 +294,41 @@ describe('query-builder.test.js', () => {
 
             c.database.close();
         });
+        it('should keep or replace an array shorthand value when an operator is chained on the same field', async () => {
+            const c = await humansCollection.createBySchema(schemas.simpleArrayHero);
+            await c.bulkInsert([
+                { name: 'a', skills: ['x', 'y'] },
+                { name: 'b', skills: ['z'] }
+            ]);
+
+            const sizeQuery = c.find({
+                selector: {
+                    skills: ['x', 'y']
+                }
+            }).where('skills').size(3);
+            assert.deepStrictEqual(sizeQuery.mangoQuery.selector, {
+                skills: {
+                    $eq: ['x', 'y'],
+                    $size: 3
+                }
+            });
+            assert.deepStrictEqual(await sizeQuery.exec(), []);
+
+            const eqQuery = c.find({
+                selector: {
+                    skills: ['x', 'y']
+                }
+            }).where('skills').eq(['z']);
+            assert.deepStrictEqual(eqQuery.mangoQuery.selector, {
+                skills: {
+                    $eq: ['z']
+                }
+            });
+            const eqResult = await eqQuery.exec();
+            assert.deepStrictEqual(eqResult.map(d => d.name), ['b']);
+
+            c.database.close();
+        });
         it('should merge a null operator value via .where(object)', async () => {
             const c = await humansCollection.create(0);
             await c.bulkInsert([
