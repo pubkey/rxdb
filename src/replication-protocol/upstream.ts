@@ -21,6 +21,7 @@ import {
     batchArray,
     clone,
     ensureNotFalsy,
+    flatClone,
     getHeightOfRevision,
     PROMISE_RESOLVE_FALSE
 } from '../plugins/utils/index.ts';
@@ -402,6 +403,12 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
             const writeRowsArray = Object.values(writeRowsToMaster);
             const conflictIds: Set<string> = new Set();
             const conflictsById: ById<WithDeleted<RxDocType>> = Object.create(null);
+            /**
+             * The replicationHandler.masterWrite() of the replication plugin
+             * replaces the document states of the rows with the output of the push modifier.
+             * The conflict handler must get the states of the fork instead.
+             */
+            const writeRowsBeforeMasterWrite: ById<RxReplicationWriteToMasterRow<RxDocType>> = Object.create(null);
 
             /**
              * To always respect the push.batchSize,
@@ -427,6 +434,9 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
                             })
                         );
                     }
+                    writeBatch.forEach(row => {
+                        writeRowsBeforeMasterWrite[(row.newDocumentState as any)[state.primaryPath]] = flatClone(row);
+                    });
                     const masterWriteResult = await replicationHandler.masterWrite(writeBatch);
                     if (masterWriteResult === MASTER_WRITE_NOT_SENT) {
                         hasNotSentBatch = true;
@@ -505,7 +515,7 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
                     Object
                         .entries(conflictsById)
                         .map(([docId, realMasterState]) => {
-                            const writeToMasterRow = writeRowsToMaster[docId];
+                            const writeToMasterRow = writeRowsBeforeMasterWrite[docId];
                             const input = {
                                 newDocumentState: writeToMasterRow.newDocumentState,
                                 assumedMasterState: writeToMasterRow.assumedMasterState,
