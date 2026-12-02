@@ -205,7 +205,7 @@ export function getRxStorageRemoteWebsocket(
         mode: options.mode,
         async messageChannelCreator() {
             const messages$ = new Subject<MessageFromRemote>();
-            const websocketClient = await createWebSocketClient(options as any);
+            const websocketClient = await createWebSocketClient({ url: options.url } as any);
             websocketClient.message$.subscribe((msg: any) => {
                 void deserializeBlobsFromWs(msg)
                     .then(deserialized => {
