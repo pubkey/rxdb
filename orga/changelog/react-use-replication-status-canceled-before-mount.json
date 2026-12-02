@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX `useReplicationStatus()` returned `canceled: false` for a replication that was canceled before the hook was mounted, for example a non-live replication that had already finished or a replication of a closed collection",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9927",
+            "linkText": "#9927"
+        }
+    ],
     "priority": 3
 }
