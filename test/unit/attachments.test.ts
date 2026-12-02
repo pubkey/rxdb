@@ -805,6 +805,28 @@ describe('attachments.test.ts', () => {
             assert.strictEqual(data, insertData);
             c.database.close();
         });
+        it('should re-insert a removed document with an encrypted inline attachment', async () => {
+            const c = await createEncryptedAttachmentsCollection(0);
+            const docData = schemaObjects.humanData();
+            const doc = await c.insert(docData);
+            await doc.remove();
+
+            const insertData = 'foo bar aaa';
+            await c.insert({
+                ...docData,
+                _attachments: [{
+                    id: 'cat.txt',
+                    type: 'text/plain',
+                    data: createBlob(insertData, 'text/plain')
+                }]
+            });
+
+            const reInserted = await c.findOne(docData.passportId).exec(true);
+            const attachment = ensureNotFalsy(reInserted.getAttachment('cat.txt'));
+            const data = await attachment.getStringData();
+            assert.strictEqual(data, insertData);
+            c.database.close();
+        });
         it('should be able to render an encrypted stored image attachment', async () => {
             if (isNode || isDeno || isBun) {
                 return;
