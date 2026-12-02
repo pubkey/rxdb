@@ -40,7 +40,7 @@ Different SQLite libraries have different APIs to open a database and run statem
 - `getSQLiteBasicsExpoSQLiteAsync()` for `expo-sqlite` in current Expo SDK versions, and `getSQLiteBasicsExpoSQLite()` for the non-async API of older Expo SDKs.
 - `getSQLiteBasicsWebSQL()` for `react-native-sqlite-2`.
 - `getSQLiteBasicsCapacitor()` for `@capacitor-community/sqlite` in Capacitor apps.
-- `getSQLiteBasicsTauri()` for the Tauri SQL plugin.
+- `getSQLiteBasicsTauri()` for the Tauri SQL plugin, as shown in the [Tauri database guide](../../tauri-database.md).
 
 Notice that the storage requires SQLite version `3.38.0` or newer because it uses the SQLite JSON functions like `JSON_EXTRACT` to query document fields. The full code samples for every adapter are on the [SQLite RxStorage](../../rx-storage-sqlite.md) page.
 

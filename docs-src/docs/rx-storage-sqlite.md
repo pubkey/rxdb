@@ -336,7 +336,7 @@ const myRxDatabase = await createRxDatabase({
 <Steps>
 
 #### 1. Add the Tauri SQL plugin
-Add the [Tauri SQL plugin](https://tauri.app/plugin/sql/#setup) to your Tauri project.
+Add the [Tauri SQL plugin](https://tauri.app/plugin/sql/#setup) to your Tauri project. The [Tauri database guide](./tauri-database.md) explains the full setup, including the required permissions.
 
 #### 2. Add sqlite as your database engine
 Make sure to add `sqlite` as your database engine by running `cargo add tauri-plugin-sql --features sqlite` inside `src-tauri`.

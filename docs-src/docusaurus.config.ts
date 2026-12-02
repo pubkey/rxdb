@@ -303,6 +303,7 @@ Topic-specific documentation files:
                     'rx-storage-sharding.md',
                     'rx-storage-localstorage-meta-optimizer.md',
                     'electron.md',
+                    'tauri-database.md',
                     // Replication
                     'replication.md',
                     'replication-http.md',

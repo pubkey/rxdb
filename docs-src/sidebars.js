@@ -714,6 +714,7 @@ const sidebars = {
         'capacitor-database',
         'alternatives',
         'electron-database',
+        'tauri-database',
         'articles/optimistic-ui',
         'articles/local-database',
         'articles/react-native-encryption',
