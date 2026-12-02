@@ -570,15 +570,20 @@ export type FinalCtaStyle = 'gradient' | 'dark' | 'card' | 'split' | 'minimal';
 export function FinalCta(props: {
     title: ReactNode;
     text?: ReactNode;
-    primary: SemCta;
+    primary?: SemCta;
     secondary?: SemCta;
     install?: boolean | string;
     agentPrompt?: ReactNode;
+    /**
+     * (optional) Replaces install, agentPrompt and the buttons.
+     */
+    actions?: ReactNode;
     /**
      * (optional) [default='dark']
      */
     variant?: FinalCtaStyle;
 }) {
+    const primary = props.primary;
     const variant = props.variant ?? 'dark';
     const secondary = props.secondary;
     const centered = variant !== 'split' && variant !== 'minimal';
@@ -591,17 +596,17 @@ export function FinalCta(props: {
         : null;
     const agent = props.agentPrompt ? <div style={{ display: 'flex', justifyContent: justify }}>{props.agentPrompt}</div> : null;
 
-    const buttons = variant === 'minimal'
+    const buttons = !primary ? null : variant === 'minimal'
         ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 28, fontSize: 17, fontWeight: 700 }}>
-            <a href={props.primary.href} onClick={() => triggerTrackingEvent(props.primary.trackingId, 0.4)}>{props.primary.label} &rarr;</a>
+            <a href={primary.href} onClick={() => triggerTrackingEvent(primary.trackingId, 0.4)}>{primary.label} &rarr;</a>
             {secondary ? <a href={secondary.href} style={{ color: '#c9cbd6' }} onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}>{secondary.label} &rarr;</a> : null}
         </div>
         : <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: justify }}>
-            <Button href={props.primary.href}
+            <Button href={primary.href}
                 primary={variant !== 'gradient'}
                 style={variant === 'gradient' ? { background: '#fff', color: '#0D0F18', border: '2px solid #fff', fontWeight: 800 } : undefined}
-                onClick={() => triggerTrackingEvent(props.primary.trackingId, 0.4)}
-            >{props.primary.label}</Button>
+                onClick={() => triggerTrackingEvent(primary.trackingId, 0.4)}
+            >{primary.label}</Button>
             {secondary ? <Button href={secondary.href}
                 onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}
             >{secondary.label}</Button> : null}
@@ -609,7 +614,7 @@ export function FinalCta(props: {
 
     const heading = <h2 className="sem-h2" style={{ ...semStyles.h2, fontSize: variant === 'minimal' ? 28 : 36 }}>{props.title}</h2>;
     const text = props.text ? <p style={{ ...semStyles.lead, color: variant === 'gradient' ? '#fff' : semStyles.lead.color }}>{props.text}</p> : null;
-    const actions = <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>{install}{agent}{buttons}</div>;
+    const actions = props.actions ?? <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>{install}{agent}{buttons}</div>;
 
     if (variant === 'split') {
         return <section style={{ ...semStyles.section, background: 'var(--bg-color)', borderTop: '2px solid var(--color-top)' }}>

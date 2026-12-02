@@ -353,8 +353,16 @@ export type SemSection = SemSectionBase & (
         text?: SemText;
         install?: boolean | string;
         agentPrompt?: SemAgentPrompt;
-        primary: SemPageCta;
+        /**
+         * (optional) Main button. Required unless `blocks` is set.
+         */
+        primary?: SemPageCta;
         secondary?: SemPageCta;
+        /**
+         * (optional) When set, these blocks are rendered below the text
+         * instead of install, agentPrompt, primary and secondary.
+         */
+        blocks?: SemBlock[];
     }
 );
 

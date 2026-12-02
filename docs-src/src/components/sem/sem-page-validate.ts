@@ -95,6 +95,9 @@ function checkSections(sections: SemSection[], path: string, errors: string[]) {
         }
         if (section.type === 'final-cta') {
             checkFinalCtaStyle(section.style, at + '.style', errors);
+            if (!section.primary && !section.blocks) {
+                errors.push(at + ': a final-cta needs `primary` or `blocks`');
+            }
         }
         for (const key of ['blocks', 'aside'] as const) {
             const blocks = (section as { [k: string]: unknown; })[key];

@@ -57,7 +57,7 @@ Every section has an `id` (unique on the page), a `type`, and optionally `hidden
 | `agent-prompt` | `agentPrompt` (`prompt`, `title`, `agents`: icon keys `claude`, `cursor`, `copilot`, `codex`) |
 | `blocks` | `blocks`, `aside` (right column), `hero` (render as the page H1 with hero background) |
 | `faq` | `items` (`question`, `answer`) |
-| `final-cta` | `title`, `text`, `install`, `agentPrompt`, `primary`, `secondary`, `style` (`dark` default, `gradient`, `card`, `split`, `minimal`) |
+| `final-cta` | `title`, `text`, `install`, `agentPrompt`, `primary`, `secondary`, `blocks`, `style` (`dark` default, `gradient`, `card`, `split`, `minimal`) |
 
 The heroes and `final-cta` also accept `agentPrompt`: a box "Build with your agent" with a prompt the visitor copies into a coding agent. `{}` uses the default prompt "Set up RxDB and show me the performance difference: https://rxdb.info/llms.txt", `{ "prompt": "..." }` replaces it.
 
@@ -100,7 +100,7 @@ Text fields are plain strings. The renderer creates text nodes only, never HTML,
 Variations and remote pages describe changes to a base page. They are applied in this order:
 
 1. `add`: new sections, each `{ "section": {...}, "after": "<id>" }` or `"before": "<id>"`. Without both, the section is appended.
-2. `sections`: fields are shallow-merged into the section with that id (nested objects like `ctas` are replaced as a whole). `null` removes the section. Added sections can be changed too.
+2. `sections`: fields are shallow-merged into the section with that id (nested objects like `ctas` are replaced as a whole). `null` for a section removes the section, `null` for a field removes that field, for example `{ "final": { "install": null } }`. Added sections can be changed too.
 3. `order`: section ids in render order. Sections that are not listed are skipped.
 
 `metaTitle`, `metaDescription`, `headerCta`, `stickyCta` and `finalCtaStyle` can be changed as well. So the footer look can be a/b tested without knowing the section id, see `examples/footer-ab-test.json`:
@@ -112,6 +112,8 @@ Variations and remote pages describe changes to a base page. They are applied in
     "c": { "finalCtaStyle": "split" }
 }
 ```
+
+The content of the footer is changed the same way as any other section. A `blocks` list replaces its install box, agent prompt and buttons, see `examples/footer-content-ab-test.json`.
 
 ```json
 "variations": {

@@ -457,7 +457,8 @@ function renderSection(section: SemSection, page: SemPageData): ReactNode {
                 install={section.install}
                 agentPrompt={renderAgentPrompt(section.agentPrompt, prefix, style !== 'split' && style !== 'minimal')}
                 variant={style}
-                primary={toCta(section.primary, prefix + '_primary')}
+                actions={section.blocks ? renderBlocks(section.blocks, prefix, style !== 'split' && style !== 'minimal') : undefined}
+                primary={section.primary ? toCta(section.primary, prefix + '_primary') : undefined}
                 secondary={section.secondary ? toCta(section.secondary, prefix + '_secondary') : undefined}
             />;
         }
