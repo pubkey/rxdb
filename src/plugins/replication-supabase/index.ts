@@ -87,6 +87,15 @@ export function replicateSupabase<RxDocType>(
 
         return doc;
     }
+    function docToRow(doc: WithDeleted<RxDocType>): Record<string, any> {
+        const row: Record<string, any> = flatClone(doc);
+        delete row._deleted;
+        row[deletedField] = !!doc._deleted;
+
+        // modified field will be set server-side
+        delete row[modifiedField];
+        return row;
+    }
     async function fetchById(id: string): Promise<WithDeleted<RxDocType>> {
         const { data, error } = await (options.client as any)
             .from(options.tableName)
@@ -174,7 +183,7 @@ export function replicateSupabase<RxDocType>(
         ) {
             async function insertOrReturnConflict(doc: WithDeleted<RxDocType>): Promise<WithDeleted<RxDocType> | undefined> {
                 const id = (doc as any)[primaryPath];
-                const { error } = await options.client.from(options.tableName).insert(doc)
+                const { error } = await options.client.from(options.tableName).insert(docToRow(doc));
                 if (!error) {
                     return;
                 } else if (error.code == POSTGRES_INSERT_CONFLICT_CODE) {
@@ -191,20 +200,9 @@ export function replicateSupabase<RxDocType>(
             ): Promise<WithDeleted<RxDocType> | undefined> {
                 ensureNotFalsy(assumedMasterState);
                 const id = (doc as any)[primaryPath];
-                const toRow: Record<string, any> = flatClone(doc);
-                if (doc._deleted) {
-                    toRow[deletedField] = !!doc._deleted;
-                    if (deletedField !== '_deleted') {
-                        delete toRow._deleted;
-                    }
-                }
-
-                // modified field will be set server-side
-                delete toRow[modifiedField];
-
                 let query = options.client
                     .from(options.tableName)
-                    .update(toRow);
+                    .update(docToRow(doc));
 
                 query = addDocEqualityToQuery(
                     collection.schema.jsonSchema,

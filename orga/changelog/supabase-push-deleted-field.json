@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the Supabase replication could not push any document when the `deletedField` option was set to a column other than `_deleted`, because inserts and updates sent the `_deleted` field instead of the configured column and the conflict check filtered on a `_deleted` column. Also inserts no longer send the `modifiedField`, so the server sets it, the same as on updates",
+    "links": [],
+    "priority": 5
+}

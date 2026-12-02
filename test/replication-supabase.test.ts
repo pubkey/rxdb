@@ -488,6 +488,88 @@ describe('replication-supabase.test.ts', function () {
 
             await collection.database.remove();
         });
+        it('should push inserts, updates and deletes with a custom deletedField', async () => {
+            const deletedFieldTableName = 'humans_deleted_field';
+            const { error: cleanUpError } = await supabase
+                .from(deletedFieldTableName)
+                .delete()
+                .neq(primaryPath, 0);
+            if (cleanUpError) {
+                throw cleanUpError;
+            }
+
+            async function syncOnce(collection: RxCollection<PrimaryHumanDocType>) {
+                const replicationState = replicateSupabase<PrimaryHumanDocType>({
+                    tableName: deletedFieldTableName,
+                    client: supabase,
+                    replicationIdentifier: 'sync-once-deleted-field',
+                    collection,
+                    deletedField: 'deleted',
+                    live: false,
+                    pull: {
+                        batchSize,
+                        modifier: d => {
+                            if (!d.age) {
+                                delete d.age;
+                            }
+                            return d;
+                        }
+                    },
+                    push: {
+                        batchSize
+                    }
+                });
+                ensureReplicationHasNoErrors(replicationState);
+                await replicationState.awaitInitialReplication();
+                await replicationState.awaitInSync();
+                await replicationState.cancel();
+            }
+            async function getDeletedFieldServerState(): Promise<any[]> {
+                const { data, error } = await supabase
+                    .from(deletedFieldTableName)
+                    .select('*');
+                if (error) {
+                    throw error;
+                }
+                return data;
+            }
+
+            const collectionA = await humansCollection.createPrimary(0, undefined, false);
+            const docId = 'deleted-field-doc';
+            await collectionA.insert({
+                passportId: docId,
+                firstName: 'first',
+                lastName: 'last'
+            });
+            await syncOnce(collectionA);
+            let serverState = await getDeletedFieldServerState();
+            assert.strictEqual(serverState.length, 1);
+            assert.strictEqual(serverState[0].firstName, 'first');
+            assert.strictEqual(serverState[0].deleted, false);
+
+            const doc = await collectionA.findOne(docId).exec(true);
+            await doc.incrementalPatch({ firstName: 'updated' });
+            await syncOnce(collectionA);
+            serverState = await getDeletedFieldServerState();
+            assert.strictEqual(serverState[0].firstName, 'updated');
+            assert.strictEqual(serverState[0].deleted, false);
+
+            const collectionB = await humansCollection.createPrimary(0, undefined, false);
+            await syncOnce(collectionB);
+            const docB = await collectionB.findOne(docId).exec(true);
+            assert.strictEqual(docB.firstName, 'updated');
+
+            await docB.remove();
+            await syncOnce(collectionB);
+            serverState = await getDeletedFieldServerState();
+            assert.strictEqual(serverState[0].deleted, true);
+
+            await syncOnce(collectionA);
+            assert.strictEqual(await collectionA.findOne(docId).exec(), null);
+
+            await collectionA.database.remove();
+            await collectionB.database.remove();
+        });
         it('#7513 push.modifier is never applied', async () => {
             await cleanUpServer();
 

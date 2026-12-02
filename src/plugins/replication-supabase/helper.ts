@@ -30,6 +30,7 @@ export function addDocEqualityToQuery<RxDocType>(
     const ignoreKeys = new Set([
         modifiedField,
         deletedField,
+        '_deleted',
         '_meta',
         '_attachments',
         '_rev'
