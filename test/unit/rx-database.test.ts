@@ -331,6 +331,31 @@ describe('rx-database.test.ts', () => {
                 assert.ok(isRxDatabase(db2));
                 await db2.close();
             });
+            it('must keep rejecting duplicates after an instance with ignoreDuplicate has been closed', async () => {
+                const name = randomToken(10);
+                const storage = config.storage.getStorage();
+                const db = await createRxDatabase({
+                    name,
+                    storage
+                });
+                const dbIgnoreDuplicate = await createRxDatabase({
+                    name,
+                    storage,
+                    ignoreDuplicate: true
+                });
+                await dbIgnoreDuplicate.close();
+
+                await AsyncTestUtil.assertThrows(
+                    () => createRxDatabase({
+                        name,
+                        storage
+                    }),
+                    'RxError',
+                    'DB8'
+                );
+                assert.strictEqual(db.closed, false);
+                await db.close();
+            });
         });
     });
     describe('.addCollections()', () => {

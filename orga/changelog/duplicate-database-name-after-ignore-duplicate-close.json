@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `createRxDatabase()` did not throw `DB8` for a duplicate database name after an instance of that name, created with `ignoreDuplicate: true`, was closed while the first instance was still open",
+    "links": [],
+    "priority": 3
+}
