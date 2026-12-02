@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX Google Drive and Microsoft OneDrive replication with `attachments: false` reverted local changes of documents with attachments because every push was detected as a conflict",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9917",
+            "linkText": "#9917"
+        }
+    ],
     "priority": 5
 }
