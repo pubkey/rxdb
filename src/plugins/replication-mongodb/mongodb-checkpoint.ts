@@ -34,7 +34,7 @@ export async function getDocsSinceChangestreamCheckpoint<MongoDocType>(
     resumeToken: MongoDBChangeStreamResumeToken,
     limit: number
 ): Promise<{ docs: WithDeleted<MongoDocType>[], nextToken: MongoDBChangeStreamResumeToken }> {
-    const resultByDocId = new Map<string, Promise<WithDeleted<MongoDocType>>>();
+    const resultByDocId = new Map<string, () => Promise<WithDeleted<MongoDocType>>>();
     const changeStream = mongoCollection.watch(
         [],
         {
@@ -52,11 +52,7 @@ export async function getDocsSinceChangestreamCheckpoint<MongoDocType>(
      */
     let nextToken = resumeToken;
 
-    return new Promise(async (res, rej) => {
-        changeStream.on('error', (err: any) => {
-            rej(err);
-        });
-
+    try {
         while (resultByDocId.size < limit) {
             const change = await changeStream.tryNext();
             if (change) {
@@ -70,13 +66,13 @@ export async function getDocsSinceChangestreamCheckpoint<MongoDocType>(
                     );
                     const beforeDoc = mongodbDocToRxDB(primaryPath, beforeDocMongo as any);
                     beforeDoc._deleted = true;
-                    resultByDocId.set(docId, Promise.resolve(beforeDoc as any));
+                    resultByDocId.set(docId, () => Promise.resolve(beforeDoc as any));
                 } else if (
                     change.operationType === 'insert' ||
                     change.operationType === 'update' ||
                     change.operationType === 'replace'
                 ) {
-                    resultByDocId.set(docId, mongoCollection.findOne({ _id: docId }).then((doc: any) => {
+                    resultByDocId.set(docId, () => mongoCollection.findOne({ _id: docId }).then((doc: any) => {
                         if (doc) {
                             return mongodbDocToRxDB(primaryPath, doc);
                         } else {
@@ -94,12 +90,12 @@ export async function getDocsSinceChangestreamCheckpoint<MongoDocType>(
                 break;
             }
         }
+    } finally {
+        await changeStream.close();
+    }
 
-        changeStream.close();
-
-        const docs = await Promise.all(Array.from(resultByDocId.values()));
-        res({ docs, nextToken: nextToken as any });
-    });
+    const docs = await Promise.all(Array.from(resultByDocId.values()).map(getDoc => getDoc()));
+    return { docs, nextToken: nextToken as any };
 }
 
 export async function getDocsSinceDocumentCheckpoint<MongoDocType>(
