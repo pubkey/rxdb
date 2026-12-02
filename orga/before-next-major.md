@@ -809,3 +809,25 @@ Todo:
 - Pass the full new document state to the `changeValidator` of `/set`, not only the fields the client sent.
 - Update the REST paths in `docs-src/docs/rx-server.md`: `set` replaces documents, `patch` updates the given fields.
 - Breaking: clients that send partial documents to `/set` delete the fields they leave out. They have to send full documents or switch to `/patch`.
+
+## Update the Fulltext Search plugin from FlexSearch 0.7 to 0.8
+
+The premium [Fulltext Search](https://rxdb.info/fulltext-search.html) plugin depends on `flexsearch` `0.7.43`. FlexSearch `0.8` fixes multi-word queries with `suggest: true`: for the documents `apple banana`, `apple` and `banana`, the query `apple banana` returns 1 document on `0.7.43` and all 3 on `0.8.212`. It also adds the `Encoder` class, so that `indexOptions` can carry a custom encoder with a stemmer and a stopword filter.
+
+The update cannot be done in a normal release:
+
+- `indexOptions` change. FlexSearch `0.8` has no `charset` option, and the language options (stemmer, filter, matcher) moved into the `Encoder`. TypeScript code that sets them no longer compiles.
+- Search results change. The default encoding and the ranking differ between `0.7` and `0.8`, so the same query on the same data can return other documents.
+- The persisted index of `0.7` cannot be imported into `0.8`. The exported keys changed from `reg`, `cfg`, `map`, `ctx` to chunked keys like `1.reg`, `1.map`, `1.ctx`, and the data layout is different.
+- No way back. After `0.8` has written its index rows, an older version of the plugin cannot import them. Two browser tabs that run the old and the new version at the same time are not handled either.
+
+Todo:
+- Update `flexsearch` to `0.8` in RxDB Premium.
+- `cleanup()` must await the promise that `index.export()` returns. The current code waits for the four keys of `0.7` and never resolves with `0.8`. Index rows that the export did not overwrite must be removed.
+- When index rows with the `0.7` names are found, remove the `*_flexsearch` collection and the checkpoint of the pipeline, so that the index is built again from the source collection on the first start.
+- Keep `fastupdate` enabled by default. `0.7` had it enabled, `0.8` has it disabled, and without it each update of an already indexed document scans the whole index (re-adding 8000 documents: 88 ms on `0.7.43`, 6107 ms on `0.8.212`, 99 ms on `0.8.212` with `fastupdate: true`). FlexSearch `0.8` cannot import into an index that has `fastupdate` enabled, so it must be disabled when a persisted index is imported.
+- On initialization, sort the append rows by their write time and only add the latest state of each document to the index.
+- Update `docs-src/docs/fulltext-search.md`: `charset` is replaced by `encoder` (for example `encoder: Charset.LatinAdvanced`), show how to pass an `Encoder` instance, and say that the same `indexOptions` must be passed on each start because they are not stored with the index.
+- Changelog: tell users that the index is rebuilt once on the first start, which takes time on big collections, and that search results can differ.
+
+An implementation with tests is in the pull request `#636` of the RxDB Premium repository.
