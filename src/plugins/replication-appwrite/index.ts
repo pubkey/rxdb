@@ -140,7 +140,10 @@ export function replicateAppwrite<RxDocType>(
                 const updateDocsOnServer = await databases.listDocuments(
                     options.databaseId,
                     options.collectionId,
-                    [query]
+                    [
+                        query,
+                        Query.limit(nonInsertRows.length)
+                    ]
                 );
                 updateDocsOnServer.documents.forEach((doc: any) => {
                     const docDataInDb = appwriteDocToRxDB<RxDocType>(doc, primaryKey, options.deletedField);

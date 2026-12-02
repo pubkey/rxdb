@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the Appwrite replication failed to push updates when more than 25 updated documents were pushed in one batch, because the push handler fetched the server state without a `Query.limit()` and Appwrite returns at most 25 documents by default",
+    "links": [],
+    "priority": 5
+}

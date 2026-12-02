@@ -11,7 +11,9 @@ import {
 
 import {
     ensureReplicationHasNoErrors,
-    runReplicationBaseTestSuite
+    runReplicationBaseTestSuite,
+    humansCollection,
+    schemaObjects
 } from '../plugins/test-utils/index.mjs';
 
 import { RxDBDevModePlugin } from '../plugins/dev-mode/index.mjs';
@@ -212,5 +214,60 @@ describe('replication-appwrite.test.ts', function () {
         isDeleted: (doc) => !!(doc as any).deleted,
         getPrimaryOfServerDoc: (doc) => doc.$id,
         waitTime: 300,
+    });
+
+    describe('issues', () => {
+        it('should push updates of more documents than the default page size of listDocuments()', async () => {
+            await cleanUpServer();
+            /**
+             * Appwrite returns at most 25 documents
+             * when no Query.limit() is given.
+             */
+            const amount = 30;
+            const collection = await humansCollection.create(0, undefined, false);
+            await collection.bulkInsert(
+                new Array(amount).fill(0).map(() => schemaObjects.humanData(
+                    randomString(10, appwritePrimaryKeyCharset),
+                    20,
+                    'initial'
+                ))
+            );
+            async function syncOnce() {
+                const replicationState = replicateAppwrite({
+                    client: getClient(),
+                    collectionId,
+                    databaseId,
+                    deletedField: 'deleted',
+                    replicationIdentifier: 'sync-once-many-updates',
+                    collection,
+                    live: false,
+                    push: {
+                        batchSize: amount
+                    }
+                });
+                ensureReplicationHasNoErrors(replicationState);
+                await replicationState.awaitInitialReplication();
+                await replicationState.awaitInSync();
+                await replicationState.cancel();
+            }
+            await syncOnce();
+
+            const docs = await collection.find().exec();
+            await Promise.all(docs.map(doc => doc.incrementalPatch({ firstName: 'updated' })));
+            await syncOnce();
+
+            const serverDocs = await databases.listDocuments(
+                databaseId,
+                collectionId,
+                [Query.limit(amount + 10)]
+            );
+            assert.strictEqual(serverDocs.documents.length, amount);
+            serverDocs.documents.forEach(doc => assert.strictEqual(doc.firstName, 'updated'));
+
+            await collection.database.close();
+            for (const doc of serverDocs.documents) {
+                await databases.deleteDocument(databaseId, collectionId, doc.$id);
+            }
+        });
     });
 });
