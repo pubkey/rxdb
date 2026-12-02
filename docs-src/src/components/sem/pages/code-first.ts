@@ -18,6 +18,7 @@ export const SEM_PAGE_CODE_FIRST: SemPageData = {
             title: 'A **JavaScript Database** With Queries, Schemas and Sync',
             text: 'RxDB stores your data on the device and adds what IndexedDB is missing: a NoSQL query API, JSON schemas, query results that update themselves and replication to your own backend.',
             install: true,
+            agentPrompt: {},
             ctas: {
                 primary: { label: 'Start the Quickstart', href: '/quickstart.html' },
                 secondary: { label: 'View on GitHub', href: '/code/' },
@@ -79,6 +80,7 @@ export const SEM_PAGE_CODE_FIRST: SemPageData = {
             title: 'Store Your First Document in 5 Minutes',
             text: 'The Quickstart runs in the browser without a server.',
             install: true,
+            agentPrompt: {},
             primary: { label: 'Start the Quickstart', href: '/quickstart.html' }
         }
     ]
