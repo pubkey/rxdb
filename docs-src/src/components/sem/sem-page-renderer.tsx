@@ -8,6 +8,10 @@ import {
 import { SemCode } from './sem-code';
 import { semInline } from './sem-inline';
 import { applySemVariation } from './sem-page-changes';
+import { fillSemKeyword, pickSemKeyword } from './sem-keyword';
+import {
+    AnnouncementBar, CaseStudyCard, CodeDiff, GithubStarsButton, PricingTeaser, SemAnimation
+} from './sem-blocks-extra';
 import {
     SemAgentPrompt, SemBenchmarkChart, SemBlock, SemCtaGroup, SemPageCta, SemPageData, SemSection, SemVisual
 } from './sem-page-types';
@@ -264,6 +268,30 @@ function renderBlock(block: SemBlock, prefix: string, centered?: boolean): React
             return <SemFaq items={block.items.map(item => ({ question: item.question, answer: <p>{semInline(item.answer)}</p> }))} />;
         case 'logos':
             return <LogoWall title={semInline(block.title) ?? undefined} />;
+        case 'case-study':
+            return <CaseStudyCard
+                label={block.label}
+                result={semInline(block.result)}
+                href={block.href}
+                linkText={semInline(block.linkText) ?? undefined}
+                trackingId={prefix + '_case_study'}
+            />;
+        case 'github-stars':
+            return <div style={{ display: 'flex', justifyContent: align }}>
+                <GithubStarsButton label={semInline(block.label) ?? undefined} trackingId={prefix + '_github_stars'} />
+            </div>;
+        case 'pricing':
+            return <PricingTeaser
+                free={block.free ? { title: semInline(block.free.title), items: block.free.items?.map(i => semInline(i)) } : undefined}
+                premium={block.premium ? { title: semInline(block.premium.title), items: block.premium.items?.map(i => semInline(i)) } : undefined}
+                href={block.href}
+                linkText={semInline(block.linkText) ?? undefined}
+                trackingId={prefix + '_pricing'}
+            />;
+        case 'animation':
+            return <SemAnimation name={block.name} caption={semInline(block.caption) ?? undefined} />;
+        case 'code-diff':
+            return <CodeDiff title={block.title} before={block.before} after={block.after} />;
         default:
             return null;
     }
@@ -364,6 +392,14 @@ function renderSection(section: SemSection, page: SemPageData): ReactNode {
                     </div>
                 </div>
             </section>;
+        case 'announcement':
+            return <AnnouncementBar
+                key={section.id}
+                text={semInline(section.text)}
+                href={section.href}
+                linkText={semInline(section.linkText) ?? undefined}
+                trackingId={prefix + '_link'}
+            />;
         case 'proof-bar':
             return <ProofBar key={section.id} items={section.items?.map(item => ({ value: semInline(item.value), label: semInline(item.label) }))} />;
         case 'logo-wall':
@@ -487,7 +523,16 @@ function defaultStickyCta(data: SemPageData): SemPageCta | undefined {
 }
 
 export function SemPage(props: { data: SemPageData; variation?: string; }) {
-    const data = applySemVariation(props.data, props.variation);
+    const variationData = applySemVariation(props.data, props.variation);
+    /**
+     * The keyword is only known in the browser. The server and the first
+     * client render use the defaults to avoid a hydration mismatch.
+     */
+    const [keyword, setKeyword] = useState<string | undefined>(undefined);
+    useEffect(() => {
+        setKeyword(pickSemKeyword(variationData.keywords, location.search));
+    }, [variationData.keywords]);
+    const data = fillSemKeyword(variationData, keyword);
     const sticky = data.stickyCta === false ? undefined : (data.stickyCta ?? defaultStickyCta(data));
     return <SemLayout
         focused={data.focused !== false}

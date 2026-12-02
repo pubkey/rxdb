@@ -171,7 +171,36 @@ export type SemBlock =
     | { type: 'testimonial'; label: string; }
     | { type: 'features'; items: { title: SemText; text: SemText; href?: SemHref; }[]; columns?: 2 | 3; }
     | { type: 'faq'; items: { question: string; answer: SemText; }[]; }
-    | { type: 'logos'; title?: SemText; };
+    | { type: 'logos'; title?: SemText; }
+    /**
+     * Customer logo with one result sentence and a link to the case study.
+     * `label` selects the entry in REVIEW_ITEMS for the logo and location.
+     */
+    | { type: 'case-study'; label: string; result: SemText; href: SemHref; linkText?: SemText; }
+    /**
+     * "Star on GitHub" button with the current star count.
+     */
+    | { type: 'github-stars'; label?: SemText; }
+    /**
+     * Free core next to Premium. Prices come from constants.ts.
+     */
+    | {
+        type: 'pricing';
+        free?: { title?: SemText; items?: SemText[]; };
+        premium?: { title?: SemText; items?: SemText[]; };
+        href?: SemHref;
+        linkText?: SemText;
+    }
+    /**
+     * One of the docs animations, by its component name in
+     * src/components/animations/index.ts, for example 'ReactiveQuery'.
+     */
+    | { type: 'animation'; name: string; caption?: SemText; }
+    /**
+     * Line diff between two code versions. Removed lines are red,
+     * added lines green.
+     */
+    | { type: 'code-diff'; title?: string; before: string; after: string; };
 
 export type SemBlockType = SemBlock['type'];
 
@@ -250,6 +279,16 @@ export type SemSection = SemSectionBase & (
             cta: SemPageCta;
             note?: SemText;
         };
+    }
+    | {
+        /**
+         * Thin bar with one line of text and an optional link,
+         * usually added before the hero.
+         */
+        type: 'announcement';
+        text: SemText;
+        href?: SemHref;
+        linkText?: SemText;
     }
     | {
         type: 'proof-bar';
@@ -402,6 +441,15 @@ export type SemPageChanges = {
      * own `style`. Set it in a variation to a/b test the footer.
      */
     finalCtaStyle?: SemFinalCtaStyle;
+    /**
+     * (optional) Keywords that may be inserted into the page text.
+     * A text can contain {keyword|Default}: it is replaced by the value
+     * of the `kw` or `utm_term` URL parameter when that value matches one
+     * of these keywords (case-insensitive), otherwise by the default.
+     * Only listed keywords are shown, so a crafted URL can not put
+     * arbitrary text on the page.
+     */
+    keywords?: string[];
     add?: SemSectionInsert[];
     sections?: { [sectionId: string]: Record<string, unknown> | null; };
     order?: string[];
@@ -435,6 +483,15 @@ export type SemPageData = {
      * own `style`. [default='dark']
      */
     finalCtaStyle?: SemFinalCtaStyle;
+    /**
+     * (optional) Keywords that may be inserted into the page text.
+     * A text can contain {keyword|Default}: it is replaced by the value
+     * of the `kw` or `utm_term` URL parameter when that value matches one
+     * of these keywords (case-insensitive), otherwise by the default.
+     * Only listed keywords are shown, so a crafted URL can not put
+     * arbitrary text on the page.
+     */
+    keywords?: string[];
     sections: SemSection[];
     /**
      * (optional) a/b test variations by stable letter. The letter rules

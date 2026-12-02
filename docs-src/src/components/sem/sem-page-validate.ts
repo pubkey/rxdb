@@ -1,5 +1,7 @@
 import type { SemBlock, SemBlockType, SemFinalCtaStyle, SemPageChanges, SemPageData, SemSection, SemSectionType } from './sem-page-types';
 import { applySemChanges } from './sem-page-changes';
+import { isSemAnimationName } from './sem-animation-names';
+import { findPlaceholdersWithoutDefault } from './sem-keyword';
 import { isSafeHref } from './sem-inline';
 
 /**
@@ -16,7 +18,7 @@ const SECTION_TYPE_MAP: Record<SemSectionType, true> = {
     'hero-split': true, 'hero-centered': true, 'hero-video': true, 'hero-demo': true, 'hero-offer': true,
     'proof-bar': true, 'logo-wall': true, 'features': true, 'steps': true, 'before-after': true,
     'decision': true, 'comparison': true, 'mapping': true, 'code': true, 'benchmark': true,
-    'benchmark-full': true, 'testimonial': true, 'testimonials': true, 'blocks': true,
+    'benchmark-full': true, 'testimonial': true, 'testimonials': true, 'blocks': true, 'announcement': true,
     'agent-prompt': true, 'faq': true, 'final-cta': true
 };
 const SECTION_TYPES = Object.keys(SECTION_TYPE_MAP) as SemSectionType[];
@@ -54,13 +56,23 @@ function checkValues(value: unknown, path: string, errors: string[], depth = 0) 
 const BLOCK_TYPE_MAP: Record<SemBlockType, true> = {
     'heading': true, 'text': true, 'bullets': true, 'notice': true, 'install': true,
     'agent-prompt': true, 'ctas': true, 'stats': true, 'visual': true, 'video': true,
-    'demo': true, 'testimonial': true, 'features': true, 'faq': true, 'logos': true
+    'demo': true, 'testimonial': true, 'features': true, 'faq': true, 'logos': true,
+    'case-study': true, 'github-stars': true, 'pricing': true, 'animation': true, 'code-diff': true
 };
 const BLOCK_TYPES = Object.keys(BLOCK_TYPE_MAP) as SemBlockType[];
 
 const FINAL_CTA_STYLE_MAP: Record<SemFinalCtaStyle, true> = {
     dark: true, gradient: true, card: true, split: true, minimal: true
 };
+
+function checkKeywords(keywords: unknown, path: string, errors: string[]) {
+    if (keywords === undefined) {
+        return;
+    }
+    if (!Array.isArray(keywords) || keywords.some(k => typeof k !== 'string' || k.length === 0 || k.length > 40)) {
+        errors.push(path + ': must be a list of keywords with 1 to 40 characters');
+    }
+}
 
 function checkFinalCtaStyle(value: unknown, path: string, errors: string[]) {
     if (value !== undefined && !(typeof value === 'string' && value in FINAL_CTA_STYLE_MAP)) {
@@ -109,8 +121,16 @@ function checkSections(sections: SemSection[], path: string, errors: string[]) {
                 continue;
             }
             blocks.forEach((block: SemBlock, bi: number) => {
+                const blockPath = at + '.' + key + '[' + bi + ']';
                 if (!block || !BLOCK_TYPES.includes(block.type)) {
-                    errors.push(at + '.' + key + '[' + bi + '].type: unknown "' + String(block && block.type) + '"');
+                    errors.push(blockPath + '.type: unknown ' + JSON.stringify(block && block.type));
+                    return;
+                }
+                if (block.type === 'animation' && !isSemAnimationName(block.name)) {
+                    errors.push(blockPath + '.name: unknown animation ' + JSON.stringify(block.name) + ', see src/components/animations/index.ts');
+                }
+                if (block.type === 'code-diff' && (typeof block.before !== 'string' || typeof block.after !== 'string')) {
+                    errors.push(blockPath + ': code-diff needs `before` and `after`');
                 }
             });
         }
@@ -166,6 +186,10 @@ export function validateSemPageData(data: unknown): string[] {
         errors.push('metaDescription: missing');
     }
     checkFinalCtaStyle(page.finalCtaStyle, 'finalCtaStyle', errors);
+    for (const path of findPlaceholdersWithoutDefault(page)) {
+        errors.push(path + ': {keyword} needs a default, for example {keyword|JavaScript}');
+    }
+    checkKeywords(page.keywords, 'keywords', errors);
     checkSections(page.sections, 'sections', errors);
     if (!Array.isArray(page.sections)) {
         return errors;
@@ -181,6 +205,7 @@ export function validateSemPageData(data: unknown): string[] {
         }
         checkChangeReferences(page, variation, path, errors);
         checkFinalCtaStyle(variation.finalCtaStyle, path + '.finalCtaStyle', errors);
+        checkKeywords(variation.keywords, path + '.keywords', errors);
         checkSections(applySemChanges(page, variation).sections, path + ' (applied).sections', errors);
     }
     checkValues(page, 'page', errors);

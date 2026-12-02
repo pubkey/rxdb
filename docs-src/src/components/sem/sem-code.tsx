@@ -14,7 +14,7 @@ const KEYWORDS = new Set([
 
 const TOKEN_REGEX = /(\/\/[^\n]*)|('[^'\n]*'|"[^"\n]*"|`[^`]*`)|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_$][\w$]*\b)(?=\s*\()|(\b[A-Za-z_$][\w$]*\b)/g;
 
-function highlight(code: string): ReactNode[] {
+export function highlightCode(code: string): ReactNode[] {
     const out: ReactNode[] = [];
     let last = 0;
     let match: RegExpExecArray | null;
@@ -128,6 +128,6 @@ export function SemCode(props: {
             color: 'var(--shiki-foreground)',
             overflowX: 'auto',
             whiteSpace: 'pre',
-        }}><code style={{ background: 'transparent', border: 'none', padding: 0, fontSize: 'inherit' }}>{highlight(code)}</code></pre>
+        }}><code style={{ background: 'transparent', border: 'none', padding: 0, fontSize: 'inherit' }}>{highlightCode(code)}</code></pre>
     </div>;
 }

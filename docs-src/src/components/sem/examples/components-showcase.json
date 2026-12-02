@@ -1,0 +1,89 @@
+{
+    "page": {
+        "id": "components_showcase",
+        "metaTitle": "The {keyword|JavaScript} Database - RxDB",
+        "metaDescription": "Showcase of the SEM page components.",
+        "keywords": ["React", "React Native", "Angular", "Vue", "Electron", "Node.js"],
+        "sections": [
+            {
+                "id": "news",
+                "type": "announcement",
+                "text": "RxDB 17 is out with the WebMCP plugin and the Expo Filesystem storage.",
+                "href": "/releases/17.0.0.html",
+                "linkText": "Read the release notes"
+            },
+            {
+                "id": "hero",
+                "type": "hero-centered",
+                "eyebrow": "{keyword|JavaScript} Database",
+                "title": "The Local-First Database for **{keyword|JavaScript}** Apps",
+                "text": "RxDB stores data on the device, queries it reactively and syncs it with your backend.",
+                "blocks": [
+                    { "type": "agent-prompt" },
+                    { "type": "github-stars" }
+                ]
+            },
+            {
+                "id": "case",
+                "type": "blocks",
+                "eyebrow": "Case Study",
+                "title": "One Data Layer for Web and **Mobile**",
+                "blocks": [
+                    {
+                        "type": "case-study",
+                        "label": "Venice.ai",
+                        "result": "Venice.ai keeps every conversation on the user's device and uses one RxDB data layer for its React web app and its React Native apps.",
+                        "href": "/articles/case-studies/venice-ai.html"
+                    }
+                ]
+            },
+            {
+                "id": "animations",
+                "type": "blocks",
+                "bg": "dark",
+                "eyebrow": "How It Works",
+                "title": "Queries That **Update Themselves**",
+                "blocks": [{ "type": "text", "text": "A change from the same tab, another tab or the replication re-emits the query result to the UI." }],
+                "aside": [{ "type": "animation", "name": "ReactiveQuery" }]
+            },
+            {
+                "id": "offline",
+                "type": "blocks",
+                "title": "Writes Are Queued While **Offline**",
+                "blocks": [{ "type": "animation", "name": "OfflineQueue", "caption": "Offline writes are flushed when the connection returns" }],
+                "aside": [{ "type": "text", "text": "The app keeps working without a connection. The replication pushes the queued writes as soon as the device is online again." }]
+            },
+            {
+                "id": "diff",
+                "type": "blocks",
+                "bg": "dark",
+                "eyebrow": "Migration",
+                "title": "From localStorage to **RxDB**",
+                "blocks": [
+                    {
+                        "type": "code-diff",
+                        "title": "todos.ts",
+                        "before": "const raw = localStorage.getItem('todos');\nconst todos = raw ? JSON.parse(raw) : [];\ntodos.push(todo);\nlocalStorage.setItem('todos', JSON.stringify(todos));\nrenderList(todos);",
+                        "after": "await myDatabase.todos.insert(todo);\nmyDatabase.todos.find().$\n  .subscribe(todos => renderList(todos));"
+                    }
+                ]
+            },
+            {
+                "id": "pricing",
+                "type": "blocks",
+                "eyebrow": "Pricing",
+                "title": "Start Free, Upgrade for **Speed**",
+                "blocks": [{ "type": "pricing" }]
+            },
+            {
+                "id": "final",
+                "type": "final-cta",
+                "title": "Build Your {keyword|JavaScript} App on RxDB",
+                "blocks": [
+                    { "type": "agent-prompt" },
+                    { "type": "github-stars", "label": "Star RxDB on GitHub" }
+                ]
+            }
+        ]
+    }
+}

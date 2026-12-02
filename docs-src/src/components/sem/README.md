@@ -56,6 +56,7 @@ Every section has an `id` (unique on the page), a `type`, and optionally `hidden
 | `testimonials` | `labels` |
 | `agent-prompt` | `agentPrompt` (`prompt`, `title`, `agents`: icon keys `claude`, `cursor`, `copilot`, `codex`) |
 | `blocks` | `blocks`, `aside` (right column), `hero` (render as the page H1 with hero background) |
+| `announcement` | `text`, `href`, `linkText` (thin bar, usually added before the hero) |
 | `faq` | `items` (`question`, `answer`) |
 | `final-cta` | `title`, `text`, `install`, `agentPrompt`, `primary`, `secondary`, `blocks`, `style` (`dark` default, `gradient`, `card`, `split`, `minimal`) |
 
@@ -82,10 +83,29 @@ Blocks are the components inside a section. A section of type `blocks` renders a
 | `features` | `items`, `columns` |
 | `faq` | `items` |
 | `logos` | `title` |
+| `case-study` | `label` (entry in `REVIEW_ITEMS`), `result`, `href`, `linkText` |
+| `github-stars` | `label` (button with the current GitHub star count) |
+| `pricing` | `free`, `premium` (`title`, `items`), `href`, `linkText`. Prices come from `constants.ts` |
+| `animation` | `name` of a docs animation in `src/components/animations/index.ts`, `caption` |
+| `code-diff` | `title`, `before`, `after` (line diff, removed lines red, added lines green) |
 
 A hero `visual` is one of `code`, `code-tabs`, `benchmark`, `comparison`, `replication-diagram` or `image`.
 
 Benchmark numbers are not part of the data. A chart names the storages (`"IndexedDB"`, `"Dexie.js"`, `"OPFS (Worker)"`, `"Expo SQLite"`, ...) and the metric, and the values are read from `performance-data.ts`. So a page can not show numbers that differ from the benchmark page.
+
+## Keyword Insertion
+
+Any text can contain `{keyword|Default}`. When the URL has `kw` or `utm_term` (set it in the ad's final URL, for example `?utm_term={keyword}` in Google Ads) and the value matches an entry of the page's `keywords` list, the placeholder shows that keyword. Otherwise it shows the default.
+
+```json
+"keywords": ["React", "React Native", "Vue", "Angular"],
+"sections": [{ "id": "hero", "type": "hero-centered", "title": "The Database for **{keyword|JavaScript}** Apps" }]
+```
+
+- Only keywords from the list are shown, in the spelling of the list. A crafted link can not put other text on the page.
+- Every placeholder needs a default, the validator reports `{keyword}` without one.
+- `keywords` can be changed per variation.
+- The server render shows the default, the keyword appears after the page loaded.
 
 ## Text
 
