@@ -1,3 +1,5 @@
+import type { AgentIconKey } from './agent-icons';
+
 /**
  * Data format of a data-driven SEM landingpage.
  *
@@ -110,16 +112,19 @@ export type SemBenchmarkChart = {
  * Copyable prompt for coding agents, see AgentPrompt in sem-sections.tsx.
  */
 export type SemAgentPrompt = {
-    prompt: string;
+    /**
+     * (optional) [default='Set up RxDB and show me the performance difference: https://rxdb.info/llms.txt']
+     */
+    prompt?: string;
     /**
      * (optional) [default='Build with your agent']
      */
     title?: SemText;
     /**
-     * (optional) Agent names shown in the header.
-     * [default=Claude Code, Cursor, Copilot, Codex]
+     * (optional) Keys of AGENT_ICONS in agent-icons.ts, shown as icons
+     * in the header. [default=all icons]
      */
-    agents?: string[];
+    agents?: AgentIconKey[];
     trackingId?: string;
 };
 

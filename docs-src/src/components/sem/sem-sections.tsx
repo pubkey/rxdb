@@ -9,6 +9,7 @@ import { SOCIAL_PROOF_VALUES } from '../trophy';
 import { triggerTrackingEvent } from '../trigger-event';
 import { SemCode } from './sem-code';
 import { VideoModal } from '../video-box';
+import { AGENT_ICONS, AgentIconKey } from './agent-icons';
 
 /**
  * Building blocks for the SEM (Google Ads) landingpage templates.
@@ -793,19 +794,27 @@ export function SemVideo(props: { videoId: string; title: string; duration: stri
     </>;
 }
 
+export const DEFAULT_AGENT_PROMPT = 'Set up RxDB and show me the performance difference: https://rxdb.info/llms.txt';
+
+const DEFAULT_AGENTS: AgentIconKey[] = ['claude', 'cursor', 'copilot', 'gemini', 'windsurf', 'cline', 'zed', 'replit', 'v0'];
+
 /**
  * Copyable prompt for coding agents (Claude Code, Cursor, Copilot, ...).
  * The visitor pastes it into their agent instead of reading docs first.
  */
 export function AgentPrompt(props: {
-    prompt: string;
+    /**
+     * (optional) [default=DEFAULT_AGENT_PROMPT]
+     */
+    prompt?: string;
     title?: ReactNode;
-    agents?: string[];
+    agents?: AgentIconKey[];
     trackingId?: string;
     centered?: boolean;
 }) {
     const [copied, setCopied] = useState(false);
-    const agents = props.agents ?? ['Claude Code', 'Cursor', 'Copilot', 'Codex'];
+    const prompt = props.prompt ?? DEFAULT_AGENT_PROMPT;
+    const agents = (props.agents ?? DEFAULT_AGENTS).filter(key => AGENT_ICONS[key]);
     return <div style={{
         border: '2px solid #2c3550',
         background: '#141826',
@@ -825,7 +834,21 @@ export function AgentPrompt(props: {
             marginBottom: 12,
         }}>
             <span style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>{props.title ?? 'Build with your agent'}</span>
-            <span style={{ fontSize: 12, color: '#9aa0b4' }}>{agents.join(' · ')}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#9aa0b4' }}>
+                {agents.map(key => <svg
+                    key={key}
+                    role="img"
+                    aria-label={AGENT_ICONS[key].title}
+                    viewBox="0 0 24 24"
+                    width={18}
+                    height={18}
+                    fill="currentColor"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
+                    <title>{AGENT_ICONS[key].title}</title>
+                    <path d={AGENT_ICONS[key].path} />
+                </svg>)}
+            </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'stretch', gap: 12, flexWrap: 'wrap' }}>
             <code style={{
@@ -838,11 +861,11 @@ export function AgentPrompt(props: {
                 fontSize: 14,
                 lineHeight: 1.5,
                 whiteSpace: 'normal',
-            }}><span style={{ color: '#9aa0b4' }}>$</span> {props.prompt}</code>
+            }}><span style={{ color: '#9aa0b4' }}>$</span> {prompt}</code>
             <button
                 type="button"
                 onClick={() => {
-                    navigator.clipboard?.writeText(props.prompt);
+                    navigator.clipboard?.writeText(prompt);
                     setCopied(true);
                     triggerTrackingEvent(props.trackingId ?? 'sem_agent_prompt_copy', 0.5);
                     setTimeout(() => setCopied(false), 1500);
