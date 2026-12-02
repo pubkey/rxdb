@@ -162,6 +162,7 @@ export class RxPipeline<RxDocType> {
             this.toRun = this.toRun - 1;
 
             let done = false;
+            let lastReturnedDocTime = 0;
             while (
                 !done &&
                 !this.stopped &&
@@ -211,7 +212,7 @@ export class RxPipeline<RxDocType> {
                         return;
                     }
 
-                    lastTime = ensureNotFalsy(lastOfArray(docsSinceResult.documents))._meta.lwt;
+                    lastReturnedDocTime = ensureNotFalsy(lastOfArray(docsSinceResult.documents))._meta.lwt;
                 }
                 /**
                  * When the iteration has reached the end of the source changes,
@@ -219,11 +220,8 @@ export class RxPipeline<RxDocType> {
                  * document was purged by the cleanup is never returned,
                  * so the time of the last returned document is not sufficient.
                  */
-                if (
-                    docsSinceResult.documents.length < this.batchSize &&
-                    sourceDocTime > lastTime
-                ) {
-                    lastTime = sourceDocTime;
+                if (docsSinceResult.documents.length < this.batchSize) {
+                    lastTime = Math.max(lastTime, lastReturnedDocTime, sourceDocTime);
                 }
                 if (!this.destination.closed) {
                     await setCheckpointDoc(this, { checkpoint: docsSinceResult.checkpoint, lastDocTime: lastTime }, checkpointDoc);
