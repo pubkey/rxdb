@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX `RxDocument.get$()`, `get$$()` and the nested `$` accessors threw `DOC4` in dev-mode when they observed a field inside an object of the schema that has no defined `properties` or sets `additionalProperties`, while the same call worked without dev-mode",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9940",
+            "linkText": "#9940"
+        }
+    ],
     "priority": 4
 }
