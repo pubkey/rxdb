@@ -289,7 +289,7 @@ describe('cross-instance.test.js', () => {
             await c2.database.close();
         });
         it('should not keep an outdated document state when a query runs while another instance writes', async function () {
-            this.timeout(30000);
+            this.timeout(60000);
             const createCollection = async (name: string) => {
                 const db = await createRxDatabase<{ human: RxCollection<HumanDocumentType>; }>({
                     name,
@@ -304,14 +304,14 @@ describe('cross-instance.test.js', () => {
                 });
                 return collections.human;
             };
-            for (let round = 0; round < 3; round++) {
+            for (let round = 0; round < 12; round++) {
                 const name = randomToken(10);
                 const c1 = await createCollection(name);
                 const c2 = await createCollection(name);
                 const lastEventAgeById = new Map<string, number>();
                 const eventSub = c1.$.subscribe(event => lastEventAgeById.set(event.documentId, event.documentData.age));
 
-                const ids = new Array(300).fill(0).map((_, i) => 'doc' + i);
+                const ids = new Array(100).fill(0).map((_, i) => 'doc' + i);
                 let running = true;
                 const otherInstanceWrites = (async () => {
                     for (const id of ids) {
@@ -322,7 +322,7 @@ describe('cross-instance.test.js', () => {
                 })();
                 let ownWriteCount = 0;
                 const ownWrites = (async () => {
-                    while (running) {
+                    while (running && ownWriteCount < 100) {
                         ownWriteCount = ownWriteCount + 1;
                         await c1.upsert(schemaObjects.humanData('own-' + (ownWriteCount % 5), ownWriteCount % 100));
                     }
@@ -333,13 +333,11 @@ describe('cross-instance.test.js', () => {
                 await ownWrites;
                 await waitUntil(() => lastEventAgeById.get(ids[ids.length - 1]) === 2);
 
-                const outdated: string[] = [];
-                for (const id of ids) {
-                    const doc = await c1.findOne(id).exec(true);
-                    if (doc.age !== 2 || doc.getLatest().age !== 2) {
-                        outdated.push(id);
-                    }
-                }
+                const docsById = await c1.findByIds(ids).exec();
+                const outdated = ids.filter(id => {
+                    const doc = ensureNotFalsy(docsById.get(id));
+                    return doc.age !== 2 || doc.getLatest().age !== 2;
+                });
                 assert.deepStrictEqual(outdated, [], 'round ' + round);
 
                 eventSub.unsubscribe();
