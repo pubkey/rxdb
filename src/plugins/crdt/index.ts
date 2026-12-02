@@ -544,6 +544,16 @@ export const RxDBcrdtPlugin: RxPlugin = {
                     ifMatch: updateObj
                 });
             };
+
+            const oldIncrementalUpdate = proto.incrementalUpdate;
+            proto.incrementalUpdate = function (this: RxDocument, updateObj: any) {
+                if (!this.collection.schema.jsonSchema.crdt) {
+                    return oldIncrementalUpdate.call(this, updateObj);
+                }
+                return this.updateCRDT({
+                    ifMatch: updateObj
+                });
+            };
         },
         RxCollection: (proto: any) => {
             proto.insertCRDT = insertCRDT;

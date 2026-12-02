@@ -521,6 +521,27 @@ describe('crdt.test.ts', () => {
 
             collection.database.close();
         });
+        it('should redirect incrementalUpdate through updateCRDT', async () => {
+            const collection = await getCRDTCollection();
+            const doc = await collection.insert(schemaObjects.humanData('foobar', 1));
+
+            const updatedDoc = await doc.incrementalUpdate({
+                $inc: {
+                    age: 1
+                }
+            });
+            assert.strictEqual(updatedDoc.age, 2);
+
+            const crdts = ensureNotFalsy(updatedDoc.toJSON().crdts);
+            assert.strictEqual(crdts.operations.length, 2);
+            assert.deepStrictEqual(crdts.operations[1][0].body[0].ifMatch, {
+                $inc: {
+                    age: 1
+                }
+            });
+
+            collection.database.close();
+        });
         it('patch() and incrementalPatch() with an undefined value must store an operation that removes the field', async () => {
             type DocType = {
                 id: string;

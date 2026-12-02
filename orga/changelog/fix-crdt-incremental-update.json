@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxDocument.incrementalUpdate()` rejected with `CRDT2` on collections with CRDTs enabled while `update()` worked. It now stores the update as CRDT operation",
+    "links": [],
+    "priority": 5
+}
