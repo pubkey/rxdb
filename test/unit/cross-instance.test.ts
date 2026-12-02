@@ -311,10 +311,6 @@ describe('cross-instance.test.js', () => {
                 const lastEventAgeById = new Map<string, number>();
                 const eventSub = c1.$.subscribe(event => lastEventAgeById.set(event.documentId, event.documentData.age));
 
-                /**
-                 * The query of c1 runs while both instances write,
-                 * so that its runs over the storage overlap with the events of c2.
-                 */
                 const ids = new Array(300).fill(0).map((_, i) => 'doc' + i);
                 let running = true;
                 const otherInstanceWrites = (async () => {
