@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX MongoDB replication reverted a document that was inserted again after its deletion was replicated, instead of pushing it to the server",
+    "links": [],
+    "priority": 6
+}

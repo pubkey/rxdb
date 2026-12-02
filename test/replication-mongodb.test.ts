@@ -412,6 +412,29 @@ describe('replication-mongodb.test.ts', function () {
 
             await collection.database.remove();
         });
+        it('should push a document that is inserted again after its deletion was pushed', async () => {
+            await cleanUpServer();
+            const collection = await humansCollection.create(0);
+            await collection.insert(schemaObjects.humanData('reinsert-me', 1, 'alice'));
+            await syncCollectionOnce(collection);
+
+            const doc = await collection.findOne('reinsert-me').exec(true);
+            await doc.remove();
+            await syncCollectionOnce(collection);
+            assert.strictEqual((await getServerState()).length, 0, 'must have deleted the doc on the server');
+
+            await collection.insert(schemaObjects.humanData('reinsert-me', 2, 'bob'));
+            await syncCollectionOnce(collection);
+
+            const localDoc = await collection.findOne('reinsert-me').exec();
+            assert.ok(localDoc, 'must not have reverted the local insert');
+            assert.strictEqual(localDoc.firstName, 'bob');
+            const state = await getServerState();
+            assert.strictEqual(state.length, 1, 'must have inserted the doc on the server');
+            assert.strictEqual(state[0].firstName, 'bob');
+
+            await collection.database.remove();
+        });
     });
     describe('cancel()', () => {
         it('should close the MongoClient of the replication', async () => {
