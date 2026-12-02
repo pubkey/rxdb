@@ -1176,6 +1176,79 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
 
                 await storageInstance.close();
             });
+            it('parallel conflicting updates from two instances on the same collection must result in exactly one success and one conflict per document', async () => {
+                const databaseName = randomToken(12);
+                const collectionName = randomToken(12);
+                const storage = config.storage.getStorage();
+                const createInstance = () => storage.createStorageInstance<TestDocType>({
+                    databaseInstanceToken: randomToken(10),
+                    databaseName,
+                    collectionName,
+                    schema: getPseudoSchemaForVersion<TestDocType>(0, 'key'),
+                    options: {},
+                    multiInstance: true,
+                    devMode: true
+                });
+                const instanceA = await createInstance();
+                const instanceB = await createInstance();
+
+                const docIds = new Array(10).fill(0).map((_v, i) => 'doc-' + i);
+                const insertResult = await instanceA.bulkWrite(
+                    docIds.map(key => ({
+                        document: {
+                            key,
+                            value: 'initial',
+                            _deleted: false,
+                            _attachments: {},
+                            _rev: EXAMPLE_REVISION_1,
+                            _meta: {
+                                lwt: now()
+                            }
+                        }
+                    })),
+                    testContext
+                );
+                assert.deepStrictEqual(insertResult.error, []);
+                const previousDocs = await instanceB.findDocumentsById(docIds, true);
+                assert.strictEqual(previousDocs.length, docIds.length);
+
+                const getUpdateRows = (value: string): BulkWriteRow<TestDocType>[] => previousDocs.map(previous => ({
+                    previous,
+                    document: Object.assign({}, previous, {
+                        value,
+                        _rev: EXAMPLE_REVISION_2,
+                        _meta: {
+                            lwt: now()
+                        }
+                    })
+                }));
+                const [resultA, resultB] = await Promise.all([
+                    instanceA.bulkWrite(getUpdateRows('a'), testContext),
+                    instanceB.bulkWrite(getUpdateRows('b'), testContext)
+                ]);
+
+                const conflictIdsA = resultA.error.map(err => {
+                    assert.strictEqual(err.status, 409);
+                    return err.documentId;
+                });
+                const conflictIdsB = resultB.error.map(err => {
+                    assert.strictEqual(err.status, 409);
+                    return err.documentId;
+                });
+                assert.strictEqual(
+                    conflictIdsA.length + conflictIdsB.length,
+                    docIds.length
+                );
+
+                const docsAfter = await instanceA.findDocumentsById(docIds, true);
+                docsAfter.forEach(doc => {
+                    const expectedValue = conflictIdsA.includes(doc.key) ? 'b' : 'a';
+                    assert.strictEqual(doc.value, expectedValue, doc.key);
+                });
+
+                await instanceA.close();
+                await instanceB.close();
+            });
         });
         describe('.prepareQuery()', () => {
             it('must not crash', () => {
