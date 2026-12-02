@@ -407,7 +407,7 @@ describe('replication-mongodb.test.ts', function () {
                     upstream.pipe(client);
                 });
                 return new Promise(res => server.listen(proxyPort, '127.0.0.1', () => {
-                    proxyPort = server.address().port;
+                    proxyPort = (server.address() as { port: number; }).port;
                     res(server);
                 }));
             }
