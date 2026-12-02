@@ -13,6 +13,10 @@ import {
     AnnouncementBar, CaseStudyCard, CodeDiff, GithubStarsButton, PricingTeaser, SemAnimation
 } from './sem-blocks-extra';
 import {
+    AgentSetupPrompt, GoalRouter, LiveBenchmark, NotForList, StorageQuiz, SyncSimulation,
+    TestimonialWall, TwoStepCta
+} from './sem-blocks-interactive';
+import {
     SemAgentPrompt, SemBenchmarkChart, SemBlock, SemCtaGroup, SemPageCta, SemPageData, SemSection, SemVisual
 } from './sem-page-types';
 import { ReplicationDiagram } from '../replication-diagram';
@@ -114,6 +118,7 @@ function renderBenchmark(chart: SemBenchmarkChart): ReactNode {
         title={semInline(chart.title)}
         rows={rows.map(r => ({ name: r.name, value: r.value, highlight: r.value === highlight }))}
         source={chart.source ? { href: chart.source.href, label: semInline(chart.source.label) } : undefined}
+        race={chart.race}
     />;
 }
 
@@ -292,6 +297,35 @@ function renderBlock(block: SemBlock, prefix: string, centered?: boolean): React
             return <SemAnimation name={block.name} caption={semInline(block.caption) ?? undefined} />;
         case 'code-diff':
             return <CodeDiff title={block.title} before={block.before} after={block.after} />;
+        case 'benchmark-live':
+            return <div style={{ display: 'flex', justifyContent: align }}>
+                <LiveBenchmark documents={block.documents} buttonLabel={semInline(block.buttonLabel) ?? undefined} trackingId={prefix + '_live_benchmark'} />
+            </div>;
+        case 'goal-router':
+            return <GoalRouter
+                options={block.options.map(o => ({ title: semInline(o.title), text: semInline(o.text) ?? undefined, href: o.href }))}
+                trackingId={prefix + '_goal'}
+            />;
+        case 'two-step-cta':
+            return <TwoStepCta
+                label={semInline(block.label)}
+                question={semInline(block.question)}
+                options={block.options.map(o => ({ label: semInline(o.label), href: o.href }))}
+                trackingId={prefix + '_two_step'}
+                centered={centered}
+            />;
+        case 'storage-quiz':
+            return <div style={{ display: 'flex', justifyContent: align }}><StorageQuiz trackingId={prefix + '_storage_quiz'} /></div>;
+        case 'not-for':
+            return <NotForList items={block.items.map(item => ({ title: semInline(item.title), text: semInline(item.text) }))} />;
+        case 'testimonial-wall':
+            return <TestimonialWall labels={block.labels} />;
+        case 'agent-setup':
+            return <div style={{ display: 'flex', justifyContent: align }}>
+                <AgentSetupPrompt title={semInline(block.title) ?? undefined} intro={block.intro} steps={block.steps} trackingId={prefix + '_agent_setup_copy'} />
+            </div>;
+        case 'sync-simulation':
+            return <div style={{ display: 'flex', justifyContent: align }}><SyncSimulation /></div>;
         default:
             return null;
     }

@@ -106,6 +106,12 @@ export type SemBenchmarkChart = {
      */
     highlight?: 'fastest' | string;
     source?: { label: SemText; href: SemHref; };
+    /**
+     * (optional) Animate the bars as a race in real time, with a replay
+     * button. The slowest bar takes the measured time scaled to about
+     * 2.5 seconds. [default=false]
+     */
+    race?: boolean;
 };
 
 /**
@@ -200,7 +206,43 @@ export type SemBlock =
      * Line diff between two code versions. Removed lines are red,
      * added lines green.
      */
-    | { type: 'code-diff'; title?: string; before: string; after: string; };
+    | { type: 'code-diff'; title?: string; before: string; after: string; }
+    /**
+     * Runs a real RxDB database with the memory storage in the visitor's
+     * browser after a click and shows the measured insert and query time.
+     */
+    | { type: 'benchmark-live'; documents?: number; buttonLabel?: SemText; }
+    /**
+     * Cards that send the visitor to different start pages by goal.
+     */
+    | { type: 'goal-router'; options: { title: SemText; text?: SemText; href: SemHref; }[]; }
+    /**
+     * A button that first asks one question and then shows one link
+     * per answer.
+     */
+    | { type: 'two-step-cta'; label: SemText; question: SemText; options: { label: SemText; href: SemHref; }[]; }
+    /**
+     * Two questions (runtime, free or Premium) that recommend storages,
+     * following the recommendations in docs/rx-storage.md.
+     */
+    | { type: 'storage-quiz'; }
+    /**
+     * Honest list of cases where RxDB is the wrong choice.
+     */
+    | { type: 'not-for'; items: { title: SemText; text: SemText; }[]; }
+    /**
+     * Dense grid of quotes from REVIEW_ITEMS. [default=all entries]
+     */
+    | { type: 'testimonial-wall'; labels?: string[]; }
+    /**
+     * Copyable multi-line setup prompt for coding agents.
+     */
+    | { type: 'agent-setup'; title?: SemText; intro?: string; steps?: string[]; }
+    /**
+     * Animated simulation of two clients and a server where one client
+     * goes offline and catches up on reconnect. Labeled as a simulation.
+     */
+    | { type: 'sync-simulation'; };
 
 export type SemBlockType = SemBlock['type'];
 

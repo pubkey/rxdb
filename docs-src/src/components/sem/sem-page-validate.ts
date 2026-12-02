@@ -57,7 +57,9 @@ const BLOCK_TYPE_MAP: Record<SemBlockType, true> = {
     'heading': true, 'text': true, 'bullets': true, 'notice': true, 'install': true,
     'agent-prompt': true, 'ctas': true, 'stats': true, 'visual': true, 'video': true,
     'demo': true, 'testimonial': true, 'features': true, 'faq': true, 'logos': true,
-    'case-study': true, 'github-stars': true, 'pricing': true, 'animation': true, 'code-diff': true
+    'case-study': true, 'github-stars': true, 'pricing': true, 'animation': true, 'code-diff': true,
+    'benchmark-live': true, 'goal-router': true, 'two-step-cta': true, 'storage-quiz': true,
+    'not-for': true, 'testimonial-wall': true, 'agent-setup': true, 'sync-simulation': true
 };
 const BLOCK_TYPES = Object.keys(BLOCK_TYPE_MAP) as SemBlockType[];
 
@@ -131,6 +133,12 @@ function checkSections(sections: SemSection[], path: string, errors: string[]) {
                 }
                 if (block.type === 'code-diff' && (typeof block.before !== 'string' || typeof block.after !== 'string')) {
                     errors.push(blockPath + ': code-diff needs `before` and `after`');
+                }
+                if ((block.type === 'goal-router' || block.type === 'two-step-cta') && (!Array.isArray(block.options) || block.options.length < 2 || block.options.length > 6)) {
+                    errors.push(blockPath + ': ' + block.type + ' needs 2 to 6 options');
+                }
+                if (block.type === 'benchmark-live' && block.documents !== undefined && (typeof block.documents !== 'number' || block.documents < 100 || block.documents > 50000)) {
+                    errors.push(blockPath + '.documents: must be a number from 100 to 50000');
                 }
             });
         }

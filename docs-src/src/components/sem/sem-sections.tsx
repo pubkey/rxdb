@@ -1,4 +1,4 @@
-import React, { CSSProperties, ReactNode, useEffect, useState } from 'react';
+import React, { CSSProperties, ReactNode, useEffect, useRef, useState } from 'react';
 import Layout from '@theme/Layout';
 import Head from '@docusaurus/Head';
 import { Button } from '../button';
@@ -519,26 +519,98 @@ export function BenchmarkBars(props: {
     unit?: string;
     rows: { name: string; value: number; highlight?: boolean; }[];
     source?: { href: string; label: ReactNode; };
+    /**
+     * (optional) Animate the bars as a race. The slowest bar takes
+     * RACE_DURATION_MS, all others the same fraction of it.
+     */
+    race?: boolean;
 }) {
     const max = Math.max(...props.rows.map(r => r.value));
-    return <div style={semStyles.card}>
-        <div style={{ fontSize: 15, color: '#fff', fontWeight: 700, marginBottom: 18 }}>
-            {props.title} <span style={{ color: '#9aa0b4', fontWeight: 400 }}>(lower is better)</span>
-        </div>
-        {props.rows.map(row => <div key={row.name} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-            <div style={{ width: 150, fontSize: 14, color: row.highlight ? '#fff' : '#c9cbd6', fontWeight: row.highlight ? 700 : 400, flexShrink: 0 }}>{row.name}</div>
-            <div style={{ flex: 1, background: '#0a0c14', height: 26 }}>
-                <div style={{
-                    width: `${Math.max(2, (row.value / max) * 100)}%`,
-                    height: '100%',
-                    background: row.highlight ? 'linear-gradient(90deg, var(--color-top), var(--color-middle))' : '#3a4360',
-                }} />
+    const ref = useRef<HTMLDivElement>(null);
+    const [elapsed, setElapsed] = useState(props.race ? 0 : max);
+    const [run, setRun] = useState(0);
+
+    useEffect(() => {
+        if (!props.race) {
+            return;
+        }
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            setElapsed(max);
+            return;
+        }
+        let frame = 0;
+        let start = 0;
+        const tick = (now: number) => {
+            if (!start) {
+                start = now;
+            }
+            const value = Math.min(max, ((now - start) / RACE_DURATION_MS) * max);
+            setElapsed(value);
+            if (value < max) {
+                frame = requestAnimationFrame(tick);
+            }
+        };
+        const begin = () => {
+            setElapsed(0);
+            frame = requestAnimationFrame(tick);
+        };
+        const element = ref.current;
+        if (run === 0 && element && 'IntersectionObserver' in window) {
+            const observer = new IntersectionObserver(entries => {
+                if (entries.some(e => e.isIntersecting)) {
+                    observer.disconnect();
+                    begin();
+                }
+            }, { threshold: 0.4 });
+            observer.observe(element);
+            return () => {
+                observer.disconnect();
+                cancelAnimationFrame(frame);
+            };
+        }
+        begin();
+        return () => cancelAnimationFrame(frame);
+    }, [props.race, run, max]);
+
+    return <div ref={ref} style={semStyles.card}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline', marginBottom: 18 }}>
+            <div style={{ fontSize: 15, color: '#fff', fontWeight: 700 }}>
+                {props.title} <span style={{ color: '#9aa0b4', fontWeight: 400 }}>(lower is better)</span>
             </div>
-            <div style={{ width: 80, textAlign: 'right', fontSize: 14, color: '#fff' }}>{row.value}{props.unit ?? ' ms'}</div>
-        </div>)}
+            {props.race ? <button type="button" onClick={() => setRun(r => r + 1)} style={{
+                border: '2px solid #2c3550',
+                background: 'transparent',
+                color: '#c9cbd6',
+                fontFamily: 'inherit',
+                fontSize: 12,
+                padding: '3px 10px',
+                cursor: 'pointer',
+                flexShrink: 0,
+            }}>&#8635; Replay</button> : null}
+        </div>
+        {props.rows.map(row => {
+            const shown = Math.min(elapsed, row.value);
+            const done = shown >= row.value;
+            return <div key={row.name} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                <div style={{ width: 150, fontSize: 14, color: row.highlight ? '#fff' : '#c9cbd6', fontWeight: row.highlight ? 700 : 400, flexShrink: 0 }}>{row.name}</div>
+                <div style={{ flex: 1, background: '#0a0c14', height: 26 }}>
+                    <div style={{
+                        width: `${Math.max(2, (shown / max) * 100)}%`,
+                        height: '100%',
+                        background: row.highlight ? 'linear-gradient(90deg, var(--color-top), var(--color-middle))' : '#3a4360',
+                    }} />
+                </div>
+                <div style={{ width: 96, textAlign: 'right', fontSize: 14, color: done ? '#fff' : '#9aa0b4' }}>
+                    {done ? row.value + (props.unit ?? ' ms') : 'running…'}
+                </div>
+            </div>;
+        })}
+        {props.race ? <div style={{ fontSize: 12, color: '#9aa0b4', marginTop: 4 }}>Replayed at real proportions: the slowest bar runs {(RACE_DURATION_MS / 1000).toFixed(1)} seconds.</div> : null}
         {props.source ? <div style={{ marginTop: 8, fontSize: 13 }}><a href={props.source.href}>{props.source.label}</a></div> : null}
     </div>;
 }
+
+const RACE_DURATION_MS = 2500;
 
 export function SemComparison(props: { columns: ReactNode[]; rows: ComparisonRow[]; }) {
     return <div className="sem-comparison">

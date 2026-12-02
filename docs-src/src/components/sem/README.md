@@ -88,6 +88,16 @@ Blocks are the components inside a section. A section of type `blocks` renders a
 | `pricing` | `free`, `premium` (`title`, `items`), `href`, `linkText`. Prices come from `constants.ts` |
 | `animation` | `name` of a docs animation in `src/components/animations/index.ts`, `caption` |
 | `code-diff` | `title`, `before`, `after` (line diff, removed lines red, added lines green) |
+| `benchmark-live` | `documents` (100 to 50000, default 10000), `buttonLabel`. Runs RxDB with the memory storage in the visitor's browser after a click |
+| `goal-router` | `options` (2 to 6, each `title`, `text`, `href`) |
+| `two-step-cta` | `label`, `question`, `options` (2 to 6, each `label`, `href`) |
+| `storage-quiz` | none. Recommends storages by runtime and free or Premium, following `docs/rx-storage.md` |
+| `not-for` | `items` (`title`, `text`): honest cases where RxDB is the wrong choice |
+| `testimonial-wall` | `labels` (default: all entries of `REVIEW_ITEMS`) |
+| `agent-setup` | `title`, `intro`, `steps`: multi-line setup prompt for coding agents |
+| `sync-simulation` | none. Two clients and a server, one goes offline and catches up, labeled as a simulation |
+
+Benchmark charts (`benchmark` sections and `benchmark` visuals) accept `"race": true` to animate the bars at real proportions with a replay button.
 
 A hero `visual` is one of `code`, `code-tabs`, `benchmark`, `comparison`, `replication-diagram` or `image`.
 
