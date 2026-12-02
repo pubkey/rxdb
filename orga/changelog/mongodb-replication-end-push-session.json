@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX MongoDB replication never ended the `ClientSession` of a push, so each push left an open session on the client and on the server",
+    "links": [],
+    "priority": 4
+}

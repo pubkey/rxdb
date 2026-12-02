@@ -26,6 +26,7 @@ import { RxDBDevModePlugin } from '../plugins/dev-mode/index.mjs';
 
 import {
     Collection as MongoCollection,
+    CommandStartedEvent,
     MongoClient,
     WithId
 } from 'mongodb';
@@ -475,6 +476,42 @@ describe('replication-mongodb.test.ts', function () {
             await replicationState.cancel();
             await collection.database.close();
             await stopProxy(proxy);
+        });
+    });
+    describe('sessions', () => {
+        it('should not leave a session open for each push', async () => {
+            await cleanUpServer();
+            const collection = await humansCollection.create(0);
+            const replicationState = replicateMongoDB<TestDocType>({
+                mongodb: {
+                    collectionName: mongoCollectionName,
+                    connection: mongoConnectionString + '&monitorCommands=true',
+                    databaseName: mongoDatabaseName
+                },
+                replicationIdentifier: randomToken(10),
+                collection,
+                push: {
+                    batchSize
+                }
+            });
+            ensureReplicationHasNoErrors(replicationState);
+            const commitSessionIds = new Set<string>();
+            replicationState.mongoClient.on('commandStarted', (event: CommandStartedEvent) => {
+                if (event.commandName === 'commitTransaction') {
+                    commitSessionIds.add(event.command.lsid.id.toString('hex'));
+                }
+            });
+
+            const pushAmount = 6;
+            for (let i = 0; i < pushAmount; i++) {
+                await collection.insert(schemaObjects.humanData());
+                await replicationState.awaitInSync();
+            }
+            assert.strictEqual((await getServerState()).length, pushAmount);
+            assert.strictEqual(commitSessionIds.size, 1, 'must reuse the session of the previous push');
+
+            await replicationState.cancel();
+            await collection.database.remove();
         });
     });
     describe('conflict handling', () => {
