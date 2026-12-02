@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxPipeline.awaitIdle()` and reads on the destination collection resolved on a non-leader instance before all documents of a source write with more documents than the `batchSize` were processed",
+    "links": [],
+    "priority": 4
+}

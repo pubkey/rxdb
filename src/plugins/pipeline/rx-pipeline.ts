@@ -210,7 +210,14 @@ export class RxPipeline<RxDocType> {
                         return;
                     }
 
-                    lastTime = ensureNotFalsy(lastOfArray(docsSinceResult.documents))._meta.lwt;
+                    /**
+                     * Documents of the same write have the same lwt,
+                     * so a full batch might not contain all documents
+                     * with the lwt of its last document.
+                     */
+                    if (docsSinceResult.documents.length < this.batchSize) {
+                        lastTime = ensureNotFalsy(lastOfArray(docsSinceResult.documents))._meta.lwt;
+                    }
                 }
                 /**
                  * When the iteration has reached the end of the source changes,
