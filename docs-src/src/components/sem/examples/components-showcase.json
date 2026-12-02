@@ -1,7 +1,7 @@
 {
     "page": {
         "id": "components_showcase",
-        "metaTitle": "The {keyword|JavaScript} Database - RxDB",
+        "metaTitle": "The {keyword|JavaScript} Database",
         "metaDescription": "Showcase of the SEM page components.",
         "keywords": ["React", "React Native", "Angular", "Vue", "Electron", "Node.js"],
         "sections": [

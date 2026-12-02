@@ -91,7 +91,7 @@ export default function Page() {
     return Home({
         sem: {
             id: 'gads',
-            metaTitle: 'RxDB: Offline-First Local Database for JavaScript Apps',
+            metaTitle: 'Offline-First Local Database for JavaScript Apps',
             appName: 'JavaScript',
             metaDescription: 'RxDB is a local database for JavaScript apps that works offline. Queries run on the device, and the built-in sync engine replicates to any backend.',
             title: variation.title,

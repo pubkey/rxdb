@@ -7,7 +7,7 @@ import { SNIPPET_SYNC } from '../sem-snippets';
  */
 export const SEM_PAGE_PROBLEM_SOLUTION: SemPageData = {
     id: 'problem_solution',
-    metaTitle: 'Offline Sync for JavaScript Apps - RxDB',
+    metaTitle: 'Offline Sync for JavaScript Apps',
     metaDescription: 'Offline sync for JavaScript apps without writing your own sync engine. RxDB stores data locally, queues changes and resolves conflicts with your backend.',
     headerCta: { label: 'Quickstart', href: '/quickstart.html' },
     sections: [

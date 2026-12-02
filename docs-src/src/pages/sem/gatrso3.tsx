@@ -67,7 +67,7 @@ export default function Page() {
     return Home({
         sem: {
             id: 'gads',
-            metaTitle: 'RxDB: Offline Writes, Conflict Handling and Sync',
+            metaTitle: 'Offline Writes, Conflict Handling and Sync',
             metaDescription: 'RxDB writes to the device first, replicates when the connection returns and resolves conflicts with your own handler. Open source, for JavaScript.',
             title: variation.title,
             text: variation.text,

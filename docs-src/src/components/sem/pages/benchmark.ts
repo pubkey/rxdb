@@ -6,7 +6,7 @@ import type { SemPageData } from '../sem-page-types';
  */
 export const SEM_PAGE_BENCHMARK: SemPageData = {
     id: 'benchmark',
-    metaTitle: 'Fastest Browser Database Storage - RxDB Benchmarks',
+    metaTitle: 'Fastest Browser Database Storage Benchmarks',
     metaDescription: 'Compare browser database storages by measured time: IndexedDB, OPFS, Dexie.js and memory. Reproducible RxDB benchmarks with methodology.',
     headerCta: { label: 'Quickstart', href: '/quickstart.html' },
     sections: [

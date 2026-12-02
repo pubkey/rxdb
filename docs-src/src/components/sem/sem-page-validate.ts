@@ -67,6 +67,18 @@ const FINAL_CTA_STYLE_MAP: Record<SemFinalCtaStyle, true> = {
     dark: true, gradient: true, card: true, split: true, minimal: true
 };
 
+/**
+ * The docs site appends " | RxDB" to every page title, so a title that
+ * starts or ends with the brand would show it twice.
+ */
+const BRAND_IN_TITLE_REGEX = /^\s*rxdb\s*[:\-|]|[:\-|]\s*rxdb\s*$/i;
+
+function checkMetaTitle(title: unknown, path: string, errors: string[]) {
+    if (typeof title === 'string' && BRAND_IN_TITLE_REGEX.test(title)) {
+        errors.push(path + ': do not start or end with "RxDB", the site appends " | RxDB" to every title');
+    }
+}
+
 function checkKeywords(keywords: unknown, path: string, errors: string[]) {
     if (keywords === undefined) {
         return;
@@ -194,6 +206,7 @@ export function validateSemPageData(data: unknown): string[] {
         errors.push('metaDescription: missing');
     }
     checkFinalCtaStyle(page.finalCtaStyle, 'finalCtaStyle', errors);
+    checkMetaTitle(page.metaTitle, 'metaTitle', errors);
     for (const path of findPlaceholdersWithoutDefault(page)) {
         errors.push(path + ': {keyword} needs a default, for example {keyword|JavaScript}');
     }
@@ -213,6 +226,7 @@ export function validateSemPageData(data: unknown): string[] {
         }
         checkChangeReferences(page, variation, path, errors);
         checkFinalCtaStyle(variation.finalCtaStyle, path + '.finalCtaStyle', errors);
+        checkMetaTitle(variation.metaTitle, path + '.metaTitle', errors);
         checkKeywords(variation.keywords, path + '.keywords', errors);
         checkSections(applySemChanges(page, variation).sections, path + ' (applied).sections', errors);
     }
@@ -226,6 +240,7 @@ export function validateSemPageData(data: unknown): string[] {
 export function validateSemChanges(base: SemPageData, changes: SemPageChanges, path = 'changes'): string[] {
     const errors: string[] = [];
     checkFinalCtaStyle(changes.finalCtaStyle, path + '.finalCtaStyle', errors);
+    checkMetaTitle(changes.metaTitle, path + '.metaTitle', errors);
     checkChangeReferences(base, changes, path, errors);
     return errors;
 }

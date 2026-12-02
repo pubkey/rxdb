@@ -82,7 +82,7 @@ export default function Page() {
     return Home({
         sem: {
             id: 'gads',
-            metaTitle: 'RxDB: Local-First Database for React Native and the Web',
+            metaTitle: 'Local-First Database for React Native and the Web',
             appName: 'JavaScript',
             metaDescription: 'RxDB is a local-first database for React Native, Expo and the web. Same schema and queries on every platform, with sync to the backend you run.',
             title: variation.title,

@@ -6,7 +6,7 @@ import type { SemPageData } from '../sem-page-types';
  */
 export const SEM_PAGE_INTERACTIVE_DEMO: SemPageData = {
     id: 'interactive_demo',
-    metaTitle: 'Offline-First Sync Demo - Try RxDB in the Browser',
+    metaTitle: 'Offline-First Sync Demo in Your Browser',
     metaDescription: 'Try offline-first sync in the browser. Go offline, write on two devices and watch RxDB sync the changes when the connection comes back.',
     headerCta: { label: 'Quickstart', href: '/quickstart.html' },
     sections: [

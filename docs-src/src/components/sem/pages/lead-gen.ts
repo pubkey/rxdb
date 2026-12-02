@@ -7,7 +7,7 @@ import { SOCIAL_PROOF_VALUES } from '../../social-proof-values';
  */
 export const SEM_PAGE_LEAD_GEN: SemPageData = {
     id: 'lead_gen',
-    metaTitle: 'Offline Sync Architecture Call - Talk to the RxDB Team',
+    metaTitle: 'Offline Sync Architecture Call With the Maintainers',
     metaDescription: 'Plan your offline sync architecture with the RxDB team. Get answers on storage, replication and conflict handling for your app before you build it.',
     sections: [
         {

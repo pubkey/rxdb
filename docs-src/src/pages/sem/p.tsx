@@ -98,7 +98,7 @@ export default function Page() {
         return Home({
             sem: {
                 id: 'gads',
-                metaTitle: 'RxDB: The Local-First Database for JavaScript',
+                metaTitle: 'The Local-First Database for JavaScript',
                 metaDescription: 'RxDB is a local-first NoSQL database for JavaScript with reactive queries and sync to your own backend.',
                 title: hidden('Loading the local-first database'),
                 text: hidden('RxDB is a local-first NoSQL database for JavaScript that runs inside your app and syncs with your backend.'),
