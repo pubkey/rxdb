@@ -81,6 +81,14 @@ export function useReplicationStatus(
         let wasActive = false;
         let hadErrorWithoutRetry = false;
 
+        /**
+         * canceled$ completes on cancel(), so it emits
+         * nothing to a subscription that starts after that.
+         */
+        if (replicationState.isStopped()) {
+            update(() => ({ canceled: true }));
+        }
+
         const subs = [
             replicationState.active$.subscribe((active: boolean) => {
                 if (active && !wasActive) {
