@@ -241,6 +241,11 @@ describe('reactive-document.test.js', () => {
                         author: 'alice',
                         nested: {
                             count: 1
+                        },
+                        owner: {
+                            name: {
+                                first: 'Alice'
+                            }
                         }
                     }
                 });
@@ -248,6 +253,8 @@ describe('reactive-document.test.js', () => {
                 assert.strictEqual(await firstValueFrom(doc.get$('meta.author')), 'alice');
                 assert.strictEqual(await firstValueFrom(doc.meta.author$), 'alice');
                 assert.strictEqual(await firstValueFrom(doc.meta.nested.count$), 1);
+                assert.strictEqual(await firstValueFrom(doc.get$('meta.owner.name.first')), 'Alice');
+                assert.strictEqual(await firstValueFrom(doc.meta.owner.name.first$), 'Alice');
 
                 const emitted: number[] = [];
                 const sub = doc.meta.nested.count$.subscribe((v: number) => emitted.push(v));
@@ -256,6 +263,11 @@ describe('reactive-document.test.js', () => {
                         author: 'alice',
                         nested: {
                             count: 2
+                        },
+                        owner: {
+                            name: {
+                                first: 'Alice'
+                            }
                         }
                     }
                 });
