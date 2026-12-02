@@ -1808,6 +1808,29 @@ describe('attachments.test.ts', () => {
             assert.strictEqual(allAtts[0].id, 'keep.txt');
             col.database.close();
         });
+        it('insert with inline attachments of a document that was removed before', async () => {
+            const col = await humansCollection.createAttachments(0);
+            const docData = schemaObjects.humanData('reinserted');
+            const doc = await col.insert(docData);
+            await doc.remove();
+
+            await col.insert({
+                ...docData,
+                _attachments: [
+                    {
+                        id: 'inline.txt',
+                        type: 'text/plain',
+                        data: createBlob('reinserted content', 'text/plain')
+                    }
+                ]
+            });
+
+            const found = await col.findOne('reinserted').exec(true);
+            const attachment = ensureNotFalsy(found.getAttachment('inline.txt'));
+            const text = await blobToString(await attachment.getData());
+            assert.strictEqual(text, 'reinserted content');
+            await col.database.close();
+        });
     });
     describe('issues', () => {
         it('#455 attachments not working', async () => {
