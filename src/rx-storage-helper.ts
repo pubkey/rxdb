@@ -284,7 +284,7 @@ export function categorizeBulkWriteRows<RxDocType>(
              * It is possible to insert already deleted documents,
              * this can happen on replication.
              */
-            if (hasAttachments) {
+            if (hasAttachments && !documentDeleted) {
                 const atts = document._attachments;
                 const attKeys = Object.keys(atts);
                 for (let a = 0; a < attKeys.length; a++) {
