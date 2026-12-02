@@ -6,6 +6,7 @@ import {
     ensureNotFalsy,
     errorToPlainJson,
     flatClone,
+    PROMISE_RESOLVE_VOID,
     toArray
 } from '../../plugins/utils/index.ts';
 
@@ -209,6 +210,7 @@ export function replicateGraphQL<RxDocType, CheckpointType>(
             const query: any = streamQueryBuilder(mutateableClientState.headers);
 
             let closed = false;
+            let processStreamResponses: Promise<void> = PROMISE_RESOLVE_VOID;
             const removeConnectedListener = wsClient.on('connected', () => {
                 /**
                  * graphql-ws sends the same query object again when it subscribes on a new connection.
@@ -222,33 +224,35 @@ export function replicateGraphQL<RxDocType, CheckpointType>(
             const unsubscribe = wsClient.subscribe(
                 query,
                 {
-                    next: async (streamResponse: any) => {
-                        try {
-                            if (streamResponse.errors) {
-                                throw streamResponse.errors;
-                            }
-                            const firstField = Object.keys(streamResponse.data)[0];
-                            let data = streamResponse.data[firstField];
-                            if (pull.responseModifier) {
-                                data = await pull.responseModifier(
-                                    data,
-                                    'stream'
+                    next: (streamResponse: any) => {
+                        processStreamResponses = processStreamResponses.then(async () => {
+                            try {
+                                if (streamResponse.errors) {
+                                    throw streamResponse.errors;
+                                }
+                                const firstField = Object.keys(streamResponse.data)[0];
+                                let data = streamResponse.data[firstField];
+                                if (pull.responseModifier) {
+                                    data = await pull.responseModifier(
+                                        data,
+                                        'stream'
+                                    );
+                                }
+                                pullStream$.next(data);
+                            } catch (err: any | Error | Error[]) {
+                                graphqlReplicationState.subjects.error.next(
+                                    newRxError('RC_STREAM', {
+                                        errors: toArray(err).map(er => errorToPlainJson(er)),
+                                        direction: 'pull'
+                                    })
                                 );
+                                /**
+                                 * The documents of the failed event
+                                 * are fetched by the checkpoint iteration instead.
+                                 */
+                                pullStream$.next('RESYNC');
                             }
-                            pullStream$.next(data);
-                        } catch (err: any | Error | Error[]) {
-                            graphqlReplicationState.subjects.error.next(
-                                newRxError('RC_STREAM', {
-                                    errors: toArray(err).map(er => errorToPlainJson(er)),
-                                    direction: 'pull'
-                                })
-                            );
-                            /**
-                             * The documents of the failed event
-                             * are fetched by the checkpoint iteration instead.
-                             */
-                            pullStream$.next('RESYNC');
-                        }
+                        });
                     },
                     error: (error: any) => {
                         if (!closed) {

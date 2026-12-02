@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX GraphQL replication stored an outdated document state when an async `pull.responseModifier` took longer for an earlier stream event than for a later one",
+    "links": [],
+    "priority": 5
+}
