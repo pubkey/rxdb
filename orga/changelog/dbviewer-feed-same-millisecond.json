@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX The dbviewer did not show changes and replication feed entries that happened in the same millisecond as the previous one, because the bridge only pushed entries with a newer timestamp to the viewer page",
+    "links": [],
+    "priority": 3
+}

@@ -62,6 +62,14 @@ export function createWindowBridgeTransport(
     };
 }
 
+/**
+ * The entries are ordered newest first.
+ */
+function getEntriesAfter<T>(entries: T[], lastPushed: T | undefined): T[] {
+    const lastPushedIndex = lastPushed ? entries.indexOf(lastPushed) : -1;
+    return lastPushedIndex === -1 ? entries.slice() : entries.slice(0, lastPushedIndex);
+}
+
 export type ViewerBridgeHandle = {
     destroy: () => void;
 };
@@ -217,21 +225,21 @@ export function attachViewerBridge(options: ViewerBridgeOptions): ViewerBridgeHa
      * Change and replication feed entries are pushed to the page
      * as they happen, everything else the page polls via stats().
      */
-    let lastChangeTime = hub.changes[0] ? hub.changes[0].time : 0;
-    let lastFeedTime = hub.replicationFeed[0] ? hub.replicationFeed[0].time : 0;
+    let lastPushedChange = hub.changes[0];
+    let lastPushedFeedEntry = hub.replicationFeed[0];
     const hubSub = hub.changed$.subscribe(() => {
-        const newChanges = hub.changes.filter(entry => entry.time > lastChangeTime);
+        const newChanges = getEntriesAfter(hub.changes, lastPushedChange);
         if (newChanges.length > 0) {
-            lastChangeTime = hub.changes[0].time;
+            lastPushedChange = hub.changes[0];
             newChanges.reverse().forEach(entry => post({
                 type: 'rxdbv-event',
                 name: 'change',
                 payload: entry
             }));
         }
-        const newFeed = hub.replicationFeed.filter(entry => entry.time > lastFeedTime);
+        const newFeed = getEntriesAfter(hub.replicationFeed, lastPushedFeedEntry);
         if (newFeed.length > 0) {
-            lastFeedTime = hub.replicationFeed[0].time;
+            lastPushedFeedEntry = hub.replicationFeed[0];
             newFeed.reverse().forEach(entry => post({
                 type: 'rxdbv-event',
                 name: 'replication-feed',
