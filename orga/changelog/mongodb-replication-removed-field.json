@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX MongoDB replication did not remove a field on the server when the field was removed from the document on the client",
+    "links": [],
+    "priority": 6
+}

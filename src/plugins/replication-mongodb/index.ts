@@ -193,10 +193,16 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                                         )
                                     );
                                 } else {
+                                    const update: any = { $set: toMongoDoc };
+                                    const removedFields = Object.keys(rxdbDocToMongo(row.assumedMasterState as any) as any)
+                                        .filter(key => !Object.prototype.hasOwnProperty.call(toMongoDoc, key));
+                                    if (removedFields.length > 0) {
+                                        update.$unset = Object.fromEntries(removedFields.map(key => [key, '']));
+                                    }
                                     promises.push(
                                         mongoCollection.updateOne(
                                             { [primaryPath]: docId },
-                                            { $set: toMongoDoc },
+                                            update,
                                             {
                                                 upsert: true,
                                                 session
