@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `incrementalUpsert()` and the incremental writes of an outdated RxDocument instance looped forever and blocked the JavaScript process when they ran together on a document that was re-inserted after `cleanup()` purged its tombstone. Added testcase.",
+    "links": [],
+    "priority": 6
+}

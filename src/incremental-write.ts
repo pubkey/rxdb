@@ -260,6 +260,10 @@ export class IncrementalWriteQueue<RxDocType> {
                         const isConflict = isBulkWriteConflictError<RxDocType>(error);
                         if (isConflict) {
                             // had conflict -> retry afterwards
+                            const deferred = deferredById.get(docId);
+                            if (deferred) {
+                                deferred.forEach(item => item.lastKnownDocumentState = ensureNotFalsy(isConflict.documentInDb));
+                            }
                             const ar = getFromMapOrCreate(this.queueByDocId, docId, () => []);
                             /**
                              * Add the items back to this.queueByDocId

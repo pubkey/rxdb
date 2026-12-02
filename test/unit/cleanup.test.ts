@@ -392,6 +392,39 @@ describe('cleanup.test.js', () => {
 
             await db.close();
         });
+        it('incremental writes of an outdated document instance and incrementalUpsert() must resolve when the document was re-inserted after the cleanup', async () => {
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            const cols = await db.addCollections({
+                humans: {
+                    schema: schemas.human
+                }
+            });
+            const collection: RxCollection<HumanDocumentType> = cols.humans;
+
+            const otherDoc = await collection.insert(schemaObjects.humanData('other'));
+            const docData = schemaObjects.humanData('foobar');
+            const firstDoc = await collection.insert(docData);
+            const oldDoc = await firstDoc.incrementalPatch({ age: 10 });
+            await oldDoc.incrementalPatch({ age: 20 });
+            await oldDoc.getLatest().remove();
+            await collection.cleanup(0);
+            await collection.insert(docData);
+
+            await Promise.all([
+                otherDoc.incrementalPatch({ age: 30 }),
+                collection.incrementalUpsert(Object.assign({}, docData, { firstName: 'upserted' })),
+                oldDoc.incrementalPatch({ age: 40 })
+            ]);
+
+            const stored = await collection.findOne(docData.passportId).exec(true);
+            assert.strictEqual(stored.firstName, 'upserted');
+            assert.strictEqual(stored.age, 40);
+
+            await db.close();
+        });
         it('minimumDeletedTime not respected', async () => {
             const dbName = 'test-cleanup-' + Date.now() + '-' + randomToken(10);
             try {
