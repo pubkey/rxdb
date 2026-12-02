@@ -22,6 +22,7 @@ declare type MQueryOptions = {
     limit?: number;
     skip?: number;
     sort?: any;
+    index?: string | string[];
 };
 
 export class NoSqlQueryBuilderClass<DocType> {
@@ -57,6 +58,9 @@ export class NoSqlQueryBuilderClass<DocType> {
             }
             if (mangoQuery.sort) {
                 mangoQuery.sort.forEach(s => queryBuilder.sort(s));
+            }
+            if (mangoQuery.index) {
+                this.options.index = mangoQuery.index;
             }
         }
     }
@@ -408,6 +412,9 @@ export class NoSqlQueryBuilderClass<DocType> {
         }
         if (this.options.sort) {
             query.sort = mQuerySortToRxDBSort(this.options.sort);
+        }
+        if (this.options.index) {
+            query.index = this.options.index;
         }
 
         return {
