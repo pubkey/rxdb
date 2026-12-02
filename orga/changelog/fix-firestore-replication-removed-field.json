@@ -1,6 +1,6 @@
 {
     "$schema": "./schema.json",
-    "text": "FIX Firestore replication did not remove a field on the server when the field was removed from the local document, because the push merged the document into the stored one instead of replacing it",
+    "text": "FIX Firestore replication did not remove a field on the server when the field was removed from the local document, because the push merged the changed fields into the stored document",
     "links": [],
     "priority": 5
 }

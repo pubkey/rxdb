@@ -3,6 +3,7 @@ import {
     ensureNotFalsy,
     errorToPlainJson,
     flatClone,
+    hasOwnProperty,
     lastOfArray,
     toArray
 } from '../../plugins/utils/index.ts';
@@ -19,6 +20,7 @@ import {
     runTransaction,
     writeBatch,
     serverTimestamp,
+    deleteField,
     QueryDocumentSnapshot,
     waitForPendingWrites,
     documentId,
@@ -311,7 +313,19 @@ export function replicateFirestore<RxDocType>(
                                 const docRef = doc(options.firestore.collection, docId);
                                 const writeDocData = flatClone(writeRow.newDocumentState);
                                 (writeDocData as any)[serverTimestampField] = serverTimestamp();
-                                batch.set(docRef, stripPrimaryKey(primaryPath, writeDocData));
+                                if (!docInDb) {
+                                    // insert
+                                    batch.set(docRef, stripPrimaryKey(primaryPath, writeDocData));
+                                } else {
+                                    // update
+                                    const updateData = stripPrimaryKey(primaryPath, writeDocData);
+                                    Object.keys(ensureNotFalsy(writeRow.assumedMasterState)).forEach(key => {
+                                        if (!hasOwnProperty(writeDocData, key)) {
+                                            updateData[key] = deleteField();
+                                        }
+                                    });
+                                    batch.update(docRef, updateData);
+                                }
                             }
                         })
                     );
