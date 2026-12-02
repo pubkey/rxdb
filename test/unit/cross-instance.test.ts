@@ -304,25 +304,31 @@ describe('cross-instance.test.js', () => {
                 });
                 return collections.human;
             };
-            for (let round = 0; round < 12; round++) {
+            for (let round = 0; round < 4; round++) {
                 const name = randomToken(10);
                 const c1 = await createCollection(name);
-                const c2 = await createCollection(name);
                 const lastEventAgeById = new Map<string, number>();
                 const eventSub = c1.$.subscribe(event => lastEventAgeById.set(event.documentId, event.documentData.age));
 
-                const ids = new Array(100).fill(0).map((_, i) => 'doc' + i);
+                const ids = new Array(300).fill(0).map((_, i) => 'doc' + i);
+                const otherCollections = [
+                    await createCollection(name),
+                    await createCollection(name),
+                    await createCollection(name)
+                ];
                 let running = true;
                 const otherInstanceWrites = (async () => {
-                    for (const id of ids) {
-                        await c2.insert(schemaObjects.humanData(id, 1, 'first'));
-                        await c2.upsert(schemaObjects.humanData(id, 2, 'first'));
+                    for (let i = 0; i < ids.length; i++) {
+                        const c2 = otherCollections[Math.floor(i / 100)];
+                        await c2.insert(schemaObjects.humanData(ids[i], 1, 'first'));
+                        await c2.upsert(schemaObjects.humanData(ids[i], 2, 'first'));
                     }
                     running = false;
                 })();
                 let ownWriteCount = 0;
                 const ownWrites = (async () => {
                     while (running && ownWriteCount < 100) {
+                        await wait(5);
                         ownWriteCount = ownWriteCount + 1;
                         await c1.upsert(schemaObjects.humanData('own-' + (ownWriteCount % 5), ownWriteCount % 100));
                     }
@@ -342,7 +348,7 @@ describe('cross-instance.test.js', () => {
 
                 eventSub.unsubscribe();
                 await c1.database.close();
-                await c2.database.close();
+                await Promise.all(otherCollections.map(c => c.database.close()));
             }
         });
     });
