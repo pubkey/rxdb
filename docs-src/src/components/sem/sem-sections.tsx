@@ -561,14 +561,14 @@ export function FinalCta(props: {
     text?: ReactNode;
     primary: SemCta;
     secondary?: SemCta;
-    install?: boolean;
+    install?: boolean | string;
 }) {
     const secondary = props.secondary;
     return <section style={{ ...semStyles.section, background: backgroundOf('gradient'), textAlign: 'center' }}>
         <div style={{ ...semStyles.inner, maxWidth: 760 }}>
             <h2 style={{ ...semStyles.h2, fontSize: 36 }}>{props.title}</h2>
             {props.text ? <p style={{ ...semStyles.lead, color: '#fff', marginBottom: 28 }}>{props.text}</p> : null}
-            {props.install ? <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}><InstallCommand /></div> : null}
+            {props.install ? <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}><InstallCommand command={typeof props.install === 'string' ? props.install : undefined} /></div> : null}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
                 <Button href={props.primary.href}
                     style={{ background: '#fff', color: '#0D0F18', border: '2px solid #fff', fontWeight: 800 }}
@@ -717,6 +717,7 @@ export function SemNotice(props: { title: ReactNode; children: ReactNode; }) {
  * where the conversion is a booked call instead of an install.
  */
 export function OfferCard(props: {
+    eyebrow?: ReactNode;
     title: ReactNode;
     items: ReactNode[];
     cta: SemCta;
@@ -728,7 +729,7 @@ export function OfferCard(props: {
         background: '#141826',
         padding: 32,
     }}>
-        <div style={semStyles.eyebrow}>What the call covers</div>
+        <div style={semStyles.eyebrow}>{props.eyebrow ?? 'What the call covers'}</div>
         <h3 style={{ fontSize: 22, margin: '0 0 18px 0', color: '#fff' }}>{props.title}</h3>
         <ol style={{ margin: '0 0 26px 0', paddingLeft: 22, color: '#dfe1ea', fontSize: 15, lineHeight: 1.7 }}>
             {props.items.map((item, i) => <li key={i} style={{ marginBottom: 6 }}>{item}</li>)}

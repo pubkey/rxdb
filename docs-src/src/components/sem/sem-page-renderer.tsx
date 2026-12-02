@@ -1,0 +1,412 @@
+import React, { ReactNode, useEffect, useState } from 'react';
+import {
+    SemLayout, SemSection as SemSectionBlock, SplitHero, CenteredHero, InstallCommand, CtaRow,
+    ProofBar, LogoWall, FeatureGrid, StepsRow, BeforeAfter, Testimonial, TestimonialGrid,
+    BenchmarkBars, SemComparison, SemFaq, FinalCta, StickyMobileCta, SemResponsiveStyles,
+    DecisionColumns, MappingTable, SemNotice, OfferCard, SemVideo, SemCta, semStyles
+} from './sem-sections';
+import { SemCode } from './sem-code';
+import { semInline } from './sem-inline';
+import {
+    SemBenchmarkChart, SemCtaGroup, SemPageCta, SemPageData, SemSection, SemVisual
+} from './sem-page-types';
+import { ReplicationDiagram } from '../replication-diagram';
+import { PerformanceChart } from '../performance-chart';
+import {
+    PERFORMANCE_DATA_BROWSER, PERFORMANCE_DATA_EXPO, PERFORMANCE_DATA_NODE,
+    PERFORMANCE_DATA_OPFS, PERFORMANCE_DATA_SERVER, PERFORMANCE_METRICS,
+    RxStoragePerformanceMeasurement
+} from '../performance-data';
+import { EmojiChatStateful } from '../emoji-chat';
+import { PixelToggle } from '../toggle';
+import { IconWifi } from '../icons/wifi';
+import { triggerTrackingEvent } from '../trigger-event';
+import { YOUTUBE_VIDEO_MAIN } from '../video-section';
+import { getSemVariation } from '../a-b-tests';
+
+/**
+ * Renders a SemPageData object. The data decides which sections are shown,
+ * in which order and with which text. See sem-page-types.ts for the format.
+ */
+
+const DATASETS: { [k: string]: RxStoragePerformanceMeasurement[]; } = {
+    browser: PERFORMANCE_DATA_BROWSER,
+    opfs: PERFORMANCE_DATA_OPFS,
+    expo: PERFORMANCE_DATA_EXPO,
+    node: PERFORMANCE_DATA_NODE,
+    server: PERFORMANCE_DATA_SERVER,
+};
+
+function findMeasurement(name: string): RxStoragePerformanceMeasurement | undefined {
+    for (const dataset of Object.values(DATASETS)) {
+        const found = dataset.find(m => m.name === name);
+        if (found) {
+            return found;
+        }
+    }
+    return undefined;
+}
+
+/**
+ * Applies the variation with the given letter: shallow-merges section
+ * overrides, removes sections set to null and applies the order.
+ */
+export function applySemVariation(data: SemPageData, letter?: string): SemPageData {
+    const variation = letter && data.variations ? data.variations[letter] : undefined;
+    if (!variation) {
+        return data;
+    }
+    let sections = data.sections
+        .filter(section => !(variation.sections && variation.sections[section.id] === null))
+        .map(section => {
+            const override = variation.sections ? variation.sections[section.id] : undefined;
+            return override ? { ...section, ...override } as SemSection : section;
+        });
+    if (variation.order) {
+        const byId = new Map(sections.map(s => [s.id, s]));
+        sections = variation.order
+            .map(id => byId.get(id))
+            .filter((s): s is SemSection => !!s);
+    }
+    return {
+        ...data,
+        metaTitle: variation.metaTitle ?? data.metaTitle,
+        metaDescription: variation.metaDescription ?? data.metaDescription,
+        sections
+    };
+}
+
+function toCta(cta: SemPageCta, fallbackTrackingId: string): SemCta {
+    return {
+        label: semInline(cta.label),
+        href: cta.href,
+        trackingId: cta.trackingId ?? fallbackTrackingId
+    };
+}
+
+function renderCtas(ctas: SemCtaGroup | undefined, prefix: string, centered?: boolean): ReactNode {
+    if (!ctas) {
+        return null;
+    }
+    return <CtaRow
+        centered={centered}
+        primary={toCta(ctas.primary, prefix + '_primary')}
+        secondary={ctas.secondary ? toCta(ctas.secondary, prefix + '_secondary') : undefined}
+        note={semInline(ctas.note)}
+    />;
+}
+
+function renderInstall(install: boolean | string | undefined, centered?: boolean): ReactNode {
+    if (!install) {
+        return null;
+    }
+    return <div style={{ marginBottom: 20, display: 'flex', justifyContent: centered ? 'center' : 'flex-start' }}>
+        <InstallCommand command={typeof install === 'string' ? install : undefined} />
+    </div>;
+}
+
+function renderBenchmark(chart: SemBenchmarkChart): ReactNode {
+    const rows = chart.storages
+        .map((name, i) => {
+            const measurement = findMeasurement(name);
+            return measurement ? {
+                name: chart.labels?.[i] ?? name,
+                storage: name,
+                value: measurement[chart.metric]
+            } : undefined;
+        })
+        .filter((r): r is { name: string; storage: string; value: number; } => !!r);
+    const highlight = !chart.highlight || chart.highlight === 'fastest'
+        ? Math.min(...rows.map(r => r.value))
+        : rows.find(r => r.storage === chart.highlight)?.value;
+    return <BenchmarkBars
+        title={semInline(chart.title)}
+        rows={rows.map(r => ({ name: r.name, value: r.value, highlight: r.value === highlight }))}
+        source={chart.source ? { href: chart.source.href, label: semInline(chart.source.label) } : undefined}
+    />;
+}
+
+function renderVisual(visual: SemVisual | undefined): ReactNode {
+    if (!visual) {
+        return null;
+    }
+    switch (visual.type) {
+        case 'code':
+            return <SemCode code={visual.code} title={visual.title} />;
+        case 'code-tabs':
+            return <SemCode code="" tabs={visual.tabs} />;
+        case 'benchmark':
+            return renderBenchmark(visual.chart);
+        case 'comparison':
+            return <div style={{ maxWidth: 860, margin: '0 auto' }}>
+                <SemComparison
+                    columns={visual.columns.map(c => semInline(c))}
+                    rows={visual.rows.map(r => ({
+                        feature: semInline(r.feature),
+                        values: r.values.map(v => typeof v === 'string' && v !== 'partial' ? semInline(v) : v)
+                    }))}
+                />
+            </div>;
+        case 'replication-diagram':
+            return <div style={{ display: 'flex', justifyContent: 'center', overflow: 'hidden' }}>
+                <ReplicationDiagram dark={true} hasIcon={false} demoOffline={true} />
+            </div>;
+        case 'image':
+            return <img src={visual.src} alt={visual.alt} style={{ maxWidth: '100%', display: 'block', margin: '0 auto' }} />;
+        default:
+            return null;
+    }
+}
+
+function DemoHero(props: { section: Extract<SemSection, { type: 'hero-demo'; }>; prefix: string; }) {
+    const [online, setOnline] = useState(true);
+    const s = props.section;
+    return <section className="sem-hero" style={{
+        ...semStyles.section,
+        textAlign: 'center',
+        background: 'radial-gradient(ellipse at 50% 30%, rgba(178, 33, 139, 0.30), transparent 60%), #0D0F18',
+    }}>
+        <div style={{ ...semStyles.inner, maxWidth: 900 }}>
+            {s.eyebrow ? <div style={semStyles.eyebrow}>{semInline(s.eyebrow)}</div> : null}
+            <h1 className="sem-h1" style={{ fontSize: 44, lineHeight: 1.15, margin: '0 0 16px 0', color: '#fff' }}>{semInline(s.title)}</h1>
+            <p style={{ ...semStyles.lead, marginBottom: 36 }}>{semInline(s.text)}</p>
+            <div style={{
+                border: '2px solid #2c3550',
+                background: '#0a0c14',
+                padding: '32px 16px',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 28,
+                alignItems: 'center',
+                justifyContent: 'center',
+            }}>
+                <EmojiChatStateful dark={true} online={online} chatId="sem_demo_left" simulateClicks={true} />
+                <div style={{ textAlign: 'center', minWidth: 120 }}>
+                    <IconWifi style={{ width: '100%', paddingBottom: 6 }} />
+                    <PixelToggle checked={online} onChange={(value) => {
+                        setOnline(value);
+                        triggerTrackingEvent(props.prefix + (value ? '_go_online' : '_go_offline'), 0.3);
+                    }} label="online/offline" />
+                    <div style={{ marginTop: 10, fontSize: 14, fontWeight: 700, color: online ? '#50FA7B' : '#ff5c7a' }}>
+                        {online ? 'Online: syncing' : 'Offline: local only'}
+                    </div>
+                </div>
+                <EmojiChatStateful dark={true} online={online} chatId="sem_demo_right" buttonEmojis={['🧩', '👩🏼‍💻', '🔥']} simulateClicks={false} />
+            </div>
+            <div style={{ marginTop: 36 }}>{renderCtas(s.ctas, props.prefix, true)}</div>
+        </div>
+    </section>;
+}
+
+function renderSection(section: SemSection, pageId: string): ReactNode {
+    const prefix = 'sem_' + pageId + '_' + section.id;
+    const h = section as { eyebrow?: string; title?: string; lead?: string; centered?: boolean; };
+    const header = {
+        eyebrow: semInline(h.eyebrow),
+        title: semInline(h.title),
+        lead: semInline(h.lead),
+        centered: h.centered,
+    };
+    const wrap = (children: ReactNode) => <SemSectionBlock key={section.id} id={section.id} bg={section.bg} {...header}>{children}</SemSectionBlock>;
+
+    switch (section.type) {
+        case 'hero-split':
+            return <SplitHero
+                key={section.id}
+                eyebrow={semInline(section.eyebrow)}
+                iconUrl={section.iconUrl}
+                title={semInline(section.title)}
+                text={semInline(section.text)}
+                bullets={section.bullets?.map(b => semInline(b))}
+                below={<>
+                    {section.notice ? <div style={{ marginBottom: 24 }}>
+                        <SemNotice title={semInline(section.notice.title)}>{semInline(section.notice.text)}</SemNotice>
+                    </div> : null}
+                    {renderInstall(section.install)}
+                    {renderCtas(section.ctas, prefix)}
+                </>}
+                visual={renderVisual(section.visual)}
+                visualWidth={section.visual.type === 'code-tabs' ? 520 : undefined}
+            />;
+        case 'hero-centered':
+            return <CenteredHero
+                key={section.id}
+                eyebrow={semInline(section.eyebrow)}
+                title={semInline(section.title)}
+                text={semInline(section.text)}
+                below={<>
+                    {renderInstall(section.install, true)}
+                    {renderCtas(section.ctas, prefix, true)}
+                </>}
+                visual={renderVisual(section.visual)}
+            />;
+        case 'hero-video': {
+            const video = section.video ?? {
+                id: YOUTUBE_VIDEO_MAIN.videoId,
+                title: YOUTUBE_VIDEO_MAIN.title,
+                duration: YOUTUBE_VIDEO_MAIN.duration,
+                startAt: YOUTUBE_VIDEO_MAIN.startAt
+            };
+            return <CenteredHero
+                key={section.id}
+                eyebrow={semInline(section.eyebrow)}
+                title={semInline(section.title)}
+                text={semInline(section.text)}
+                below={<>
+                    <div style={{ maxWidth: 760, margin: '0 auto 32px auto' }}>
+                        <SemVideo videoId={video.id} title={video.title} duration={video.duration} startAt={video.startAt} />
+                    </div>
+                    {renderInstall(section.install, true)}
+                    {renderCtas(section.ctas, prefix, true)}
+                </>}
+            />;
+        }
+        case 'hero-demo':
+            return <DemoHero key={section.id} section={section} prefix={prefix} />;
+        case 'hero-offer':
+            return <section key={section.id} className="sem-hero" style={{
+                ...semStyles.section,
+                background: 'radial-gradient(ellipse at 15% 0%, rgba(178, 33, 139, 0.28), transparent 55%), linear-gradient(to bottom, #0f1424, #0D0F18)',
+            }}>
+                <div style={{ ...semStyles.inner, display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'center' }}>
+                    <div style={{ flex: '1 1 440px', minWidth: 0 }}>
+                        {section.eyebrow ? <div style={semStyles.eyebrow}>{semInline(section.eyebrow)}</div> : null}
+                        <h1 className="sem-h1" style={{ fontSize: 44, lineHeight: 1.15, margin: '0 0 20px 0', color: '#fff' }}>{semInline(section.title)}</h1>
+                        <p style={{ ...semStyles.lead, marginBottom: 24 }}>{semInline(section.text)}</p>
+                        {section.stats ? <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap', color: '#9aa0b4', fontSize: 14 }}>
+                            {section.stats.map((stat, i) => <span key={i}><b style={{ color: '#fff', fontSize: 20 }}>{semInline(stat.value)}</b><br />{semInline(stat.label)}</span>)}
+                        </div> : null}
+                    </div>
+                    <div style={{ flex: '1 1 380px', minWidth: 0 }}>
+                        <OfferCard
+                            eyebrow={semInline(section.offer.eyebrow)}
+                            title={semInline(section.offer.title)}
+                            items={section.offer.items.map(item => semInline(item))}
+                            cta={toCta(section.offer.cta, prefix + '_offer')}
+                            note={semInline(section.offer.note)}
+                        />
+                    </div>
+                </div>
+            </section>;
+        case 'proof-bar':
+            return <ProofBar key={section.id} items={section.items?.map(item => ({ value: semInline(item.value), label: semInline(item.label) }))} />;
+        case 'logo-wall':
+            return <LogoWall key={section.id} title={semInline(section.title) ?? undefined} />;
+        case 'features':
+            return wrap(<FeatureGrid
+                columns={section.columns}
+                items={section.items.map(item => ({ title: semInline(item.title), text: semInline(item.text), href: item.href }))}
+            />);
+        case 'steps':
+            return wrap(<>
+                <StepsRow steps={section.steps.map(step => ({ title: semInline(step.title), text: semInline(step.text), code: step.code }))} />
+                {section.note ? <div style={{ ...semStyles.lead, marginTop: 28, fontSize: 15 }}>{semInline(section.note)}</div> : null}
+            </>);
+        case 'before-after':
+            return wrap(<BeforeAfter
+                before={{ title: semInline(section.before.title), items: section.before.items.map(i => semInline(i)) }}
+                after={{ title: semInline(section.after.title), items: section.after.items.map(i => semInline(i)) }}
+            />);
+        case 'decision':
+            return wrap(<DecisionColumns columns={section.columns.map(col => ({
+                title: semInline(col.title),
+                items: col.items.map(i => semInline(i)),
+                highlight: col.highlight
+            }))} />);
+        case 'comparison':
+            return wrap(renderVisual({ type: 'comparison', columns: section.columns, rows: section.rows }));
+        case 'mapping':
+            return wrap(<MappingTable
+                head={[semInline(section.head[0]), semInline(section.head[1])]}
+                rows={section.rows.map(r => [semInline(r[0]), semInline(r[1])] as [ReactNode, ReactNode])}
+            />);
+        case 'code':
+            return wrap(<>
+                <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: section.panes.length > 1 ? 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))' : '1fr',
+                    gap: 20,
+                    maxWidth: section.panes.length > 1 ? undefined : 720,
+                }}>
+                    {section.panes.map((pane, i) => <div key={i}>
+                        {pane.label ? <div style={{ ...semStyles.eyebrow, color: pane.highlight ? 'var(--color-top)' : '#9aa0b4' }}>{semInline(pane.label)}</div> : null}
+                        <SemCode code={pane.code} title={pane.title} />
+                    </div>)}
+                </div>
+                {section.note ? <div style={{ ...semStyles.lead, marginTop: 20, fontSize: 15 }}>{semInline(section.note)}</div> : null}
+            </>);
+        case 'benchmark':
+            return wrap(<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 20 }}>
+                {section.charts.map((chart, i) => <div key={i}>{renderBenchmark(chart)}</div>)}
+            </div>);
+        case 'benchmark-full':
+            return wrap(<PerformanceChart title={section.chartTitle} data={DATASETS[section.dataset]} metrics={PERFORMANCE_METRICS} />);
+        case 'testimonial':
+            return wrap(<Testimonial label={section.label} />);
+        case 'testimonials':
+            return wrap(<TestimonialGrid labels={section.labels} />);
+        case 'faq':
+            return wrap(<SemFaq items={section.items.map(item => ({ question: item.question, answer: <p>{semInline(item.answer)}</p> }))} />);
+        case 'final-cta':
+            return <FinalCta
+                key={section.id}
+                title={semInline(section.title)}
+                text={semInline(section.text)}
+                install={section.install}
+                primary={toCta(section.primary, prefix + '_primary')}
+                secondary={section.secondary ? toCta(section.secondary, prefix + '_secondary') : undefined}
+            />;
+        default:
+            return null;
+    }
+}
+
+/**
+ * The first primary button of a hero, used for the sticky mobile bar
+ * when the page does not set stickyCta.
+ */
+function defaultStickyCta(data: SemPageData): SemPageCta | undefined {
+    for (const section of data.sections) {
+        if (section.hidden) {
+            continue;
+        }
+        if ('ctas' in section && section.ctas) {
+            return section.ctas.primary;
+        }
+        if (section.type === 'hero-offer') {
+            return section.offer.cta;
+        }
+    }
+    return undefined;
+}
+
+export function SemPage(props: { data: SemPageData; variation?: string; }) {
+    const data = applySemVariation(props.data, props.variation);
+    const sticky = data.stickyCta === false ? undefined : (data.stickyCta ?? defaultStickyCta(data));
+    return <SemLayout
+        focused={data.focused !== false}
+        headerCta={data.headerCta ? { label: data.headerCta.label, href: data.headerCta.href } : undefined}
+        metaTitle={data.metaTitle}
+        metaDescription={data.metaDescription}
+    >
+        <SemResponsiveStyles />
+        {data.sections.filter(s => !s.hidden).map(section => renderSection(section, data.id))}
+        {sticky ? <StickyMobileCta cta={toCta(sticky, 'sem_' + data.id + '_sticky')} /> : null}
+    </SemLayout>;
+}
+
+/**
+ * Renders a page that is defined in code. When the data has variations,
+ * the first letter is rendered on the server and on the first client
+ * render to avoid a hydration mismatch, then the assigned letter.
+ */
+export function SemPageWithVariations(props: { data: SemPageData; }) {
+    const letters = Object.keys(props.data.variations ?? {});
+    const [letter, setLetter] = useState<string | undefined>(letters[0]);
+    useEffect(() => {
+        if (letters.length > 0) {
+            setLetter(getSemVariation(letters));
+        }
+    }, []);
+    return <SemPage data={props.data} variation={letter} />;
+}

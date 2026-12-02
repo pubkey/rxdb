@@ -13,7 +13,7 @@ export default function Page() {
         <SemSection
             eyebrow="Internal"
             title={<>SEM Landingpage <b>Templates</b></>}
-            lead="Each template matches one type of search intent. All of them are built from the sections in src/components/sem/sem-sections.tsx."
+            lead="Each template matches one type of search intent. Each one is defined as data in src/components/sem/pages/ and can be changed, reordered or loaded at runtime via /sem/t/. See src/components/sem/README.md."
         >
             <FeatureGrid columns={2} items={[
                 { title: '1. Code-First Click-Through', text: 'Generic and brand keywords like "javascript database". Code as hero visual, install box, one goal: Quickstart.', href: '/sem/templates/code-first' },
