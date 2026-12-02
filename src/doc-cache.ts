@@ -143,6 +143,8 @@ export class DocumentCache<RxDocType, OrmMethods> {
      */
     public readonly changesSub: Subscription;
 
+    public readonly onChangeEvents: (events: RxStorageChangeEvent<RxDocType>[]) => void;
+
     constructor(
         public readonly primaryPath: string,
         public readonly changes$: Observable<RxStorageChangeEvent<RxDocType>[]>,
@@ -151,7 +153,7 @@ export class DocumentCache<RxDocType, OrmMethods> {
          */
         public documentCreator: (docData: RxDocumentData<RxDocType>) => RxDocument<RxDocType, OrmMethods>
     ) {
-        this.changesSub = changes$.subscribe((events: RxStorageChangeEvent<RxDocType>[]) => {
+        this.onChangeEvents = (events: RxStorageChangeEvent<RxDocType>[]) => {
             this.tasks.add(() => {
                 const cacheItemByDocId = this.cacheItemByDocId;
                 for (let index = 0; index < events.length; index++) {
@@ -185,7 +187,8 @@ export class DocumentCache<RxDocType, OrmMethods> {
                     this.processTasks();
                 });
             }
-        });
+        };
+        this.changesSub = changes$.subscribe(this.onChangeEvents);
     }
 
     public processTasks() {
