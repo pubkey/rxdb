@@ -565,6 +565,29 @@ describe('react-hooks.test.tsx', () => {
     });
 
     describe('useReplicationStatus', () => {
+        it('should return canceled: true for a replication that was canceled before the hook was mounted', async () => {
+            const db = await createDatabase();
+            const collection: RxCollection<SimpleHumanDocumentType> = db.collections.humans;
+            const replicationState = replicateRxCollection<SimpleHumanDocumentType, { id: string; } | undefined>({
+                collection,
+                replicationIdentifier: 'canceled-before-mount-' + randomToken(10),
+                live: true,
+                pull: {
+                    handler: (checkpoint) => Promise.resolve({ documents: [], checkpoint })
+                }
+            });
+            await replicationState.awaitInitialReplication();
+            await replicationState.cancel();
+            assert.strictEqual(replicationState.isStopped(), true);
+
+            const { result } = renderHook(() => useReplicationStatus(replicationState));
+            await waitFor(() => {
+                assert.strictEqual(result.current.canceled, true);
+            });
+            assert.strictEqual(result.current.syncing, false);
+
+            await db.close();
+        });
         it('should clear the error after the replication has recovered', async () => {
             const db = await createDatabase();
             const collection: RxCollection<SimpleHumanDocumentType> = db.collections.humans;
