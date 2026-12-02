@@ -1638,6 +1638,32 @@ describe('attachments.test.ts', () => {
             assert.strictEqual(text, 'hello inline');
             col.database.close();
         });
+        it('insert of a deleted document must store the data of an attachment that the deleted document had', async () => {
+            const col = await humansCollection.createAttachments(0);
+            const docData = schemaObjects.humanData();
+            const getInsertData = () => ({
+                ...clone(docData),
+                _attachments: [
+                    {
+                        id: 'inline.txt',
+                        type: 'text/plain',
+                        data: createBlob('hello inline', 'text/plain')
+                    }
+                ]
+            });
+            const doc = await col.insert(getInsertData());
+            await doc.remove();
+
+            const reInserted = await col.insert(getInsertData());
+            const attachment = ensureNotFalsy(reInserted.getAttachment('inline.txt'));
+            const text = await blobToString(await attachment.getData());
+            assert.strictEqual(text, 'hello inline');
+
+            const docFromQuery = await col.findOne(docData.passportId).exec(true);
+            const textAfterQuery = await ensureNotFalsy(docFromQuery.getAttachment('inline.txt')).getStringData();
+            assert.strictEqual(textAfterQuery, 'hello inline');
+            col.database.close();
+        });
         it('bulkInsert with inline attachments', async () => {
             const col = await humansCollection.createAttachments(0);
             const doc1Data = schemaObjects.humanData();
