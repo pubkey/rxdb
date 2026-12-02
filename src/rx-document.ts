@@ -169,17 +169,6 @@ export const basePrototype = {
                     path
                 });
             }
-
-            const schemaObj = getSchemaByObjectPath(
-                this.collection.schema.jsonSchema,
-                path
-            );
-
-            if (!schemaObj) {
-                throw newRxError('DOC4', {
-                    path
-                });
-            }
         }
 
         return this.$

@@ -1,8 +1,8 @@
 import { newRxError } from '../../rx-error.ts';
 import { setOwnProperty } from '../utils/index.ts';
-import { fillPrimaryKey, getPrimaryFieldOfPrimaryKey } from '../../rx-schema-helper.ts';
+import { fillPrimaryKey, getPrimaryFieldOfPrimaryKey, getSchemaByObjectPath } from '../../rx-schema-helper.ts';
 import { RX_COLLECTION_BULK_INSERT_CONTEXT } from '../../rx-storage-helper.ts';
-import type { BulkWriteRow, RxDocumentData, RxStorageInstance } from '../../types/index.d.ts';
+import type { BulkWriteRow, JsonSchema, RxDocumentData, RxJsonSchema, RxStorageInstance } from '../../types/index.d.ts';
 
 /**
  * Strip Blob data from _attachments so that
@@ -196,4 +196,37 @@ export function checkWriteRows<RxDocType>(
         }
     }
 
+}
+
+/**
+ * Returns true when the path points into an object of the schema
+ * that allows keys which are not defined in its properties.
+ */
+function isInFreeFormObject(jsonSchema: JsonSchema, path: string): boolean {
+    const parts = path.split('.');
+    let current: JsonSchema | undefined = jsonSchema;
+    for (let i = 0; i < parts.length && current; i++) {
+        if (current.properties && !current.additionalProperties) {
+            current = current.properties[parts[i]];
+        } else {
+            const type = current.type;
+            return type === 'object' || (Array.isArray(type) && type.includes('object'));
+        }
+    }
+    return false;
+}
+
+/**
+ * Throws when RxDocument.get$() is called with a path
+ * that can never exist in documents of the given schema.
+ */
+export function ensurePathCanBeObserved(jsonSchema: RxJsonSchema<any>, path: string) {
+    if (
+        !getSchemaByObjectPath(jsonSchema, path) &&
+        !isInFreeFormObject(jsonSchema as JsonSchema, path)
+    ) {
+        throw newRxError('DOC4', {
+            path
+        });
+    }
 }
