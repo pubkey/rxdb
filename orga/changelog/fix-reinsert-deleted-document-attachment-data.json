@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX attachment data was not stored when a deleted document was inserted again with an attachment that had the same id and content as an attachment of the deleted document",
+    "links": [],
+    "priority": 5
+}
