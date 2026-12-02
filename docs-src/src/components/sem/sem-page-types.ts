@@ -334,6 +334,11 @@ export type SemSection = SemSectionBase & (
     })
     | {
         type: 'final-cta';
+        /**
+         * (optional) Look of the section: 'dark', 'gradient', 'card',
+         * 'split' or 'minimal'. [default='dark']
+         */
+        style?: 'dark' | 'gradient' | 'card' | 'split' | 'minimal';
         title: SemText;
         text?: SemText;
         install?: boolean | string;

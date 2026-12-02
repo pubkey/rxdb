@@ -453,7 +453,8 @@ function renderSection(section: SemSection, pageId: string): ReactNode {
                 title={semInline(section.title)}
                 text={semInline(section.text)}
                 install={section.install}
-                agentPrompt={renderAgentPrompt(section.agentPrompt, prefix, true)}
+                agentPrompt={renderAgentPrompt(section.agentPrompt, prefix, section.style !== 'split' && section.style !== 'minimal')}
+                variant={section.style}
                 primary={toCta(section.primary, prefix + '_primary')}
                 secondary={section.secondary ? toCta(section.secondary, prefix + '_secondary') : undefined}
             />;

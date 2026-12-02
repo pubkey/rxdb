@@ -56,7 +56,7 @@ Every section has an `id` (unique on the page), a `type`, and optionally `hidden
 | `agent-prompt` | `agentPrompt` (`prompt`, `title`, `agents`: icon keys `claude`, `cursor`, `copilot`, `codex`) |
 | `blocks` | `blocks`, `aside` (right column), `hero` (render as the page H1 with hero background) |
 | `faq` | `items` (`question`, `answer`) |
-| `final-cta` | `title`, `text`, `install`, `primary`, `secondary` |
+| `final-cta` | `title`, `text`, `install`, `agentPrompt`, `primary`, `secondary`, `style` (`dark` default, `gradient`, `card`, `split`, `minimal`) |
 
 The heroes and `final-cta` also accept `agentPrompt`: a box "Build with your agent" with a prompt the visitor copies into a coding agent. `{}` uses the default prompt "Set up RxDB and show me the performance difference: https://rxdb.info/llms.txt", `{ "prompt": "..." }` replaces it.
 

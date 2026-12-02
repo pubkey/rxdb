@@ -557,6 +557,16 @@ export function SemFaq(props: { items: { question: string; answer: ReactNode; }[
 /**
  * Closing section that repeats the single conversion goal.
  */
+export type FinalCtaStyle = 'gradient' | 'dark' | 'card' | 'split' | 'minimal';
+
+/**
+ * Closing section that repeats the single conversion goal.
+ * - gradient: full-width pink gradient background
+ * - dark: page background with a gradient line on top and a soft glow
+ * - card: a bordered card on the page background
+ * - split: title on the left, actions on the right
+ * - minimal: left-aligned, buttons as plain text links
+ */
 export function FinalCta(props: {
     title: ReactNode;
     text?: ReactNode;
@@ -564,24 +574,105 @@ export function FinalCta(props: {
     secondary?: SemCta;
     install?: boolean | string;
     agentPrompt?: ReactNode;
+    /**
+     * (optional) [default='dark']
+     */
+    variant?: FinalCtaStyle;
 }) {
+    const variant = props.variant ?? 'dark';
     const secondary = props.secondary;
-    return <section style={{ ...semStyles.section, background: backgroundOf('gradient'), textAlign: 'center' }}>
-        <div style={{ ...semStyles.inner, maxWidth: 760 }}>
-            <h2 style={{ ...semStyles.h2, fontSize: 36 }}>{props.title}</h2>
-            {props.text ? <p style={{ ...semStyles.lead, color: '#fff', marginBottom: 28 }}>{props.text}</p> : null}
-            {props.install ? <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}><InstallCommand command={typeof props.install === 'string' ? props.install : undefined} /></div> : null}
-            {props.agentPrompt ? <div style={{ marginBottom: 20 }}>{props.agentPrompt}</div> : null}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
-                <Button href={props.primary.href}
-                    style={{ background: '#fff', color: '#0D0F18', border: '2px solid #fff', fontWeight: 800 }}
-                    onClick={() => triggerTrackingEvent(props.primary.trackingId, 0.4)}
-                >{props.primary.label}</Button>
-                {secondary ? <Button href={secondary.href}
-                    onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}
-                >{secondary.label}</Button> : null}
-            </div>
+    const centered = variant !== 'split' && variant !== 'minimal';
+    const justify = centered ? 'center' : 'flex-start';
+
+    const install = props.install
+        ? <div style={{ display: 'flex', justifyContent: justify }}>
+            <InstallCommand command={typeof props.install === 'string' ? props.install : undefined} />
         </div>
+        : null;
+    const agent = props.agentPrompt ? <div style={{ display: 'flex', justifyContent: justify }}>{props.agentPrompt}</div> : null;
+
+    const buttons = variant === 'minimal'
+        ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 28, fontSize: 17, fontWeight: 700 }}>
+            <a href={props.primary.href} onClick={() => triggerTrackingEvent(props.primary.trackingId, 0.4)}>{props.primary.label} &rarr;</a>
+            {secondary ? <a href={secondary.href} style={{ color: '#c9cbd6' }} onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}>{secondary.label} &rarr;</a> : null}
+        </div>
+        : <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: justify }}>
+            <Button href={props.primary.href}
+                primary={variant !== 'gradient'}
+                style={variant === 'gradient' ? { background: '#fff', color: '#0D0F18', border: '2px solid #fff', fontWeight: 800 } : undefined}
+                onClick={() => triggerTrackingEvent(props.primary.trackingId, 0.4)}
+            >{props.primary.label}</Button>
+            {secondary ? <Button href={secondary.href}
+                onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}
+            >{secondary.label}</Button> : null}
+        </div>;
+
+    const heading = <h2 className="sem-h2" style={{ ...semStyles.h2, fontSize: variant === 'minimal' ? 28 : 36 }}>{props.title}</h2>;
+    const text = props.text ? <p style={{ ...semStyles.lead, color: variant === 'gradient' ? '#fff' : semStyles.lead.color }}>{props.text}</p> : null;
+    const actions = <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>{install}{agent}{buttons}</div>;
+
+    if (variant === 'split') {
+        return <section style={{ ...semStyles.section, background: 'var(--bg-color)', borderTop: '2px solid var(--color-top)' }}>
+            <div style={{ ...semStyles.inner, display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'center' }}>
+                <div style={{ flex: '1 1 380px', minWidth: 0 }}>{heading}{text}</div>
+                <div style={{ flex: '1 1 460px', minWidth: 0 }}>{actions}</div>
+            </div>
+        </section>;
+    }
+
+    if (variant === 'minimal') {
+        return <section style={{ ...semStyles.section, background: 'var(--bg-color-dark)' }}>
+            <div style={{ ...semStyles.inner, borderTop: '2px solid #2c3550', paddingTop: 48 }}>
+                <div style={{ maxWidth: 720 }}>
+                    {heading}
+                    {text ? <div style={{ marginBottom: 28 }}>{text}</div> : null}
+                    {actions}
+                </div>
+            </div>
+        </section>;
+    }
+
+    const content = <>
+        {heading}
+        {text ? <div style={{ marginBottom: 28 }}>{text}</div> : null}
+        {actions}
+    </>;
+
+    if (variant === 'card') {
+        return <section style={{ ...semStyles.section, background: 'var(--bg-color-dark)' }}>
+            <div style={{
+                ...semStyles.inner,
+                maxWidth: 860,
+                border: '2px solid var(--color-top)',
+                background: 'radial-gradient(ellipse at 50% 0%, rgba(237, 22, 143, 0.14), transparent 65%), #141826',
+                padding: '56px 32px',
+                textAlign: 'center',
+                boxSizing: 'border-box',
+            }}>{content}</div>
+        </section>;
+    }
+
+    if (variant === 'gradient') {
+        return <section style={{ ...semStyles.section, background: backgroundOf('gradient'), textAlign: 'center' }}>
+            <div style={{ ...semStyles.inner, maxWidth: 760 }}>{content}</div>
+        </section>;
+    }
+
+    return <section style={{
+        ...semStyles.section,
+        position: 'relative',
+        textAlign: 'center',
+        background: 'radial-gradient(ellipse at 50% 120%, rgba(178, 33, 139, 0.32), transparent 60%), var(--bg-color-dark)',
+    }}>
+        <div style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 2,
+            background: 'linear-gradient(90deg, transparent, var(--color-top), var(--color-bottom), transparent)',
+        }} />
+        <div style={{ ...semStyles.inner, maxWidth: 760 }}>{content}</div>
     </section>;
 }
 
