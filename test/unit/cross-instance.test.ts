@@ -288,6 +288,69 @@ describe('cross-instance.test.js', () => {
             await c1.database.close();
             await c2.database.close();
         });
+        it('should not keep an outdated document state when a query runs while another instance writes', async function () {
+            this.timeout(30000);
+            const createCollection = async (name: string) => {
+                const db = await createRxDatabase<{ human: RxCollection<HumanDocumentType>; }>({
+                    name,
+                    storage: config.storage.getStorage(),
+                    multiInstance: true,
+                    ignoreDuplicate: true
+                });
+                const collections = await db.addCollections({
+                    human: {
+                        schema: schemas.human
+                    }
+                });
+                return collections.human;
+            };
+            for (let round = 0; round < 3; round++) {
+                const name = randomToken(10);
+                const c1 = await createCollection(name);
+                const c2 = await createCollection(name);
+                const lastEventAgeById = new Map<string, number>();
+                const eventSub = c1.$.subscribe(event => lastEventAgeById.set(event.documentId, event.documentData.age));
+
+                /**
+                 * The query of c1 runs while both instances write,
+                 * so that its runs over the storage overlap with the events of c2.
+                 */
+                const ids = new Array(300).fill(0).map((_, i) => 'doc' + i);
+                let running = true;
+                const otherInstanceWrites = (async () => {
+                    for (const id of ids) {
+                        await c2.insert(schemaObjects.humanData(id, 1, 'first'));
+                        await c2.upsert(schemaObjects.humanData(id, 2, 'first'));
+                    }
+                    running = false;
+                })();
+                let ownWriteCount = 0;
+                const ownWrites = (async () => {
+                    while (running) {
+                        ownWriteCount = ownWriteCount + 1;
+                        await c1.upsert(schemaObjects.humanData('own-' + (ownWriteCount % 5), ownWriteCount % 100));
+                    }
+                })();
+                const querySub = c1.find().$.subscribe();
+                await otherInstanceWrites;
+                querySub.unsubscribe();
+                await ownWrites;
+                await waitUntil(() => lastEventAgeById.get(ids[ids.length - 1]) === 2);
+
+                const outdated: string[] = [];
+                for (const id of ids) {
+                    const doc = await c1.findOne(id).exec(true);
+                    if (doc.age !== 2 || doc.getLatest().age !== 2) {
+                        outdated.push(id);
+                    }
+                }
+                assert.deepStrictEqual(outdated, [], 'round ' + round);
+
+                eventSub.unsubscribe();
+                await c1.database.close();
+                await c2.database.close();
+            }
+        });
     });
     describe('Document.$', () => {
         it('get event on doc2 when doc1 is changed', async () => {

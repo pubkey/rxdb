@@ -70,6 +70,7 @@ import {
 
 } from './rx-query-helper.ts';
 import { RxQuerySingleResult } from './rx-query-single-result.ts';
+import { updateLatestDocumentData } from './doc-cache.ts';
 
 let _queryCount = 0;
 const newQueryID = function (): number {
@@ -307,6 +308,7 @@ export class RxQueryBase<
     async _execOverDatabase(rerunCount = 0): Promise<{
         result: RxDocumentData<RxDocType>[] | number;
         counter: number;
+        eventsDuringRun?: RxStorageChangeEvent<RxDocType>[];
     }> {
         this._execOverDatabaseCount = this._execOverDatabaseCount + 1;
 
@@ -324,6 +326,7 @@ export class RxQueryBase<
         let result: {
             result: RxDocumentData<RxDocType>[] | number;
             counter: number;
+            eventsDuringRun?: RxStorageChangeEvent<RxDocType>[];
         } = {
             result: [],
             counter: counterBefore
@@ -437,6 +440,12 @@ export class RxQueryBase<
              */
             if (rerunCount >= MAX_EXEC_OVER_DATABASE_RERUNS) {
                 result.counter = -1;
+                /**
+                 * The result can contain document states that are older than these events,
+                 * which the document cache has already processed.
+                 */
+                const changeEventBuffer = this.collection._changeEventBuffer;
+                result.eventsDuringRun = changeEventBuffer.getFrom(counterBefore + 1) || changeEventBuffer.getBuffer();
                 return result;
             }
             await promiseWait(20);
@@ -966,6 +975,9 @@ function __ensureEqual<RxDocType>(
                 ) {
                     ret = true; // true because results changed
                     rxQuery._setResultData(newResultData as any);
+                }
+                if (result.eventsDuringRun) {
+                    updateLatestDocumentData(rxQuery.collection._docCache, result.eventsDuringRun);
                 }
                 return ret;
             });

@@ -152,34 +152,7 @@ export class DocumentCache<RxDocType, OrmMethods> {
         public documentCreator: (docData: RxDocumentData<RxDocType>) => RxDocument<RxDocType, OrmMethods>
     ) {
         this.changesSub = changes$.subscribe((events: RxStorageChangeEvent<RxDocType>[]) => {
-            this.tasks.add(() => {
-                const cacheItemByDocId = this.cacheItemByDocId;
-                for (let index = 0; index < events.length; index++) {
-                    const event = events[index];
-                    const cacheItem = cacheItemByDocId.get(event.documentId);
-                    if (cacheItem) {
-                        const documentData = event.documentData;
-                        /**
-                         * In multiInstance mode the changeStream merges events
-                         * from the own writes together with the events from other
-                         * instances that arrive over the BroadcastChannel.
-                         * These events can arrive out of order, so an older document
-                         * state might be received after a newer one was already processed.
-                         * We must not downgrade the cached latest document state in that case,
-                         * otherwise two instances can end up with diverging "latest" states
-                         * that never converge.
-                         * @link https://github.com/pubkey/rxdb/issues/8609
-                         */
-                        const currentLatest = cacheItem[1];
-                        if (
-                            !currentLatest ||
-                            isNewerDocumentState(documentData, currentLatest)
-                        ) {
-                            cacheItem[1] = documentData;
-                        }
-                    }
-                }
-            });
+            this.tasks.add(() => updateLatestDocumentData(this, events));
             if (this.tasks.size <= 1) {
                 requestIdlePromiseNoQueue().then(() => {
                     this.processTasks();
@@ -235,6 +208,42 @@ export class DocumentCache<RxDocType, OrmMethods> {
         const cacheItem = this.cacheItemByDocId.get(docId);
         if (cacheItem) {
             return cacheItem[1];
+        }
+    }
+}
+
+/**
+ * Sets the given document states as latest state
+ * of the cached documents, unless the cached state is newer.
+ */
+export function updateLatestDocumentData<RxDocType, OrmMethods>(
+    docCache: DocumentCache<RxDocType, OrmMethods>,
+    events: RxStorageChangeEvent<RxDocType>[]
+) {
+    const cacheItemByDocId = docCache.cacheItemByDocId;
+    for (let index = 0; index < events.length; index++) {
+        const event = events[index];
+        const cacheItem = cacheItemByDocId.get(event.documentId);
+        if (cacheItem) {
+            const documentData = event.documentData;
+            /**
+             * In multiInstance mode the changeStream merges events
+             * from the own writes together with the events from other
+             * instances that arrive over the BroadcastChannel.
+             * These events can arrive out of order, so an older document
+             * state might be received after a newer one was already processed.
+             * We must not downgrade the cached latest document state in that case,
+             * otherwise two instances can end up with diverging "latest" states
+             * that never converge.
+             * @link https://github.com/pubkey/rxdb/issues/8609
+             */
+            const currentLatest = cacheItem[1];
+            if (
+                !currentLatest ||
+                isNewerDocumentState(documentData, currentLatest)
+            ) {
+                cacheItem[1] = documentData;
+            }
         }
     }
 }

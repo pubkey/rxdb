@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `findOne()`, `findByIds()` and `RxDocument.getLatest()` returned an outdated document state after a query ran while another instance wrote to the same documents",
+    "links": [],
+    "priority": 5
+}
