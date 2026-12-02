@@ -99,7 +99,11 @@ Any text can contain `{keyword|Default}`. When the URL has `kw` or `utm_term` (s
 
 ```json
 "keywords": ["React", "React Native", "Vue", "Angular"],
-"sections": [{ "id": "hero", "type": "hero-centered", "title": "The Database for **{keyword|JavaScript}** Apps" }]
+"sections": [{
+    "id": "hero",
+    "type": "hero-centered",
+    "title": "The Database for **{keyword|JavaScript}** Apps"
+}]
 ```
 
 - Only keywords from the list are shown, in the spelling of the list. A crafted link can not put other text on the page.
