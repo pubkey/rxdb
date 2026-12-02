@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX CouchDB replication did not URL-encode query parameters, so the push failed with `RC_COUCHDB_3` when `_bulk_docs` answered with a conflict for a document id that contains a character like `&`, `#` or `+`",
+    "links": [],
+    "priority": 3
+}
