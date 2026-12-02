@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the WebRTC replication corrupted attachments. The attachment `Blob` data was sent through `JSON.stringify()` and stored as `{}` on the other peer, so that reading the attachment threw `blob.slice is not a function`. The attachment data is now sent as base64 string like in the websocket replication.",
+    "links": [],
+    "priority": 6
+}
