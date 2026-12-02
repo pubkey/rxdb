@@ -115,8 +115,9 @@ export class RxPipeline<RxDocType> {
          * The checkpoint belongs to the derived data in the destination.
          * When that data is removed, a pipeline with the same identifier
          * must process all source documents again.
+         * On database.remove() the checkpoint is removed together with the closed internal store.
          */
-        this.destination.onRemove.push(() => this.remove());
+        this.destination.onRemove.push(() => this.destination.database.closed ? this.close() : this.remove());
         this.destination.onClose.push(() => this.close());
         this.destination.awaitBeforeReads.add(this.waitBeforeWriteFn);
         this.subs.push(

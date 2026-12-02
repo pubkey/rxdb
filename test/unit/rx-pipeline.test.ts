@@ -2,12 +2,15 @@ import assert from 'assert';
 import config from './config.ts';
 
 import {
+    RxCollection,
     RxDocument,
     addRxPlugin,
+    createRxDatabase,
     promiseWait,
     randomToken
 } from '../../plugins/core/index.mjs';
 import {
+    HumanDocumentType,
     HumanWithTimestampDocumentType,
     getConfig
 } from '../../plugins/test-utils/index.mjs';
@@ -890,6 +893,41 @@ describe('rx-pipeline.test.js', () => {
         });
     });
     describe('.remove()', () => {
+        it('should remove the data when the database of the destination collection is removed', async () => {
+            const source = await humansCollection.create(3);
+            const destinationDatabaseName = randomToken(10);
+            const createDestination = async () => {
+                const database = await createRxDatabase<{ human: RxCollection<HumanDocumentType>; }>({
+                    name: destinationDatabaseName,
+                    storage: config.storage.getStorage()
+                });
+                await database.addCollections({
+                    human: { schema: schemas.human }
+                });
+                return database.human;
+            };
+            const destination = await createDestination();
+            const pipeline = await source.addPipeline({
+                destination,
+                waitForLeadership: false,
+                handler: async (docs) => {
+                    for (const doc of docs) {
+                        await destination.upsert(schemaObjects.humanData(doc.passportId));
+                    }
+                },
+                identifier: randomToken(10)
+            });
+            await pipeline.awaitIdle();
+            assert.strictEqual((await destination.find().exec()).length, 3);
+
+            await destination.database.remove();
+
+            const destinationAfter = await createDestination();
+            assert.strictEqual((await destinationAfter.find().exec()).length, 0);
+
+            await destinationAfter.database.remove();
+            await source.database.close();
+        });
         it('should properly clean up checkpoint when remove() is called while pipeline is processing', async () => {
             const c1 = await humansCollection.create(0);
             await c1.database.waitForLeadership();
