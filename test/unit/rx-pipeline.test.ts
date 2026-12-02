@@ -277,6 +277,48 @@ describe('rx-pipeline.test.js', () => {
             await destination1.database.close();
             await destination2.database.close();
         });
+        it('should resolve on a non-leader instance when the leader adds its pipeline after a write with a multiple of the batchSize documents', async () => {
+            if (!config.storage.hasMultiInstance) {
+                return;
+            }
+            const identifier = randomToken(10);
+            const name = randomToken(10);
+            const c1 = await humansCollection.createMultiInstance(name);
+            await c1.database.waitForLeadership();
+            const c2 = await humansCollection.createMultiInstance(name);
+            const destination1 = await humansCollection.createMultiInstance(name + 'dest');
+            const destination2 = await humansCollection.createMultiInstance(name + 'dest');
+            const p2 = await c2.addPipeline({
+                destination: destination2,
+                handler: () => { },
+                batchSize: 2,
+                identifier
+            });
+            await c2.bulkInsert(new Array(4).fill(0).map(() => schemaObjects.humanData()));
+            await promiseWait(200);
+            const p1 = await c1.addPipeline({
+                destination: destination1,
+                handler: async (docs) => {
+                    for (const doc of docs) {
+                        await destination1.insert(schemaObjects.humanData(doc.passportId));
+                    }
+                },
+                batchSize: 2,
+                identifier
+            });
+            await p1.awaitIdle();
+            assert.strictEqual((await destination1.find().exec()).length, 4);
+            const result = await Promise.race([
+                p2.awaitIdle().then(() => 'resolved'),
+                promiseWait(3000).then(() => 'timeout')
+            ]);
+            assert.strictEqual(result, 'resolved');
+
+            await c1.database.close();
+            await c2.database.close();
+            await destination1.database.close();
+            await destination2.database.close();
+        });
         it('should have updated its internal timestamps', async () => {
             const c1 = await humansCollection.create(0);
             await c1.database.waitForLeadership();
