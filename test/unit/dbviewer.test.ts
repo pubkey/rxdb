@@ -572,6 +572,86 @@ describe('dbviewer.test.ts', () => {
             hub.destroy();
             await db.close();
         });
+        it('pushes every change and replication feed entry, also when they happen in the same millisecond', async () => {
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage(),
+                multiInstance: false
+            });
+            await db.addCollections({
+                docs: {
+                    schema: {
+                        version: 0,
+                        primaryKey: 'id',
+                        type: 'object',
+                        properties: {
+                            id: { type: 'string', maxLength: 100 },
+                            name: { type: 'string' }
+                        },
+                        required: ['id', 'name']
+                    }
+                }
+            });
+            const remoteDocs = ['r1', 'r2', 'r3'].map(id => ({ id, name: 'remote', _deleted: false }));
+            const replicationState = replicateRxCollection({
+                collection: db.docs,
+                replicationIdentifier: 'dbviewer-test-same-ms',
+                live: false,
+                pull: {
+                    handler: (checkpoint: any) => Promise.resolve(checkpoint ? {
+                        documents: [],
+                        checkpoint
+                    } : {
+                        documents: remoteDocs,
+                        checkpoint: { id: 'r3' }
+                    })
+                }
+            });
+            const hub = createViewerEventHub(db as any);
+            const source = createLiveDataSource(db as any);
+            const received: any[] = [];
+            const bridge = attachViewerBridge({
+                database: db as any,
+                source,
+                hub,
+                info: {
+                    databaseName: db.name,
+                    storageName: 'test',
+                    rxdbVersion: 'test',
+                    readOnly: false,
+                    pageSize: 0,
+                    showCloseButton: false
+                },
+                transport: {
+                    send(message: any) {
+                        received.push(message);
+                    },
+                    onMessage() {
+                        return () => { };
+                    },
+                    destroy() { }
+                }
+            });
+            const pushedIds = (name: string) => received
+                .filter(message => message.type === 'rxdbv-event' && message.name === name)
+                .map(message => message.payload.documentId)
+                .sort();
+
+            await replicationState.awaitInitialReplication();
+
+            await Promise.all(
+                ['l1', 'l2', 'l3', 'l4'].map(id => db.docs.insert({ id, name: 'local' }))
+            );
+
+            await waitUntil(() => hub.changes.length === 7 && hub.replicationFeed.length === 3);
+            assert.deepStrictEqual(pushedIds('replication-feed'), ['r1', 'r2', 'r3']);
+            assert.deepStrictEqual(pushedIds('change'), ['l1', 'l2', 'l3', 'l4', 'r1', 'r2', 'r3']);
+
+            await replicationState.cancel();
+            bridge.destroy();
+            hub.destroy();
+            await db.close();
+        });
     });
     describe('query sorting', () => {
         it('sorts over the whole collection in the live source and in a dump', async () => {
