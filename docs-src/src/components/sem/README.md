@@ -109,7 +109,14 @@ Variations and remote pages describe changes to a base page. They are applied in
     "a": {},
     "b": {
         "metaTitle": "...",
-        "add": [{ "after": "proof", "section": { "id": "agent", "type": "blocks", "blocks": [{ "type": "agent-prompt" }] } }],
+        "add": [{
+            "after": "proof",
+            "section": {
+                "id": "agent",
+                "type": "blocks",
+                "blocks": [{ "type": "agent-prompt" }]
+            }
+        }],
         "sections": {
             "hero": { "title": "The **Offline Database** for Field Apps" },
             "performance": null
@@ -129,7 +136,10 @@ The page loads `GET <CONVERSION_WORKER_URL>/api/sem-page/<slug>`. The worker has
 {
     "template": "code-first",
     "sections": {
-        "hero": { "title": "The **Offline Database** for Field Apps", "bullets": ["Works without signal", "Syncs later"] },
+        "hero": {
+            "title": "The **Offline Database** for Field Apps",
+            "bullets": ["Works without signal", "Syncs later"]
+        },
         "performance": null,
         "quote": { "label": "SafeEx" }
     },
