@@ -2237,6 +2237,57 @@ describe('replication.test.ts', () => {
             await localCollection.database.close();
             await remoteCollection.database.close();
         });
+        it('should pull the deletion of a document with attachments', async () => {
+            const localCollection = await humansCollection.createAttachments(0);
+            const remoteCollection = await humansCollection.createAttachments(0);
+
+            const remoteDoc = await remoteCollection.insert(schemaObjects.humanData('pull-deleted-doc'));
+            await remoteDoc.putAttachment({
+                id: 'master.txt',
+                data: createBlob('master data', 'text/plain'),
+                type: 'text/plain'
+            });
+
+            const replicationState = replicateRxCollection({
+                collection: localCollection,
+                replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                live: true,
+                pull: {
+                    handler: getPullHandler(remoteCollection),
+                    stream$: getPullStream(remoteCollection)
+                }
+            });
+            const errors: (RxError | RxTypeError)[] = [];
+            replicationState.error$.subscribe(err => errors.push(err));
+            await replicationState.awaitInSync();
+            const localDoc = await localCollection.findOne('pull-deleted-doc').exec(true);
+            assert.strictEqual(await ensureNotFalsy(localDoc.getAttachment('master.txt')).getStringData(), 'master data');
+
+            await remoteDoc.getLatest().remove();
+            await waitUntil(async () => {
+                const doc = await localCollection.findOne('pull-deleted-doc').exec();
+                return !doc || errors.length > 0;
+            });
+            assert.deepStrictEqual(errors.map(err => err.message), []);
+
+            await replicationState.cancel();
+            const replicationState2 = replicateRxCollection({
+                collection: await humansCollection.createAttachments(0),
+                replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                live: false,
+                pull: {
+                    handler: getPullHandler(remoteCollection)
+                }
+            });
+            const errors2: (RxError | RxTypeError)[] = [];
+            replicationState2.error$.subscribe(err => errors2.push(err));
+            await replicationState2.awaitInitialReplication();
+            assert.deepStrictEqual(errors2.map(err => err.message), []);
+
+            await replicationState2.collection.database.close();
+            await localCollection.database.close();
+            await remoteCollection.database.close();
+        });
     });
     describe('start/pause/restart', () => {
         it('should reject start() with the error from _start()', async () => {

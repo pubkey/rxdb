@@ -50,6 +50,10 @@ export async function fillWriteDataForAttachmentsChange<RxDocType>(
         });
     }
 
+    if (newDocument._deleted) {
+        return newDocument;
+    }
+
     const docId: string = (newDocument as any)[primaryPath];
     const originalAttachmentsIds = new Set(
         originalDocument && originalDocument._attachments
