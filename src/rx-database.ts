@@ -99,10 +99,10 @@ import { rxChangeEventBulkToRxChangeEvents } from './rx-change-event.ts';
 import { DEFAULT_EVENT_REDUCE_OPTIONS, getEventReduceOptions } from './event-reduce.ts';
 
 /**
- * stores the used database names+storage names
+ * Counts the open instances per database name and storage name
  * so we can throw when the same database is created more than once.
  */
-const USED_DATABASE_NAMES: Set<string> = new Set();
+const USED_DATABASE_NAMES: Map<string, number> = new Map();
 const DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP = new Map<string, Set<Promise<RxDatabase>>>();
 
 let DB_COUNT = 0;
@@ -934,7 +934,13 @@ export function createRxDatabase<
     const onInstanceClosed = () => {
         databaseNameKeyUnclosedInstancesSet.delete(instancePromiseWithResolvers.promise as any as Promise<RxDatabase>);
         if (hasRegisteredName) {
-            USED_DATABASE_NAMES.delete(databaseNameKey);
+            hasRegisteredName = false;
+            const count = ensureNotFalsy(USED_DATABASE_NAMES.get(databaseNameKey)) - 1;
+            if (count === 0) {
+                USED_DATABASE_NAMES.delete(databaseNameKey);
+            } else {
+                USED_DATABASE_NAMES.set(databaseNameKey, count);
+            }
         }
     };
 
@@ -968,7 +974,7 @@ export function createRxDatabase<
             });
         }
 
-        USED_DATABASE_NAMES.add(databaseNameKey);
+        USED_DATABASE_NAMES.set(databaseNameKey, (USED_DATABASE_NAMES.get(databaseNameKey) || 0) + 1);
         hasRegisteredName = true;
 
         const databaseInstanceToken = randomToken(10);
