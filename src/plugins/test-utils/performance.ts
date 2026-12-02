@@ -408,11 +408,30 @@ function roundToTwo(num: number) {
     return Math.round(num * 100) / 100;
 }
 
+// Chrome can stop granting idle periods to a page that renders no frames.
+async function requestIdleWithFrames() {
+    if (typeof requestAnimationFrame !== 'function') {
+        return requestIdlePromise();
+    }
+    let waiting = true;
+    const onFrame = () => {
+        if (waiting) {
+            requestAnimationFrame(onFrame);
+        }
+    };
+    requestAnimationFrame(onFrame);
+    try {
+        await requestIdlePromise();
+    } finally {
+        waiting = false;
+    }
+}
+
 async function awaitBetweenTest(waitMs: number) {
-    await requestIdlePromise();
+    await requestIdleWithFrames();
     if (waitMs > 0) {
         await wait(waitMs);
     }
-    await requestIdlePromise();
-    await requestIdlePromise();
+    await requestIdleWithFrames();
+    await requestIdleWithFrames();
 }
