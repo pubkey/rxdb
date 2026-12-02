@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX `RxDatabase.remove()` rejected with a closed storage error and did not remove the data when a collection of the database was the destination of an `RxPipeline`",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9912",
+            "linkText": "#9912"
+        }
+    ],
     "priority": 5
 }
