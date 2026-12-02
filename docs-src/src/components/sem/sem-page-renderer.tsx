@@ -337,7 +337,7 @@ function renderBlocks(blocks: SemBlock[], prefix: string, centered?: boolean): R
     </div>;
 }
 
-function renderSection(section: SemSection, page: SemPageData): ReactNode {
+export function renderSemSection(section: SemSection, page: SemPageData): ReactNode {
     const pageId = page.id;
     const prefix = 'sem_' + pageId + '_' + section.id;
     const h = section as { eyebrow?: string; title?: string; lead?: string; centered?: boolean; };
@@ -470,11 +470,11 @@ function renderSection(section: SemSection, page: SemPageData): ReactNode {
             return wrap(<>
                 <div style={{
                     display: 'grid',
-                    gridTemplateColumns: section.panes.length > 1 ? 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))' : '1fr',
+                    gridTemplateColumns: section.panes.length > 1 ? 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))' : 'minmax(0, 1fr)',
                     gap: 20,
                     maxWidth: section.panes.length > 1 ? undefined : 720,
                 }}>
-                    {section.panes.map((pane, i) => <div key={i}>
+                    {section.panes.map((pane, i) => <div key={i} style={{ minWidth: 0 }}>
                         {pane.label ? <div style={{ ...semStyles.eyebrow, color: pane.highlight ? 'var(--color-top)' : '#9aa0b4' }}>{semInline(pane.label)}</div> : null}
                         <SemCode code={pane.code} title={pane.title} />
                     </div>)}
@@ -486,7 +486,9 @@ function renderSection(section: SemSection, page: SemPageData): ReactNode {
                 {section.charts.map((chart, i) => <div key={i}>{renderBenchmark(chart)}</div>)}
             </div>);
         case 'benchmark-full':
-            return wrap(<PerformanceChart title={section.chartTitle} data={DATASETS[section.dataset]} metrics={PERFORMANCE_METRICS} />);
+            return wrap(<div style={{ position: 'relative', overflow: 'hidden' }}>
+                <PerformanceChart title={section.chartTitle} data={DATASETS[section.dataset]} metrics={PERFORMANCE_METRICS} />
+            </div>);
         case 'testimonial':
             return wrap(<Testimonial label={section.label} />);
         case 'testimonials':
@@ -575,7 +577,7 @@ export function SemPage(props: { data: SemPageData; variation?: string; }) {
         metaDescription={data.metaDescription}
     >
         <SemResponsiveStyles />
-        {data.sections.filter(s => !s.hidden).map(section => renderSection(section, data))}
+        {data.sections.filter(s => !s.hidden).map(section => renderSemSection(section, data))}
         {sticky ? <StickyMobileCta cta={toCta(sticky, 'sem_' + data.id + '_sticky')} /> : null}
     </SemLayout>;
 }

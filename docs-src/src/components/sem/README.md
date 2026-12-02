@@ -9,6 +9,7 @@ SEM landingpages are built from sections. A page is a JSON object that lists its
 - `sem-remote.ts`, `sem-page-validate.ts` and `src/pages/sem/t.tsx`: the runtime page `/sem/t/?id=<slug>` that loads its data from the events worker.
 - `docs-src/scripts/sem-page.ts` (`npm run sem`): command line tool to list, validate and preview pages.
 - `examples/ab-test.json`: an a/b test that adds and recombines sections.
+- `/sem/showroom` (`showroom-entries.ts`): every section and block type in one or more versions, each with its data. Add an entry there when you add a new type.
 
 ## Page
 
