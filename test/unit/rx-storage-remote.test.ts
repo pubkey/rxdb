@@ -391,6 +391,36 @@ describe('rx-storage-remote.test.ts', () => {
             await server.serverState.close();
         });
     });
+    describe('websocket client options', () => {
+        it('should not crash when the websocket client options contain headers', async () => {
+            const port = await nextPort();
+            const server = startRxStorageRemoteWebsocketServer({
+                port,
+                storage: config.storage.getStorage()
+            });
+            const database = await createRxDatabase({
+                name: randomToken(10),
+                storage: wrappedValidateAjvStorage({
+                    storage: getRxStorageRemoteWebsocket({
+                        url: 'ws://localhost:' + port,
+                        headers: {
+                            authorization: 'Bearer foobar'
+                        }
+                    })
+                })
+            });
+            await database.addCollections({
+                humans: {
+                    schema: schemas.human
+                }
+            });
+            await database.humans.insert(schemaObjects.humanData());
+            const docs = await database.humans.find().exec();
+            assert.strictEqual(docs.length, 1);
+            await database.close();
+            await server.serverState.close();
+        });
+    });
     describe('electron storages with different keys', () => {
         type IpcListener = (event: any, message: any) => void;
         function getInProcessIpc() {
