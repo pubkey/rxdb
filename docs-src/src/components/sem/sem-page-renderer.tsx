@@ -275,7 +275,8 @@ function renderBlocks(blocks: SemBlock[], prefix: string, centered?: boolean): R
     </div>;
 }
 
-function renderSection(section: SemSection, pageId: string): ReactNode {
+function renderSection(section: SemSection, page: SemPageData): ReactNode {
+    const pageId = page.id;
     const prefix = 'sem_' + pageId + '_' + section.id;
     const h = section as { eyebrow?: string; title?: string; lead?: string; centered?: boolean; };
     const header = {
@@ -447,17 +448,19 @@ function renderSection(section: SemSection, pageId: string): ReactNode {
             return wrap(renderAgentPrompt(section.agentPrompt, prefix, (section as { centered?: boolean; }).centered));
         case 'faq':
             return wrap(<SemFaq items={section.items.map(item => ({ question: item.question, answer: <p>{semInline(item.answer)}</p> }))} />);
-        case 'final-cta':
+        case 'final-cta': {
+            const style = section.style ?? page.finalCtaStyle ?? 'dark';
             return <FinalCta
                 key={section.id}
                 title={semInline(section.title)}
                 text={semInline(section.text)}
                 install={section.install}
-                agentPrompt={renderAgentPrompt(section.agentPrompt, prefix, section.style !== 'split' && section.style !== 'minimal')}
-                variant={section.style}
+                agentPrompt={renderAgentPrompt(section.agentPrompt, prefix, style !== 'split' && style !== 'minimal')}
+                variant={style}
                 primary={toCta(section.primary, prefix + '_primary')}
                 secondary={section.secondary ? toCta(section.secondary, prefix + '_secondary') : undefined}
             />;
+        }
         default:
             return null;
     }
@@ -492,7 +495,7 @@ export function SemPage(props: { data: SemPageData; variation?: string; }) {
         metaDescription={data.metaDescription}
     >
         <SemResponsiveStyles />
-        {data.sections.filter(s => !s.hidden).map(section => renderSection(section, data.id))}
+        {data.sections.filter(s => !s.hidden).map(section => renderSection(section, data))}
         {sticky ? <StickyMobileCta cta={toCta(sticky, 'sem_' + data.id + '_sticky')} /> : null}
     </SemLayout>;
 }

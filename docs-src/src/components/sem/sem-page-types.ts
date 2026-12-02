@@ -128,6 +128,16 @@ export type SemAgentPrompt = {
     trackingId?: string;
 };
 
+/**
+ * Looks of the closing call-to-action section (`final-cta`):
+ * - dark: page background, gradient line on top, soft glow
+ * - gradient: full-width pink gradient background
+ * - card: bordered card on the page background
+ * - split: title on the left, actions on the right
+ * - minimal: left-aligned, buttons as text links
+ */
+export type SemFinalCtaStyle = 'dark' | 'gradient' | 'card' | 'split' | 'minimal';
+
 export type SemComparisonValue = boolean | 'partial' | SemText;
 
 /**
@@ -335,10 +345,10 @@ export type SemSection = SemSectionBase & (
     | {
         type: 'final-cta';
         /**
-         * (optional) Look of the section: 'dark', 'gradient', 'card',
-         * 'split' or 'minimal'. [default='dark']
+         * (optional) Look of this section. Overrides `finalCtaStyle`
+         * of the page. [default=page finalCtaStyle, then 'dark']
          */
-        style?: 'dark' | 'gradient' | 'card' | 'split' | 'minimal';
+        style?: SemFinalCtaStyle;
         title: SemText;
         text?: SemText;
         install?: boolean | string;
@@ -379,6 +389,11 @@ export type SemPageChanges = {
     metaDescription?: string;
     headerCta?: SemPageCta;
     stickyCta?: SemPageCta | false;
+    /**
+     * (optional) Look of every final-cta section that does not set its
+     * own `style`. Set it in a variation to a/b test the footer.
+     */
+    finalCtaStyle?: SemFinalCtaStyle;
     add?: SemSectionInsert[];
     sections?: { [sectionId: string]: Record<string, unknown> | null; };
     order?: string[];
@@ -407,6 +422,11 @@ export type SemPageData = {
      * [default=primary button of the first hero]
      */
     stickyCta?: SemPageCta | false;
+    /**
+     * (optional) Look of every final-cta section that does not set its
+     * own `style`. [default='dark']
+     */
+    finalCtaStyle?: SemFinalCtaStyle;
     sections: SemSection[];
     /**
      * (optional) a/b test variations by stable letter. The letter rules

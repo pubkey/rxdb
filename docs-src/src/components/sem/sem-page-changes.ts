@@ -47,6 +47,7 @@ export function applySemChanges(data: SemPageData, changes: SemPageChanges | und
         metaDescription: changes.metaDescription ?? data.metaDescription,
         headerCta: changes.headerCta ?? data.headerCta,
         stickyCta: changes.stickyCta ?? data.stickyCta,
+        finalCtaStyle: changes.finalCtaStyle ?? data.finalCtaStyle,
         sections
     };
 }

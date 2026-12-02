@@ -37,7 +37,7 @@ function readRemote(file: string): SemRemotePage {
 function outline(page: SemPageData): string {
     return page.sections
         .filter(s => !s.hidden)
-        .map(s => s.id + ':' + s.type)
+        .map(s => s.id + ':' + s.type + (s.type === 'final-cta' ? '(' + (s.style ?? page.finalCtaStyle ?? 'dark') + ')' : ''))
         .join(', ');
 }
 

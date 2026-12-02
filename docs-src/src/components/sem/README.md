@@ -27,6 +27,7 @@ SEM landingpages are built from sections. A page is a JSON object that lists its
 
 - `focused` (default `true`) hides the docs navbar, footer and popup.
 - `stickyCta` defaults to the primary button of the first hero. Set it to `false` to hide the mobile bar.
+- `finalCtaStyle` sets the look of every `final-cta` section that has no own `style`: `dark` (default), `gradient`, `card`, `split` or `minimal`.
 - Tracking ids default to `sem_<pageId>_<sectionId>_primary` and `..._secondary`. Set `trackingId` on a button to override it.
 
 ## Sections
@@ -102,7 +103,15 @@ Variations and remote pages describe changes to a base page. They are applied in
 2. `sections`: fields are shallow-merged into the section with that id (nested objects like `ctas` are replaced as a whole). `null` removes the section. Added sections can be changed too.
 3. `order`: section ids in render order. Sections that are not listed are skipped.
 
-`metaTitle`, `metaDescription`, `headerCta` and `stickyCta` can be changed as well.
+`metaTitle`, `metaDescription`, `headerCta`, `stickyCta` and `finalCtaStyle` can be changed as well. So the footer look can be a/b tested without knowing the section id, see `examples/footer-ab-test.json`:
+
+```json
+"variations": {
+    "a": {},
+    "b": { "finalCtaStyle": "card" },
+    "c": { "finalCtaStyle": "split" }
+}
+```
 
 ```json
 "variations": {

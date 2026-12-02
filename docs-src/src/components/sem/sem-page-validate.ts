@@ -1,4 +1,4 @@
-import type { SemBlock, SemBlockType, SemPageChanges, SemPageData, SemSection, SemSectionType } from './sem-page-types';
+import type { SemBlock, SemBlockType, SemFinalCtaStyle, SemPageChanges, SemPageData, SemSection, SemSectionType } from './sem-page-types';
 import { applySemChanges } from './sem-page-changes';
 import { isSafeHref } from './sem-inline';
 
@@ -58,6 +58,16 @@ const BLOCK_TYPE_MAP: Record<SemBlockType, true> = {
 };
 const BLOCK_TYPES = Object.keys(BLOCK_TYPE_MAP) as SemBlockType[];
 
+const FINAL_CTA_STYLE_MAP: Record<SemFinalCtaStyle, true> = {
+    dark: true, gradient: true, card: true, split: true, minimal: true
+};
+
+function checkFinalCtaStyle(value: unknown, path: string, errors: string[]) {
+    if (value !== undefined && !(typeof value === 'string' && value in FINAL_CTA_STYLE_MAP)) {
+        errors.push(path + ': unknown style ' + JSON.stringify(value) + ', use one of ' + Object.keys(FINAL_CTA_STYLE_MAP).join(', '));
+    }
+}
+
 function checkSections(sections: SemSection[], path: string, errors: string[]) {
     if (!Array.isArray(sections) || sections.length === 0) {
         errors.push(path + ': missing');
@@ -82,6 +92,9 @@ function checkSections(sections: SemSection[], path: string, errors: string[]) {
         }
         if (!SECTION_TYPES.includes(section.type)) {
             errors.push(at + '.type: unknown "' + String(section.type) + '"');
+        }
+        if (section.type === 'final-cta') {
+            checkFinalCtaStyle(section.style, at + '.style', errors);
         }
         for (const key of ['blocks', 'aside'] as const) {
             const blocks = (section as { [k: string]: unknown; })[key];
@@ -149,6 +162,7 @@ export function validateSemPageData(data: unknown): string[] {
     if (typeof page.metaDescription !== 'string' || page.metaDescription.length === 0) {
         errors.push('metaDescription: missing');
     }
+    checkFinalCtaStyle(page.finalCtaStyle, 'finalCtaStyle', errors);
     checkSections(page.sections, 'sections', errors);
     if (!Array.isArray(page.sections)) {
         return errors;
@@ -163,6 +177,7 @@ export function validateSemPageData(data: unknown): string[] {
             continue;
         }
         checkChangeReferences(page, variation, path, errors);
+        checkFinalCtaStyle(variation.finalCtaStyle, path + '.finalCtaStyle', errors);
         checkSections(applySemChanges(page, variation).sections, path + ' (applied).sections', errors);
     }
     checkValues(page, 'page', errors);
@@ -174,6 +189,7 @@ export function validateSemPageData(data: unknown): string[] {
  */
 export function validateSemChanges(base: SemPageData, changes: SemPageChanges, path = 'changes'): string[] {
     const errors: string[] = [];
+    checkFinalCtaStyle(changes.finalCtaStyle, path + '.finalCtaStyle', errors);
     checkChangeReferences(base, changes, path, errors);
     return errors;
 }
