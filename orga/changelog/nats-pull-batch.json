@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX The NATS replication stopped a pull early and skipped documents when a document had multiple messages after the checkpoint, because every batch after the first one delivered the checkpoint message again and the messages were merged by primary key",
+    "links": [],
+    "priority": 5
+}
