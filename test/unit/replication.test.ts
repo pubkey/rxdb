@@ -2288,6 +2288,46 @@ describe('replication.test.ts', () => {
             await localCollection.database.close();
             await remoteCollection.database.close();
         });
+        it('should push the attachment data of a document that was deleted and inserted again', async () => {
+            const localCollection = await humansCollection.createAttachments(0);
+            const remoteCollection = await humansCollection.createAttachments(0);
+
+            const replicationState = replicateRxCollection({
+                collection: localCollection,
+                replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                live: true,
+                push: {
+                    handler: getPushHandler(remoteCollection),
+                }
+            });
+            const errors: (RxError | RxTypeError)[] = [];
+            replicationState.error$.subscribe(err => errors.push(err));
+
+            const docData = schemaObjects.humanData('push-reinsert-doc');
+            const attachment = () => ({
+                id: 'fork.txt',
+                data: createBlob('fork data', 'text/plain'),
+                type: 'text/plain'
+            });
+            const localDoc = await localCollection.insert(docData);
+            await localDoc.putAttachment(attachment());
+            await replicationState.awaitInSync();
+            await localDoc.getLatest().remove();
+            await replicationState.awaitInSync();
+
+            await replicationState.pause();
+            const localDoc2 = await localCollection.insert(docData);
+            await localDoc2.putAttachment(attachment());
+            await replicationState.start();
+            await replicationState.awaitInSync();
+
+            assert.deepStrictEqual(errors.map(err => err.message), []);
+            const remoteDoc = await remoteCollection.findOne('push-reinsert-doc').exec(true);
+            assert.strictEqual(await ensureNotFalsy(remoteDoc.getAttachment('fork.txt')).getStringData(), 'fork data');
+
+            await localCollection.database.close();
+            await remoteCollection.database.close();
+        });
     });
     describe('start/pause/restart', () => {
         it('should reject start() with the error from _start()', async () => {
