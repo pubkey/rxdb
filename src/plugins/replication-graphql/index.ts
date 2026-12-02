@@ -255,14 +255,18 @@ export function replicateGraphQL<RxDocType, CheckpointType>(
                         });
                     },
                     error: (error: any) => {
-                        if (!closed) {
-                            pullStream$.error(error);
-                        }
+                        processStreamResponses = processStreamResponses.then(() => {
+                            if (!closed) {
+                                pullStream$.error(error);
+                            }
+                        });
                     },
                     complete: () => {
-                        if (!closed) {
-                            pullStream$.complete();
-                        }
+                        processStreamResponses = processStreamResponses.then(() => {
+                            if (!closed) {
+                                pullStream$.complete();
+                            }
+                        });
                     }
                 });
             return () => {
