@@ -434,6 +434,32 @@ describe('crdt.test.ts', () => {
 
             collection.database.close();
         });
+        it('should run the preRemove and postRemove hooks on remove() and incrementalRemove()', async () => {
+            const collection = await getCRDTCollection();
+            const calls: string[] = [];
+            collection.preRemove((data) => {
+                calls.push('pre:' + data.passportId);
+            }, false);
+            collection.postRemove((data) => {
+                calls.push('post:' + data.passportId);
+            }, false);
+            const docA = await collection.insert(schemaObjects.humanData('a', 1));
+            const docB = await collection.insert(schemaObjects.humanData('b', 1));
+
+            await docA.remove();
+            await docB.incrementalRemove();
+
+            assert.deepStrictEqual(calls, [
+                'pre:a',
+                'post:a',
+                'pre:b',
+                'post:b'
+            ]);
+            assert.strictEqual(docA.getLatest().deleted, true);
+            assert.strictEqual(docB.getLatest().deleted, true);
+
+            collection.database.close();
+        });
     });
 
     describe('.incrementalPatch()', () => {

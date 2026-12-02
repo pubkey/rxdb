@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxDocument.remove()` and `incrementalRemove()` did not run the `preRemove` and `postRemove` hooks on collections with CRDTs enabled",
+    "links": [],
+    "priority": 5
+}
