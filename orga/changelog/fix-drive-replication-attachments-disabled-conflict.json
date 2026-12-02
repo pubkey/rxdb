@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX Google Drive and Microsoft OneDrive replication with `attachments: false` reverted local changes of documents with attachments because every push was detected as a conflict",
+    "links": [],
+    "priority": 5
+}

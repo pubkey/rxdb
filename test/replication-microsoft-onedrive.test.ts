@@ -961,6 +961,42 @@ describe('replication-microsoft-onedrive.test.ts', function () {
             c1.database.close();
             c2.database.close();
         });
+
+        it('should push an update of a document with an attachment when attachments are disabled', async () => {
+            const c1 = await humansCollection.createAttachments(0);
+            const doc = await c1.insert(schemaObjects.humanData('att-disabled-update', 1));
+            await doc.putAttachment({
+                id: 'local.txt',
+                data: new Blob(['local'], { type: 'text/plain' }),
+                type: 'text/plain'
+            });
+            async function pushOnce() {
+                const replicationState = await replicateMicrosoftOneDrive<any>({
+                    replicationIdentifier: 'push-only',
+                    collection: c1,
+                    oneDrive: options,
+                    live: false,
+                    push: {},
+                    attachments: false
+                });
+                ensureReplicationHasNoErrors(replicationState as any);
+                await replicationState.awaitInitialReplication();
+                await replicationState.cancel();
+            }
+            await pushOnce();
+            await doc.getLatest().incrementalPatch({ age: 99 });
+            await pushOnce();
+
+            assert.strictEqual(doc.getLatest().age, 99, 'the local update must not be reverted');
+
+            const c2 = await humansCollection.createAttachments(0);
+            await syncOnce(c2, options, { attachments: false });
+            const doc2 = await c2.findOne('att-disabled-update').exec(true);
+            assert.strictEqual(doc2.age, 99, 'the update must be pushed');
+
+            await c1.database.close();
+            await c2.database.close();
+        });
     });
     /**
      * Base replication tests shared across all replication backends.

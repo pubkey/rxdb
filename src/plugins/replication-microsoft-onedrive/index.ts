@@ -189,7 +189,14 @@ export async function replicateMicrosoftOneDrive<RxDocType>(
                                 row.newDocumentState,
                                 replicateAttachments
                             );
-                            return { ...row, newDocumentState: newState };
+                            const rowForDrive: RxReplicationWriteToMasterRow<RxDocType> = { ...row, newDocumentState: newState };
+                            if (row.assumedMasterState) {
+                                rowForDrive.assumedMasterState = await serializeDocAttachments(
+                                    row.assumedMasterState,
+                                    replicateAttachments
+                                );
+                            }
+                            return rowForDrive;
                         })
                     );
 
