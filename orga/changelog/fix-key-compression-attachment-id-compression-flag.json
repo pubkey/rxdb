@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX With key-compression, an attachment whose id starts with the compression flag `|`, like `|a`, was returned under the name of a schema property (for example `firstName`) after it was read from the storage, so `getAttachment('|a')` returned `null`",
+    "links": [],
+    "priority": 3
+}
