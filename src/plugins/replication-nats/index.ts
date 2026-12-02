@@ -114,28 +114,30 @@ export function replicateNats<RxDocType>(
                     replay_policy: ReplayPolicy.Instant
                 });
 
+                /**
+                 * The consumer starts at the already pulled message of the checkpoint.
+                 */
                 const fetchedMessages = await consumer.fetch({
-                    max_messages: batchSize
+                    max_messages: lastPulledCheckpoint ? batchSize + 1 : batchSize
                 });
                 await (fetchedMessages as any).signal;
                 await fetchedMessages.close();
 
                 /**
-                 * A document can exist under its legacy subject and its encoded subject
-                 * when the legacy subject could not be purged after the document was moved.
-                 * Messages are delivered in sequence order, so the last message per id wins.
+                 * Multiple messages of the same document are all returned in sequence order,
+                 * so that the replication keeps the last one and fewer documents
+                 * than the batchSize are only returned when there are no more messages.
                  */
-                const useMessages = new Map<string, WithDeleted<RxDocType>>();
+                const documents: WithDeleted<RxDocType>[] = [];
                 for await (const m of fetchedMessages) {
-                    const docData: WithDeleted<RxDocType> = m.json();
-                    const docId = (docData as any)[primaryPath];
-                    useMessages.delete(docId);
-                    useMessages.set(docId, docData);
+                    if (!lastPulledCheckpoint || m.seq > lastPulledCheckpoint.sequence) {
+                        documents.push(m.json());
+                    }
                     newCheckpoint.sequence = m.seq;
                     m.ack();
                 }
                 return {
-                    documents: Array.from(useMessages.values()),
+                    documents,
                     checkpoint: newCheckpoint
                 };
             },
