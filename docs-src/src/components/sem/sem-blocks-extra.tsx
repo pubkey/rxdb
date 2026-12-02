@@ -5,6 +5,7 @@ import { GITHUB_ICON_PATH } from './agent-icons';
 import { REVIEW_ITEMS } from '../review-block';
 import { SOCIAL_PROOF_VALUES } from '../social-proof-values';
 import { triggerTrackingEvent } from '../trigger-event';
+import { outboundProps } from './sem-inline';
 import { ANIMATION_GROUPS } from '../animations';
 import { DocsAnimation } from '../docs-animation';
 import {
@@ -27,6 +28,7 @@ export function CaseStudyCard(props: {
     const review = REVIEW_ITEMS.find(item => item.label === props.label);
     return <a
         href={props.href}
+        {...outboundProps(props.href)}
         onClick={() => triggerTrackingEvent(props.trackingId, 0.3)}
         style={{
             ...semStyles.card,
@@ -65,6 +67,8 @@ export function CaseStudyCard(props: {
 export function GithubStarsButton(props: { label?: ReactNode; trackingId: string; }) {
     return <a
         href="/code/"
+        target="_blank"
+        rel="noopener"
         onClick={() => triggerTrackingEvent(props.trackingId, 0.3)}
         style={{
             display: 'inline-flex',
@@ -138,6 +142,7 @@ export function PricingTeaser(props: {
         </div>
         <a
             href={props.href ?? '/premium/'}
+            {...outboundProps(props.href ?? '/premium/')}
             onClick={() => triggerTrackingEvent(props.trackingId, 0.4)}
             style={{ display: 'inline-block', marginTop: 16, fontWeight: 700 }}
         >{props.linkText ?? 'Compare all plans'} &rarr;</a>
@@ -264,6 +269,7 @@ export function AnnouncementBar(props: {
         {props.text}
         {props.href ? <a
             href={props.href}
+            {...outboundProps(props.href)}
             onClick={() => triggerTrackingEvent(props.trackingId, 0.2)}
             style={{ marginLeft: 10, fontWeight: 700, whiteSpace: 'nowrap' }}
         >{props.linkText ?? 'Read more'} &rarr;</a> : null}

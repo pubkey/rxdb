@@ -7,6 +7,7 @@ import { ComparisonTable, ComparisonRow } from '../comparison-table';
 import { REVIEW_ITEMS } from '../review-block';
 import { SOCIAL_PROOF_VALUES } from '../social-proof-values';
 import { triggerTrackingEvent } from '../trigger-event';
+import { outboundProps } from './sem-inline';
 import { SemCode } from './sem-code';
 import { VideoModal } from '../video-box';
 import { AGENT_ICONS, AgentIconKey } from './agent-icons';
@@ -137,7 +138,7 @@ export function SemSlimHeader(props: { cta?: { label: string; href: string; }; }
             <a href="/" style={{ display: 'flex', alignItems: 'center' }}>
                 <img src="/files/logo/logo_text_white.svg" alt="RxDB" style={{ height: 30 }} />
             </a>
-            {props.cta ? <Button primary href={props.cta.href}
+            {props.cta ? <Button primary href={props.cta.href} target={outboundProps(props.cta.href).target}
                 style={{ height: 38, fontSize: 14 }}
                 onClick={() => triggerTrackingEvent('sem_header_cta', 0.4)}
             >{props.cta.label}</Button> : null}
@@ -214,12 +215,13 @@ export function InstallCommand(props: { command?: string; }) {
                 borderLeft: '2px solid #2c3550',
                 background: '#141826',
                 color: copied ? '#50FA7B' : '#fff',
-                padding: '0 16px',
                 cursor: 'pointer',
                 fontFamily: 'inherit',
                 fontSize: 13,
                 fontWeight: 700,
-                minWidth: 78,
+                width: 72,
+                padding: 0,
+                flexShrink: 0,
             }}
         >{copied ? 'Copied' : 'Copy'}</button>
     </div>;
@@ -245,10 +247,10 @@ export function CtaRow(props: {
             gap: 12,
             justifyContent: props.centered ? 'center' : 'flex-start',
         }}>
-            <Button primary href={props.primary.href}
+            <Button primary href={props.primary.href} target={outboundProps(props.primary.href).target}
                 onClick={() => triggerTrackingEvent(props.primary.trackingId, 0.4)}
             >{props.primary.label}</Button>
-            {secondary ? <Button href={secondary.href}
+            {secondary ? <Button href={secondary.href} target={outboundProps(secondary.href).target}
                 onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}
             >{secondary.label}</Button> : null}
         </div>
@@ -396,7 +398,7 @@ export function FeatureGrid(props: {
             <div style={{ width: 32, height: 4, background: 'linear-gradient(90deg, var(--color-top), var(--color-middle))', marginBottom: 16 }} />
             <h3 style={{ fontSize: 19, margin: '0 0 10px 0', color: '#fff' }}>{item.title}</h3>
             <p style={{ margin: 0, color: '#c9cbd6', fontSize: 15, lineHeight: 1.6 }}>{item.text}</p>
-            {item.href ? <a href={item.href} style={{ display: 'inline-block', marginTop: 12, fontSize: 14 }}>Read more</a> : null}
+            {item.href ? <a href={item.href} {...outboundProps(item.href)} style={{ display: 'inline-block', marginTop: 12, fontSize: 14 }}>Read more</a> : null}
         </div>)}
     </div>;
 }
@@ -491,7 +493,7 @@ export function Testimonial(props: { label: string; }) {
         <figcaption style={{ marginTop: 18, display: 'flex', alignItems: 'center', gap: 14, color: '#9aa0b4', fontSize: 14 }}>
             {review.logo ? <span style={{ background: logoBackground(review), padding: '6px 10px', display: 'inline-flex' }}><img src={review.logo} alt={review.label} loading="lazy" style={{ height: 22, maxWidth: 100, objectFit: 'contain', filter: 'grayscale(100%)' }} /></span> : null}
             <span><b style={{ color: '#fff' }}>{review.label}</b> ({review.location})</span>
-            {review.caseStudyHref ? <a href={review.caseStudyHref}>Read the case study</a> : null}
+            {review.caseStudyHref ? <a href={review.caseStudyHref} {...outboundProps(review.caseStudyHref)}>Read the case study</a> : null}
         </figcaption>
     </figure>;
 }
@@ -591,22 +593,22 @@ export function BenchmarkBars(props: {
         {props.rows.map(row => {
             const shown = Math.min(elapsed, row.value);
             const done = shown >= row.value;
-            return <div key={row.name} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                <div style={{ width: 150, fontSize: 14, color: row.highlight ? '#fff' : '#c9cbd6', fontWeight: row.highlight ? 700 : 400, flexShrink: 0 }}>{row.name}</div>
-                <div style={{ flex: 1, background: '#0a0c14', height: 26 }}>
+            return <div key={row.name} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+                <div style={{ width: 'clamp(84px, 32%, 150px)', fontSize: 14, color: row.highlight ? '#fff' : '#c9cbd6', fontWeight: row.highlight ? 700 : 400, flexShrink: 0, overflowWrap: 'anywhere' }}>{row.name}</div>
+                <div style={{ flex: 1, minWidth: 40, background: '#0a0c14', height: 26 }}>
                     <div style={{
                         width: `${Math.max(2, (shown / max) * 100)}%`,
                         height: '100%',
                         background: row.highlight ? 'linear-gradient(90deg, var(--color-top), var(--color-middle))' : '#3a4360',
                     }} />
                 </div>
-                <div style={{ width: 96, textAlign: 'right', fontSize: 14, color: done ? '#fff' : '#9aa0b4' }}>
-                    {done ? row.value + (props.unit ?? ' ms') : 'running…'}
+                <div style={{ width: 84, flexShrink: 0, textAlign: 'right', fontSize: 14, whiteSpace: 'nowrap', color: done ? '#fff' : '#9aa0b4' }}>
+                    {done ? row.value + (props.unit ?? ' ms') : '…'}
                 </div>
             </div>;
         })}
         {props.race ? <div style={{ fontSize: 12, color: '#9aa0b4', marginTop: 4 }}>Replayed at real proportions: the slowest bar runs {(RACE_DURATION_MS / 1000).toFixed(1)} seconds.</div> : null}
-        {props.source ? <div style={{ marginTop: 8, fontSize: 13 }}><a href={props.source.href}>{props.source.label}</a></div> : null}
+        {props.source ? <div style={{ marginTop: 8, fontSize: 13 }}><a href={props.source.href} {...outboundProps(props.source.href)}>{props.source.label}</a></div> : null}
     </div>;
 }
 
@@ -670,16 +672,16 @@ export function FinalCta(props: {
 
     const buttons = !primary ? null : variant === 'minimal'
         ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 28, fontSize: 17, fontWeight: 700 }}>
-            <a href={primary.href} onClick={() => triggerTrackingEvent(primary.trackingId, 0.4)}>{primary.label} &rarr;</a>
-            {secondary ? <a href={secondary.href} style={{ color: '#c9cbd6' }} onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}>{secondary.label} &rarr;</a> : null}
+            <a href={primary.href} {...outboundProps(primary.href)} onClick={() => triggerTrackingEvent(primary.trackingId, 0.4)}>{primary.label} &rarr;</a>
+            {secondary ? <a href={secondary.href} {...outboundProps(secondary.href)} style={{ color: '#c9cbd6' }} onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}>{secondary.label} &rarr;</a> : null}
         </div>
         : <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: justify }}>
-            <Button href={primary.href}
+            <Button href={primary.href} target={outboundProps(primary.href).target}
                 primary={variant !== 'gradient'}
                 style={variant === 'gradient' ? { background: '#fff', color: '#0D0F18', border: '2px solid #fff', fontWeight: 800 } : undefined}
                 onClick={() => triggerTrackingEvent(primary.trackingId, 0.4)}
             >{primary.label}</Button>
-            {secondary ? <Button href={secondary.href}
+            {secondary ? <Button href={secondary.href} target={outboundProps(secondary.href).target}
                 onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}
             >{secondary.label}</Button> : null}
         </div>;
@@ -785,11 +787,48 @@ export function StickyMobileCta(props: { cta: SemCta; }) {
             transform: visible ? 'translateY(0)' : 'translateY(110%)',
             transition: 'transform 0.2s ease-out',
         }}>
-            <Button primary href={props.cta.href} style={{ width: '100%' }}
+            <Button primary href={props.cta.href} target={outboundProps(props.cta.href).target} style={{ width: '100%' }}
                 onClick={() => triggerTrackingEvent(props.cta.trackingId + '_sticky', 0.4)}
             >{props.cta.label}</Button>
         </div>
     </>;
+}
+
+/**
+ * Scales its content down when it is wider than the available space,
+ * for fixed-size drawings like the replication diagram.
+ */
+export function ScaleToFit(props: { children: ReactNode; }) {
+    const outer = useRef<HTMLDivElement>(null);
+    const inner = useRef<HTMLDivElement>(null);
+    const [scale, setScale] = useState(1);
+    const [height, setHeight] = useState<number | undefined>(undefined);
+    useEffect(() => {
+        const update = () => {
+            if (!outer.current || !inner.current) {
+                return;
+            }
+            const natural = inner.current.scrollWidth;
+            const available = outer.current.clientWidth;
+            const next = natural > available ? available / natural : 1;
+            setScale(next);
+            setHeight(inner.current.offsetHeight * next);
+        };
+        update();
+        const observer = new ResizeObserver(update);
+        if (outer.current) {
+            observer.observe(outer.current);
+        }
+        return () => observer.disconnect();
+    }, []);
+    return <div ref={outer} style={{ width: '100%', overflow: 'hidden', height }}>
+        <div ref={inner} style={{
+            width: 'max-content',
+            margin: '0 auto',
+            transform: scale < 1 ? 'scale(' + scale + ')' : undefined,
+            transformOrigin: 'top left',
+        }}>{props.children}</div>
+    </div>;
 }
 
 export function SemResponsiveStyles() {
@@ -905,7 +944,7 @@ export function OfferCard(props: {
         <ol style={{ margin: '0 0 26px 0', paddingLeft: 22, color: '#dfe1ea', fontSize: 15, lineHeight: 1.7 }}>
             {props.items.map((item, i) => <li key={i} style={{ marginBottom: 6 }}>{item}</li>)}
         </ol>
-        <Button primary href={props.cta.href} style={{ width: '100%' }}
+        <Button primary href={props.cta.href} target={outboundProps(props.cta.href).target} style={{ width: '100%' }}
             onClick={() => triggerTrackingEvent(props.cta.trackingId, 0.6)}
         >{props.cta.label}</Button>
         {props.note ? <div style={{ marginTop: 12, fontSize: 13, color: '#9aa0b4', textAlign: 'center' }}>{props.note}</div> : null}
@@ -935,12 +974,23 @@ export function SemVideo(props: { videoId: string; title: string; duration: stri
                 border: '2px solid #2c3550',
                 cursor: 'pointer',
                 backgroundColor: '#000',
+                overflow: 'hidden',
+                boxShadow: '0 30px 80px rgba(0, 0, 0, 0.45)',
+            }}
+            className="sem-video"
+        >
+            <style>{`
+                .sem-video .sem-video-image { transition: transform 0.4s ease-out; }
+                .sem-video:hover .sem-video-image, .sem-video:focus-visible .sem-video-image { transform: scale(1.08); }
+                @media (prefers-reduced-motion: reduce) { .sem-video .sem-video-image { transition: none; } }
+            `}</style>
+            <span className="sem-video-image" aria-hidden="true" style={{
+                position: 'absolute',
+                inset: 0,
                 backgroundImage: `url(/files/video-thumbnails/${props.videoId}.jpg)`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
-                boxShadow: '0 30px 80px rgba(0, 0, 0, 0.45)',
-            }}
-        >
+            }} />
             <span style={{
                 position: 'absolute',
                 left: '50%',
@@ -1029,6 +1079,7 @@ export function AgentPrompt(props: {
                 fontSize: 14,
                 lineHeight: 1.5,
                 whiteSpace: 'normal',
+                overflowWrap: 'anywhere',
             }}><span style={{ color: '#9aa0b4' }}>$</span> {prompt}</code>
             <button
                 type="button"

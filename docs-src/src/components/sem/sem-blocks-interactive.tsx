@@ -3,10 +3,30 @@ import { semStyles } from './sem-sections';
 import { Button } from '../button';
 import { REVIEW_ITEMS } from '../review-block';
 import { triggerTrackingEvent } from '../trigger-event';
+import { outboundProps } from './sem-inline';
 
 /**
  * Interactive blocks for the data-driven SEM pages.
  */
+
+/**
+ * Renders all states of a block in the same grid cell and hides the
+ * inactive ones, so the block always has the size of its largest state
+ * and nothing below it moves when the state changes.
+ */
+function StateStack(props: { active: number; states: ReactNode[]; style?: React.CSSProperties; }) {
+    return <div style={{ display: 'grid', ...props.style }}>
+        {props.states.map((state, i) => <div
+            key={i}
+            aria-hidden={i !== props.active}
+            style={{
+                gridArea: '1 / 1',
+                visibility: i === props.active ? 'visible' : 'hidden',
+                minWidth: 0,
+            }}
+        >{state}</div>)}
+    </div>;
+}
 
 const smallButton: React.CSSProperties = {
     border: '2px solid #2c3550',
@@ -86,34 +106,39 @@ export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNo
         }
     }
 
-    return <div style={{ ...semStyles.card, maxWidth: 640 }}>
+    const done = state.status === 'done' ? state : undefined;
+    const tiles: [string, string][] = [
+        [done ? done.insertMs.toFixed(1) + ' ms' : '–', 'insert ' + count.toLocaleString('en-US') + ' documents'],
+        [done ? done.queryMs.toFixed(1) + ' ms' : '–', done ? 'query, ' + done.found.toLocaleString('en-US') + ' results' : 'sorted query'],
+    ];
+    const statusText = state.status === 'running'
+        ? state.step + '…'
+        : state.status === 'error'
+            ? 'The benchmark could not run: ' + state.message
+            : state.status === 'done' ? 'Done. Measured on your device.' : 'Press the button to start.';
+
+    return <div style={{ ...semStyles.card, maxWidth: 640, width: '100%' }}>
         <div style={{ color: '#fff', fontWeight: 700, marginBottom: 6 }}>Run RxDB on your device</div>
         <div style={{ color: '#9aa0b4', fontSize: 14, marginBottom: 18 }}>
             Creates a database with the memory storage in this browser tab, inserts {count.toLocaleString('en-US')} documents and runs a sorted query. Nothing is sent to a server.
         </div>
-        {state.status === 'done'
-            ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(160px, 100%), 1fr))', gap: 12, marginBottom: 16 }}>
-                {[
-                    [state.insertMs.toFixed(1) + ' ms', 'insert ' + count.toLocaleString('en-US') + ' documents'],
-                    [state.queryMs.toFixed(1) + ' ms', 'query, ' + state.found.toLocaleString('en-US') + ' results'],
-                ].map(([value, label]) => <div key={label} style={{ background: '#0a0c14', border: '2px solid #2c3550', padding: 14 }}>
-                    <div style={{ color: '#fff', fontSize: 24, fontWeight: 800 }}>{value}</div>
-                    <div style={{ color: '#9aa0b4', fontSize: 13 }}>{label}</div>
-                </div>)}
-            </div>
-            : null}
-        {state.status === 'running' ? <div style={{ color: '#c9cbd6', fontSize: 14, marginBottom: 16 }}>{state.step}…</div> : null}
-        {state.status === 'error' ? <div style={{ color: '#ff5c7a', fontSize: 14, marginBottom: 16 }}>The benchmark could not run: {state.message}</div> : null}
-        <Button primary onClick={() => {
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(160px, 100%), 1fr))', gap: 12, marginBottom: 12 }}>
+            {tiles.map(([value, label]) => <div key={label} style={{ background: '#0a0c14', border: '2px solid #2c3550', padding: 14 }}>
+                <div style={{ color: done ? '#fff' : '#5b6380', fontSize: 24, fontWeight: 800 }}>{value}</div>
+                <div style={{ color: '#9aa0b4', fontSize: 13 }}>{label}</div>
+            </div>)}
+        </div>
+        <div style={{ color: state.status === 'error' ? '#ff5c7a' : '#c9cbd6', fontSize: 14, minHeight: '3.2em', marginBottom: 12 }}>{statusText}</div>
+        <Button primary style={{ minWidth: 220 }} onClick={() => {
  if (state.status !== 'running') {
  void run();
 }
 }}>
             {state.status === 'done' ? 'Run again' : (props.buttonLabel ?? 'Run the benchmark')}
         </Button>
-        {state.status === 'done' ? <div style={{ marginTop: 12, fontSize: 12, color: '#9aa0b4' }}>
-            Measured on your device. The memory storage keeps data in RAM, persistent storages are slower. See the <a href="/rx-storage-performance.html">storage benchmarks</a>.
-        </div> : null}
+        <div style={{ marginTop: 12, fontSize: 12, color: '#9aa0b4' }}>
+            The memory storage keeps data in RAM, persistent storages are slower. See the <a href="/rx-storage-performance.html">storage benchmarks</a>.
+        </div>
     </div>;
 }
 
@@ -121,7 +146,7 @@ export function GoalRouter(props: { options: { title: ReactNode; text?: ReactNod
     return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(190px, 100%), 1fr))', gap: 16 }}>
         {props.options.map((option, i) => <a
             key={i}
-            href={option.href}
+            href={option.href} {...outboundProps(option.href)}
             onClick={() => triggerTrackingEvent(props.trackingId + '_' + i, 0.3)}
             className="sem-goal"
             style={{ ...semStyles.card, display: 'flex', flexDirection: 'column', textDecoration: 'none' }}
@@ -142,25 +167,27 @@ export function TwoStepCta(props: {
     centered?: boolean;
 }) {
     const [open, setOpen] = useState(false);
-    if (!open) {
-        return <div style={{ display: 'flex', justifyContent: props.centered ? 'center' : 'flex-start' }}>
+    const justify = props.centered ? 'center' : 'flex-start';
+    return <StateStack active={open ? 1 : 0} style={{ textAlign: props.centered ? 'center' : 'left' }} states={[
+        <div key="closed" style={{ display: 'flex', justifyContent: justify, alignItems: 'center', height: '100%' }}>
             <Button primary onClick={() => {
                 setOpen(true);
                 triggerTrackingEvent(props.trackingId + '_open', 0.3);
             }}>{props.label}</Button>
-        </div>;
-    }
-    return <div style={{ textAlign: props.centered ? 'center' : 'left' }}>
-        <div style={{ color: '#fff', fontWeight: 700, marginBottom: 12 }}>{props.question}</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: props.centered ? 'center' : 'flex-start' }}>
-            {props.options.map((option, i) => <a
-                key={i}
-                href={option.href}
-                onClick={() => triggerTrackingEvent(props.trackingId + '_' + i, 0.5)}
-                style={{ ...smallButton, textDecoration: 'none', borderColor: 'var(--color-top)' }}
-            >{option.label} &rarr;</a>)}
+        </div>,
+        <div key="open">
+            <div style={{ color: '#fff', fontWeight: 700, marginBottom: 12 }}>{props.question}</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: justify }}>
+                {props.options.map((option, i) => <a
+                    key={i}
+                    href={option.href} {...outboundProps(option.href)}
+                    tabIndex={open ? 0 : -1}
+                    onClick={() => triggerTrackingEvent(props.trackingId + '_' + i, 0.5)}
+                    style={{ ...smallButton, textDecoration: 'none', borderColor: 'var(--color-top)' }}
+                >{option.label} &rarr;</a>)}
+            </div>
         </div>
-    </div>;
+    ]} />;
 }
 
 type Runtime = 'browser' | 'react-native' | 'electron' | 'capacitor' | 'node';
@@ -237,46 +264,59 @@ export function StorageQuiz(props: { trackingId: string; }) {
         <span style={{ color: '#fff', fontWeight: 700 }}>{title}</span>
     </div>;
 
-    return <div style={{ ...semStyles.card, maxWidth: 760 }}>
+    const results = (r: Runtime, bud: Budget, interactive: boolean) => <>
+        <div style={{ color: '#9aa0b4', fontSize: 14, marginBottom: 12 }}>
+            Recommended for <b style={{ color: '#fff' }}>{RUNTIME_LABELS[r]}</b>, {bud === 'free' ? 'free storages' : 'with Premium'}:
+        </div>
+        <div style={{ display: 'grid', gap: 12 }}>
+            {STORAGE_RECOMMENDATIONS[r][bud].map(rec => <a key={rec.name} href={rec.href} {...outboundProps(rec.href)}
+                tabIndex={interactive ? 0 : -1}
+                onClick={() => triggerTrackingEvent(props.trackingId + '_result', 0.4)}
+                style={{ display: 'block', background: '#0a0c14', border: '2px solid #2c3550', padding: 14, textDecoration: 'none' }}>
+                <span style={{ color: '#fff', fontWeight: 700 }}>{rec.name} RxStorage</span>
+                {rec.premium ? <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 800, color: 'var(--color-top)', border: '2px solid var(--color-top)', padding: '1px 6px' }}>PREMIUM</span> : null}
+                <span style={{ display: 'block', color: '#c9cbd6', fontSize: 14, marginTop: 4 }}>{rec.why}</span>
+            </a>)}
+        </div>
+        <button type="button" tabIndex={interactive ? 0 : -1} onClick={() => {
+ setRuntime(undefined); setBudget(undefined);
+}}
+            style={{ marginTop: 14, background: 'transparent', border: 'none', color: '#9aa0b4', fontFamily: 'inherit', cursor: 'pointer', padding: 0, fontSize: 13 }}>
+            &#8635; Start over
+        </button>
+    </>;
+
+    /**
+     * Every result is rendered invisibly in the same cell, so the quiz
+     * always has the height of its largest step or result.
+     */
+    const allResults: [Runtime, Budget][] = (Object.keys(RUNTIME_LABELS) as Runtime[])
+        .flatMap(r => (['free', 'premium'] as Budget[]).map(bud => [r, bud] as [Runtime, Budget]));
+    const activeResult = runtime && budget ? allResults.findIndex(([r, bud]) => r === runtime && bud === budget) : -1;
+
+    return <div style={{ ...semStyles.card, maxWidth: 760, width: '100%' }}>
         <div style={{ display: 'flex', gap: 6, marginBottom: 20 }}>
             {[1, 2, 3].map(n => <span key={n} style={{ flex: 1, height: 4, background: n <= step ? 'var(--color-top)' : '#2c3550' }} />)}
         </div>
-        {step === 1 ? <>
-            {question('Where does your app run?', 1)}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                {(Object.keys(RUNTIME_LABELS) as Runtime[]).map(key => <button key={key} type="button" style={smallButton} onClick={() => {
-                    setRuntime(key);
-                    triggerTrackingEvent(props.trackingId + '_runtime_' + key, 0.1);
-                }}>{RUNTIME_LABELS[key]}</button>)}
-            </div>
-        </> : null}
-        {step === 2 ? <>
-            {question('Free storages only, or is Premium an option?', 2)}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                <button type="button" style={smallButton} onClick={() => setBudget('free')}>Free only</button>
-                <button type="button" style={smallButton} onClick={() => setBudget('premium')}>Premium is an option</button>
-            </div>
-        </> : null}
-        {step === 3 && runtime && budget ? <>
-            <div style={{ color: '#9aa0b4', fontSize: 14, marginBottom: 12 }}>
-                Recommended for <b style={{ color: '#fff' }}>{RUNTIME_LABELS[runtime]}</b>, {budget === 'free' ? 'free storages' : 'with Premium'}:
-            </div>
-            <div style={{ display: 'grid', gap: 12 }}>
-                {STORAGE_RECOMMENDATIONS[runtime][budget].map(rec => <a key={rec.name} href={rec.href}
-                    onClick={() => triggerTrackingEvent(props.trackingId + '_result', 0.4)}
-                    style={{ display: 'block', background: '#0a0c14', border: '2px solid #2c3550', padding: 14, textDecoration: 'none' }}>
-                    <span style={{ color: '#fff', fontWeight: 700 }}>{rec.name} RxStorage</span>
-                    {rec.premium ? <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 800, color: 'var(--color-top)', border: '2px solid var(--color-top)', padding: '1px 6px' }}>PREMIUM</span> : null}
-                    <span style={{ display: 'block', color: '#c9cbd6', fontSize: 14, marginTop: 4 }}>{rec.why}</span>
-                </a>)}
-            </div>
-            <button type="button" onClick={() => {
- setRuntime(undefined); setBudget(undefined);
-}}
-                style={{ marginTop: 14, background: 'transparent', border: 'none', color: '#9aa0b4', fontFamily: 'inherit', cursor: 'pointer', padding: 0, fontSize: 13 }}>
-                &#8635; Start over
-            </button>
-        </> : null}
+        <StateStack active={step === 1 ? 0 : step === 2 ? 1 : 2 + activeResult} states={[
+            <div key="step1">
+                {question('Where does your app run?', 1)}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                    {(Object.keys(RUNTIME_LABELS) as Runtime[]).map(key => <button key={key} type="button" tabIndex={step === 1 ? 0 : -1} style={smallButton} onClick={() => {
+                        setRuntime(key);
+                        triggerTrackingEvent(props.trackingId + '_runtime_' + key, 0.1);
+                    }}>{RUNTIME_LABELS[key]}</button>)}
+                </div>
+            </div>,
+            <div key="step2">
+                {question('Free storages only, or is Premium an option?', 2)}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                    <button type="button" tabIndex={step === 2 ? 0 : -1} style={smallButton} onClick={() => setBudget('free')}>Free only</button>
+                    <button type="button" tabIndex={step === 2 ? 0 : -1} style={smallButton} onClick={() => setBudget('premium')}>Premium is an option</button>
+                </div>
+            </div>,
+            ...allResults.map(([r, bud], i) => <div key={r + bud}>{results(r, bud, i === activeResult)}</div>)
+        ]} />
     </div>;
 }
 
@@ -348,11 +388,13 @@ export function AgentSetupPrompt(props: { title?: ReactNode; intro?: string; ste
                 fontFamily: 'inherit',
                 fontWeight: 800,
                 fontSize: 14,
-                padding: '8px 18px',
+                padding: '8px 0',
+                width: 132,
+                flexShrink: 0,
                 cursor: 'pointer',
             }}>{copied ? 'Copied' : 'Copy prompt'}</button>
         </div>
-        <pre style={{ margin: 0, padding: '14px 16px', background: '#0a0c14', border: 'none', color: '#fff', fontSize: 14, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
+        <pre style={{ margin: 0, padding: '14px 16px', background: '#0a0c14', border: 'none', color: '#fff', fontSize: 14, lineHeight: 1.7, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
             <code style={{ background: 'transparent', border: 'none', padding: 0 }}>{text}</code>
         </pre>
     </div>;
@@ -375,17 +417,7 @@ const SIM_LENGTH = 14;
  * Two clients and a server. Client B goes offline, keeps writing locally
  * and catches up when it is back online. A simulation, no real database.
  */
-export function SyncSimulation() {
-    const [tick, setTick] = useState(0);
-    useEffect(() => {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            setTick(SIM_LENGTH - 1);
-            return;
-        }
-        const timer = setInterval(() => setTick(t => (t + 1) % SIM_LENGTH), 900);
-        return () => clearInterval(timer);
-    }, []);
-
+function simulate(tick: number) {
     let online = true;
     let nextId = 0;
     const server: SimItem[] = [];
@@ -435,6 +467,20 @@ export function SyncSimulation() {
         }
     }
 
+    return { online, server, a, b, log };
+}
+
+export function SyncSimulation() {
+    const [tick, setTick] = useState(0);
+    useEffect(() => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            setTick(SIM_LENGTH - 1);
+            return;
+        }
+        const timer = setInterval(() => setTick(t => (t + 1) % SIM_LENGTH), 900);
+        return () => clearInterval(timer);
+    }, []);
+
     const column = (title: string, items: SimItem[], status?: ReactNode) => <div style={{ flex: '1 1 180px', minWidth: 0, border: '2px solid #2c3550', background: '#0a0c14', padding: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, fontSize: 13 }}>
             <b style={{ color: '#fff' }}>{title}</b>
@@ -459,13 +505,21 @@ export function SyncSimulation() {
         {isOnline ? 'online' : 'offline'}
     </span>;
 
-    return <div style={{ ...semStyles.card, maxWidth: 860 }}>
+    const body = (sim: ReturnType<typeof simulate>) => <>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-            {column('Client A', a, dot(true))}
-            {column('Server', server)}
-            {column('Client B', b, dot(online))}
+            {column('Client A', sim.a, dot(true))}
+            {column('Server', sim.server)}
+            {column('Client B', sim.b, dot(sim.online))}
         </div>
-        <div style={{ marginTop: 14, minHeight: 44, color: '#c9cbd6', fontSize: 14 }}>{log}</div>
+        <div style={{ marginTop: 14, minHeight: '4.8em', color: '#c9cbd6', fontSize: 14 }}>{sim.log}</div>
+    </>;
+
+    /**
+     * The last state has the most items. It is rendered invisibly in the
+     * same cell, so the block does not grow while the simulation runs.
+     */
+    return <div style={{ ...semStyles.card, maxWidth: 860, width: '100%' }}>
+        <StateStack active={0} states={[body(simulate(tick)), body(simulate(SIM_LENGTH - 1))]} />
         <div style={{ fontSize: 12, color: '#9aa0b4' }}>Simulation of the RxDB replication. The timing is slowed down.</div>
     </div>;
 }

@@ -26,6 +26,31 @@ export function isSafeHref(href: unknown): href is string {
     return href.startsWith('https://');
 }
 
+/**
+ * Paths on rxdb.info that only redirect to another site,
+ * for example /code/ to GitHub.
+ */
+const REDIRECT_PATHS = ['/code', '/chat', '/meeting', '/meeting-paid', '/meeting-paid-starter', '/newsletter', '/survey'];
+
+/**
+ * True for links that leave rxdb.info. They open in a new tab, so the
+ * landingpage stays open for the visitor.
+ */
+export function isOutboundHref(href: string | undefined): boolean {
+    if (!href) {
+        return false;
+    }
+    if (href.startsWith('https://') || href.startsWith('http://')) {
+        return true;
+    }
+    const path = href.split(/[?#]/)[0].replace(/\/$/, '');
+    return REDIRECT_PATHS.includes(path);
+}
+
+export function outboundProps(href: string | undefined): { target?: '_blank'; rel?: string; } {
+    return isOutboundHref(href) ? { target: '_blank', rel: 'noopener' } : {};
+}
+
 export function semInline(text: string | undefined | null): ReactNode {
     if (!text) {
         return null;
@@ -45,8 +70,7 @@ export function semInline(text: string | undefined | null): ReactNode {
         } else if (code !== undefined) {
             out.push(<code key={key++}>{code}</code>);
         } else if (isSafeHref(href)) {
-            const external = href.startsWith('https://');
-            out.push(<a key={key++} href={href} {...(external ? { rel: 'noopener' } : {})}>{linkText}</a>);
+            out.push(<a key={key++} href={href} {...outboundProps(href)}>{linkText}</a>);
         } else {
             out.push(linkText);
         }

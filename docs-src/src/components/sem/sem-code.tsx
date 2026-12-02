@@ -54,6 +54,12 @@ export function SemCode(props: {
 }) {
     const [active, setActive] = useState(0);
     const code = props.tabs ? props.tabs[active].code : props.code;
+    /**
+     * With tabs, the code area always has the height of the longest tab
+     * plus room for a horizontal scrollbar, so switching tabs does not
+     * move the content below.
+     */
+    const maxLines = props.tabs ? Math.max(...props.tabs.map(tab => tab.code.split('\n').length)) : 0;
     const [copied, setCopied] = useState(false);
 
     return <div style={{
@@ -115,12 +121,18 @@ export function SemCode(props: {
                     cursor: 'pointer',
                     fontFamily: 'inherit',
                     fontSize: 12,
-                    padding: '3px 10px',
+                    padding: '3px 0',
+                    width: 72,
+                    textAlign: 'center',
+                    flexShrink: 0,
                 }}>{copied ? 'Copied' : 'Copy'}</button>
         </div> : null}
         <pre style={{
             margin: 0,
             padding: props.compact ? '12px 14px' : '18px 20px',
+            height: maxLines ? 'calc(' + maxLines + ' * 1.6em + ' + ((props.compact ? 24 : 36) + 16) + 'px)' : undefined,
+            overflowY: maxLines ? 'auto' : undefined,
+            boxSizing: 'border-box',
             background: 'transparent',
             border: 'none',
             fontSize: props.compact ? 13 : 14,

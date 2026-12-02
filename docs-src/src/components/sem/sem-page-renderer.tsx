@@ -3,7 +3,7 @@ import {
     SemLayout, SemSection as SemSectionBlock, SplitHero, CenteredHero, InstallCommand, CtaRow,
     ProofBar, LogoWall, FeatureGrid, StepsRow, BeforeAfter, Testimonial, TestimonialGrid,
     BenchmarkBars, SemComparison, SemFaq, FinalCta, StickyMobileCta, SemResponsiveStyles,
-    DecisionColumns, MappingTable, SemNotice, OfferCard, SemVideo, SemCta, semStyles, AgentPrompt
+    DecisionColumns, MappingTable, SemNotice, OfferCard, SemVideo, SemCta, semStyles, AgentPrompt, ScaleToFit
 } from './sem-sections';
 import { SemCode } from './sem-code';
 import { semInline } from './sem-inline';
@@ -144,9 +144,9 @@ function renderVisual(visual: SemVisual | undefined): ReactNode {
                 />
             </div>;
         case 'replication-diagram':
-            return <div style={{ display: 'flex', justifyContent: 'center', overflow: 'hidden' }}>
+            return <ScaleToFit>
                 <ReplicationDiagram dark={true} hasIcon={false} demoOffline={true} />
-            </div>;
+            </ScaleToFit>;
         case 'image':
             return <img src={visual.src} alt={visual.alt} style={{ maxWidth: '100%', display: 'block', margin: '0 auto' }} />;
         default:
