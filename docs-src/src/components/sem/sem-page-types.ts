@@ -106,6 +106,23 @@ export type SemBenchmarkChart = {
     source?: { label: SemText; href: SemHref; };
 };
 
+/**
+ * Copyable prompt for coding agents, see AgentPrompt in sem-sections.tsx.
+ */
+export type SemAgentPrompt = {
+    prompt: string;
+    /**
+     * (optional) [default='Build with your agent']
+     */
+    title?: SemText;
+    /**
+     * (optional) Agent names shown in the header.
+     * [default=Claude Code, Cursor, Copilot, Codex]
+     */
+    agents?: string[];
+    trackingId?: string;
+};
+
 export type SemComparisonValue = boolean | 'partial' | SemText;
 
 /**
@@ -137,6 +154,7 @@ export type SemSection = SemSectionBase & (
          * true uses 'npm install rxdb rxjs'.
          */
         install?: boolean | string;
+        agentPrompt?: SemAgentPrompt;
         ctas?: SemCtaGroup;
         visual: SemVisual;
     }
@@ -146,6 +164,7 @@ export type SemSection = SemSectionBase & (
         title: SemText;
         text: SemText;
         install?: boolean | string;
+        agentPrompt?: SemAgentPrompt;
         ctas?: SemCtaGroup;
         visual?: SemVisual;
     }
@@ -159,6 +178,7 @@ export type SemSection = SemSectionBase & (
          */
         video?: { id: string; title: string; duration: string; startAt?: number; };
         install?: boolean | string;
+        agentPrompt?: SemAgentPrompt;
         ctas?: SemCtaGroup;
     }
     | {
@@ -254,6 +274,10 @@ export type SemSection = SemSectionBase & (
         labels: string[];
     })
     | (SemSectionHeader & {
+        type: 'agent-prompt';
+        agentPrompt: SemAgentPrompt;
+    })
+    | (SemSectionHeader & {
         type: 'faq';
         items: { question: string; answer: SemText; }[];
     })
@@ -262,6 +286,7 @@ export type SemSection = SemSectionBase & (
         title: SemText;
         text?: SemText;
         install?: boolean | string;
+        agentPrompt?: SemAgentPrompt;
         primary: SemPageCta;
         secondary?: SemPageCta;
     }

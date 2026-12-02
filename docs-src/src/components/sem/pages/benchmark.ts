@@ -16,6 +16,7 @@ export const SEM_PAGE_BENCHMARK: SemPageData = {
             eyebrow: 'Browser Database Performance',
             title: 'A **Fast Browser Database** Starts With the Storage',
             text: 'IndexedDB is slow for many small operations. RxDB lets you swap the storage under the same API, so you can move to OPFS or an optimized IndexedDB layer without rewriting queries. Measured in milliseconds, lower is better.',
+            agentPrompt: { prompt: 'Set up RxDB and show me the performance difference' },
             ctas: {
                 primary: { label: 'See All Benchmarks', href: '/rx-storage-performance.html' },
                 secondary: { label: 'Quickstart', href: '/quickstart.html' },
@@ -82,7 +83,7 @@ export const SEM_PAGE_BENCHMARK: SemPageData = {
             type: 'final-cta',
             title: 'Measure It in Your Own App',
             text: 'Start with a free storage and switch when you need the speed.',
-            install: true,
+            agentPrompt: { prompt: 'Set up RxDB and show me the performance difference' },
             primary: { label: 'Start the Quickstart', href: '/quickstart.html' }
         }
     ],

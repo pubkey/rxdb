@@ -3,12 +3,12 @@ import {
     SemLayout, SemSection as SemSectionBlock, SplitHero, CenteredHero, InstallCommand, CtaRow,
     ProofBar, LogoWall, FeatureGrid, StepsRow, BeforeAfter, Testimonial, TestimonialGrid,
     BenchmarkBars, SemComparison, SemFaq, FinalCta, StickyMobileCta, SemResponsiveStyles,
-    DecisionColumns, MappingTable, SemNotice, OfferCard, SemVideo, SemCta, semStyles
+    DecisionColumns, MappingTable, SemNotice, OfferCard, SemVideo, SemCta, semStyles, AgentPrompt
 } from './sem-sections';
 import { SemCode } from './sem-code';
 import { semInline } from './sem-inline';
 import {
-    SemBenchmarkChart, SemCtaGroup, SemPageCta, SemPageData, SemSection, SemVisual
+    SemAgentPrompt, SemBenchmarkChart, SemCtaGroup, SemPageCta, SemPageData, SemSection, SemVisual
 } from './sem-page-types';
 import { ReplicationDiagram } from '../replication-diagram';
 import { PerformanceChart } from '../performance-chart';
@@ -102,6 +102,21 @@ function renderInstall(install: boolean | string | undefined, centered?: boolean
     }
     return <div style={{ marginBottom: 20, display: 'flex', justifyContent: centered ? 'center' : 'flex-start' }}>
         <InstallCommand command={typeof install === 'string' ? install : undefined} />
+    </div>;
+}
+
+function renderAgentPrompt(agentPrompt: SemAgentPrompt | undefined, prefix: string, centered?: boolean): ReactNode {
+    if (!agentPrompt) {
+        return null;
+    }
+    return <div style={{ marginBottom: 24, display: 'flex', justifyContent: centered ? 'center' : 'flex-start' }}>
+        <AgentPrompt
+            prompt={agentPrompt.prompt}
+            title={semInline(agentPrompt.title) ?? undefined}
+            agents={agentPrompt.agents}
+            trackingId={agentPrompt.trackingId ?? prefix + '_agent_prompt_copy'}
+            centered={centered}
+        />
     </div>;
 }
 
@@ -223,6 +238,7 @@ function renderSection(section: SemSection, pageId: string): ReactNode {
                         <SemNotice title={semInline(section.notice.title)}>{semInline(section.notice.text)}</SemNotice>
                     </div> : null}
                     {renderInstall(section.install)}
+                    {renderAgentPrompt(section.agentPrompt, prefix)}
                     {renderCtas(section.ctas, prefix)}
                 </>}
                 visual={renderVisual(section.visual)}
@@ -236,6 +252,7 @@ function renderSection(section: SemSection, pageId: string): ReactNode {
                 text={semInline(section.text)}
                 below={<>
                     {renderInstall(section.install, true)}
+                    {renderAgentPrompt(section.agentPrompt, prefix, true)}
                     {renderCtas(section.ctas, prefix, true)}
                 </>}
                 visual={renderVisual(section.visual)}
@@ -257,6 +274,7 @@ function renderSection(section: SemSection, pageId: string): ReactNode {
                         <SemVideo videoId={video.id} title={video.title} duration={video.duration} startAt={video.startAt} />
                     </div>
                     {renderInstall(section.install, true)}
+                    {renderAgentPrompt(section.agentPrompt, prefix, true)}
                     {renderCtas(section.ctas, prefix, true)}
                 </>}
             />;
@@ -345,6 +363,8 @@ function renderSection(section: SemSection, pageId: string): ReactNode {
             return wrap(<Testimonial label={section.label} />);
         case 'testimonials':
             return wrap(<TestimonialGrid labels={section.labels} />);
+        case 'agent-prompt':
+            return wrap(renderAgentPrompt(section.agentPrompt, prefix, (section as { centered?: boolean; }).centered));
         case 'faq':
             return wrap(<SemFaq items={section.items.map(item => ({ question: item.question, answer: <p>{semInline(item.answer)}</p> }))} />);
         case 'final-cta':
@@ -353,6 +373,7 @@ function renderSection(section: SemSection, pageId: string): ReactNode {
                 title={semInline(section.title)}
                 text={semInline(section.text)}
                 install={section.install}
+                agentPrompt={renderAgentPrompt(section.agentPrompt, prefix, true)}
                 primary={toCta(section.primary, prefix + '_primary')}
                 secondary={section.secondary ? toCta(section.secondary, prefix + '_secondary') : undefined}
             />;

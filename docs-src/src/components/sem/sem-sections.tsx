@@ -562,6 +562,7 @@ export function FinalCta(props: {
     primary: SemCta;
     secondary?: SemCta;
     install?: boolean | string;
+    agentPrompt?: ReactNode;
 }) {
     const secondary = props.secondary;
     return <section style={{ ...semStyles.section, background: backgroundOf('gradient'), textAlign: 'center' }}>
@@ -569,6 +570,7 @@ export function FinalCta(props: {
             <h2 style={{ ...semStyles.h2, fontSize: 36 }}>{props.title}</h2>
             {props.text ? <p style={{ ...semStyles.lead, color: '#fff', marginBottom: 28 }}>{props.text}</p> : null}
             {props.install ? <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}><InstallCommand command={typeof props.install === 'string' ? props.install : undefined} /></div> : null}
+            {props.agentPrompt ? <div style={{ marginBottom: 20 }}>{props.agentPrompt}</div> : null}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
                 <Button href={props.primary.href}
                     style={{ background: '#fff', color: '#0D0F18', border: '2px solid #fff', fontWeight: 800 }}
@@ -789,4 +791,75 @@ export function SemVideo(props: { videoId: string; title: string; duration: stri
         </button>
         <VideoModal open={open} videoId={props.videoId} title={props.title} startAt={props.startAt} onClose={() => setOpen(false)} />
     </>;
+}
+
+/**
+ * Copyable prompt for coding agents (Claude Code, Cursor, Copilot, ...).
+ * The visitor pastes it into their agent instead of reading docs first.
+ */
+export function AgentPrompt(props: {
+    prompt: string;
+    title?: ReactNode;
+    agents?: string[];
+    trackingId?: string;
+    centered?: boolean;
+}) {
+    const [copied, setCopied] = useState(false);
+    const agents = props.agents ?? ['Claude Code', 'Cursor', 'Copilot', 'Codex'];
+    return <div style={{
+        border: '2px solid #2c3550',
+        background: '#141826',
+        padding: '14px 16px 16px 16px',
+        maxWidth: 620,
+        width: '100%',
+        boxSizing: 'border-box',
+        margin: props.centered ? '0 auto' : undefined,
+        textAlign: 'left',
+    }}>
+        <div style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '6px 16px',
+            marginBottom: 12,
+        }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>{props.title ?? 'Build with your agent'}</span>
+            <span style={{ fontSize: 12, color: '#9aa0b4' }}>{agents.join(' · ')}</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'stretch', gap: 12, flexWrap: 'wrap' }}>
+            <code style={{
+                flex: '100 1 260px',
+                minWidth: 0,
+                background: '#0a0c14',
+                border: '2px solid #2c3550',
+                padding: '10px 12px',
+                color: '#fff',
+                fontSize: 14,
+                lineHeight: 1.5,
+                whiteSpace: 'normal',
+            }}><span style={{ color: '#9aa0b4' }}>$</span> {props.prompt}</code>
+            <button
+                type="button"
+                onClick={() => {
+                    navigator.clipboard?.writeText(props.prompt);
+                    setCopied(true);
+                    triggerTrackingEvent(props.trackingId ?? 'sem_agent_prompt_copy', 0.5);
+                    setTimeout(() => setCopied(false), 1500);
+                }}
+                style={{
+                    flex: '1 0 96px',
+                    border: 'none',
+                    background: 'linear-gradient(90deg, var(--color-top) 0%, var(--color-middle) 100%)',
+                    color: '#fff',
+                    fontFamily: 'inherit',
+                    fontSize: 15,
+                    fontWeight: 800,
+                    padding: '0 20px',
+                    minHeight: 45,
+                    cursor: 'pointer',
+                }}
+            >{copied ? 'Copied' : 'Copy'}</button>
+        </div>
+    </div>;
 }

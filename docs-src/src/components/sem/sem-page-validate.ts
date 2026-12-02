@@ -11,7 +11,7 @@ const SECTION_TYPES: SemSectionType[] = [
     'hero-split', 'hero-centered', 'hero-video', 'hero-demo', 'hero-offer',
     'proof-bar', 'logo-wall', 'features', 'steps', 'before-after', 'decision',
     'comparison', 'mapping', 'code', 'benchmark', 'benchmark-full',
-    'testimonial', 'testimonials', 'faq', 'final-cta'
+    'testimonial', 'testimonials', 'agent-prompt', 'faq', 'final-cta'
 ];
 
 const URL_KEYS = new Set(['href', 'src', 'iconUrl']);

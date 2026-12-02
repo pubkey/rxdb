@@ -50,8 +50,11 @@ Every section has an `id` (unique on the page), a `type`, and optionally `hidden
 | `benchmark-full` | `dataset` (`browser`, `node`, `expo`, `opfs`), `chartTitle` |
 | `testimonial` | `label` of an entry in `REVIEW_ITEMS` |
 | `testimonials` | `labels` |
+| `agent-prompt` | `agentPrompt` (`prompt`, `title`, `agents`) |
 | `faq` | `items` (`question`, `answer`) |
 | `final-cta` | `title`, `text`, `install`, `primary`, `secondary` |
+
+The heroes and `final-cta` also accept `agentPrompt`: a box "Build with your agent" with a prompt the visitor copies into a coding agent, for example `{ "prompt": "Set up RxDB and show me the performance difference" }`.
 
 A hero `visual` is one of `code`, `code-tabs`, `benchmark`, `comparison`, `replication-diagram` or `image`.
 
