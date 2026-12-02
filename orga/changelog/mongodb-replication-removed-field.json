@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX MongoDB replication did not remove a field on the server when the field was removed from the document on the client",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9935",
+            "linkText": "#9935"
+        }
+    ],
     "priority": 6
 }
