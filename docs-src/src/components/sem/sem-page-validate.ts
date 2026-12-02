@@ -1,4 +1,5 @@
-import type { SemPageData, SemSectionType } from './sem-page-types';
+import type { SemBlock, SemBlockType, SemPageChanges, SemPageData, SemSection, SemSectionType } from './sem-page-types';
+import { applySemChanges } from './sem-page-changes';
 import { isSafeHref } from './sem-inline';
 
 /**
@@ -7,12 +8,18 @@ import { isSafeHref } from './sem-inline';
  * can be rendered. TypeScript already checks the pages in ./pages/.
  */
 
-const SECTION_TYPES: SemSectionType[] = [
-    'hero-split', 'hero-centered', 'hero-video', 'hero-demo', 'hero-offer',
-    'proof-bar', 'logo-wall', 'features', 'steps', 'before-after', 'decision',
-    'comparison', 'mapping', 'code', 'benchmark', 'benchmark-full',
-    'testimonial', 'testimonials', 'agent-prompt', 'faq', 'final-cta'
-];
+/**
+ * A Record over the union, so TypeScript fails when a new section type
+ * is added to sem-page-types.ts but not here.
+ */
+const SECTION_TYPE_MAP: Record<SemSectionType, true> = {
+    'hero-split': true, 'hero-centered': true, 'hero-video': true, 'hero-demo': true, 'hero-offer': true,
+    'proof-bar': true, 'logo-wall': true, 'features': true, 'steps': true, 'before-after': true,
+    'decision': true, 'comparison': true, 'mapping': true, 'code': true, 'benchmark': true,
+    'benchmark-full': true, 'testimonial': true, 'testimonials': true, 'blocks': true,
+    'agent-prompt': true, 'faq': true, 'final-cta': true
+};
+const SECTION_TYPES = Object.keys(SECTION_TYPE_MAP) as SemSectionType[];
 
 const URL_KEYS = new Set(['href', 'src', 'iconUrl']);
 const MAX_STRING_LENGTH = 4000;
@@ -20,7 +27,7 @@ const MAX_SECTIONS = 30;
 const ID_REGEX = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 
 function checkValues(value: unknown, path: string, errors: string[], depth = 0) {
-    if (depth > 8) {
+    if (depth > 16) {
         errors.push(path + ': nested too deep');
         return;
     }
@@ -44,6 +51,89 @@ function checkValues(value: unknown, path: string, errors: string[], depth = 0) 
     }
 }
 
+const BLOCK_TYPE_MAP: Record<SemBlockType, true> = {
+    'heading': true, 'text': true, 'bullets': true, 'notice': true, 'install': true,
+    'agent-prompt': true, 'ctas': true, 'stats': true, 'visual': true, 'video': true,
+    'demo': true, 'testimonial': true, 'features': true, 'faq': true, 'logos': true
+};
+const BLOCK_TYPES = Object.keys(BLOCK_TYPE_MAP) as SemBlockType[];
+
+function checkSections(sections: SemSection[], path: string, errors: string[]) {
+    if (!Array.isArray(sections) || sections.length === 0) {
+        errors.push(path + ': missing');
+        return;
+    }
+    if (sections.length > MAX_SECTIONS) {
+        errors.push(path + ': more than ' + MAX_SECTIONS);
+    }
+    const ids = new Set<string>();
+    sections.forEach((section, i) => {
+        const at = path + '[' + i + ']';
+        if (!section || typeof section !== 'object') {
+            errors.push(at + ': not an object');
+            return;
+        }
+        if (typeof section.id !== 'string' || !ID_REGEX.test(section.id)) {
+            errors.push(at + '.id: missing or invalid');
+        } else if (ids.has(section.id)) {
+            errors.push(at + '.id: duplicate "' + section.id + '"');
+        } else {
+            ids.add(section.id);
+        }
+        if (!SECTION_TYPES.includes(section.type)) {
+            errors.push(at + '.type: unknown "' + String(section.type) + '"');
+        }
+        for (const key of ['blocks', 'aside'] as const) {
+            const blocks = (section as { [k: string]: unknown; })[key];
+            if (blocks === undefined) {
+                continue;
+            }
+            if (!Array.isArray(blocks)) {
+                errors.push(at + '.' + key + ': not an array');
+                continue;
+            }
+            blocks.forEach((block: SemBlock, bi: number) => {
+                if (!block || !BLOCK_TYPES.includes(block.type)) {
+                    errors.push(at + '.' + key + '[' + bi + '].type: unknown "' + String(block && block.type) + '"');
+                }
+            });
+        }
+    });
+}
+
+/**
+ * Checks that the changes only reference sections that exist.
+ */
+function checkChangeReferences(page: SemPageData, changes: SemPageChanges, path: string, errors: string[]) {
+    const ids = new Set(page.sections.map(s => s.id));
+    for (const [i, insert] of (changes.add ?? []).entries()) {
+        for (const ref of [insert.after, insert.before]) {
+            if (ref !== undefined && !ids.has(ref)) {
+                errors.push(path + '.add[' + i + ']: unknown section id "' + ref + '"');
+            }
+        }
+        if (insert.section && typeof insert.section.id === 'string') {
+            if (ids.has(insert.section.id)) {
+                errors.push(path + '.add[' + i + ']: section id "' + insert.section.id + '" exists already');
+            }
+            ids.add(insert.section.id);
+        }
+    }
+    for (const id of Object.keys(changes.sections ?? {})) {
+        if (!ids.has(id)) {
+            errors.push(path + '.sections.' + id + ': unknown section id');
+        }
+    }
+    for (const id of changes.order ?? []) {
+        if (!ids.has(id)) {
+            errors.push(path + '.order: unknown section id "' + id + '"');
+        }
+    }
+}
+
+/**
+ * Validates the page and every variation applied to it.
+ */
 export function validateSemPageData(data: unknown): string[] {
     const errors: string[] = [];
     if (!data || typeof data !== 'object') {
@@ -59,47 +149,31 @@ export function validateSemPageData(data: unknown): string[] {
     if (typeof page.metaDescription !== 'string' || page.metaDescription.length === 0) {
         errors.push('metaDescription: missing');
     }
-    if (!Array.isArray(page.sections) || page.sections.length === 0) {
-        errors.push('sections: missing');
+    checkSections(page.sections, 'sections', errors);
+    if (!Array.isArray(page.sections)) {
         return errors;
     }
-    if (page.sections.length > MAX_SECTIONS) {
-        errors.push('sections: more than ' + MAX_SECTIONS);
-    }
-    const ids = new Set<string>();
-    page.sections.forEach((section, i) => {
-        if (!section || typeof section !== 'object') {
-            errors.push('sections[' + i + ']: not an object');
-            return;
+    for (const [letter, variation] of Object.entries(page.variations ?? {})) {
+        const path = 'variations.' + letter;
+        if (!/^[a-z]$/.test(letter)) {
+            errors.push(path + ': letter must be a-z');
         }
-        if (typeof section.id !== 'string' || !ID_REGEX.test(section.id)) {
-            errors.push('sections[' + i + '].id: missing or invalid');
-        } else if (ids.has(section.id)) {
-            errors.push('sections[' + i + '].id: duplicate "' + section.id + '"');
-        } else {
-            ids.add(section.id);
+        if (!variation || typeof variation !== 'object') {
+            errors.push(path + ': not an object');
+            continue;
         }
-        if (!SECTION_TYPES.includes(section.type)) {
-            errors.push('sections[' + i + '].type: unknown "' + String(section.type) + '"');
-        }
-    });
-    if (page.variations) {
-        for (const [letter, variation] of Object.entries(page.variations)) {
-            if (!/^[a-z]$/.test(letter)) {
-                errors.push('variations.' + letter + ': letter must be a-z');
-            }
-            for (const id of Object.keys(variation.sections ?? {})) {
-                if (!ids.has(id)) {
-                    errors.push('variations.' + letter + '.sections.' + id + ': unknown section id');
-                }
-            }
-            for (const id of variation.order ?? []) {
-                if (!ids.has(id)) {
-                    errors.push('variations.' + letter + '.order: unknown section id "' + id + '"');
-                }
-            }
-        }
+        checkChangeReferences(page, variation, path, errors);
+        checkSections(applySemChanges(page, variation).sections, path + ' (applied).sections', errors);
     }
     checkValues(page, 'page', errors);
+    return errors;
+}
+
+/**
+ * Validates the changes of a remote page against its base page.
+ */
+export function validateSemChanges(base: SemPageData, changes: SemPageChanges, path = 'changes'): string[] {
+    const errors: string[] = [];
+    checkChangeReferences(base, changes, path, errors);
     return errors;
 }

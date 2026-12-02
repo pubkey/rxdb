@@ -141,6 +141,30 @@ export type SemVisual =
     | { type: 'replication-diagram'; }
     | { type: 'image'; src: string; alt: string; };
 
+/**
+ * A block is one component inside a section. Sections of type `blocks`,
+ * and heroes with a `blocks` list, render their blocks in the given order,
+ * so components can be combined freely.
+ */
+export type SemBlock =
+    | { type: 'heading'; text: SemText; level?: 2 | 3; }
+    | { type: 'text'; text: SemText; size?: 'lead' | 'normal' | 'small'; }
+    | { type: 'bullets'; items: SemText[]; }
+    | { type: 'notice'; title: SemText; text: SemText; }
+    | { type: 'install'; command?: string; }
+    | ({ type: 'agent-prompt'; } & SemAgentPrompt)
+    | ({ type: 'ctas'; } & SemCtaGroup)
+    | { type: 'stats'; items: { value: SemText; label: SemText; }[]; }
+    | { type: 'visual'; visual: SemVisual; }
+    | { type: 'video'; video?: { id: string; title: string; duration: string; startAt?: number; }; }
+    | { type: 'demo'; }
+    | { type: 'testimonial'; label: string; }
+    | { type: 'features'; items: { title: SemText; text: SemText; href?: SemHref; }[]; columns?: 2 | 3; }
+    | { type: 'faq'; items: { question: string; answer: SemText; }[]; }
+    | { type: 'logos'; title?: SemText; };
+
+export type SemBlockType = SemBlock['type'];
+
 export type SemSection = SemSectionBase & (
     | {
         type: 'hero-split';
@@ -161,6 +185,11 @@ export type SemSection = SemSectionBase & (
         install?: boolean | string;
         agentPrompt?: SemAgentPrompt;
         ctas?: SemCtaGroup;
+        /**
+         * (optional) When set, these blocks are rendered below the text
+         * instead of bullets, notice, install, agentPrompt and ctas.
+         */
+        blocks?: SemBlock[];
         visual: SemVisual;
     }
     | {
@@ -171,6 +200,11 @@ export type SemSection = SemSectionBase & (
         install?: boolean | string;
         agentPrompt?: SemAgentPrompt;
         ctas?: SemCtaGroup;
+        /**
+         * (optional) When set, these blocks are rendered below the text
+         * instead of install, agentPrompt and ctas.
+         */
+        blocks?: SemBlock[];
         visual?: SemVisual;
     }
     | {
@@ -279,6 +313,18 @@ export type SemSection = SemSectionBase & (
         labels: string[];
     })
     | (SemSectionHeader & {
+        /**
+         * A section composed of blocks. With `aside`, the blocks are shown
+         * in a left column and the aside blocks in a right column.
+         * With `hero: true` the title is the H1 of the page and the
+         * section gets the hero background.
+         */
+        type: 'blocks';
+        blocks: SemBlock[];
+        aside?: SemBlock[];
+        hero?: boolean;
+    })
+    | (SemSectionHeader & {
         type: 'agent-prompt';
         agentPrompt: SemAgentPrompt;
     })
@@ -300,19 +346,40 @@ export type SemSection = SemSectionBase & (
 export type SemSectionType = SemSection['type'];
 
 /**
- * Changes one variation makes to the base page. Values are shallow-merged
- * into the section with the same id. `null` removes the section.
+ * Adds a new section to the page. Without `after` and `before` the
+ * section is appended at the end.
  */
-export type SemPageVariation = {
+export type SemSectionInsert = {
+    section: SemSection;
+    /**
+     * (optional) Id of the section after which the new section is placed.
+     */
+    after?: string;
+    /**
+     * (optional) Id of the section before which the new section is placed.
+     */
+    before?: string;
+};
+
+/**
+ * Changes to a page. Used by a/b variations and by remote pages that
+ * start from a template. They are applied in this order:
+ * 1. `add` inserts new sections.
+ * 2. `sections` shallow-merges fields into the section with that id,
+ *    `null` removes the section. Added sections can be changed too.
+ * 3. `order` sets the render order. Sections that are not listed are skipped.
+ */
+export type SemPageChanges = {
     metaTitle?: string;
     metaDescription?: string;
-    /**
-     * (optional) Section ids in the order they are rendered.
-     * Sections that are not listed are skipped.
-     */
-    order?: string[];
+    headerCta?: SemPageCta;
+    stickyCta?: SemPageCta | false;
+    add?: SemSectionInsert[];
     sections?: { [sectionId: string]: Record<string, unknown> | null; };
+    order?: string[];
 };
+
+export type SemPageVariation = SemPageChanges;
 
 export type SemPageData = {
     /**

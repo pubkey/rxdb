@@ -4,7 +4,8 @@ import { getSemVariation } from '../../components/a-b-tests';
 import { CONVERSION_WORKER_URL } from '../../components/trigger-event';
 import { SemPage } from '../../components/sem/sem-page-renderer';
 import { SemPageData } from '../../components/sem/sem-page-types';
-import { validateSemPageData } from '../../components/sem/sem-page-validate';
+import { validateSemChanges, validateSemPageData } from '../../components/sem/sem-page-validate';
+import { SEM_PAGE_TEMPLATES } from '../../components/sem/pages';
 import { resolveSemRemotePage, SemRemotePage } from '../../components/sem/sem-remote';
 
 /**
@@ -16,8 +17,10 @@ import { resolveSemRemotePage, SemRemotePage } from '../../components/sem/sem-re
  * itself. Which sections are shown, their order and their text all come from
  * the data. See src/components/sem/README.md.
  *
- * Without a worker, /sem/t/?template=<key> renders a template directly,
- * which is useful to preview the data format.
+ * Without a worker, /sem/t/?template=<key> renders a template directly.
+ * On localhost, ?preview=<base64url JSON> renders a page from the URL and
+ * &variation=<letter> forces a variation. `npm run sem -- url <file>`
+ * prints such a URL.
  *
  * Fallback: invalid id, invalid data, 404 or no answer within
  * FETCH_TIMEOUT_MS show the default homepage.
@@ -36,17 +39,46 @@ export default function Page() {
 
     useEffect(() => {
         const params = new URLSearchParams(location.search);
+        const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
         const show = (remote: SemRemotePage, slug?: string) => {
             const data = resolveSemRemotePage(remote, slug);
-            const errors = data ? validateSemPageData(data) : ['could not resolve page'];
+            const base = remote.template ? SEM_PAGE_TEMPLATES[remote.template] : undefined;
+            const errors = data
+                ? [
+                    ...validateSemChanges({ ...(base ?? {}), ...(remote.page ?? {}) } as SemPageData, remote),
+                    ...validateSemPageData(data)
+                ]
+                : ['could not resolve page'];
             if (!data || errors.length > 0) {
                 console.log('sem page fallback, invalid data:', errors);
                 setState({ status: 'fallback' });
                 return;
             }
             const letters = Object.keys(data.variations ?? {}).sort();
-            setState({ status: 'ready', data, letter: letters.length > 0 ? getSemVariation(letters) : undefined });
+            const forced = isLocal ? params.get('variation') : null;
+            const letter = forced && letters.includes(forced)
+                ? forced
+                : (letters.length > 0 ? getSemVariation(letters) : undefined);
+            setState({ status: 'ready', data, letter });
         };
+
+        /**
+         * Local preview for agents and authors: the page JSON is passed
+         * base64url-encoded in the URL. Only on localhost, so that nobody
+         * can make rxdb.info render text from a crafted link.
+         */
+        const preview = isLocal ? params.get('preview') : null;
+        if (preview) {
+            try {
+                const binary = atob(preview.replace(/-/g, '+').replace(/_/g, '/'));
+                const json = new TextDecoder().decode(Uint8Array.from(binary, c => c.charCodeAt(0)));
+                show(JSON.parse(json), 'preview');
+            } catch (err) {
+                console.log('sem page preview could not be parsed: ' + err);
+                setState({ status: 'fallback' });
+            }
+            return;
+        }
 
         const template = params.get('template');
         if (template) {

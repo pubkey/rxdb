@@ -7,8 +7,9 @@ import {
 } from './sem-sections';
 import { SemCode } from './sem-code';
 import { semInline } from './sem-inline';
+import { applySemVariation } from './sem-page-changes';
 import {
-    SemAgentPrompt, SemBenchmarkChart, SemCtaGroup, SemPageCta, SemPageData, SemSection, SemVisual
+    SemAgentPrompt, SemBenchmarkChart, SemBlock, SemCtaGroup, SemPageCta, SemPageData, SemSection, SemVisual
 } from './sem-page-types';
 import { ReplicationDiagram } from '../replication-diagram';
 import { PerformanceChart } from '../performance-chart';
@@ -45,35 +46,6 @@ function findMeasurement(name: string): RxStoragePerformanceMeasurement | undefi
         }
     }
     return undefined;
-}
-
-/**
- * Applies the variation with the given letter: shallow-merges section
- * overrides, removes sections set to null and applies the order.
- */
-export function applySemVariation(data: SemPageData, letter?: string): SemPageData {
-    const variation = letter && data.variations ? data.variations[letter] : undefined;
-    if (!variation) {
-        return data;
-    }
-    let sections = data.sections
-        .filter(section => !(variation.sections && variation.sections[section.id] === null))
-        .map(section => {
-            const override = variation.sections ? variation.sections[section.id] : undefined;
-            return override ? { ...section, ...override } as SemSection : section;
-        });
-    if (variation.order) {
-        const byId = new Map(sections.map(s => [s.id, s]));
-        sections = variation.order
-            .map(id => byId.get(id))
-            .filter((s): s is SemSection => !!s);
-    }
-    return {
-        ...data,
-        metaTitle: variation.metaTitle ?? data.metaTitle,
-        metaDescription: variation.metaDescription ?? data.metaDescription,
-        sections
-    };
 }
 
 function toCta(cta: SemPageCta, fallbackTrackingId: string): SemCta {
@@ -173,8 +145,34 @@ function renderVisual(visual: SemVisual | undefined): ReactNode {
     }
 }
 
-function DemoHero(props: { section: Extract<SemSection, { type: 'hero-demo'; }>; prefix: string; }) {
+function DemoWidget(props: { prefix: string; }) {
     const [online, setOnline] = useState(true);
+    return <div style={{
+        border: '2px solid #2c3550',
+        background: '#0a0c14',
+        padding: '32px 16px',
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: 28,
+        alignItems: 'center',
+        justifyContent: 'center',
+    }}>
+        <EmojiChatStateful dark={true} online={online} chatId="sem_demo_left" simulateClicks={true} />
+        <div style={{ textAlign: 'center', minWidth: 120 }}>
+            <IconWifi style={{ width: '100%', paddingBottom: 6 }} />
+            <PixelToggle checked={online} onChange={(value) => {
+                setOnline(value);
+                triggerTrackingEvent(props.prefix + (value ? '_go_online' : '_go_offline'), 0.3);
+            }} label="online/offline" />
+            <div style={{ marginTop: 10, fontSize: 14, fontWeight: 700, color: online ? '#50FA7B' : '#ff5c7a' }}>
+                {online ? 'Online: syncing' : 'Offline: local only'}
+            </div>
+        </div>
+        <EmojiChatStateful dark={true} online={online} chatId="sem_demo_right" buttonEmojis={['🧩', '👩🏼‍💻', '🔥']} simulateClicks={false} />
+    </div>;
+}
+
+function DemoHero(props: { section: Extract<SemSection, { type: 'hero-demo'; }>; prefix: string; }) {
     const s = props.section;
     return <section className="sem-hero" style={{
         ...semStyles.section,
@@ -185,32 +183,96 @@ function DemoHero(props: { section: Extract<SemSection, { type: 'hero-demo'; }>;
             {s.eyebrow ? <div style={semStyles.eyebrow}>{semInline(s.eyebrow)}</div> : null}
             <h1 className="sem-h1" style={{ fontSize: 44, lineHeight: 1.15, margin: '0 0 16px 0', color: '#fff' }}>{semInline(s.title)}</h1>
             <p style={{ ...semStyles.lead, marginBottom: 36 }}>{semInline(s.text)}</p>
-            <div style={{
-                border: '2px solid #2c3550',
-                background: '#0a0c14',
-                padding: '32px 16px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 28,
-                alignItems: 'center',
-                justifyContent: 'center',
-            }}>
-                <EmojiChatStateful dark={true} online={online} chatId="sem_demo_left" simulateClicks={true} />
-                <div style={{ textAlign: 'center', minWidth: 120 }}>
-                    <IconWifi style={{ width: '100%', paddingBottom: 6 }} />
-                    <PixelToggle checked={online} onChange={(value) => {
-                        setOnline(value);
-                        triggerTrackingEvent(props.prefix + (value ? '_go_online' : '_go_offline'), 0.3);
-                    }} label="online/offline" />
-                    <div style={{ marginTop: 10, fontSize: 14, fontWeight: 700, color: online ? '#50FA7B' : '#ff5c7a' }}>
-                        {online ? 'Online: syncing' : 'Offline: local only'}
-                    </div>
-                </div>
-                <EmojiChatStateful dark={true} online={online} chatId="sem_demo_right" buttonEmojis={['🧩', '👩🏼‍💻', '🔥']} simulateClicks={false} />
-            </div>
+            <DemoWidget prefix={props.prefix} />
             <div style={{ marginTop: 36 }}>{renderCtas(s.ctas, props.prefix, true)}</div>
         </div>
     </section>;
+}
+
+function defaultVideo() {
+    return {
+        id: YOUTUBE_VIDEO_MAIN.videoId,
+        title: YOUTUBE_VIDEO_MAIN.title,
+        duration: YOUTUBE_VIDEO_MAIN.duration,
+        startAt: YOUTUBE_VIDEO_MAIN.startAt
+    };
+}
+
+/**
+ * Renders one block. `centered` aligns blocks in centered sections.
+ */
+function renderBlock(block: SemBlock, prefix: string, centered?: boolean): ReactNode {
+    const align = centered ? 'center' : 'flex-start';
+    switch (block.type) {
+        case 'heading':
+            return block.level === 3
+                ? <h3 style={{ fontSize: 20, margin: '0 0 12px 0', color: '#fff' }}>{semInline(block.text)}</h3>
+                : <h2 className="sem-h2" style={{ ...semStyles.h2 }}>{semInline(block.text)}</h2>;
+        case 'text':
+            return <p style={{
+                ...semStyles.lead,
+                fontSize: block.size === 'small' ? 14 : block.size === 'normal' ? 16 : 18,
+                color: block.size === 'small' ? '#9aa0b4' : semStyles.lead.color,
+            }}>{semInline(block.text)}</p>;
+        case 'bullets':
+            return <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'inline-block', textAlign: 'left' }}>
+                {block.items.map((item, i) => <li key={i} style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 10, color: '#fff', fontWeight: 700 }}>
+                    <span style={{ width: 10, height: 10, background: 'var(--color-top)', flexShrink: 0 }} />
+                    {semInline(item)}
+                </li>)}
+            </ul>;
+        case 'notice':
+            return <div style={{ display: 'flex', justifyContent: align }}>
+                <SemNotice title={semInline(block.title)}>{semInline(block.text)}</SemNotice>
+            </div>;
+        case 'install':
+            return <div style={{ display: 'flex', justifyContent: align }}><InstallCommand command={block.command} /></div>;
+        case 'agent-prompt':
+            return <div style={{ display: 'flex', justifyContent: align }}>
+                <AgentPrompt
+                    prompt={block.prompt}
+                    title={semInline(block.title) ?? undefined}
+                    agents={block.agents}
+                    trackingId={block.trackingId ?? prefix + '_agent_prompt_copy'}
+                    centered={centered}
+                />
+            </div>;
+        case 'ctas':
+            return renderCtas(block, prefix, centered);
+        case 'stats':
+            return <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap', justifyContent: align, color: '#9aa0b4', fontSize: 14 }}>
+                {block.items.map((stat, i) => <span key={i}><b style={{ color: '#fff', fontSize: 20 }}>{semInline(stat.value)}</b><br />{semInline(stat.label)}</span>)}
+            </div>;
+        case 'visual':
+            return renderVisual(block.visual);
+        case 'video': {
+            const video = block.video ?? defaultVideo();
+            return <div style={{ maxWidth: 760, margin: centered ? '0 auto' : undefined }}>
+                <SemVideo videoId={video.id} title={video.title} duration={video.duration} startAt={video.startAt} />
+            </div>;
+        }
+        case 'demo':
+            return <DemoWidget prefix={prefix} />;
+        case 'testimonial':
+            return <Testimonial label={block.label} />;
+        case 'features':
+            return <FeatureGrid
+                columns={block.columns}
+                items={block.items.map(item => ({ title: semInline(item.title), text: semInline(item.text), href: item.href }))}
+            />;
+        case 'faq':
+            return <SemFaq items={block.items.map(item => ({ question: item.question, answer: <p>{semInline(item.answer)}</p> }))} />;
+        case 'logos':
+            return <LogoWall title={semInline(block.title) ?? undefined} />;
+        default:
+            return null;
+    }
+}
+
+function renderBlocks(blocks: SemBlock[], prefix: string, centered?: boolean): ReactNode {
+    return <div style={{ display: 'flex', flexDirection: 'column', gap: 24, alignItems: 'stretch', textAlign: centered ? 'center' : 'left' }}>
+        {blocks.map((block, i) => <div key={i}>{renderBlock(block, prefix + '_' + i, centered)}</div>)}
+    </div>;
 }
 
 function renderSection(section: SemSection, pageId: string): ReactNode {
@@ -232,8 +294,8 @@ function renderSection(section: SemSection, pageId: string): ReactNode {
                 iconUrl={section.iconUrl}
                 title={semInline(section.title)}
                 text={semInline(section.text)}
-                bullets={section.bullets?.map(b => semInline(b))}
-                below={<>
+                bullets={section.blocks ? undefined : section.bullets?.map(b => semInline(b))}
+                below={section.blocks ? renderBlocks(section.blocks, prefix) : <>
                     {section.notice ? <div style={{ marginBottom: 24 }}>
                         <SemNotice title={semInline(section.notice.title)}>{semInline(section.notice.text)}</SemNotice>
                     </div> : null}
@@ -250,7 +312,7 @@ function renderSection(section: SemSection, pageId: string): ReactNode {
                 eyebrow={semInline(section.eyebrow)}
                 title={semInline(section.title)}
                 text={semInline(section.text)}
-                below={<>
+                below={section.blocks ? renderBlocks(section.blocks, prefix, true) : <>
                     {renderInstall(section.install, true)}
                     {renderAgentPrompt(section.agentPrompt, prefix, true)}
                     {renderCtas(section.ctas, prefix, true)}
@@ -258,12 +320,7 @@ function renderSection(section: SemSection, pageId: string): ReactNode {
                 visual={renderVisual(section.visual)}
             />;
         case 'hero-video': {
-            const video = section.video ?? {
-                id: YOUTUBE_VIDEO_MAIN.videoId,
-                title: YOUTUBE_VIDEO_MAIN.title,
-                duration: YOUTUBE_VIDEO_MAIN.duration,
-                startAt: YOUTUBE_VIDEO_MAIN.startAt
-            };
+            const video = section.video ?? defaultVideo();
             return <CenteredHero
                 key={section.id}
                 eyebrow={semInline(section.eyebrow)}
@@ -363,6 +420,29 @@ function renderSection(section: SemSection, pageId: string): ReactNode {
             return wrap(<Testimonial label={section.label} />);
         case 'testimonials':
             return wrap(<TestimonialGrid labels={section.labels} />);
+        case 'blocks': {
+            const columns = section.aside
+                ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'center' }}>
+                    <div style={{ flex: '1 1 420px', minWidth: 0 }}>{renderBlocks(section.blocks, prefix, section.centered)}</div>
+                    <div style={{ flex: '1 1 420px', minWidth: 0 }}>{renderBlocks(section.aside, prefix + '_aside', section.centered)}</div>
+                </div>
+                : renderBlocks(section.blocks, prefix, section.centered);
+            if (!section.hero) {
+                return wrap(columns);
+            }
+            return <section key={section.id} id={section.id} className="sem-hero" style={{
+                ...semStyles.section,
+                textAlign: section.centered ? 'center' : 'left',
+                background: 'radial-gradient(ellipse at 85% 0%, rgba(178, 33, 139, 0.28), transparent 55%), linear-gradient(to bottom, #0f1424, #0D0F18)',
+            }}>
+                <div style={{ ...semStyles.inner, maxWidth: section.centered && !section.aside ? 900 : undefined }}>
+                    {section.eyebrow ? <div style={semStyles.eyebrow}>{semInline(section.eyebrow)}</div> : null}
+                    {section.title ? <h1 className="sem-h1" style={{ fontSize: 44, lineHeight: 1.15, margin: '0 0 20px 0', color: '#fff' }}>{semInline(section.title)}</h1> : null}
+                    {section.lead ? <p style={{ ...semStyles.lead, marginBottom: 28 }}>{semInline(section.lead)}</p> : null}
+                    {columns}
+                </div>
+            </section>;
+        }
         case 'agent-prompt':
             return wrap(renderAgentPrompt(section.agentPrompt, prefix, (section as { centered?: boolean; }).centered));
         case 'faq':

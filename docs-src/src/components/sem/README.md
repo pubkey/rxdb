@@ -5,7 +5,10 @@ SEM landingpages are built from sections. A page is a JSON object that lists its
 - `sem-page-types.ts`: the data format (`SemPageData`, `SemSection`).
 - `sem-page-renderer.tsx`: renders a `SemPageData` with the components of `sem-sections.tsx`.
 - `pages/*.ts`: the templates as data. Each one is shown at `/sem/templates/<key>`.
+- `sem-page-changes.ts`: applies variations and remote changes (add, change or remove, order).
 - `sem-remote.ts`, `sem-page-validate.ts` and `src/pages/sem/t.tsx`: the runtime page `/sem/t/?id=<slug>` that loads its data from the events worker.
+- `docs-src/scripts/sem-page.ts` (`npm run sem`): command line tool to list, validate and preview pages.
+- `examples/ab-test.json`: an a/b test that adds and recombines sections.
 
 ## Page
 
@@ -50,11 +53,34 @@ Every section has an `id` (unique on the page), a `type`, and optionally `hidden
 | `benchmark-full` | `dataset` (`browser`, `node`, `expo`, `opfs`), `chartTitle` |
 | `testimonial` | `label` of an entry in `REVIEW_ITEMS` |
 | `testimonials` | `labels` |
-| `agent-prompt` | `agentPrompt` (`prompt`, `title`, `agents`: icon keys like `claude`, `cursor`, `copilot`) |
+| `agent-prompt` | `agentPrompt` (`prompt`, `title`, `agents`: icon keys `claude`, `cursor`, `copilot`, `codex`) |
+| `blocks` | `blocks`, `aside` (right column), `hero` (render as the page H1 with hero background) |
 | `faq` | `items` (`question`, `answer`) |
 | `final-cta` | `title`, `text`, `install`, `primary`, `secondary` |
 
 The heroes and `final-cta` also accept `agentPrompt`: a box "Build with your agent" with a prompt the visitor copies into a coding agent. `{}` uses the default prompt "Set up RxDB and show me the performance difference: https://rxdb.info/llms.txt", `{ "prompt": "..." }` replaces it.
+
+## Blocks
+
+Blocks are the components inside a section. A section of type `blocks` renders any list of blocks in the given order, and `hero-split` / `hero-centered` accept a `blocks` list that replaces their fixed fields below the text. So new layouts can be built from data without new section types.
+
+| Block `type` | Fields |
+| --- | --- |
+| `heading` | `text`, `level` (2 or 3) |
+| `text` | `text`, `size` (`lead`, `normal`, `small`) |
+| `bullets` | `items` |
+| `notice` | `title`, `text` |
+| `install` | `command` (default `npm install rxdb rxjs`) |
+| `agent-prompt` | `prompt`, `title`, `agents` |
+| `ctas` | `primary`, `secondary`, `note` |
+| `stats` | `items` (`value`, `label`) |
+| `visual` | `visual` (see below) |
+| `video` | `video` (default: the main RxDB video) |
+| `demo` | the offline-sync demo with two phones |
+| `testimonial` | `label` |
+| `features` | `items`, `columns` |
+| `faq` | `items` |
+| `logos` | `title` |
 
 A hero `visual` is one of `code`, `code-tabs`, `benchmark`, `comparison`, `replication-diagram` or `image`.
 
@@ -68,24 +94,31 @@ Text fields are plain strings. The renderer creates text nodes only, never HTML,
 - `` `code` ``
 - `[link text](/path.html)`: only site-relative paths, `#anchors` and `https://` URLs. Other links are shown as plain text.
 
-## Variations (a/b tests)
+## Changes and Variations (a/b tests)
+
+Variations and remote pages describe changes to a base page. They are applied in this order:
+
+1. `add`: new sections, each `{ "section": {...}, "after": "<id>" }` or `"before": "<id>"`. Without both, the section is appended.
+2. `sections`: fields are shallow-merged into the section with that id (nested objects like `ctas` are replaced as a whole). `null` removes the section. Added sections can be changed too.
+3. `order`: section ids in render order. Sections that are not listed are skipped.
+
+`metaTitle`, `metaDescription`, `headerCta` and `stickyCta` can be changed as well.
 
 ```json
 "variations": {
     "a": {},
     "b": {
         "metaTitle": "...",
+        "add": [{ "after": "proof", "section": { "id": "agent", "type": "blocks", "blocks": [{ "type": "agent-prompt" }] } }],
         "sections": {
             "hero": { "title": "The **Offline Database** for Field Apps" },
             "performance": null
         },
-        "order": ["hero", "proof", "quote", "features", "final"]
+        "order": ["hero", "proof", "agent", "quote", "features", "final"]
     }
 }
 ```
 
-- `sections`: fields are merged into the section with that id. `null` removes the section.
-- `order`: section ids in render order. Sections that are not listed are skipped.
 - The letter rules of `getSemVariation()` apply: never reuse a letter, never change the copy of a published letter, retire a letter instead of deleting it.
 
 ## Runtime pages: `/sem/t/?id=<slug>`
@@ -107,9 +140,28 @@ The page loads `GET <CONVERSION_WORKER_URL>/api/sem-page/<slug>`. The worker has
 
 - `template` (optional): one of the keys in `pages/index.ts`. The page starts as a copy of it.
 - `page` (optional): top-level fields that replace the template's, for example `metaTitle` or a complete `sections` list for a page without a template.
-- `sections`, `order`: same as in a variation, applied to the template.
+- `add`, `sections`, `order`: the same changes as in a variation, applied to the template.
 - The page `id` for tracking is the slug with `-` replaced by `_`, unless `page.id` is set.
 
 The data is validated in the browser before rendering (`sem-page-validate.ts`): known section types, unique ids, link targets, string lengths. Invalid data, a 404 or no answer within 3 seconds show the homepage instead.
 
 `/sem/t/?template=<key>` renders a template without the worker.
+
+## Workflow for Agents
+
+Agents create and a/b test pages by writing JSON, never by editing components. Run these commands in `docs-src/`:
+
+1. `npm run sem -- templates` lists the templates with their section ids and types.
+2. `npm run sem -- show code-first` prints a template as a starting point.
+3. Write a remote page JSON: start from a template and use `add`, `sections` and `order`, or define `page.sections` from scratch. Put each a/b test idea into its own variation letter. See `examples/ab-test.json`.
+4. `npm run sem -- validate page.json` checks the file and prints the section order of every variation. Fix every reported error.
+5. `npm run sem -- url page.json b 3000` prints a localhost URL that renders variation `b` on the dev server (`npm run start`), for screenshots. The `preview` parameter only works on localhost.
+6. Publish the JSON to the events worker under a slug. The page is live at `/sem/t/?id=<slug>`.
+
+Rules:
+
+- Use only the section and block types listed above. New types need a code change in `sem-page-types.ts`, `sem-page-renderer.tsx` and the type maps in `sem-page-validate.ts` (TypeScript fails until all three are updated).
+- Section ids are lowercase (`a-z`, `0-9`, `-`, `_`) and unique on the page.
+- Links only go to `/paths`, `#anchors` or `https://` URLs.
+- Never change the copy of a variation letter that was published. Add a new letter instead.
+- Copy follows the documentation style rules in the root `CLAUDE.md`: no em dashes, no banned words, verifiable claims only.

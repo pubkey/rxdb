@@ -5,7 +5,7 @@ import { Button } from '../button';
 import { Faq, FaqItem } from '../faq';
 import { ComparisonTable, ComparisonRow } from '../comparison-table';
 import { REVIEW_ITEMS } from '../review-block';
-import { SOCIAL_PROOF_VALUES } from '../trophy';
+import { SOCIAL_PROOF_VALUES } from '../social-proof-values';
 import { triggerTrackingEvent } from '../trigger-event';
 import { SemCode } from './sem-code';
 import { VideoModal } from '../video-box';
@@ -796,7 +796,7 @@ export function SemVideo(props: { videoId: string; title: string; duration: stri
 
 export const DEFAULT_AGENT_PROMPT = 'Set up RxDB and show me the performance difference: https://rxdb.info/llms.txt';
 
-const DEFAULT_AGENTS: AgentIconKey[] = ['claude', 'cursor', 'copilot', 'gemini', 'windsurf', 'cline', 'zed', 'replit', 'v0'];
+const DEFAULT_AGENTS: AgentIconKey[] = ['claude', 'cursor', 'copilot', 'codex'];
 
 /**
  * Copyable prompt for coding agents (Claude Code, Cursor, Copilot, ...).
@@ -846,7 +846,7 @@ export function AgentPrompt(props: {
                     xmlns="http://www.w3.org/2000/svg"
                 >
                     <title>{AGENT_ICONS[key].title}</title>
-                    <path d={AGENT_ICONS[key].path} />
+                    <path d={AGENT_ICONS[key].path} fillRule={'fillRule' in AGENT_ICONS[key] ? 'evenodd' : undefined} />
                 </svg>)}
             </span>
         </div>

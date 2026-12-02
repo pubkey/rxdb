@@ -1,5 +1,5 @@
 import type { SemPageData } from '../sem-page-types';
-import { SOCIAL_PROOF_VALUES } from '../../trophy';
+import { SOCIAL_PROOF_VALUES } from '../../social-proof-values';
 
 /**
  * Lead-Gen.
