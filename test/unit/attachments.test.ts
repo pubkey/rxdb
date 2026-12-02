@@ -1281,6 +1281,80 @@ describe('attachments.test.ts', () => {
 
             db2.close();
         });
+        it('should store the data of a later write after the attachment data was changed during migration', async () => {
+            const dbName = randomToken(10);
+            type DocData = {
+                id: string;
+            };
+            const schema0: RxJsonSchema<DocData> = {
+                version: 0,
+                primaryKey: 'id',
+                type: 'object',
+                properties: {
+                    id: {
+                        type: 'string',
+                        maxLength: 100
+                    }
+                },
+                attachments: {},
+                required: ['id']
+            };
+            const schema1: RxJsonSchema<DocData> = clone(schema0);
+            schema1.version = 1;
+
+            const db = await createRxDatabase({
+                name: dbName,
+                storage: config.storage.getStorage(),
+            });
+            const col = await db.addCollections({
+                heroes: {
+                    schema: schema0
+                }
+            });
+            const doc: RxDocument<DocData> = await col.heroes.insert({
+                id: 'alice'
+            });
+            await doc.putAttachment({
+                id: 'foobar',
+                data: createBlob('barfoo1', 'text/plain'),
+                type: 'text/plain'
+            });
+            await db.close();
+
+            const db2 = await createRxDatabase({
+                name: dbName,
+                storage: config.storage.getStorage(),
+            });
+            const migrationStrategies: MigrationStrategies = {
+                1: async (oldDoc: RxDocumentWriteData<DocData>) => {
+                    const myAttachment = ensureNotFalsy(oldDoc._attachments).foobar;
+                    (myAttachment as any).data = await createBlob(
+                        'barfoo2',
+                        myAttachment.type
+                    );
+                    return oldDoc;
+                }
+            };
+            const col2 = await db2.addCollections({
+                heroes: {
+                    schema: schema1,
+                    migrationStrategies
+                }
+            });
+
+            const doc2: RxDocument<DocData> = await col2.heroes.findOne().exec(true);
+            assert.strictEqual(await ensureNotFalsy(doc2.getAttachment('foobar')).getStringData(), 'barfoo2');
+
+            await doc2.putAttachment({
+                id: 'foobar',
+                data: createBlob('barfoo1', 'text/plain'),
+                type: 'text/plain'
+            });
+            const doc3: RxDocument<DocData> = await col2.heroes.findOne().exec(true);
+            assert.strictEqual(await ensureNotFalsy(doc3.getAttachment('foobar')).getStringData(), 'barfoo1');
+
+            await db2.close();
+        });
     });
     describe('orm', () => {
         it('should be able to call the defined function', async () => {

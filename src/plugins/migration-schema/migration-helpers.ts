@@ -9,6 +9,7 @@ import type {
     InternalStoreCollectionDocType,
     InternalStoreDocType,
     RxCollection,
+    RxAttachmentWriteData,
     RxDatabase,
     RxDocumentData
 } from '../../types/index.d.ts';
@@ -68,6 +69,14 @@ export function migrateDocumentData(
      * and attach it to the deep cloned document data.
      */
     const attachmentsBefore = flatClone(docData._attachments);
+    const dataBefore = new Map<string, Blob>();
+    if (attachmentsBefore) {
+        Object.entries(attachmentsBefore).forEach(([id, attachment]) => {
+            if ((attachment as RxAttachmentWriteData).data) {
+                dataBefore.set(id, (attachment as RxAttachmentWriteData).data);
+            }
+        });
+    }
     const mutateableDocData = clone(docData);
     const meta = mutateableDocData._meta;
     const deleted = mutateableDocData._deleted;
@@ -108,9 +117,24 @@ export function migrateDocumentData(
         nextVersion++;
     }
 
-    return currentPromise.then(doc => {
+    return currentPromise.then(async (doc) => {
         if (doc === null) {
             return PROMISE_RESOLVE_NULL;
+        }
+
+        /**
+         * A migration strategy can change the data of an attachment
+         * without setting the digest, so the digest is computed from the new data.
+         */
+        if (doc._attachments) {
+            await Promise.all(
+                Object.entries(doc._attachments).map(async ([id, attachment]) => {
+                    const data = (attachment as RxAttachmentWriteData).data;
+                    if (data && dataBefore.get(id) !== data) {
+                        (attachment as RxAttachmentWriteData).digest = await collection.database.hashFunction(data);
+                    }
+                })
+            );
         }
 
         if (meta) {
