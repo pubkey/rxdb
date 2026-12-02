@@ -636,7 +636,7 @@
     "@types/crypto-js": "4.2.2",
     "@types/mocha": "10.0.10",
     "@types/node": "26.6.5",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.1",
     "@typescript-eslint/eslint-plugin": "8.74.0",
     "@typescript-eslint/parser": "8.74.0",
     "@w3c/webmcp-polyfill": "0.2.0",
