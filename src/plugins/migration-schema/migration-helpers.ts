@@ -122,10 +122,6 @@ export function migrateDocumentData(
             return PROMISE_RESOLVE_NULL;
         }
 
-        /**
-         * A migration strategy can change the data of an attachment
-         * without setting the digest, so the digest is computed from the new data.
-         */
         if (doc._attachments) {
             await Promise.all(
                 Object.entries(doc._attachments).map(async ([id, attachment]) => {

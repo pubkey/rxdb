@@ -1327,11 +1327,11 @@ describe('attachments.test.ts', () => {
             });
             const migrationStrategies: MigrationStrategies = {
                 1: async (oldDoc: RxDocumentWriteData<DocData>) => {
-                    const myAttachment = ensureNotFalsy(oldDoc._attachments).foobar;
-                    (myAttachment as any).data = await createBlob(
-                        'barfoo2',
-                        myAttachment.type
-                    );
+                    const attachments = ensureNotFalsy(oldDoc._attachments);
+                    attachments.foobar = {
+                        ...attachments.foobar,
+                        data: await createBlob('barfoo2', attachments.foobar.type)
+                    };
                     return oldDoc;
                 }
             };
