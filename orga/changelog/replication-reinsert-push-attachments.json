@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX replication push did not send the attachment data when a deleted document was inserted again with the same attachment, so the master lost the attachment data",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9937",
+            "linkText": "#9937"
+        }
+    ],
     "priority": 5
 }
