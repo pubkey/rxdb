@@ -108,8 +108,8 @@ export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNo
 
     const done = state.status === 'done' ? state : undefined;
     const tiles: [string, string][] = [
-        [done ? done.insertMs.toFixed(1) + ' ms' : '–', 'insert ' + count.toLocaleString('en-US') + ' documents'],
-        [done ? done.queryMs.toFixed(1) + ' ms' : '–', done ? 'query, ' + done.found.toLocaleString('en-US') + ' results' : 'sorted query'],
+        [done ? done.insertMs.toFixed(1) + ' ms' : '-', 'insert ' + count.toLocaleString('en-US') + ' documents'],
+        [done ? done.queryMs.toFixed(1) + ' ms' : '-', done ? 'query, ' + done.found.toLocaleString('en-US') + ' results' : 'sorted query'],
     ];
     const statusText = state.status === 'running'
         ? state.step + '…'
