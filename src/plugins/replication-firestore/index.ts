@@ -311,13 +311,7 @@ export function replicateFirestore<RxDocType>(
                                 const docRef = doc(options.firestore.collection, docId);
                                 const writeDocData = flatClone(writeRow.newDocumentState);
                                 (writeDocData as any)[serverTimestampField] = serverTimestamp();
-                                if (!docInDb) {
-                                    // insert
-                                    batch.set(docRef, stripPrimaryKey(primaryPath, writeDocData));
-                                } else {
-                                    // update
-                                    batch.update(docRef, stripPrimaryKey(primaryPath, writeDocData));
-                                }
+                                batch.set(docRef, stripPrimaryKey(primaryPath, writeDocData));
                             }
                         })
                     );

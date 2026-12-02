@@ -363,6 +363,34 @@ describe('replication-firestore.test.ts', function () {
 
             collection.database.close();
         });
+        it('should replicate the removal of an optional field', async () => {
+            const firestoreState = getFirestoreState();
+            const collection = await humansCollection.createHumanWithTimestamp(0, undefined, false);
+            await collection.insert(schemaObjects.humanWithTimestampData({
+                id: 'removed-field',
+                deletedAt: 1000
+            }));
+            await syncOnce(collection, firestoreState);
+
+            const doc = await collection.findOne('removed-field').exec(true);
+            await doc.incrementalModify(docData => {
+                delete docData.deletedAt;
+                return docData;
+            });
+            await syncOnce(collection, firestoreState);
+
+            const docsOnServer = await getAllDocsOfFirestore(firestoreState);
+            const serverDoc = ensureNotFalsy(docsOnServer.find(d => d.id === 'removed-field'));
+            assert.strictEqual(serverDoc.deletedAt, undefined);
+
+            const collection2 = await humansCollection.createHumanWithTimestamp(0, undefined, false);
+            await syncOnce(collection2, firestoreState);
+            const doc2 = await collection2.findOne('removed-field').exec(true);
+            assert.strictEqual(doc2.deletedAt, undefined);
+
+            await collection.database.close();
+            await collection2.database.close();
+        });
         it('replicates all docs with identical serverTimestamp from the server', async () => {
             const firestoreState = getFirestoreState();
             const collection = await humansCollection.create(0);
