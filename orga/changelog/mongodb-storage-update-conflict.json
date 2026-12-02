@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX The MongoDB RxStorage reported an update as successful and emitted a change event without storing it, when another storage instance had changed the document between the read and the write. It now returns a `409` conflict error",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9929",
+            "linkText": "#9929"
+        }
+    ],
     "priority": 6
 }
