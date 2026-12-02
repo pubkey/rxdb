@@ -277,7 +277,7 @@ export class RxStorageInstanceMongoDB<RxDocType> implements RxStorageInstance<
                                 returnDocument: 'before'
                             }
                         );
-                        if (!writeResult.ok) {
+                        if (!writeResult.value) {
                             const currentDocState = await this.findDocumentsById([docId], true);
                             const currentDoc = currentDocState[0];
                             // had insert conflict
