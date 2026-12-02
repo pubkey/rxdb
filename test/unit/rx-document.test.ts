@@ -617,6 +617,33 @@ describe('rx-document.test.js', () => {
                 );
                 db.close();
             });
+            it('should insert a document without a final field that is not required and not allow to add it later', async () => {
+                const db = await createRxDatabase({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                });
+                const cols = await db.addCollections({
+                    humans: {
+                        schema: schemas.humanFinal
+                    }
+                });
+                const docData = schemaObjects.humanData();
+                delete (docData as any).age;
+                const doc = await cols.humans.insert(docData);
+                assert.strictEqual(doc.age, undefined);
+                await AsyncTestUtil.assertThrows(
+                    () => doc.update({
+                        $set: {
+                            age: 1
+                        }
+                    }),
+                    'RxError',
+                    'final'
+                );
+                const docAfter = await cols.humans.findOne(docData.passportId).exec(true);
+                assert.strictEqual(docAfter.age, undefined);
+                await db.close();
+            });
         });
     });
     describe('.modify()', () => {

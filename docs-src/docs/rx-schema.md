@@ -262,7 +262,7 @@ console.log(doc.done, doc.tags);
 ```
 
 ## final
-By setting a field to `final`, you make sure it cannot be modified later. Final fields are always required.
+By setting a field to `final`, you make sure it cannot be modified later. A final field does not have to be required. When a final field is not set on insert, setting it later counts as a change of a final field, which the [dev-mode](./dev-mode.md) plugin rejects with [`DOC9`](./errors.md#DOC9).
 Final fields cannot be observed because they will not change.
 
 Advantages:
