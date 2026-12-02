@@ -412,6 +412,24 @@ describe('replication-mongodb.test.ts', function () {
             await collection.database.remove();
         });
     });
+    describe('cancel()', () => {
+        it('should close the MongoClient of the replication', async () => {
+            await cleanUpServer();
+            const collection = await humansCollection.create(1);
+            const replicationState = syncCollection(collection);
+            let clientClosed = false;
+            replicationState.mongoClient.on('topologyClosed', () => {
+                clientClosed = true;
+            });
+            await replicationState.awaitInSync();
+            assert.strictEqual((await getServerState()).length, 1);
+
+            await replicationState.cancel();
+            await waitUntil(() => clientClosed, 2000);
+
+            await collection.database.close();
+        });
+    });
     describe('connection loss', () => {
         it('should continue pulling after the connection to the server was lost and is back again', async () => {
             await cleanUpServer();

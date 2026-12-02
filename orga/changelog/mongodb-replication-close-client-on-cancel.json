@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX MongoDB replication kept the connections of its MongoClient open after `cancel()`",
+    "links": [],
+    "priority": 4
+}
