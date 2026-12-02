@@ -403,6 +403,13 @@ describe('cleanup.test.js', () => {
                 }
             });
             const collection: RxCollection<HumanDocumentType> = cols.humans;
+            let preSaveCalls = 0;
+            collection.preSave(() => {
+                preSaveCalls++;
+                if (preSaveCalls > 50) {
+                    throw new Error('too many preSave calls: ' + preSaveCalls);
+                }
+            }, false);
 
             const otherDoc = await collection.insert(schemaObjects.humanData('other'));
             const docData = schemaObjects.humanData('foobar');
