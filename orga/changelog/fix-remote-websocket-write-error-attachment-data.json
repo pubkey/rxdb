@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX The remote WebSocket storage lost the attachment data in the `writeRow` of bulkWrite errors, so inserting a document with an inline attachment where a removed document with the same primary key existed stored broken attachment data",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9921",
+            "linkText": "#9921"
+        }
+    ],
+    "priority": 4
+}
