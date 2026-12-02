@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `runPerformanceTests()` of the test-utils plugin waited for the 10 second `requestIdleCallback()` timeout when Chrome granted no idle periods to the page, which made browser performance tests time out",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb-premium-dev/pull/633",
+            "linkText": "#633"
+        }
+    ],
+    "priority": 1
+}
