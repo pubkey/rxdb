@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX `RxPipeline.awaitIdle()` and reads on the destination collection resolved on a non-leader instance before all documents of a source write with more documents than the `batchSize` were processed",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9913",
+            "linkText": "#9913"
+        }
+    ],
     "priority": 4
 }
