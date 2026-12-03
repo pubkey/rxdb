@@ -45,7 +45,6 @@ export function applySemChanges(data: SemPageData, changes: SemPageChanges | und
         ...data,
         metaTitle: changes.metaTitle ?? data.metaTitle,
         metaDescription: changes.metaDescription ?? data.metaDescription,
-        headerCta: changes.headerCta ?? data.headerCta,
         stickyCta: changes.stickyCta ?? data.stickyCta,
         finalCtaStyle: changes.finalCtaStyle ?? data.finalCtaStyle,
         keywords: changes.keywords ?? data.keywords,

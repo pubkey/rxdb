@@ -23,7 +23,6 @@ export const SEM_PAGE_MIGRATION: SemPageData = {
     id: 'migration',
     metaTitle: 'Realm Migration Guide - Replace Atlas Device Sync',
     metaDescription: 'Learn how to migrate a Realm app to RxDB. Map schemas and queries, move existing data and replace Atlas Device Sync with replication to any backend.',
-    headerCta: { label: 'Migration Guide', href: '/articles/realm-to-rxdb-migration.html' },
     sections: [
         {
             id: 'hero',

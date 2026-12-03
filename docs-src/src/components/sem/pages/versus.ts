@@ -32,7 +32,6 @@ export const SEM_PAGE_VERSUS: SemPageData = {
     id: 'versus',
     metaTitle: 'Dexie.js vs RxDB - Which IndexedDB Library to Pick',
     metaDescription: 'Compare Dexie.js with RxDB. Pick by use case: a thin IndexedDB wrapper or a database with Mango queries, schemas and replication.',
-    headerCta: { label: 'Quickstart', href: '/quickstart.html' },
     sections: [
         {
             id: 'hero',

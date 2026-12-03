@@ -8,7 +8,6 @@ export const SEM_PAGE_VIDEO_FIRST: SemPageData = {
     id: 'video_first',
     metaTitle: 'What Is a Local-First Database - Explained in Under 2 Minutes',
     metaDescription: 'Learn what a local-first database is in under two minutes. RxDB stores data in your app, works offline and syncs with your backend.',
-    headerCta: { label: 'Quickstart', href: '/quickstart.html' },
     sections: [
         {
             id: 'hero',

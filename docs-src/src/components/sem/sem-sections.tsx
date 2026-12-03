@@ -91,15 +91,14 @@ function backgroundOf(bg: SemBackground = 'darkest'): string {
 }
 
 /**
- * Page shell. With `focused` the regular docs navbar and footer are
- * hidden and replaced by a slim header with one call to action, so the
- * visitor from the ad has no exits besides the conversion goal.
+ * Page shell with the regular docs navbar. With `focused` the footer
+ * and the popup are hidden, so the visitor from the ad has fewer exits
+ * besides the conversion goal.
  */
 export function SemLayout(props: {
     metaTitle: string;
     metaDescription: string;
     focused?: boolean;
-    headerCta?: { label: string; href: string; };
     children: ReactNode;
 }) {
     return <>
@@ -107,7 +106,7 @@ export function SemLayout(props: {
             <body className={'homepage sem-template' + (props.focused ? ' sem-focused' : '')} />
             <meta name="robots" content="noindex, nofollow" />
             {props.focused ? <style>{`
-                .sem-focused .navbar, .sem-focused footer, .sem-focused .call-to-action-popup { display: none !important; }
+                .sem-focused footer, .sem-focused .call-to-action-popup { display: none !important; }
             `}</style> : null}
         </Head>
         <Layout
@@ -115,39 +114,11 @@ export function SemLayout(props: {
             description={props.metaDescription}
             noFooter={props.focused}
         >
-            {props.focused ? <SemSlimHeader cta={props.headerCta} /> : null}
             <main style={{ background: 'var(--bg-color-dark)' }}>
                 {props.children}
             </main>
         </Layout>
     </>;
-}
-
-export function SemSlimHeader(props: { cta?: { label: string; href: string; }; }) {
-    return <div className="rxui-slim-header" style={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 50,
-        background: 'rgba(13, 15, 24, 0.92)',
-        backdropFilter: 'blur(6px)',
-        borderBottom: '2px solid #1c2233',
-    }}>
-        <div style={{
-            ...semStyles.inner,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '12px 16px',
-        }}>
-            <a href="/" style={{ display: 'flex', alignItems: 'center' }}>
-                <img src="/files/logo/logo_text_white.svg" alt="RxDB" style={{ height: 30 }} />
-            </a>
-            {props.cta ? <Button primary href={props.cta.href} target={outboundProps(props.cta.href).target}
-                style={{ height: 38, fontSize: 14 }}
-                onClick={() => triggerTrackingEvent('sem_header_cta', 0.4)}
-            >{props.cta.label}</Button> : null}
-        </div>
-    </div>;
 }
 
 export function SemSection(props: {

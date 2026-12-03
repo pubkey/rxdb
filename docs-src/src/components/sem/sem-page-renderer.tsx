@@ -650,7 +650,6 @@ export function SemPage(props: { data: SemPageData; variation?: string; }) {
     const sticky = data.stickyCta === false ? undefined : (data.stickyCta ?? defaultStickyCta(data));
     return <SemLayout
         focused={data.focused !== false}
-        headerCta={data.headerCta ? { label: data.headerCta.label, href: data.headerCta.href } : undefined}
         metaTitle={data.metaTitle}
         metaDescription={data.metaDescription}
     >

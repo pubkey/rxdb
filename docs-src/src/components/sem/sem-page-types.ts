@@ -537,7 +537,6 @@ export type SemSectionInsert = {
 export type SemPageChanges = {
     metaTitle?: string;
     metaDescription?: string;
-    headerCta?: SemPageCta;
     stickyCta?: SemPageCta | false;
     /**
      * (optional) Look of every final-cta section that does not set its
@@ -568,14 +567,9 @@ export type SemPageData = {
     metaTitle: string;
     metaDescription: string;
     /**
-     * (optional) Hide the docs navbar, footer and popup and show a slim
-     * header instead. [default=true]
+     * (optional) Hide the docs footer and popup. [default=true]
      */
     focused?: boolean;
-    /**
-     * (optional) Button in the slim header. Not shown when missing.
-     */
-    headerCta?: SemPageCta;
     /**
      * (optional) Button fixed to the bottom on mobile after scrolling.
      * [default=primary button of the first hero]

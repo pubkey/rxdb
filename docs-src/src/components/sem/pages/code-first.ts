@@ -9,7 +9,6 @@ export const SEM_PAGE_CODE_FIRST: SemPageData = {
     id: 'code_first',
     metaTitle: 'JavaScript Database on Top of IndexedDB',
     metaDescription: 'RxDB is a NoSQL database for JavaScript that stores data in IndexedDB. Reactive queries, JSON schemas and sync to any backend.',
-    headerCta: { label: 'Quickstart', href: '/quickstart.html' },
     sections: [
         {
             id: 'hero',

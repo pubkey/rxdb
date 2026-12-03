@@ -11,7 +11,6 @@ export const SEM_PAGE_USE_CASE: SemPageData = {
     id: 'use_case',
     metaTitle: 'React Native Database With Offline Sync',
     metaDescription: 'RxDB is a local database for React Native and Expo. Store data in SQLite, render it with live queries and sync it to any backend.',
-    headerCta: { label: 'React Native Guide', href: '/react-native-database.html' },
     sections: [
         {
             id: 'hero',

@@ -9,7 +9,6 @@ export const SEM_PAGE_ALTERNATIVE: SemPageData = {
     id: 'alternative',
     metaTitle: 'The Local-First Firestore Alternative',
     metaDescription: 'Compare Firestore with RxDB. Keep Firestore as the backend or replace it, with local queries, offline start and no per-read billing on the client.',
-    headerCta: { label: 'Quickstart', href: '/quickstart.html' },
     sections: [
         {
             id: 'hero',

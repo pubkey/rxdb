@@ -8,7 +8,6 @@ export const SEM_PAGE_PROOF_PREMIUM: SemPageData = {
     id: 'proof_premium',
     metaTitle: 'Local-First Database for Production Apps',
     metaDescription: 'RxDB is the local-first database used in production by Readwise, Venice.ai and Nutrien. Open-source core, Premium storages and consulting.',
-    headerCta: { label: 'Pricing', href: '/premium/' },
     sections: [
         {
             id: 'hero',
