@@ -2,7 +2,7 @@ import React from 'react';
 import { IconProps } from './arrow-right';
 
 
-export function IconCheck({ className, style }: IconProps) {
+export function IconCheck({ className, style, color }: IconProps & { color?: string; }) {
     return (
         <div className={className} style={style}>
             <svg
@@ -17,7 +17,7 @@ export function IconCheck({ className, style }: IconProps) {
                 <g clipPath="url(#clip0_655_2317)">
                     <path
                         d="M34.7911 2.21277L13.2538 23.7872L2.20898 12.7234"
-                        stroke="white"
+                        stroke={color ?? 'white'}
                         strokeWidth="4"
                         strokeLinecap="round"
                         strokeLinejoin="round"
