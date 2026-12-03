@@ -1,6 +1,7 @@
 import React, { ReactNode, useState } from 'react';
 import { Button } from './button';
 import { triggerTrackingEvent } from './trigger-event';
+import { AgentIcon } from './icons/agent';
 import { AGENT_ICONS, AgentIconKey } from './sem/agent-icons';
 
 export const DEFAULT_AGENT_PROMPT = 'Set up RxDB and show me the performance difference: https://rxdb.info/llms.txt';
@@ -41,7 +42,10 @@ export function AgentPrompt(props: {
             gap: '6px 16px',
             marginBottom: 12,
         }}>
-            <span style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>{props.title ?? 'Build with your agent'}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 700, color: '#fff' }}>
+                <AgentIcon color="var(--color-top)" style={{ width: 22, height: 22, flexShrink: 0 }} />
+                {props.title ?? 'Build with your agent'}
+            </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#9aa0b4' }}>
                 {agents.map(key => <svg
                     key={key}

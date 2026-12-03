@@ -69,6 +69,7 @@ import { IconStorage } from '../components/icons/storage';
 import { IconTwitter } from '../components/icons/twitter';
 import { IconVibeCoding } from '../components/icons/vibe-coding';
 import { IconWarning } from '../components/icons/warning';
+import { AgentIcon } from '../components/icons/agent';
 import { IconWifi } from '../components/icons/wifi';
 
 /**
@@ -137,6 +138,7 @@ const ICONS: [string, ReactNode][] = [
     ['IconCheck', <IconCheck />],
     ['IconClose', <IconClose />],
     ['IconWarning', <IconWarning />],
+    ['AgentIcon', <AgentIcon />],
     ['IconAttachment', <IconAttachment />],
     ['IconCode', <IconCode />],
     ['IconCompression', <IconCompression />],
@@ -172,6 +174,7 @@ const ICONS: [string, ReactNode][] = [
 
 const ICON_CLASS_NAMES: { [name: string]: string; } = {
     WifiOffIcon: 'rxui-icon-offline',
+    AgentIcon: 'rxui-icon-agent',
     IconLinkedIn: 'rxui-icon-linkedin',
 };
 
