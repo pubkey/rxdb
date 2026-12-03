@@ -22,7 +22,7 @@ export function IconClose({
       viewBox="0 0 20 20"
       fill="none"
       shapeRendering="crispEdges"
-      className={(clickable ? 'icon-close--clickable ' : '') + className}
+      className={'rxui-icon-close ' + (clickable ? 'icon-close--clickable ' : '') + className}
       style={{
         display: 'inline-block',
         cursor: clickable ? 'pointer' : 'default',

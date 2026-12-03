@@ -160,7 +160,7 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
 
     return (
         <div
-            className={className}
+            className={'rxui-video-box' + (className ? ' ' + className : '')}
             style={{
                 ...styles.container,
                 ...(large ? { width: '100%', boxSizing: 'border-box', padding: hideTitle ? 0 : '0 0 6px 0' } : {}),
@@ -294,6 +294,7 @@ export function VideoModal({ open, videoId, title, startAt, language, onClose }:
 
     return (
         <Modal
+            className="rxui-video-modal"
             open={open}
             onCancel={onClose}
             width="auto"

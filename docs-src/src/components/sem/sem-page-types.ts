@@ -295,7 +295,8 @@ export type SemBlock =
      */
     | { type: 'security-trust'; items?: { title: SemText; text: SemText; href?: SemHref; icon?: 'encryption' | 'storage' | 'replication' | 'code' | 'github'; }[]; }
     /**
-     * Booking calendar that loads after a click. [default url=the RxDB scheduler]
+     * Button that opens the Pipedrive request form in a modal.
+     * [default url=BOOK_A_CALL_FORM_URL]
      */
     | { type: 'book-a-call'; title?: SemText; text?: SemText; url?: SemHref; buttonLabel?: SemText; }
     /**

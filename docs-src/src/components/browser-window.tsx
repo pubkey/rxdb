@@ -81,7 +81,7 @@ export function BrowserWindow(props: {
         }
     } as any;
 
-    return <div style={styles.container}>
+    return <div className="rxui-browser-window" style={styles.container}>
         <div style={styles.row}>
             <div style={{ ...styles.column, ...styles.left }}>
                 <span style={{ ...styles.dot, ...{ background: props.iconUrl ? '#f1f1f1' : '#ED594A' } }}></span>

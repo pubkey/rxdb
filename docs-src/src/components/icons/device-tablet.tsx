@@ -27,6 +27,7 @@ export function IconDeviceTablet({
       viewBox="0 0 55 76"
       fill="none"
       {...props}
+      className={'rxui-icon-device-tablet' + (props.className ? ' ' + props.className : '')}
     >
       <defs>
         {/* ClipPath to keep icon inside tablet body */}

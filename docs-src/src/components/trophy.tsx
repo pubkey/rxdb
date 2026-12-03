@@ -38,6 +38,7 @@ export function Trophy({
             }
             target="_blank"
             rel="noopener noreferrer"
+            className="rxui-trophy"
             style={{ order }}
         >
             <div
@@ -92,6 +93,7 @@ export function PartnerTrophy(props: {
         onClick={() => triggerTrackingEvent(slug + '_trophy_click', 0.20)}
         target="_blank"
         rel="noopener noreferrer"
+        className="rxui-partner-trophy"
         style={{ order: props.order }}
     >
         <div className={'trophy ' + slug} style={{

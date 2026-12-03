@@ -61,7 +61,7 @@ export function CenteredImage(props: {
     }
 
     return (
-        <p style={{ textAlign: 'center' }}>
+        <p className="rxui-centered-image" style={{ textAlign: 'center' }}>
             {content}
             {zoomable ? (
                 <Modal

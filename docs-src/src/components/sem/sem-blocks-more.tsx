@@ -1,6 +1,7 @@
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { semStyles, ReviewLogo } from './sem-sections';
 import { Button } from '../button';
+import { IframeFormModal } from '../modal';
 import { Tabs } from '../tabs';
 import { REVIEW_ITEMS } from '../review-block';
 import { triggerTrackingEvent } from '../trigger-event';
@@ -464,31 +465,38 @@ export function SecurityTrust(props: { items?: SecurityFact[]; }) {
     </div>;
 }
 
-export const DEFAULT_BOOKING_URL = 'https://rxdb.pipedrive.com/scheduler/QBbGlDC4/schedulr';
+/**
+ * The Pipedrive web form where the visitor describes the project
+ * before a call is planned. Without a form url the block renders nothing.
+ */
+export const BOOK_A_CALL_FORM_URL: string | undefined = undefined;
 
 /**
- * Embedded booking calendar. The calendar is only loaded after the
- * click, so the page does not load the third-party scheduler upfront.
+ * Opens the request form in the same modal as the request forms of the
+ * premium page. The form is only loaded after the click.
  */
 export function BookACall(props: { title?: ReactNode; text?: ReactNode; url?: string; buttonLabel?: ReactNode; trackingId: string; }) {
     const [open, setOpen] = useState(false);
-    const url = props.url ?? DEFAULT_BOOKING_URL;
+    const url = props.url ?? BOOK_A_CALL_FORM_URL;
+    if (!url) {
+        return null;
+    }
     return <div className="rxui-book-a-call" style={{ ...semStyles.card, maxWidth: 860, width: '100%' }}>
         <div style={{ color: '#fff', fontWeight: 700, fontSize: 20, marginBottom: 6 }}>{props.title ?? 'Talk to the maintainer'}</div>
         <p style={{ margin: '0 0 18px 0', color: '#c9cbd6', fontSize: 15, lineHeight: 1.6 }}>
-            {props.text ?? 'Book a call about RxDB Premium, a support contract or your architecture.'}
+            {props.text ?? 'Tell us what you want to build. We answer with the next steps for RxDB Premium, a support contract or an architecture review.'}
         </p>
-        {open
-            ? <iframe
-                src={url}
-                title="Book a call"
-                loading="lazy"
-                style={{ width: '100%', height: 720, border: '2px solid #2c3550', background: '#fff' }}
-            />
-            : <Button primary onClick={() => {
-                triggerTrackingEvent(props.trackingId, 0.5);
-                setOpen(true);
-            }}>{props.buttonLabel ?? 'Pick a time'}</Button>}
+        <Button primary onClick={() => {
+            triggerTrackingEvent(props.trackingId, 0.5);
+            setOpen(true);
+        }}>{props.buttonLabel ?? 'Describe your project'}</Button>
+        <IframeFormModal
+            open={open}
+            onClose={() => setOpen(false)}
+            iframeUrl={url}
+            eventId="book_a_call_form"
+            focusEventType="book_a_call_form_focus_x_sec"
+        />
     </div>;
 }
 

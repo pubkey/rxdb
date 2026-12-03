@@ -40,13 +40,13 @@ export function Timeline(props: {
 }) {
     if (!props.items) {
         return (
-            <div className="rxdb-timeline" style={{ marginTop: 20, marginBottom: 20 }}>
+            <div className="rxdb-timeline rxui-timeline" style={{ marginTop: 20, marginBottom: 20 }}>
                 {props.children}
             </div>
         );
     }
     return (
-        <div style={{ marginTop: 20, marginBottom: 20 }}>
+        <div className="rxui-timeline" style={{ marginTop: 20, marginBottom: 20 }}>
             {props.items.map((item, index) => (
                 <div key={index} style={styles.row}>
                     <div style={styles.left}>

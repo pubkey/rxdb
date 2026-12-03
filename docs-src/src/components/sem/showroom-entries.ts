@@ -205,7 +205,7 @@ export const SHOWROOM_ENTRIES: ShowroomEntry[] = [
         excerpt: 'RxDB was the only cross-platform, offline-first solution with good enough performance to meet our needs.'
     }),
     block('security-trust', 'default facts', { type: 'security-trust' }),
-    block('book-a-call', 'scheduler after click', { type: 'book-a-call' }),
+    block('book-a-call', 'request form in a modal', { type: 'book-a-call' }),
     block('migrate-from', 'default tools', { type: 'migrate-from' }),
 
     // Footer

@@ -19,7 +19,7 @@ export const ARROW_RIGHT_PIXEL_PATHS = [
  */
 export function IconArrowRightPixel({ style, className }: IconProps) {
     return (
-        <div style={style} className={className}>
+        <div style={style} className={'rxui-icon-arrow-right-pixel' + (className ? ' ' + className : '')}>
             <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="11"

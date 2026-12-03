@@ -104,7 +104,7 @@ Blocks are the components inside a section. A section of type `blocks` renders a
 | `metric-story-cards` | `items` (`metric`, `text`, `label` from REVIEW_ITEMS, `href`, `source`). Every number needs a `source` or `href` |
 | `inline-proof` | `title`, `text`, `label` from REVIEW_ITEMS, `excerpt` (must be a part of the quote). A claim with the quote that backs it |
 | `security-trust` | `items` (`title`, `text`, `href`, `icon`: `encryption`, `storage`, `replication`, `code`, `github`). Default: four facts about where the data lives |
-| `book-a-call` | `title`, `text`, `url` (default: the RxDB scheduler), `buttonLabel`. The calendar loads after the click |
+| `book-a-call` | `title`, `text`, `url` (default: `BOOK_A_CALL_FORM_URL` in `sem-blocks-more.tsx`), `buttonLabel`. Opens the Pipedrive request form in a modal, where the visitor describes the project. Renders nothing while no form url is set |
 | `migrate-from` | `items` (`label`, `href`, `icon`, `text`). Default: PouchDB, Dexie.js, Firestore, Realm, WatermelonDB |
 
 Benchmark charts (`benchmark` sections and `benchmark` visuals) accept `"race": true` to animate the bars at real proportions with a replay button.

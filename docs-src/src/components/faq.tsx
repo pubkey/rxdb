@@ -53,7 +53,7 @@ export function Faq(props: {
     };
 
     return (
-        <div className="faq">
+        <div className="faq rxui-faq">
             {entities.length > 0 && <JsonLd data={jsonLd} />}
             {props.children}
         </div>
@@ -65,7 +65,7 @@ export function FaqItem(props: {
     children: ReactNode;
 }) {
     return (
-        <details>
+        <details className="rxui-faq-item">
             <summary>{props.question}</summary>
             <div style={{ paddingTop: 8 }}>
                 {props.children}

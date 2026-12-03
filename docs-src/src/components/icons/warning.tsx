@@ -31,7 +31,7 @@ export function IconWarning({ className, style, color }: IconProps & { color?: s
             viewBox={'0 0 ' + size + ' ' + size}
             fill="none"
             shapeRendering="crispEdges"
-            className={className}
+            className={'rxui-icon-warning' + (className ? ' ' + className : '')}
             style={style}
         >
             {WARNING_PIXELS.flatMap((row, y) => row.split('').map((cell, x) => cell === 'X'

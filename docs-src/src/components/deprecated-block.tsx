@@ -29,6 +29,7 @@ export function DeprecatedBlock(props: {
 }) {
     return (
         <div
+            className="rxui-deprecated-block"
             style={{
                 borderLeft: '4px solid #eb3d51',
                 backgroundColor: 'rgba(235, 61, 81, 0.1)',

@@ -27,6 +27,7 @@ export function IconDeviceSmartwatch({
       viewBox="0 0 56 80"
       fill="none"
       {...props}
+      className={'rxui-icon-device-smartwatch' + (props.className ? ' ' + props.className : '')}
     >
       <defs>
         <clipPath id="smartwatchScreenClip">

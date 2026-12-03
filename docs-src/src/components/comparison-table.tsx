@@ -55,7 +55,7 @@ export function ComparisonTable(props: {
 }) {
     if (!props.columns || !props.rows) {
         return (
-            <div className="rxdb-comparison-table" style={styles.scrollContainer}>
+            <div className="rxdb-comparison-table rxui-comparison-table" style={styles.scrollContainer}>
                 {props.children}
             </div>
         );
@@ -66,7 +66,7 @@ export function ComparisonTable(props: {
         : props.columns.length - 2;
 
     return (
-        <div style={styles.scrollContainer}>
+        <div className="rxui-comparison-table" style={styles.scrollContainer}>
             <table style={{ width: '100%', display: 'table' }}>
                 <thead>
                     <tr>

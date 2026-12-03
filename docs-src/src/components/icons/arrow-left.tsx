@@ -4,7 +4,7 @@ import { IconProps } from './arrow-right';
 
 export function IconArrowLeft({ style, className }: IconProps) {
     return (
-        <div style={style} className={className}>
+        <div style={style} className={'rxui-icon-arrow-left' + (className ? ' ' + className : '')}>
             <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="18"

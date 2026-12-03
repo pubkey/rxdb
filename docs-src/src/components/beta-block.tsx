@@ -14,6 +14,7 @@ export function BetaBlock(props: {
 }) {
     return (
         <div
+            className="rxui-beta-block"
             style={{
                 borderLeft: '4px solid #e6a700',
                 backgroundColor: 'rgba(230, 167, 0, 0.1)',

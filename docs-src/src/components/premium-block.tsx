@@ -9,6 +9,7 @@ export function PremiumBlock(props: {
 }) {
     return (
         <div
+            className="rxui-premium-block"
             style={{
                 borderLeft: '3px solid var(--color-middle)',
                 padding: '10px 16px',

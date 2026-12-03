@@ -183,6 +183,7 @@ export const Tabs: React.FC<SideTabsProps> = ({
             ref={rootRef}
             className={[
                 'side-tabs',
+                'rxui-tabs',
                 className ?? '',
                 smallMode && 'small'
             ].filter(Boolean).join(' ')}

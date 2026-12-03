@@ -4,7 +4,7 @@ import { IconProps } from './arrow-right';
 
 export function IconCheck({ className, style, color }: IconProps & { color?: string; }) {
     return (
-        <div className={className} style={style}>
+        <div className={'rxui-icon-check' + (className ? ' ' + className : '')} style={style}>
             <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="37"

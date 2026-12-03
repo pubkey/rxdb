@@ -27,6 +27,7 @@ export function IconDeviceDesktop({
       viewBox="0 0 80 73"
       fill="none"
       {...props}
+      className={'rxui-icon-device-desktop' + (props.className ? ' ' + props.className : '')}
     >
       <defs>
         <clipPath id="desktopScreenClip">

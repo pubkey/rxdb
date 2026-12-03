@@ -15,7 +15,7 @@ export const WifiOffIcon: React.FC<IconProps> = ({
         strokeLinejoin="round"
         strokeWidth={2}
         viewBox="0 0 24 24"
-        className={className}
+        className={'rxui-icon-offline' + (className ? ' ' + className : '')}
         style={style}
         {...props}
     >

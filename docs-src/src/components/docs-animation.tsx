@@ -37,7 +37,7 @@ export function DocsAnimation(props: {
     subtitle: ReactNode;
 }) {
     return (
-        <figure style={{ margin: '24px auto', maxWidth: props.maxWidth ?? 480, textAlign: 'center' }}>
+        <figure className="rxui-docs-animation" style={{ margin: '24px auto', maxWidth: props.maxWidth ?? 480, textAlign: 'center' }}>
             <style>{`
                 .docs-animation-frame > * > svg,
                 .docs-animation-frame > * > .stage,

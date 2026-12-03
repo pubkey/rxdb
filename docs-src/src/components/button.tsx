@@ -71,7 +71,7 @@ export function Button({
     null
   );
 
-  const mergedClassName = `padding-button${className ? ` ${className}` : ''}`;
+  const mergedClassName = `padding-button rxui-button${className ? ` ${className}` : ''}`;
 
   const baseStyle = {
     ...styles.base,
