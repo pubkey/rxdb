@@ -2584,3 +2584,11 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
         background: var(--color-bottom);
     }
 }
+
+/* Icons that the table-icons remark plugin puts into markdown table cells */
+.table-icon {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    vertical-align: -1px;
+}

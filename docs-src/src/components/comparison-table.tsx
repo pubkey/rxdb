@@ -125,7 +125,7 @@ function renderCellValue(value: ComparisonCellValue): ReactNode {
         return <span style={CELL_WRAPPER_STYLE} role="img" aria-label="No" title="No"><IconClose color="#9aa0b4" style={{ ...CELL_ICON_STYLE, width: 15, height: 15 }} /></span>;
     }
     if (value === 'partial') {
-        return <span style={CELL_WRAPPER_STYLE} role="img" aria-label="Partial" title="Partial"><IconWarning color="#febc2e" style={CELL_ICON_STYLE} /></span>;
+        return <span style={CELL_WRAPPER_STYLE} role="img" aria-label="Partial" title="Partial"><IconWarning color="#febc2e" style={{ ...CELL_ICON_STYLE, width: 14, height: 14 }} /></span>;
     }
     return value;
 }

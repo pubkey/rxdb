@@ -46,21 +46,12 @@ const smallButton: React.CSSProperties = {
  * Runs RxDB with the memory storage in the visitor's browser. RxDB is
  * only loaded after the click, so the block does not slow down the page.
  */
-const REVEAL_MS = 2400;
-/**
- * Part of the reveal animation that shows the inserts, the rest shows the query.
- */
-const INSERT_SHARE = 0.7;
-
 export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNode; trackingId: string; }) {
     const count = Math.min(Math.max(props.documents ?? 10000, 100), 50000);
     const [state, setState] = useState<
         | { status: 'idle'; }
         | { status: 'running'; step: string; }
-        /**
-         * progress goes from 0 to 1 while the measured results are revealed.
-         */
-        | { status: 'done'; insertMs: number; queryMs: number; found: number; progress: number; }
+        | { status: 'done'; insertMs: number; queryMs: number; found: number; }
         | { status: 'error'; message: string; }
     >({ status: 'idle' });
 
@@ -111,50 +102,22 @@ export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNo
             }).exec();
             const t2 = performance.now();
             await db.remove();
-            const measured = { status: 'done' as const, insertMs: t1 - t0, queryMs: t2 - t1, found: result.length };
-            /**
-             * The operations take only milliseconds, which is too fast to
-             * follow. The measured results are revealed over REVEAL_MS
-             * so the visitor can see what happened.
-             */
-            const start = performance.now();
-            await new Promise<void>(resolve => {
-                const frame = () => {
-                    const nextProgress = Math.min((performance.now() - start) / REVEAL_MS, 1);
-                    setState({ ...measured, progress: nextProgress });
-                    if (nextProgress < 1) {
-                        requestAnimationFrame(frame);
-                    } else {
-                        resolve();
-                    }
-                };
-                requestAnimationFrame(frame);
-            });
+            setState({ status: 'done', insertMs: t1 - t0, queryMs: t2 - t1, found: result.length });
         } catch (err) {
             setState({ status: 'error', message: String(err) });
         }
     }
 
     const done = state.status === 'done' ? state : undefined;
-    const progress = done ? done.progress : 0;
-    const insertShare = done ? Math.min(progress / INSERT_SHARE, 1) : 0;
-    const queryShare = done ? Math.max(0, (progress - INSERT_SHARE) / (1 - INSERT_SHARE)) : 0;
-    const inserted = Math.round(count * insertShare);
     const tiles: [string, string, boolean][] = [
-        [done ? (done.insertMs * insertShare).toFixed(1) + ' ms' : '-', 'insert ' + count.toLocaleString('en-US') + ' documents', insertShare > 0],
-        [done && queryShare > 0 ? (done.queryMs * queryShare).toFixed(1) + ' ms' : '-', done && queryShare >= 1 ? 'query, ' + done.found.toLocaleString('en-US') + ' results' : 'sorted query', queryShare > 0],
+        [done ? done.insertMs.toFixed(1) + ' ms' : '-', 'insert ' + count.toLocaleString('en-US') + ' documents', !!done],
+        [done ? done.queryMs.toFixed(1) + ' ms' : '-', done ? 'query, ' + done.found.toLocaleString('en-US') + ' results' : 'sorted query', !!done],
     ];
     const statusText = state.status === 'running'
         ? state.step + '…'
         : state.status === 'error'
             ? 'The benchmark could not run: ' + state.message
-            : done
-                ? progress < 1
-                    ? insertShare < 1
-                        ? 'Inserted ' + inserted.toLocaleString('en-US') + ' of ' + count.toLocaleString('en-US') + ' documents'
-                        : 'Running the sorted query'
-                    : 'Done. Measured on your device.'
-                : '\u00a0';
+            : done ? 'Done. Measured on your device.' : '\u00a0';
 
     return <div className="rxui-live-benchmark" style={{ ...semStyles.card, maxWidth: 640, width: '100%' }}>
         <div style={{ color: '#fff', fontWeight: 700, marginBottom: 6 }}>Run RxDB on your device</div>
@@ -167,12 +130,9 @@ export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNo
                 <div style={{ color: '#9aa0b4', fontSize: 13 }}>{label}</div>
             </div>)}
         </div>
-        <div style={{ height: 6, background: '#2c3550', marginBottom: 10 }}>
-            <div style={{ height: '100%', width: (progress * 100) + '%', background: 'linear-gradient(90deg, var(--color-top), var(--color-middle))' }} />
-        </div>
         <div style={{ color: state.status === 'error' ? '#ff5c7a' : '#c9cbd6', fontSize: 14, minHeight: '3.2em', marginBottom: 12 }}>{statusText}</div>
         <Button primary style={{ minWidth: 220 }} onClick={() => {
- if (state.status !== 'running' && !(done && progress < 1)) {
+ if (state.status !== 'running') {
  void run();
 }
 }}>

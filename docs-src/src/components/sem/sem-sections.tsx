@@ -2,6 +2,7 @@ import React, { CSSProperties, ReactNode, useEffect, useRef, useState } from 're
 import Layout from '@theme/Layout';
 import Head from '@docusaurus/Head';
 import { Button } from '../button';
+import { CheckedList } from '../checked-list';
 import { Faq, FaqItem } from '../faq';
 import { ComparisonTable, ComparisonRow } from '../comparison-table';
 import { REVIEW_ITEMS } from '../review-block';
@@ -289,12 +290,9 @@ export function SplitHero(props: {
                     color: '#fff',
                 }}>{props.title}</h1>
                 <p style={{ ...semStyles.lead, marginBottom: props.bullets ? 8 : 28 }}>{props.text}</p>
-                {props.bullets ? <ul style={{ listStyle: 'none', padding: 0, margin: '18px 0 26px 0' }}>
-                    {props.bullets.map((bullet, i) => <li key={i} style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 10, color: '#fff', fontWeight: 700 }}>
-                        <span style={{ width: 10, height: 10, background: 'var(--color-top)', flexShrink: 0 }} />
-                        {bullet}
-                    </li>)}
-                </ul> : null}
+                {props.bullets ? <CheckedList className="rxui-checked-list" style={{ padding: 0, margin: '18px 0 26px 0' }}>
+                    {props.bullets}
+                </CheckedList> : null}
                 {props.below}
             </div>
             <div style={{ flex: `1 1 ${props.visualWidth ?? 460}px`, minWidth: 0 }}>

@@ -32,6 +32,7 @@ import { IconWifi } from '../icons/wifi';
 import { triggerTrackingEvent } from '../trigger-event';
 import { YOUTUBE_VIDEO_MAIN } from '../video-section';
 import { getSemVariation } from '../a-b-tests';
+import { CheckedList } from '../checked-list';
 
 /**
  * Renders a SemPageData object. The data decides which sections are shown,
@@ -224,12 +225,11 @@ function renderBlock(block: SemBlock, prefix: string, centered?: boolean): React
                 color: block.size === 'small' ? '#9aa0b4' : semStyles.lead.color,
             }}>{semInline(block.text)}</p>;
         case 'bullets':
-            return <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'inline-block', textAlign: 'left' }}>
-                {block.items.map((item, i) => <li key={i} style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 10, color: '#fff', fontWeight: 700 }}>
-                    <span style={{ width: 10, height: 10, background: 'var(--color-top)', flexShrink: 0 }} />
-                    {semInline(item)}
-                </li>)}
-            </ul>;
+            return <div style={{ display: 'flex', justifyContent: align, textAlign: 'left' }}>
+                <CheckedList className="rxui-checked-list" style={{ padding: 0, margin: 0 }}>
+                    {block.items.map((item, i) => <React.Fragment key={i}>{semInline(item)}</React.Fragment>)}
+                </CheckedList>
+            </div>;
         case 'notice':
             return <div style={{ display: 'flex', justifyContent: align }}>
                 <SemNotice title={semInline(block.title)}>{semInline(block.text)}</SemNotice>

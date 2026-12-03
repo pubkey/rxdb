@@ -71,7 +71,7 @@ Blocks are the components inside a section. A section of type `blocks` renders a
 | --- | --- |
 | `heading` | `text`, `level` (2 or 3) |
 | `text` | `text`, `size` (`lead`, `normal`, `small`) |
-| `bullets` | `items` |
+| `bullets` | `items`, rendered with `CheckedList` like on the homepage |
 | `notice` | `title`, `text` |
 | `install` | `command` (default `npm install rxdb rxjs`) |
 | `agent-prompt` | `prompt`, `title`, `agents` |
