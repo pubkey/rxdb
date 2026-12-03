@@ -955,7 +955,16 @@ export function OfferCard(props: {
  * Large 16:9 video teaser for video-first pages. The YouTube player
  * only loads after the click, so the page stays fast.
  */
-export function SemVideo(props: { videoId: string; title: string; duration: string; startAt?: number; }) {
+/**
+ * Sharp SVG versions of video thumbnails. Videos without an entry use
+ * the JPEG that the docs build downloads from YouTube.
+ */
+const VIDEO_TEASERS: { [videoId: string]: string; } = {
+    tj7AaDDHv2g: '/files/video-teasers/tj7AaDDHv2g.svg',
+};
+
+export function SemVideo(props: { videoId: string; title: string; duration: string; startAt?: number; thumbnail?: string; }) {
+    const thumbnail = props.thumbnail ?? VIDEO_TEASERS[props.videoId] ?? `/files/video-thumbnails/${props.videoId}.jpg`;
     const [open, setOpen] = useState(false);
     return <>
         <button
@@ -987,7 +996,7 @@ export function SemVideo(props: { videoId: string; title: string; duration: stri
             <span className="sem-video-image" aria-hidden="true" style={{
                 position: 'absolute',
                 inset: 0,
-                backgroundImage: `url(/files/video-thumbnails/${props.videoId}.jpg)`,
+                backgroundImage: `url(${thumbnail})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
             }} />

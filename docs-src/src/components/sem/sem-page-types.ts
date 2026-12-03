@@ -172,7 +172,7 @@ export type SemBlock =
     | ({ type: 'ctas'; } & SemCtaGroup)
     | { type: 'stats'; items: { value: SemText; label: SemText; }[]; }
     | { type: 'visual'; visual: SemVisual; }
-    | { type: 'video'; video?: { id: string; title: string; duration: string; startAt?: number; }; }
+    | { type: 'video'; video?: { id: string; title: string; duration: string; startAt?: number; thumbnail?: SemHref; }; }
     | { type: 'demo'; }
     | { type: 'testimonial'; label: string; }
     | { type: 'features'; items: { title: SemText; text: SemText; href?: SemHref; }[]; columns?: 2 | 3; }
@@ -296,7 +296,7 @@ export type SemSection = SemSectionBase & (
         /**
          * (optional) YouTube video. [default=the main RxDB video]
          */
-        video?: { id: string; title: string; duration: string; startAt?: number; };
+        video?: { id: string; title: string; duration: string; startAt?: number; thumbnail?: SemHref; };
         install?: boolean | string;
         agentPrompt?: SemAgentPrompt;
         ctas?: SemCtaGroup;

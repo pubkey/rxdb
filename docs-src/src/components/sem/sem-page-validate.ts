@@ -23,7 +23,7 @@ const SECTION_TYPE_MAP: Record<SemSectionType, true> = {
 };
 const SECTION_TYPES = Object.keys(SECTION_TYPE_MAP) as SemSectionType[];
 
-const URL_KEYS = new Set(['href', 'src', 'iconUrl']);
+const URL_KEYS = new Set(['href', 'src', 'iconUrl', 'thumbnail']);
 const MAX_STRING_LENGTH = 4000;
 const MAX_SECTIONS = 30;
 const ID_REGEX = /^[a-z0-9][a-z0-9_-]{0,39}$/;

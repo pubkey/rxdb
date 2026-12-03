@@ -78,7 +78,7 @@ Blocks are the components inside a section. A section of type `blocks` renders a
 | `ctas` | `primary`, `secondary`, `note` |
 | `stats` | `items` (`value`, `label`) |
 | `visual` | `visual` (see below) |
-| `video` | `video` (default: the main RxDB video) |
+| `video` | `video` (default: the main RxDB video). `video.thumbnail` sets the teaser image, the main video uses `/files/video-teasers/tj7AaDDHv2g.svg` |
 | `demo` | the offline-sync demo with two phones |
 | `testimonial` | `label` |
 | `features` | `items`, `columns` |

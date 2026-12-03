@@ -257,7 +257,7 @@ function renderBlock(block: SemBlock, prefix: string, centered?: boolean): React
         case 'video': {
             const video = block.video ?? defaultVideo();
             return <div style={{ maxWidth: 760, margin: centered ? '0 auto' : undefined }}>
-                <SemVideo videoId={video.id} title={video.title} duration={video.duration} startAt={video.startAt} />
+                <SemVideo videoId={video.id} title={video.title} duration={video.duration} startAt={video.startAt} thumbnail={'thumbnail' in video ? video.thumbnail : undefined} />
             </div>;
         }
         case 'demo':
@@ -391,7 +391,7 @@ export function renderSemSection(section: SemSection, page: SemPageData): ReactN
                 text={semInline(section.text)}
                 below={<>
                     <div style={{ maxWidth: 760, margin: '0 auto 32px auto' }}>
-                        <SemVideo videoId={video.id} title={video.title} duration={video.duration} startAt={video.startAt} />
+                        <SemVideo videoId={video.id} title={video.title} duration={video.duration} startAt={video.startAt} thumbnail={'thumbnail' in video ? video.thumbnail : undefined} />
                     </div>
                     {renderInstall(section.install, true)}
                     {renderAgentPrompt(section.agentPrompt, prefix, true)}
