@@ -40,7 +40,7 @@ import {
     iterateCheckpoint
 } from '../plugins/replication-mongodb/index.mjs';
 import config from './unit/config.ts';
-import { randomString, waitUntil } from 'async-test-util';
+import { randomString, wait, waitUntil } from 'async-test-util';
 import { MONGO_OPTIONS_DRIVER_INFO } from '../plugins/storage-mongodb/index.mjs';
 import { MongoDBCheckpointIterationState } from '../src/plugins/replication-mongodb/index.ts';
 import { replicateRxCollection } from '../plugins/replication/index.mjs';
@@ -410,6 +410,71 @@ describe('replication-mongodb.test.ts', function () {
             assert.strictEqual(state.length, 0, 'must have deleted the doc on the server');
 
             await collection.database.remove();
+        });
+    });
+    describe('connection loss', () => {
+        it('should continue pulling after the connection to the server was lost and is back again', async () => {
+            await cleanUpServer();
+            const net = await import('node:net');
+            let proxyPort = 0;
+            let sockets: any[] = [];
+            function startProxy(): Promise<any> {
+                const server = net.createServer((client: any) => {
+                    const upstream = net.connect(27017, '127.0.0.1');
+                    sockets.push(client, upstream);
+                    client.on('error', () => { });
+                    upstream.on('error', () => { });
+                    client.pipe(upstream);
+                    upstream.pipe(client);
+                });
+                return new Promise(res => server.listen(proxyPort, '127.0.0.1', () => {
+                    proxyPort = (server.address() as { port: number; }).port;
+                    res(server);
+                }));
+            }
+            async function stopProxy(server: any) {
+                const closed = new Promise(res => server.close(res));
+                sockets.forEach(socket => socket.destroy());
+                sockets = [];
+                await closed;
+            }
+
+            let proxy = await startProxy();
+            const collection = await humansCollection.create(0);
+            const replicationState = replicateMongoDB({
+                mongodb: {
+                    collectionName: mongoCollectionName,
+                    connection: 'mongodb://127.0.0.1:' + proxyPort + '/?directConnection=true&serverSelectionTimeoutMS=500',
+                    databaseName: mongoDatabaseName
+                },
+                replicationIdentifier: randomToken(10),
+                collection,
+                retryTime: 100,
+                pull: {
+                    batchSize
+                }
+            });
+            await insertDocument({ passportId: 'before-loss', firstName: 'a', lastName: 'a' });
+            await replicationState.awaitInSync();
+
+            // connection loss
+            await stopProxy(proxy);
+            await insertDocument({ passportId: 'while-offline', firstName: 'a', lastName: 'a' });
+            replicationState.reSync();
+            await wait(1500);
+
+            // connection is back
+            proxy = await startProxy();
+            await insertDocument({ passportId: 'after-loss', firstName: 'a', lastName: 'a' });
+            await waitUntil(async () => {
+                replicationState.reSync();
+                const docs = await collection.find().exec();
+                return docs.length === 3;
+            }, 10000, 200);
+
+            await replicationState.cancel();
+            await collection.database.close();
+            await stopProxy(proxy);
         });
     });
     describe('conflict handling', () => {
