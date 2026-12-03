@@ -303,6 +303,57 @@ describe('replication-nats.test.js', () => {
         getPrimaryOfServerDoc: (doc) => doc.passportId,
     });
 
+    describe('pull', () => {
+        it('should pull all documents when a document has multiple messages after the checkpoint', async function () {
+            this.timeout(30 * 1000);
+            const connectionState = await connectionStatePromise;
+            const natsName = randomToken(10);
+            await connectionState.jsm.streams.add({
+                name: natsName,
+                subjects: [natsName + '.*']
+            });
+            async function publishDoc(id: string, name: string) {
+                const docData = schemaObjects.humanWithTimestampData({ id, name });
+                await connectionState.js.publish(
+                    getNatsDocumentSubject(natsName, id),
+                    connectionState.jc.encode(Object.assign({ _deleted: false }, docData))
+                );
+            }
+            const collection = await humansCollection.createHumanWithTimestamp(0, undefined, false);
+            async function pullOnce() {
+                const replicationState = replicateNats<TestDocType>({
+                    collection,
+                    replicationIdentifier: 'nats-pull-once-' + natsName,
+                    streamName: natsName,
+                    subjectPrefix: natsName,
+                    connection: connectionSettings,
+                    live: false,
+                    pull: {
+                        batchSize: 2
+                    }
+                });
+                ensureReplicationHasNoErrors(replicationState);
+                await replicationState.awaitInitialReplication();
+                await replicationState.cancel();
+            }
+
+            await publishDoc('first', 'first');
+            await pullOnce();
+            assert.ok(await collection.findOne('first').exec());
+
+            await publishDoc('updated', 'v1');
+            await publishDoc('updated', 'v2');
+            await publishDoc('updated', 'v3');
+            await publishDoc('last', 'last');
+            await pullOnce();
+
+            const updatedDoc = await collection.findOne('updated').exec(true);
+            assert.strictEqual(updatedDoc.name, 'v3');
+            assert.ok(await collection.findOne('last').exec(), 'must have pulled the last document');
+
+            await collection.database.close();
+        });
+    });
     describe('special chars in primary keys', () => {
         async function getServerSubjects(name: string): Promise<string[]> {
             const connectionState = await connectionStatePromise;
