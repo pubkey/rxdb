@@ -271,6 +271,8 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
         });
     }
 
+    replicationState.onCancel.push(() => mongoClient.close());
+
     startReplicationOnLeaderShip(options.waitForLeadership, replicationState);
     return replicationState;
 }
