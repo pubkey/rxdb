@@ -163,6 +163,12 @@ const replicationPool = await replicateWebRTC({
 });
 ```
 
+## Migrate from GUN to RxDB with an AI Agent
+
+Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from GUN to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
+
+<MigrationAgentPrompt id="gundb" />
+
 ## FAQ
 
 <Faq>

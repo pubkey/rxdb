@@ -9,6 +9,7 @@ import { PremiumIcon } from '@site/src/components/icons/premium';
 import { IconWarning } from '@site/src/components/icons/warning';
 import { IconCheck } from '@site/src/components/icons/check';
 import { IconClose } from '@site/src/components/icons/close';
+import { MigrationAgentPrompt } from '@site/src/components/migration-agent-prompt';
 
 function Code(props: React.ComponentProps<'code'>) {
     const isInline =
@@ -30,4 +31,5 @@ export default {
     IconWarning,
     IconCheck,
     IconClose,
+    MigrationAgentPrompt,
 };

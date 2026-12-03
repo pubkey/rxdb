@@ -527,6 +527,12 @@ server {
 | **Schema migrations** | Manual | Automatic via versioned strategies |
 | **Backend flexibility** | CouchDB protocol only | CouchDB, Supabase, GraphQL, HTTP, WebRTC |
 
+## Migrate from CouchDB to RxDB with an AI Agent
+
+Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from CouchDB to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
+
+<MigrationAgentPrompt id="couchdb" />
+
 ---
 
 ## FAQ

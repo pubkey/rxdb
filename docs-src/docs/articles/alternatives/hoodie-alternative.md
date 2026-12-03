@@ -174,6 +174,10 @@ A typical Hoodie migration follows these steps:
 
 If you currently use PouchDB directly (with or without Hoodie), the migration is even smaller: replace the PouchDB instance with an RxDB collection, keep the same CouchDB server, and gain schemas, observables, and conflict handling on top.
 
+Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from Hoodie to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
+
+<MigrationAgentPrompt id="hoodie" />
+
 ## FAQ
 
 <Faq>

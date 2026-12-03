@@ -434,6 +434,12 @@ myDatabase.todos.find().sort({ dueAt: 'asc' }).$.subscribe(todos => {
 
 From here, you can add [replication](../../replication.md) to sync with any backend, connect a frontend framework, and deploy to web, desktop, or mobile using the same codebase.
 
+## Migrate from Meteor to RxDB with an AI Agent
+
+Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from Meteor to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
+
+<MigrationAgentPrompt id="meteor" />
+
 ---
 
 ## FAQ

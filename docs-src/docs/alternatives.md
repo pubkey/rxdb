@@ -50,6 +50,8 @@ Firebase is a **platform** developed by Google for creating mobile and web appli
 
 The firebase realtime database was the first database in firestore. It has to be mentioned that in this context, "realtime" means **"realtime replication"**, not "realtime computing". The firebase realtime database stores data as a big unstructured JSON tree that is replicated between clients and the backend.
 
+<MigrationAgentPrompt id="firebase-realtime-database" />
+
 #### Firebase - Cloud Firestore
 
 The firestore is the successor to the realtime database. The big difference is that it behaves more like a 'normal' database that stores data as documents inside of collections. The conflict resolution strategy of firestore is always *last-write-wins* which might or might not be suitable for your use case.
@@ -57,6 +59,8 @@ The firestore is the successor to the realtime database. The big difference is t
 The biggest difference to RxDB is that firebase products are only able to be used on top of the Firebase cloud hosted backend, which creates a vendor lock-in. RxDB can replicate with any self hosted CouchDB server or custom GraphQL endpoints. You can even replicate Firestore to RxDB with the [Firestore Replication Plugin](./replication-firestore.md).
 
 [Read more about why RxDB is a good alternative to Firebase](./articles/firebase-realtime-database-alternative.md).
+
+<MigrationAgentPrompt id="firestore" />
 
 ### Meteor
 
@@ -73,12 +77,16 @@ While testing, it has proven to be impossible to make a meteor app **offline fir
 
 [Read more about why RxDB is a good alternative to Meteor](./articles/alternatives/meteor-alternative.md).
 
+<MigrationAgentPrompt id="meteor" />
+
 ### Minimongo
 
 Forked in Jan 2014 from meteorJSs' minimongo package, Minimongo is a client-side, in-memory, JavaScript version of MongoDB with backend replication over HTTP. Similar to MongoDB, it stores data in documents inside of [collections](./rx-collection.md) and also has the same query syntax. Minimongo has different storage adapters for IndexedDB, WebSQL, [LocalStorage](./articles/localstorage.md) and SQLite.
 Compared to RxDB, Minimongo has no concept of revisions or conflict handling, which might lead to undefined behavior when used with replication or in multiple browser tabs. Minimongo has no observable queries or changestream.
 
 [Read more about why RxDB is a good alternative to Minimongo](./articles/alternatives/minimongo-alternative.md).
+
+<MigrationAgentPrompt id="minimongo" />
 
 ### WatermelonDB
 
@@ -90,6 +98,8 @@ WatermelonDB is a reactive & asynchronous JavaScript database. While originally 
 In React Native, WatermelonDB uses the provided SQLite database. Also there is an Expo plugin for WatermelonDB. In a browser, WatermelonDB uses the LokiJS in-memory database to store and query data. WatermelonDB is one of the rare projects that support both Flow and Typescript at the same time.
 
 [Read more about why RxDB is a good alternative to WatermelonDB](./articles/alternatives/watermelondb-alternative.md).
+
+<MigrationAgentPrompt id="watermelondb" />
 
 ### AWS Amplify
 <p align="center">
@@ -122,6 +132,8 @@ The biggest difference to RxDB is that you have to use the AWS cloud backends. T
 
 [Read more about why RxDB is a good alternative to AWS Amplify DataStore](./articles/alternatives/aws-amplify-datastore-alternative.md).
 
+<MigrationAgentPrompt id="aws-amplify-datastore" />
+
 
 ### RethinkDB
 
@@ -134,11 +146,15 @@ RethinkDB is not a client side database, it streams data from the backend to the
 
 [Read more about why RxDB is a good alternative to RethinkDB](./articles/alternatives/rethinkdb-alternative.md).
 
+<MigrationAgentPrompt id="rethinkdb" />
+
 ### Horizon
 
 Horizon is the client side library for RethinkDB which provides useful functions like authentication, permission management and subscription to a RethinkDB backend. Offline support [never made](https://github.com/rethinkdb/horizon/issues/58) it to horizon.
 
 [Read more about why RxDB is a good alternative to Horizon](./articles/alternatives/horizon-alternative.md).
+
+<MigrationAgentPrompt id="horizon" />
 
 ### Supabase
 
@@ -151,6 +167,8 @@ Supabase labels itself as "*an open source Firebase alternative*". It is a colle
 
 [Read more about why RxDB is a good alternative to Supabase](./articles/alternatives/supabase-alternative.md).
 
+<MigrationAgentPrompt id="supabase" />
+
 ### CouchDB
 
 <p align="center">
@@ -161,6 +179,8 @@ Apache CouchDB is a server-side, document-oriented database that is mostly known
 CouchDB has a changestream and a query syntax similar to MongoDB.
 
 [Read more about why RxDB is a good alternative to CouchDB](./articles/alternatives/couchdb-alternative.md).
+
+<MigrationAgentPrompt id="couchdb" />
 
 ### PouchDB
 
@@ -175,12 +195,16 @@ RxDB was originally build around PouchDB until the storage layer was abstracted 
 
 [Read more about why RxDB is a good alternative to PouchDB](./articles/alternatives/pouchdb-alternative.md).
 
+<MigrationAgentPrompt id="pouchdb" />
+
 ### Couchbase
 
 Couchbase (originally known as Membase) is another NoSQL document database made for realtime applications.
 It uses the N1QL query language which is more SQL like compared to other NoSQL query languages. In theory you can achieve replication of a Couchbase with a PouchDB database, but this has shown to be not [that easy](https://github.com/pouchdb/pouchdb/issues/7793#issuecomment-501624297).
 
 [Read more about why RxDB is a good alternative to Couchbase](./articles/alternatives/couchbase-alternative.md).
+
+<MigrationAgentPrompt id="couchbase" />
 
 ### Cloudant
 
@@ -190,6 +214,8 @@ It was bought by IBM in 2014 and since 2018 the Cloudant Shared Plan is retired 
 
 [Read more about why RxDB is a good alternative to Cloudant](./articles/alternatives/cloudant-alternative.md).
 
+<MigrationAgentPrompt id="cloudant" />
+
 ### Hoodie
 
 Hoodie is a backend solution that enables offline-first JavaScript frontend development without having to write backend code. Its main goal is to abstract away configuration into simple calls to the Hoodie API.
@@ -197,6 +223,8 @@ It uses CouchDB in the backend and PouchDB in the frontend to enable offline-fir
 The last commit for hoodie was one year ago and the website (hood.ie) is offline which indicates it is not an active project anymore.
 
 [Read more about why RxDB is a good alternative to Hoodie](./articles/alternatives/hoodie-alternative.md).
+
+<MigrationAgentPrompt id="hoodie" />
 
 ### LokiJS
 
@@ -207,6 +235,8 @@ In the past, RxDB supported using [LokiJS as RxStorage](./rx-storage-lokijs.md) 
 
 [Read more about why RxDB is a good alternative to LokiJS](./articles/alternatives/lokijs-alternative.md).
 
+<MigrationAgentPrompt id="lokijs" />
+
 ### Gundb
 
 GUN is a JavaScript graph database. While having many features, the **decentralized** replication is the main unique selling point. You can replicate data Peer-to-Peer without any centralized backend server. GUN has several other features that are useful on top of that, like [encryption](./encryption.md) and authentication.
@@ -215,11 +245,15 @@ While testing it was really hard to get basic things running. GUN is open source
 
 [Read more about why RxDB is a good alternative to Gundb](./articles/alternatives/gundb-alternative.md).
 
+<MigrationAgentPrompt id="gundb" />
+
 ### sql.js
 
 sql.js is a javascript library to run SQLite on the web. It uses a virtual database file stored in memory and does not have any persistence. All data is lost once the JavaScript process exits. sql.js is created by compiling SQLite to WebAssembly so it has about the same features as SQLite. For older browsers there is a JavaScript fallback.
 
 [Read more about why RxDB is a good alternative to sql.js](./articles/alternatives/sql-js-alternative.md).
+
+<MigrationAgentPrompt id="sql-js" />
 
 
 ### absurd-sQL
@@ -227,6 +261,8 @@ sql.js is a javascript library to run SQLite on the web. It uses a virtual datab
 Absurd-sql is a project that implements an IndexedDB-based persistence for sql.js. Instead of directly writing data into the IndexedDB, it treats IndexedDB like a disk and stores data in blocks there which shows to have a much better performance, mostly because of how [performance expensive](./slow-indexeddb.md) IndexedDB transactions are.
 
 [Read more about why RxDB is a good alternative to absurd-sQL](./articles/alternatives/absurd-sql-alternative.md).
+
+<MigrationAgentPrompt id="absurd-sql" />
 
 ### NeDB
 
@@ -236,6 +272,8 @@ Like LokiJS it has persistence adapters for IndexedDB etc. to persist the databa
 The last commit to NeDB was in **2016**.
 
 [Read more about why RxDB is a good alternative to NeDB](./articles/alternatives/nedb-alternative.md).
+
+<MigrationAgentPrompt id="nedb" />
 
 ### Dexie.js
 
@@ -247,6 +285,8 @@ RxDB supports using [Dexie.js as Database storage](./rx-storage-dexie.md) which 
 
 [Read more about why RxDB is a good alternative to Dexie.js](./articles/alternatives/dexie-alternative.md).
 
+<MigrationAgentPrompt id="dexie" />
+
 ### LowDB
 
 LowDB is a small, local JSON database powered by the Lodash library. It is designed to be simple, easy to use, and straightforward. LowDB allows you to perform native JavaScript queries and persist data in a flat JSON file. Written in TypeScript, it's particularly well-suited for small projects, prototyping, or when you need a lightweight, file-based database.
@@ -255,10 +295,14 @@ As an alternative to LowDB, [RxDB](./) offers real-time [reactivity](./reactivit
 
 [Read more about why RxDB is a good alternative to LowDB](./articles/alternatives/lowdb-alternative.md).
 
+<MigrationAgentPrompt id="lowdb" />
+
 ### localForage
 localForage is a popular JavaScript library for offline storage that provides a simple, promise-based API. It abstracts over different storage mechanisms such as [IndexedDB](./rx-storage-indexeddb.md), WebSQL, or [localStorage](./articles/localstorage.md), making it easier to write code once and have it work seamlessly across various browsers. While localForage is great for storing data locally in a key-value manner, it doesn't provide the real-time reactive queries, [conflict handling](./transactions-conflicts-revisions.md), or revision-based replication that RxDB does. This makes localForage a useful choice for straightforward caching or persistent storage needs, but not ideal for advanced offline-first scenarios requiring multi-user collaboration or complex querying.
 
 [Read more about why RxDB is a good alternative to localForage](./articles/alternatives/localforage-alternative.md).
+
+<MigrationAgentPrompt id="localforage" />
 
 ### MongoDB Realm
 
@@ -269,6 +313,8 @@ Now Realm is made for replication with the MongoDB Realm Sync based on the Mongo
 
 [Read more about why RxDB is a good alternative to MongoDB Realm](./articles/alternatives/mongodb-realm-alternative.md). If you plan to switch, follow the [Realm to RxDB migration guide](./articles/realm-to-rxdb-migration.md).
 
+<MigrationAgentPrompt id="mongodb-realm" />
+
 ### Apollo
 
 The Apollo [GraphQL](./replication-graphql.md) platform is made to transfer data between a server to UI applications over GraphQL endpoints. It contains several tools like GraphQL clients in different languages or libraries to create GraphQL endpoints.
@@ -277,6 +323,8 @@ While it is has different caching features for offline usage, compared to RxDB i
 
 [Read more about why RxDB is a good alternative to Apollo](./articles/alternatives/apollo-alternative.md).
 
+<MigrationAgentPrompt id="apollo" />
+
 ### Replicache 
 
 Replicache is a client-side sync framework for building realtime, collaborative, [local-first](./articles/local-first-future.md) web apps. It claims to work with most backend stacks. In contrast to other local first tools, replicache does not work like a local database. Instead it runs on so called `mutators` that unify behavior on the client and server side. So instead of implementing and calling REST routes on both sides of your stack, you will implement mutators that define a specific delta behavior based on the input data. To observe data in replicache, there are `subscriptions` that notify your frontend application about changes to the state.
@@ -284,11 +332,15 @@ Replicache can be used in most frontend technologies like browsers, React/Remix,
 
 [Read more about why RxDB is a good alternative to Replicache](./articles/alternatives/replicache-alternative.md).
 
+<MigrationAgentPrompt id="replicache" />
+
 ### InstantDB
 
 InstantDB is designed for real-time data synchronization with built-in offline support, allowing changes to be queued locally and [synced](./replication.md) when the user reconnects. While it offers seamless [optimistic updates](./articles/optimistic-ui.md) and rollback capabilities, its offline-first design is not as mature or comprehensive as RxDB's - the [offline data](./articles/offline-database.md) is more of a cache, not a full-database sync. The query language used is Datalog, and the backend sync service is written in Clojure. InstantDB is focused more on simplicity and real-time collaboration, with fewer customization options for storage or conflict resolution compared to RxDB, which supports various storage adapters and advanced conflict handling via CRDTs. In August 2026 the Instant team joined OpenAI, new Instant Cloud signups were closed, and all Instant Cloud apps shut down on August 31, 2027.
 
 [Read more about why RxDB is a good alternative to InstantDB](./articles/alternatives/instantdb-alternative.md).
+
+<MigrationAgentPrompt id="instantdb" />
 
 
 ### Yjs
@@ -297,11 +349,15 @@ Yjs is a [CRDT-based](./crdt.md) (Conflict-free Replicated Data Type) library fo
 
 [Read more about why RxDB is a good alternative to Yjs](./articles/alternatives/yjs-alternative.md).
 
+<MigrationAgentPrompt id="yjs" />
+
 ### ElectricSQL
 
 ElectricSQL is a read-path sync engine that streams partial "shapes" of a Postgres database to clients over HTTP. Writes go through your own API, because Electric does not sync the write path. The sync service is written in Elixir. In August 2026 the Electric team joined Databricks and Electric Cloud was shut down, so Cloud users have to self-host the sync service or move to another stack.
 
 [Read more about why RxDB is a good alternative to ElectricSQL](./articles/alternatives/electricsql-alternative.md).
+
+<MigrationAgentPrompt id="electricsql" />
 
 ### SignalDB
 
@@ -309,11 +365,15 @@ SignalDB provides a reactive, in-memory local-first JavaScript database with rea
 
 [Read more about why RxDB is a good alternative to SignalDB](./articles/alternatives/signaldb-alternative.md).
 
+<MigrationAgentPrompt id="signaldb" />
+
 ### Ditto
 
 Ditto is a closed-source, edge-native database whose native SDKs sync device-to-device over Bluetooth LE, peer-to-peer WiFi, and LAN without a server, which is a capability RxDB does not have. But the mesh is native only: per the Ditto docs, web browsers cannot use those peer-to-peer transports and the Web SDK connects to Ditto Server over WebSockets, so for a JavaScript client the connection shape is the same as RxDB WebSocket replication. Ditto Cloud is metered per device connection, storage, and data transfer, while the RxDB core is Apache 2.0 with a backend you own.
 
 [Read more about why RxDB is a good alternative to Ditto](./articles/alternatives/ditto-alternative.md).
+
+<MigrationAgentPrompt id="ditto" />
 
 ### PowerSync
 
@@ -321,17 +381,23 @@ PowerSync is a "framework" for implementing local-first solutions. It centralize
 
 [Read more about why RxDB is a good alternative to PowerSync](./articles/alternatives/powersync-alternative.md).
 
+<MigrationAgentPrompt id="powersync" />
+
 ### Turso and libSQL
 
 Turso maintains libSQL, an open source fork of SQLite, and Turso Database, a rewrite of SQLite in Rust. Both run in the browser through WebAssembly. Turso Database stores data in OPFS through a Web Worker, which requires COOP and COEP headers and does not allow the same database to be used from several tabs. The libSQL WASM client is experimental and does not support sync. Turso Cloud adds hosted databases and server-side sync, and in October 2026 Supabase announced that it is acquiring Turso.
 
 [Read more about why RxDB is a good alternative to Turso and libSQL](./articles/alternatives/turso-alternative.md).
 
+<MigrationAgentPrompt id="turso" />
+
 ### Convex
 
 Convex is a reactive backend for TypeScript apps. Queries and mutations are TypeScript functions that run on the server, and clients subscribe to queries over a WebSocket. Convex is online-first: the client caches query results in memory and, according to Convex, it "doesn't currently provide a full offline sync mechanism". RxDB can replace Convex for local-first apps, or sit next to it as the offline layer by replicating through Convex queries and mutations.
 
 [Read more about why RxDB is a good alternative to Convex](./articles/alternatives/convex-alternative.md).
+
+<MigrationAgentPrompt id="convex" />
 
 # Read further
 

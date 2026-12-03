@@ -488,6 +488,10 @@ db.todos.find({ selector: { done: false } }).$.subscribe(todos => {
 
 The backend can remain AppSync during migration. Point the RxDB GraphQL replication plugin at the same AppSync endpoint and the data keeps flowing while you replace the client layer.
 
+Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from AWS Amplify DataStore to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
+
+<MigrationAgentPrompt id="aws-amplify-datastore" />
+
 ---
 
 ## Getting Started with RxDB

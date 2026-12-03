@@ -161,6 +161,12 @@ Earlier RxDB versions shipped a `lokijs` RxStorage that wrapped LokiJS as a back
 
 If you previously used the LokiJS RxStorage, the migration is to pick whichever of those storages matches your durability needs and switch the `storage` option of `createRxDatabase`. Schemas and collection definitions stay the same.
 
+## Migrate from LokiJS to RxDB with an AI Agent
+
+Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from LokiJS to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
+
+<MigrationAgentPrompt id="lokijs" />
+
 ## FAQ
 
 <Faq>

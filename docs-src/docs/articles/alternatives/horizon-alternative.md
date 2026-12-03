@@ -541,6 +541,12 @@ This works entirely offline. Connect a replication plugin when you need server s
 
 </ComparisonTable>
 
+## Migrate from Horizon to RxDB with an AI Agent
+
+Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from Horizon to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
+
+<MigrationAgentPrompt id="horizon" />
+
 ---
 
 ## FAQ
