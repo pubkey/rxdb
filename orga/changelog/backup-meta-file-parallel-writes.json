@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX backup plugin wrote the `backup_meta.json` file in parallel when multiple collections were backed up, which could leave the file as invalid JSON so that all later backup runs failed",
+    "links": [],
+    "priority": 5
+}
