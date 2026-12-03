@@ -385,6 +385,27 @@ modes.forEach(mode => {
                 c.database.close();
             });
         });
+        describe('issues', () => {
+            it('re-inserting a removed document with an inline attachment must store the attachment data', async () => {
+                const c = await createCompressedAttachmentsCollection(0);
+                const docData = schemaObjects.humanData();
+                const textData = 'compress me '.repeat(30);
+                const doc = await c.insert(docData);
+                await doc.remove();
+                await c.insert({
+                    ...docData,
+                    _attachments: [{
+                        id: 'a.txt',
+                        type: 'text/plain',
+                        data: createBlob(textData, 'text/plain')
+                    }]
+                });
+                const reinserted = await c.findOne(docData.passportId).exec(true);
+                const attachmentData = await ensureNotFalsy(reinserted.getAttachment('a.txt')).getStringData();
+                assert.strictEqual(attachmentData, textData);
+                c.database.close();
+            });
+        });
 
 
     });

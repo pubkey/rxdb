@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX re-inserting a removed document with an inline attachment stored the attachment data compressed twice when the attachments-compression plugin was used",
+    "links": [],
+    "priority": 5
+}
