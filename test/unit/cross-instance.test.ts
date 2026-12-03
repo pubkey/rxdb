@@ -304,13 +304,20 @@ describe('cross-instance.test.js', () => {
                 });
                 return collections.human;
             };
-            for (let round = 0; round < 6; round++) {
+            /**
+             * The random-delay storage delays every storage call by 20-100ms,
+             * so the full test would run for minutes there.
+             */
+            const isRandomDelay = config.storage.name.includes('random-delay');
+            const rounds = isRandomDelay ? 2 : 6;
+            const docsPerInstance = isRandomDelay ? 20 : 100;
+            for (let round = 0; round < rounds; round++) {
                 const name = randomToken(10);
                 const c1 = await createCollection(name);
                 const lastEventAgeById = new Map<string, number>();
                 const eventSub = c1.$.subscribe(event => lastEventAgeById.set(event.documentId, event.documentData.age));
 
-                const ids = new Array(300).fill(0).map((_, i) => 'doc' + i);
+                const ids = new Array(docsPerInstance * 3).fill(0).map((_, i) => 'doc' + i);
                 const otherCollections = [
                     await createCollection(name),
                     await createCollection(name),
@@ -319,7 +326,7 @@ describe('cross-instance.test.js', () => {
                 let running = true;
                 const otherInstanceWrites = (async () => {
                     for (let i = 0; i < ids.length; i++) {
-                        const c2 = otherCollections[Math.floor(i / 100)];
+                        const c2 = otherCollections[Math.floor(i / docsPerInstance)];
                         await c2.insert(schemaObjects.humanData(ids[i], 1, 'first'));
                         await c2.upsert(schemaObjects.humanData(ids[i], 2, 'first'));
                     }
