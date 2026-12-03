@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX backup plugin wrote the `backup_meta.json` file in parallel when multiple collections were backed up, which could leave the file as invalid JSON so that all later backup runs failed",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9950",
+            "linkText": "#9950"
+        }
+    ],
+    "priority": 5
+}

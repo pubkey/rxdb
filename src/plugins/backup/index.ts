@@ -214,9 +214,9 @@ export class RxBackupState {
                         );
                     }
                     meta.collectionStates[collectionName].checkpoint = lastCheckpoint;
-                    await setMeta(this.options, meta);
                 })
         );
+        await setMeta(this.options, meta);
 
         if (!this.initialReplicationDone$.getValue()) {
             this.initialReplicationDone$.next(true);

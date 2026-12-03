@@ -1,5 +1,7 @@
 import * as path from 'node:path';
 import * as fs from 'node:fs';
+import nodeFs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 
 import assert from 'assert';
 import { waitUntil } from 'async-test-util';
@@ -7,10 +9,14 @@ import { firstValueFrom } from 'rxjs';
 import config, { getRootPath } from './config.ts';
 
 import {
-    addRxPlugin, createBlob
+    addRxPlugin,
+    createBlob,
+    createRxDatabase,
+    randomToken
 } from '../../plugins/core/index.mjs';
 import {
     schemaObjects,
+    schemas,
     isNode,
     createAttachments,
     humansCollection
@@ -487,6 +493,63 @@ describe('backup.test.ts', () => {
             });
 
             await collection.database.close();
+        });
+        it('should not write the meta file in parallel when multiple collections are backed up', async () => {
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            await db.addCollections({
+                first: { schema: schemas.human },
+                second: { schema: schemas.human }
+            });
+            await db.first.insert(schemaObjects.humanData());
+            await db.second.insert(schemaObjects.humanData());
+
+            const directory = getBackupDir();
+            const metaFileLocation = path.join(directory, 'backup_meta.json');
+
+            /**
+             * Parallel fs.writeFile() calls to the same file
+             * can leave the file with mixed content.
+             * The writes to the meta file are delayed here
+             * so that parallel writes overlap every time.
+             */
+            const originalWriteFile = nodeFs.writeFile;
+            let runningMetaWrites = 0;
+            let maxRunningMetaWrites = 0;
+            (nodeFs as any).writeFile = function (location: any, data: any, encoding: any, callback: any) {
+                if (location !== metaFileLocation) {
+                    return (originalWriteFile as any)(location, data, encoding, callback);
+                }
+                runningMetaWrites++;
+                maxRunningMetaWrites = Math.max(maxRunningMetaWrites, runningMetaWrites);
+                setTimeout(() => {
+                    (originalWriteFile as any)(location, data, encoding, (err: any) => {
+                        runningMetaWrites--;
+                        callback(err);
+                    });
+                }, 50);
+            };
+            syncBuiltinESMExports();
+
+            try {
+                const backupState = db.backup({
+                    live: false,
+                    directory,
+                    attachments: false
+                });
+                await backupState.awaitInitialBackup();
+            } finally {
+                (nodeFs as any).writeFile = originalWriteFile;
+                syncBuiltinESMExports();
+            }
+
+            await db.close();
+
+            assert.strictEqual(maxRunningMetaWrites, 1);
+            const meta: BackupMetaFileContent = JSON.parse(fs.readFileSync(metaFileLocation, 'utf-8'));
+            assert.deepStrictEqual(Object.keys(meta.collectionStates).sort(), ['first', 'second']);
         });
     });
 });
