@@ -160,7 +160,7 @@ export function CostCalculator(props: {
     const [readsPerDay, setReadsPerDay] = useState(200);
     const [changesPerDay, setChangesPerDay] = useState(10);
     const users = USER_STEPS[userStep];
-    const cloud = users * readsPerDay * 30 / 1000000 * price;
+    const cloud = users * (readsPerDay + changesPerDay) * 30 / 1000000 * price;
     const local = users * changesPerDay * 30 / 1000000 * price;
     const saved = cloud > 0 ? Math.round((1 - local / cloud) * 100) : 0;
 
