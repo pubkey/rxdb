@@ -537,9 +537,9 @@ export const ERROR_MESSAGES = {
     },
     DOC4: {
         message: 'RxDocument.get$ cannot observe a non-existed field',
-        cause: 'The field you tried to observe is not defined in the schema.',
-        fix: 'Check the field name and schema definition.',
-        docs: ''
+        cause: 'The field you tried to observe is not defined in the schema and is not inside of an object without defined properties.',
+        fix: 'Check the field name and schema definition. To observe fields with dynamic keys, define the parent field as an object without properties, like { type: \'object\' }.',
+        docs: 'https://rxdb.info/rx-document.html?console=errors&code=DOC4#get'
     },
     DOC5: {
         message: 'RxDocument.populate() cannot populate a non-existed field',
