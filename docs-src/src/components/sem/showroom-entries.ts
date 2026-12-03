@@ -185,7 +185,7 @@ export const SHOWROOM_ENTRIES: ShowroomEntry[] = [
     block('video', 'default video', { type: 'video' }),
     block('demo', 'offline sync demo', { type: 'demo' }),
     block('sync-simulation', 'animated', { type: 'sync-simulation' }),
-    block('benchmark-live', 'runs in the browser', { type: 'benchmark-live', documents: 5000 }),
+    block('benchmark-live', 'runs in the browser', { type: 'benchmark-live' }),
     block('latency-compare', 'local write vs server round trip', { type: 'latency-compare' }),
     block('cost-calculator', 'Firestore read pricing', { type: 'cost-calculator' }),
     block('data-flow-pipeline', 'default stages', { type: 'data-flow-pipeline' }),

@@ -1,4 +1,5 @@
-import React, { ReactNode, useEffect, useState } from 'react';
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
+import type { RxDatabase } from '../../../../plugins/core';
 import { semStyles } from './sem-sections';
 import { Button } from '../button';
 import { Tabs } from '../tabs';
@@ -6,6 +7,7 @@ import { REVIEW_ITEMS } from '../review-block';
 import { triggerTrackingEvent } from '../trigger-event';
 import { outboundProps } from './sem-inline';
 import { SemArrow } from './sem-icons';
+import { IconClose } from '../icons/close';
 
 /**
  * Interactive blocks for the data-driven SEM pages.
@@ -42,12 +44,55 @@ const smallButton: React.CSSProperties = {
     textAlign: 'left',
 };
 
+type PreparedBenchmark = { db: RxDatabase; };
+
+/**
+ * Loads RxDB and creates the empty database and collection,
+ * so the click only has to run the measured part.
+ */
+async function prepareBenchmark(): Promise<PreparedBenchmark> {
+    const [{ createRxDatabase, removeRxDatabase }, { getRxStorageDexie }] = await Promise.all([
+        import('../../../../plugins/core'),
+        import('../../../../plugins/storage-dexie')
+    ]);
+    const storage = getRxStorageDexie();
+    /**
+     * A preloaded database is not removed when the tab is closed,
+     * so the fixed name lets the next visit clean it up.
+     */
+    await removeRxDatabase('sembenchmark', storage, false);
+    const db = await createRxDatabase({
+        name: 'sembenchmark',
+        storage,
+        multiInstance: false
+    });
+    await db.addCollections({
+        todos: {
+            schema: {
+                version: 0,
+                primaryKey: 'id',
+                type: 'object',
+                properties: {
+                    id: { type: 'string', maxLength: 100 },
+                    name: { type: 'string' },
+                    done: { type: 'boolean' },
+                    priority: { type: 'number', minimum: 0, maximum: 10, multipleOf: 1 }
+                },
+                required: ['id', 'name', 'done', 'priority'],
+                indexes: ['priority']
+            }
+        }
+    });
+    return { db };
+}
+
 /**
  * Runs RxDB with the Dexie.js storage in the visitor's browser. RxDB is
- * only loaded after the click, so the block does not slow down the page.
+ * only loaded when the visitor points at the block or clicks, so the
+ * block does not slow down the page.
  */
 export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNode; trackingId: string; }) {
-    const count = Math.min(Math.max(props.documents ?? 10000, 100), 50000);
+    const count = Math.min(Math.max(props.documents ?? 100, 100), 50000);
     const [state, setState] = useState<
         | { status: 'idle'; }
         | { status: 'running'; step: string; }
@@ -55,36 +100,28 @@ export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNo
         | { status: 'error'; message: string; }
     >({ status: 'idle' });
 
+    const preparedRef = useRef<Promise<PreparedBenchmark> | null>(null);
+    useEffect(() => () => {
+        preparedRef.current?.then(prepared => prepared.db.remove()).catch(() => { });
+    }, []);
+
+    function preload(): Promise<PreparedBenchmark> {
+        if (!preparedRef.current) {
+            preparedRef.current = prepareBenchmark();
+            preparedRef.current.catch(() => {
+                preparedRef.current = null;
+            });
+        }
+        return preparedRef.current;
+    }
+
     async function run() {
         triggerTrackingEvent(props.trackingId, 0.5);
         setState({ status: 'running', step: 'Loading RxDB' });
         try {
-            const [{ createRxDatabase }, { getRxStorageDexie }] = await Promise.all([
-                import('../../../../plugins/core'),
-                import('../../../../plugins/storage-dexie')
-            ]);
-            const db = await createRxDatabase({
-                name: 'sembenchmark' + Date.now(),
-                storage: getRxStorageDexie(),
-                multiInstance: false
-            });
-            await db.addCollections({
-                todos: {
-                    schema: {
-                        version: 0,
-                        primaryKey: 'id',
-                        type: 'object',
-                        properties: {
-                            id: { type: 'string', maxLength: 100 },
-                            name: { type: 'string' },
-                            done: { type: 'boolean' },
-                            priority: { type: 'number', minimum: 0, maximum: 10, multipleOf: 1 }
-                        },
-                        required: ['id', 'name', 'done', 'priority'],
-                        indexes: ['priority']
-                    }
-                }
-            });
+            const prepared = preload();
+            preparedRef.current = null;
+            const { db } = await prepared;
             const docs = new Array(count).fill(0).map((_, i) => ({
                 id: 'todo' + i,
                 name: 'Todo number ' + i,
@@ -103,6 +140,7 @@ export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNo
             const t2 = performance.now();
             await db.remove();
             setState({ status: 'done', insertMs: t1 - t0, queryMs: t2 - t1, found: result.length });
+            void preload().catch(() => { });
         } catch (err) {
             setState({ status: 'error', message: String(err) });
         }
@@ -119,7 +157,13 @@ export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNo
             ? 'The benchmark could not run: ' + state.message
             : done ? 'Done. Measured on your device.' : '\u00a0';
 
-    return <div className="rxui-live-benchmark" style={{ ...semStyles.card, maxWidth: 640, width: '100%' }}>
+    return <div
+        className="rxui-live-benchmark"
+        style={{ ...semStyles.card, maxWidth: 640, width: '100%' }}
+        onMouseEnter={() => void preload().catch(() => { })}
+        onTouchStart={() => void preload().catch(() => { })}
+        onFocus={() => void preload().catch(() => { })}
+    >
         <div style={{ color: '#fff', fontWeight: 700, marginBottom: 6 }}>Run RxDB on your device</div>
         <div style={{ color: '#9aa0b4', fontSize: 14, marginBottom: 18 }}>
             Creates a database with the Dexie.js storage in this browser tab, inserts {count.toLocaleString('en-US')} documents and runs a sorted query. Nothing is sent to a server.
@@ -303,7 +347,7 @@ export function StorageQuiz(props: { trackingId: string; }) {
 export function NotForList(props: { items: { title: ReactNode; text: ReactNode; }[]; }) {
     return <div className="rxui-not-for" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 16 }}>
         {props.items.map((item, i) => <div key={i} style={{ ...semStyles.card, display: 'flex', gap: 14 }}>
-            <span style={{ color: '#ff5c7a', fontWeight: 800, fontSize: 18, lineHeight: 1.2 }}>&#10005;</span>
+            <IconClose color="#ff5c7a" style={{ width: 14, height: 14, flexShrink: 0, marginTop: 5 }} />
             <span>
                 <span style={{ display: 'block', color: '#fff', fontWeight: 700, marginBottom: 6 }}>{item.title}</span>
                 <span style={{ display: 'block', color: '#c9cbd6', fontSize: 14, lineHeight: 1.6 }}>{item.text}</span>
