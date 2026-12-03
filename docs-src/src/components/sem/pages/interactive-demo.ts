@@ -30,8 +30,8 @@ export const SEM_PAGE_INTERACTIVE_DEMO: SemPageData = {
             title: 'The Same Behavior in a Real App With **RxDB**',
             steps: [
                 { title: 'Write locally', text: 'Every write goes into the local database on the device. No request has to finish first.', code: 'await myDatabase.messages.insert(msg);' },
-                { title: 'Update the UI', text: 'The list is a reactive query. It re-renders on every insert, online or offline.', code: 'myDatabase.messages.find().$\n  .subscribe(renderChat);' },
-                { title: 'Sync on reconnect', text: 'When the connection is back, the replication pushes the local writes and pulls the writes of other devices.', code: 'replicateRxCollection({\n  collection: myDatabase.messages,\n  /* ... */\n});' },
+                { title: 'Update the UI', text: 'The list is a reactive query. It re-renders on every insert, online or offline.', code: 'myDatabase.messages.find().$\n    .subscribe(renderChat);' },
+                { title: 'Sync on reconnect', text: 'When the connection is back, the replication pushes the local writes and pulls the writes of other devices.', code: 'replicateRxCollection({\n    collection: myDatabase.messages,\n    /* ... */\n});' },
             ]
         },
         {

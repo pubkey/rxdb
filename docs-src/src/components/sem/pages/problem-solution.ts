@@ -61,7 +61,7 @@ export const SEM_PAGE_PROBLEM_SOLUTION: SemPageData = {
                 {
                     title: 'Store data locally',
                     text: 'Create a database with a storage for your runtime. Reads and writes go to the device.',
-                    code: 'await myDatabase.todos.insert({\n  id: \'todo1\',\n  name: \'Learn RxDB\'\n});'
+                    code: 'await myDatabase.todos.insert({\n    id: \'todo1\',\n    name: \'Learn RxDB\'\n});'
                 },
                 {
                     title: 'Connect your backend',
@@ -71,7 +71,7 @@ export const SEM_PAGE_PROBLEM_SOLUTION: SemPageData = {
                 {
                     title: 'Render from local data',
                     text: 'Subscribe to a query. The UI updates when local or remote changes arrive.',
-                    code: 'myDatabase.todos\n  .find({ selector: { done: false } })\n  .$.subscribe(renderList);'
+                    code: 'myDatabase.todos\n    .find({ selector: { done: false } })\n    .$.subscribe(renderList);'
                 },
             ]
         },

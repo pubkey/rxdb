@@ -1,5 +1,6 @@
 import React from 'react';
 import { LogoParts } from './shared';
+import { ARROW_RIGHT_PIXEL_PATHS } from '../icons/arrow-right-pixel';
 
 /**
  * An RxDB client replicates documents with a generic server.
@@ -24,6 +25,7 @@ export function ReplicationPushPull() {
                 .replication-push-pull .foot { fill: #752A8A; }
                 .replication-push-pull .rpp-lane { stroke: #A29DB6; stroke-width: 1; stroke-dasharray: 3 4; opacity: .55; }
                 .replication-push-pull .rpp-lbl { fill: #A29DB6; font-size: 9px; letter-spacing: .06em; font-family: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+                .replication-push-pull .rpp-arrow { fill: #A29DB6; shape-rendering: crispEdges; }
                 .replication-push-pull .rpp-tag { fill: #A29DB6; font-size: 10px; letter-spacing: .04em; font-family: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
                 .replication-push-pull .rpp-pk { transform-box: fill-box; opacity: 0; animation: replication-push-pull-push 3s linear infinite; }
                 .replication-push-pull .rpp-pl { transform-box: fill-box; opacity: 0; animation: replication-push-pull-pull 3s linear infinite; }
@@ -78,8 +80,14 @@ export function ReplicationPushPull() {
                     </g>
                     <line className="rpp-lane" x1="88" y1="53" x2="212" y2="53" />
                     <line className="rpp-lane" x1="88" y1="75" x2="212" y2="75" />
-                    <text className="rpp-lbl" x="150" y="44" textAnchor="middle">push →</text>
-                    <text className="rpp-lbl" x="150" y="94" textAnchor="middle">← pull</text>
+                    <text className="rpp-lbl" x="146" y="44" textAnchor="middle">push</text>
+                    <g className="rpp-arrow" transform="translate(162 37.5) scale(0.2)">
+                        {ARROW_RIGHT_PIXEL_PATHS.map(d => <path key={d} d={d} />)}
+                    </g>
+                    <g className="rpp-arrow" transform="translate(139 87.5) scale(-0.2 0.2)">
+                        {ARROW_RIGHT_PIXEL_PATHS.map(d => <path key={d} d={d} />)}
+                    </g>
+                    <text className="rpp-lbl" x="157" y="94" textAnchor="middle">pull</text>
                     <rect className="rpp-pk rpp-d0" x="86" y="50" width="10" height="6" rx="1.5" fill="#ED168F" />
                     <rect className="rpp-pk rpp-d1" x="86" y="50" width="10" height="6" rx="1.5" fill="#B2218B" />
                     <rect className="rpp-pk rpp-d2" x="86" y="50" width="10" height="6" rx="1.5" fill="#ED168F" />

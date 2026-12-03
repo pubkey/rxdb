@@ -124,6 +124,65 @@ export function SemCode(props: {
     return <SemCodeSingle code={props.code} title={props.title} compact={props.compact} />;
 }
 
+/**
+ * Splits a line after '.', '(' and ',' outside of strings and joins the
+ * parts with <wbr>, so a long call chain wraps where a developer would
+ * break it instead of inside a name.
+ */
+function withBreakPoints(line: string): ReactNode[] {
+    const parts: string[] = [];
+    let quote: string | undefined;
+    let start = 0;
+    for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (quote) {
+            if (char === quote && line[i - 1] !== '\\') {
+                quote = undefined;
+            }
+        } else if (char === '\'' || char === '"' || char === '`') {
+            quote = char;
+        } else if (char === '.' || char === '(' || char === ',') {
+            parts.push(line.slice(start, i + 1));
+            start = i + 1;
+        }
+    }
+    parts.push(line.slice(start));
+    return parts.map((part, i) => <React.Fragment key={i}>{i > 0 ? <wbr /> : null}{highlightCode(part)}</React.Fragment>);
+}
+
+/**
+ * Code for narrow columns. It never scrolls: each line wraps at spaces,
+ * and a wrapped line continues one indentation level deeper than the
+ * line itself, like the soft wrap of a code editor.
+ */
+function CompactCode(props: { code: string; }) {
+    return <pre style={{
+        margin: 0,
+        padding: '12px 14px',
+        boxSizing: 'border-box',
+        background: 'transparent',
+        border: 'none',
+        fontSize: 13,
+        lineHeight: 1.6,
+        color: 'var(--shiki-foreground)',
+        whiteSpace: 'normal',
+        overflow: 'visible',
+        maxHeight: 'none',
+    }}><code style={{ display: 'block', background: 'transparent', border: 'none', padding: 0, fontSize: 'inherit' }}>
+        {props.code.split('\n').map((line, i) => {
+            const indent = line.length - line.trimStart().length;
+            return <span key={i} style={{
+                display: 'block',
+                minHeight: '1.6em',
+                whiteSpace: 'pre-wrap',
+                overflowWrap: 'break-word',
+                paddingLeft: (indent + 4) + 'ch',
+                textIndent: '-4ch',
+            }}>{withBreakPoints(line.trimStart())}</span>;
+        })}
+    </code></pre>;
+}
+
 function SemCodeSingle(props: { code: string; title?: ReactNode; compact?: boolean; }) {
     return <div className="rxui-code" style={{
         border: '2px solid #2c3550',
@@ -148,23 +207,17 @@ function SemCodeSingle(props: { code: string; title?: ReactNode; compact?: boole
             <span style={{ marginLeft: 10 }}>{props.title}</span>
             <CopyCodeButton code={props.code} style={{ marginLeft: 'auto' }} />
         </div> : null}
-        <pre style={{
+        {props.compact ? <CompactCode code={props.code} /> : <pre style={{
             margin: 0,
-            padding: props.compact ? '12px 14px' : '18px 20px',
+            padding: '18px 20px',
             boxSizing: 'border-box',
             background: 'transparent',
             border: 'none',
-            fontSize: props.compact ? 13 : 14,
+            fontSize: 14,
             lineHeight: 1.6,
             color: 'var(--shiki-foreground)',
-            /**
-             * Compact code is shown in narrow columns, so it wraps
-             * instead of showing scrollbars.
-             */
-            overflowX: props.compact ? 'visible' : 'auto',
-            whiteSpace: props.compact ? 'pre-wrap' : 'pre',
-            overflowWrap: props.compact ? 'anywhere' : undefined,
-            maxHeight: props.compact ? 'none' : undefined,
-        }}><code style={{ background: 'transparent', border: 'none', padding: 0, fontSize: 'inherit' }}>{highlightCode(props.code)}</code></pre>
+            overflowX: 'auto',
+            whiteSpace: 'pre',
+        }}><code style={{ background: 'transparent', border: 'none', padding: 0, fontSize: 'inherit' }}>{highlightCode(props.code)}</code></pre>}
     </div>;
 }

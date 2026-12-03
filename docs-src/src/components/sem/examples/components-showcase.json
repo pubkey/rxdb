@@ -64,7 +64,7 @@
                         "type": "code-diff",
                         "title": "todos.ts",
                         "before": "const raw = localStorage.getItem('todos');\nconst todos = raw ? JSON.parse(raw) : [];\ntodos.push(todo);\nlocalStorage.setItem('todos', JSON.stringify(todos));\nrenderList(todos);",
-                        "after": "await myDatabase.todos.insert(todo);\nmyDatabase.todos.find().$\n  .subscribe(todos => renderList(todos));"
+                        "after": "await myDatabase.todos.insert(todo);\nmyDatabase.todos.find().$\n    .subscribe(todos => renderList(todos));"
                     }
                 ]
             },
