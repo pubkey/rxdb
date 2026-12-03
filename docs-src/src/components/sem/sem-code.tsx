@@ -62,7 +62,7 @@ export function SemCode(props: {
     const maxLines = props.tabs ? Math.max(...props.tabs.map(tab => tab.code.split('\n').length)) : 0;
     const [copied, setCopied] = useState(false);
 
-    return <div style={{
+    return <div className="rxui-code" style={{
         border: '2px solid #2c3550',
         background: 'var(--bg-color-code)',
         boxShadow: props.compact ? 'none' : '0 30px 80px rgba(0, 0, 0, 0.45)',
@@ -138,8 +138,14 @@ export function SemCode(props: {
             fontSize: props.compact ? 13 : 14,
             lineHeight: 1.6,
             color: 'var(--shiki-foreground)',
-            overflowX: 'auto',
-            whiteSpace: 'pre',
+            /**
+             * Compact code is shown in narrow columns, so it wraps
+             * instead of showing scrollbars.
+             */
+            overflowX: props.compact ? 'visible' : 'auto',
+            whiteSpace: props.compact ? 'pre-wrap' : 'pre',
+            overflowWrap: props.compact ? 'anywhere' : undefined,
+            maxHeight: props.compact ? 'none' : undefined,
         }}><code style={{ background: 'transparent', border: 'none', padding: 0, fontSize: 'inherit' }}>{highlightCode(code)}</code></pre>
     </div>;
 }

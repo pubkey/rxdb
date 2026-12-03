@@ -21,6 +21,26 @@ export type VideoBoxProps = {
      * audio track selection, and it shows the captions in this language.
      */
     language?: string;
+    /**
+     * (optional) Hides the title below the thumbnail.
+     * [default=false]
+     */
+    hideTitle?: boolean;
+    /**
+     * (optional) 'large' fills the width of the parent with a 16:9 thumbnail,
+     * used for example in the hero of landing pages.
+     * [default='small']
+     */
+    size?: 'small' | 'large';
+    /**
+     * (optional) Image URL that replaces the default thumbnail.
+     */
+    thumbnail?: string;
+    /**
+     * (optional) Called when the video is opened.
+     */
+    onOpen?: () => void;
+    className?: string;
 };
 
 /**
@@ -112,7 +132,8 @@ const styles: Record<string, CSSProperties> = {
     },
 };
 
-export function VideoBox({ videoId, title, duration, startAt, dark, description, uploadDate, language }: VideoBoxProps) {
+export function VideoBox({ videoId, title, duration, startAt, dark, description, uploadDate, language, hideTitle, size, thumbnail, onOpen, className }: VideoBoxProps) {
+    const large = size === 'large';
     const [isHovered, setIsHovered] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
 
@@ -131,19 +152,40 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
 
     return (
         <div
+            className={className}
             style={{
                 ...styles.container,
+                ...(large ? { width: '100%', boxSizing: 'border-box', padding: hideTitle ? 0 : '0 0 6px 0' } : {}),
+                ...(hideTitle && !large ? { paddingBottom: 12 } : {}),
                 backgroundColor: dark ? 'var(--bg-color)' : 'var(--bg-color-dark)',
             }}
+            role="button"
+            tabIndex={0}
+            aria-label={'Play video: ' + title}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
+            onFocus={() => setIsHovered(true)}
+            onBlur={() => setIsHovered(false)}
+            onKeyDown={(e) => {
+                if (!isOpen && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    setIsOpen(true);
+                    onOpen?.();
+                }
+            }}
             onClick={() => {
+                if (!isOpen) {
+                    onOpen?.();
+                }
                 setIsOpen(true);
             }}
         >
             <JsonLd data={videoJsonLd} />
             <div style={{ textDecoration: 'none', color: 'inherit' }}>
-                <div style={{ ...styles.thumbnailWrapper }}>
+                <div style={{
+                    ...styles.thumbnailWrapper,
+                    ...(large ? { height: 'auto', aspectRatio: '16 / 9', border: '2px solid #2c3550', boxShadow: '0 30px 80px rgba(0, 0, 0, 0.45)' } : {}),
+                }}>
                     <img
                         /**
                          * The thumbnails are downloaded at build time by
@@ -151,23 +193,24 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
                          * from the docs host itself, because the YouTube CDN
                          * (i3.ytimg.com) is blocked in China.
                          */
-                        src={`/files/video-thumbnails/${videoId}.jpg`}
+                        src={thumbnail ?? `/files/video-thumbnails/${videoId}.jpg`}
                         alt={title}
                         style={{
                             ...styles.thumbnail,
                             transform: `scale(${isHovered ? 1.1 : 1})`,
                             transition: 'transform 0.2s ease-in-out',
                         }}
-                        loading="lazy"
+                        loading={large ? 'eager' : 'lazy'}
                         decoding="async"
-                        fetchPriority="low"
+                        fetchPriority={large ? 'high' : 'low'}
                     />
                     <div
                         style={{
                             ...styles.playButton,
+                            ...(large ? { width: 84, height: 84 } : {}),
                         }}
                     >
-                        <VideoPlayButton />
+                        <VideoPlayButton size={large ? 84 : 50} />
                     </div>
                     <div
                         style={{
@@ -178,7 +221,7 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
                         {duration}
                     </div>
                 </div>
-                <div style={styles.title}>{title}</div>
+                {hideTitle ? null : <div style={styles.title}>{title}</div>}
             </div>
 
             {isOpen ? (

@@ -92,7 +92,7 @@ Blocks are the components inside a section. A section of type `blocks` renders a
 | `benchmark-live` | `documents` (100 to 50000, default 10000), `buttonLabel`. Runs RxDB with the memory storage in the visitor's browser after a click |
 | `goal-router` | `options` (2 to 6, each `title`, `text`, `href`) |
 | `two-step-cta` | `label`, `question`, `options` (2 to 6, each `label`, `href`) |
-| `storage-quiz` | none. Recommends storages by runtime and free or Premium, following `docs/rx-storage.md` |
+| `storage-quiz` | none. Tabs per runtime with the free and the Premium storages, following `docs/rx-storage.md` |
 | `not-for` | `items` (`title`, `text`): honest cases where RxDB is the wrong choice |
 | `testimonial-wall` | `labels` (default: all entries of `REVIEW_ITEMS`) |
 | `agent-setup` | `title`, `intro`, `steps`: multi-line setup prompt for coding agents |
@@ -129,6 +129,18 @@ Text fields are plain strings. The renderer creates text nodes only, never HTML,
 - `**bold**` (in titles, bold words get the gradient)
 - `` `code` ``
 - `[link text](/path.html)`: only site-relative paths, `#anchors` and `https://` URLs. Other links are shown as plain text.
+
+Texts describe RxDB and the visitor's problem, never the page itself. Do not write sentences that explain the UI, like "The video loads only after the click.", "Press the button to start." or "The blocks below replace the buttons.".
+
+## CSS Class Names
+
+Every element on a rendered page can be matched to its data:
+
+- Each section is wrapped in `rxui-section-<type>` with `data-section-id="<id>"`, for example `rxui-section-hero-split`.
+- Each block is wrapped in `rxui-block-<type>`, for example `rxui-block-storage-quiz`.
+- Each component has its own `rxui-` class on its root element, for example `rxui-install-command`, `rxui-agent-prompt`, `rxui-testimonial-grid`, `rxui-final-cta rxui-final-cta-dark`.
+
+New components get an `rxui-` class too.
 
 ## Changes and Variations (a/b tests)
 

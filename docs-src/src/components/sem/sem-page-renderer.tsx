@@ -156,7 +156,7 @@ function renderVisual(visual: SemVisual | undefined): ReactNode {
 
 function DemoWidget(props: { prefix: string; }) {
     const [online, setOnline] = useState(true);
-    return <div style={{
+    return <div className="rxui-demo-widget" style={{
         border: '2px solid #2c3550',
         background: '#0a0c14',
         padding: '32px 16px',
@@ -183,7 +183,7 @@ function DemoWidget(props: { prefix: string; }) {
 
 function DemoHero(props: { section: Extract<SemSection, { type: 'hero-demo'; }>; prefix: string; }) {
     const s = props.section;
-    return <section className="sem-hero" style={{
+    return <section className="rxui-hero-demo sem-hero" style={{
         ...semStyles.section,
         textAlign: 'center',
         background: 'radial-gradient(ellipse at 50% 30%, rgba(178, 33, 139, 0.30), transparent 60%), #0D0F18',
@@ -333,11 +333,22 @@ function renderBlock(block: SemBlock, prefix: string, centered?: boolean): React
 
 function renderBlocks(blocks: SemBlock[], prefix: string, centered?: boolean): ReactNode {
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 24, alignItems: 'stretch', textAlign: centered ? 'center' : 'left' }}>
-        {blocks.map((block, i) => <div key={i}>{renderBlock(block, prefix + '_' + i, centered)}</div>)}
+        {blocks.map((block, i) => <div key={i} className={'rxui-block-' + block.type}>{renderBlock(block, prefix + '_' + i, centered)}</div>)}
     </div>;
 }
 
+/**
+ * Every section is wrapped in an element with the class
+ * rxui-section-<type> and the section id, so a section on the rendered
+ * page can be matched to its entry in the data.
+ */
 export function renderSemSection(section: SemSection, page: SemPageData): ReactNode {
+    return <div key={section.id} className={'rxui-section-' + section.type} data-section-id={section.id}>
+        {renderSemSectionContent(section, page)}
+    </div>;
+}
+
+function renderSemSectionContent(section: SemSection, page: SemPageData): ReactNode {
     const pageId = page.id;
     const prefix = 'sem_' + pageId + '_' + section.id;
     const h = section as { eyebrow?: string; title?: string; lead?: string; centered?: boolean; };

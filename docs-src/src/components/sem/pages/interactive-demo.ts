@@ -15,7 +15,7 @@ export const SEM_PAGE_INTERACTIVE_DEMO: SemPageData = {
             type: 'hero-demo',
             eyebrow: 'Live Demo',
             title: 'Turn Off the Network and **Keep Writing**',
-            text: 'This demo simulates two devices that each keep their data locally. Press the emojis, then switch the connection off and press more. When you switch it back on, both devices sync. This is how an app built with RxDB behaves.',
+            text: 'This demo simulates two devices that each keep their data locally. Writes made while offline are kept, and both devices sync when the connection comes back. This is how an app built with RxDB behaves.',
             ctas: {
                 primary: { label: 'Build This in the Quickstart', href: '/quickstart.html' },
                 secondary: { label: 'How Sync Works', href: '/replication.html' }

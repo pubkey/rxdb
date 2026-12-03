@@ -27,17 +27,18 @@ export function VideoPlayButton({ size = 50, onClick }: VideoPlayButtonProps) {
     };
     return (
         <div onClick={onClick}>
-            <VideoPlayButtonArrow style={styles.container} />
+            <VideoPlayButtonArrow style={styles.container} iconHeight={size > 50 ? Math.round(size * 0.36) : undefined} />
         </div>
     );
 }
 
 
-export function VideoPlayButtonArrow({ style, className }: IconProps) {
+export function VideoPlayButtonArrow({ style, className, iconHeight }: IconProps & { iconHeight?: number; }) {
     return <div style={style} className={className}>
         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="25" viewBox="0 0 15 25" fill="none" style={{
             marginLeft: 3,
-            height: '100%'
+            height: iconHeight ?? '100%',
+            width: iconHeight ? 'auto' : undefined
         }}>
             <path d="M10 10V5H5V0H0V5V20V25H5V20H10V15H15V10H10Z" fill="white" />
         </svg>

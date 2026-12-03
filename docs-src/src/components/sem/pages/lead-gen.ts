@@ -30,8 +30,7 @@ export const SEM_PAGE_LEAD_GEN: SemPageData = {
                     'Conflict handling and schema migrations',
                     'Whether RxDB is the right fit, or not',
                 ],
-                cta: { label: 'Book a Call', href: '/meeting/' },
-                note: 'You pick a time slot on the next page.'
+                cta: { label: 'Book a Call', href: '/meeting/' }
             }
         },
         { id: 'logos', type: 'logo-wall', title: 'Teams that ship with RxDB' },

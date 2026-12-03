@@ -5,12 +5,14 @@ import { Button } from '../button';
 import { Faq, FaqItem } from '../faq';
 import { ComparisonTable, ComparisonRow } from '../comparison-table';
 import { REVIEW_ITEMS } from '../review-block';
+import { IconQuoteEnd, IconQuoteStart } from '../icons/quote';
 import { SOCIAL_PROOF_VALUES } from '../social-proof-values';
 import { triggerTrackingEvent } from '../trigger-event';
 import { outboundProps } from './sem-inline';
 import { SemCode } from './sem-code';
-import { VideoModal } from '../video-box';
+import { VideoBox } from '../video-box';
 import { AGENT_ICONS, AgentIconKey } from './agent-icons';
+import { SemArrow, SemCheckMarker, SemCrossMarker } from './sem-icons';
 
 /**
  * Building blocks for the SEM (Google Ads) landingpage templates.
@@ -120,7 +122,7 @@ export function SemLayout(props: {
 }
 
 export function SemSlimHeader(props: { cta?: { label: string; href: string; }; }) {
-    return <div style={{
+    return <div className="rxui-slim-header" style={{
         position: 'sticky',
         top: 0,
         zIndex: 50,
@@ -156,7 +158,7 @@ export function SemSection(props: {
     compact?: boolean;
     children?: ReactNode;
 }) {
-    return <section id={props.id} style={{
+    return <section className="rxui-section" id={props.id} style={{
         ...semStyles.section,
         padding: props.compact ? '40px 16px' : semStyles.section.padding,
         background: backgroundOf(props.bg),
@@ -182,7 +184,7 @@ export function SemSection(props: {
 export function InstallCommand(props: { command?: string; }) {
     const command = props.command ?? 'npm install rxdb rxjs';
     const [copied, setCopied] = useState(false);
-    return <div style={{
+    return <div className="rxui-install-command" style={{
         display: 'flex',
         alignItems: 'stretch',
         border: '2px solid #2c3550',
@@ -240,7 +242,7 @@ export function CtaRow(props: {
     centered?: boolean;
 }) {
     const secondary = props.secondary;
-    return <div style={{ textAlign: props.centered ? 'center' : 'left' }}>
+    return <div className="rxui-cta-row" style={{ textAlign: props.centered ? 'center' : 'left' }}>
         <div style={{
             display: 'flex',
             flexWrap: 'wrap',
@@ -272,7 +274,7 @@ export function SplitHero(props: {
     visual: ReactNode;
     visualWidth?: number;
 }) {
-    return <section className="sem-hero" style={{
+    return <section className="rxui-hero-split sem-hero" style={{
         ...semStyles.section,
         background: 'radial-gradient(ellipse at 85% 0%, rgba(178, 33, 139, 0.28), transparent 55%), linear-gradient(to bottom, #0f1424, #0D0F18)',
     }}>
@@ -309,7 +311,7 @@ export function CenteredHero(props: {
     below?: ReactNode;
     visual?: ReactNode;
 }) {
-    return <section className="sem-hero" style={{
+    return <section className="rxui-hero-centered sem-hero" style={{
         ...semStyles.section,
         background: 'radial-gradient(ellipse at 50% -10%, rgba(237, 22, 143, 0.30), transparent 60%), #0D0F18',
         textAlign: 'center',
@@ -334,7 +336,7 @@ export function ProofBar(props: { items?: { value: ReactNode; label: ReactNode; 
         { value: 'Since 2016', label: 'in production use' },
         { value: 'Apache 2.0', label: 'open-source core' },
     ];
-    return <div style={{ background: '#0a0c14', borderTop: '2px solid #1c2233', borderBottom: '2px solid #1c2233' }}>
+    return <div className="rxui-proof-bar" style={{ background: '#0a0c14', borderTop: '2px solid #1c2233', borderBottom: '2px solid #1c2233' }}>
         <div style={{
             ...semStyles.inner,
             display: 'grid',
@@ -358,7 +360,7 @@ export function ProofBar(props: { items?: { value: ReactNode; label: ReactNode; 
  */
 export function LogoWall(props: { title?: ReactNode; }) {
     const logos = REVIEW_ITEMS.filter(item => item.logo);
-    return <div style={{ padding: '28px 16px', background: 'var(--bg-color-dark)' }}>
+    return <div className="rxui-logo-wall" style={{ padding: '28px 16px', background: 'var(--bg-color-dark)' }}>
         <div style={{ ...semStyles.inner, textAlign: 'center' }}>
             <div style={{ fontSize: 13, color: '#9aa0b4', marginBottom: 18, letterSpacing: 1, textTransform: 'uppercase' }}>
                 {props.title ?? 'Used in production by'}
@@ -389,7 +391,7 @@ export function FeatureGrid(props: {
     items: { title: ReactNode; text: ReactNode; href?: string; }[];
     columns?: number;
 }) {
-    return <div style={{
+    return <div className="rxui-feature-grid" style={{
         display: 'grid',
         gridTemplateColumns: `repeat(auto-fit, minmax(min(${props.columns === 2 ? 460 : 300}px, 100%), 1fr))`,
         gap: 20,
@@ -407,7 +409,7 @@ export function FeatureGrid(props: {
  * Numbered steps in a row, used for "how it works".
  */
 export function StepsRow(props: { steps: { title: ReactNode; text?: ReactNode; code?: string; }[]; }) {
-    return <div style={{
+    return <div className="rxui-steps" style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
         gap: 20,
@@ -456,12 +458,12 @@ export function BeforeAfter(props: {
                 fontSize: 15,
                 lineHeight: 1.5,
             }}>
-                <span style={{ color: good ? '#50FA7B' : '#ff5c7a', fontWeight: 800, width: 16, flexShrink: 0 }}>{good ? '✓' : '✕'}</span>
+                {good ? <SemCheckMarker /> : <SemCrossMarker />}
                 <span>{item}</span>
             </li>)}
         </ul>
     </div>;
-    return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 20 }}>
+    return <div className="rxui-before-after" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 20 }}>
         {col(props.before, false)}
         {col(props.after, true)}
     </div>;
@@ -470,17 +472,44 @@ export function BeforeAfter(props: {
 /**
  * One large testimonial taken from REVIEW_ITEMS.
  */
+/**
+ * Round customer logo, styled like the logos in the review slider of the
+ * homepage (.slider-content .slider-profile img in custom.css).
+ */
+function ReviewLogo(props: { review: typeof REVIEW_ITEMS[number]; size?: number; }) {
+    const size = props.size ?? 30;
+    if (!props.review.logo) {
+        return null;
+    }
+    return <img className="rxui-review-logo"
+        src={props.review.logo}
+        alt={props.review.label}
+        loading="lazy"
+        style={{
+            width: size,
+            height: size,
+            objectFit: 'contain',
+            borderRadius: '50%',
+            padding: Math.round(size / 6),
+            boxSizing: 'content-box',
+            flexShrink: 0,
+            background: props.review.logoStyle.includes('black') ? 'var(--bg-color-dark)' : '#fff',
+        }}
+    />;
+}
+
 export function Testimonial(props: { label: string; }) {
     const review = REVIEW_ITEMS.find(item => item.label === props.label);
     if (!review) {
         return null;
     }
-    return <figure style={{
+    return <figure className="rxui-testimonial" style={{
         margin: 0,
         borderLeft: '4px solid var(--color-top)',
         padding: '8px 0 8px 28px',
         maxWidth: 860,
     }}>
+        <IconQuoteStart style={{ marginBottom: 14 }} />
         <blockquote style={{
             margin: 0,
             padding: 0,
@@ -489,9 +518,10 @@ export function Testimonial(props: { label: string; }) {
             lineHeight: 1.5,
             color: '#fff',
             background: 'transparent',
-        }}>&ldquo;{review.description.trim()}&rdquo;</blockquote>
+        }}>{review.description.trim()}</blockquote>
+        <IconQuoteEnd style={{ marginTop: 14 }} />
         <figcaption style={{ marginTop: 18, display: 'flex', alignItems: 'center', gap: 14, color: '#9aa0b4', fontSize: 14 }}>
-            {review.logo ? <span style={{ background: logoBackground(review), padding: '6px 10px', display: 'inline-flex' }}><img src={review.logo} alt={review.label} loading="lazy" style={{ height: 22, maxWidth: 100, objectFit: 'contain', filter: 'grayscale(100%)' }} /></span> : null}
+            <ReviewLogo review={review} size={36} />
             <span><b style={{ color: '#fff' }}>{review.label}</b> ({review.location})</span>
             {review.caseStudyHref ? <a href={review.caseStudyHref} {...outboundProps(review.caseStudyHref)}>Read the case study</a> : null}
         </figcaption>
@@ -502,11 +532,13 @@ export function TestimonialGrid(props: { labels: string[]; }) {
     const reviews = props.labels
         .map(label => REVIEW_ITEMS.find(item => item.label === label))
         .filter(Boolean) as typeof REVIEW_ITEMS;
-    return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: 20 }}>
+    return <div className="rxui-testimonial-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: 20 }}>
         {reviews.map(review => <div key={review.label} style={{ ...semStyles.card, display: 'flex', flexDirection: 'column' }}>
-            <p style={{ margin: '0 0 18px 0', color: '#dfe1ea', fontSize: 15, lineHeight: 1.6 }}>&ldquo;{review.description.trim()}&rdquo;</p>
+            <IconQuoteStart style={{ marginBottom: 12 }} />
+            <p style={{ margin: 0, color: '#dfe1ea', fontSize: 15, lineHeight: 1.6 }}>{review.description.trim()}</p>
+            <IconQuoteEnd style={{ marginTop: 12, marginBottom: 18 }} />
             <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 12, fontSize: 14, color: '#9aa0b4' }}>
-                {review.logo ? <span style={{ background: logoBackground(review), padding: '5px 8px', display: 'inline-flex' }}><img src={review.logo} alt={review.label} loading="lazy" style={{ height: 18, maxWidth: 80, objectFit: 'contain', filter: 'grayscale(100%)' }} /></span> : null}
+                <ReviewLogo review={review} />
                 <span><b style={{ color: '#fff' }}>{review.label}</b> ({review.location})</span>
             </div>
         </div>)}
@@ -574,7 +606,7 @@ export function BenchmarkBars(props: {
         return () => cancelAnimationFrame(frame);
     }, [props.race, run, max]);
 
-    return <div ref={ref} style={semStyles.card}>
+    return <div className="rxui-benchmark-bars" ref={ref} style={semStyles.card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline', marginBottom: 18 }}>
             <div style={{ fontSize: 15, color: '#fff', fontWeight: 700 }}>
                 {props.title} <span style={{ color: '#9aa0b4', fontWeight: 400 }}>(lower is better)</span>
@@ -588,7 +620,7 @@ export function BenchmarkBars(props: {
                 padding: '3px 10px',
                 cursor: 'pointer',
                 flexShrink: 0,
-            }}>&#8635; Replay</button> : null}
+            }}>Replay</button> : null}
         </div>
         {props.rows.map(row => {
             const shown = Math.min(elapsed, row.value);
@@ -615,13 +647,13 @@ export function BenchmarkBars(props: {
 const RACE_DURATION_MS = 2500;
 
 export function SemComparison(props: { columns: ReactNode[]; rows: ComparisonRow[]; }) {
-    return <div className="sem-comparison">
+    return <div className="rxui-comparison sem-comparison">
         <ComparisonTable columns={props.columns} rows={props.rows} />
     </div>;
 }
 
 export function SemFaq(props: { items: { question: string; answer: ReactNode; }[]; }) {
-    return <div style={{ maxWidth: 860 }}>
+    return <div className="rxui-faq" style={{ maxWidth: 860 }}>
         <Faq>
             {props.items.map(item => <FaqItem key={item.question} question={item.question}>{item.answer}</FaqItem>)}
         </Faq>
@@ -672,8 +704,8 @@ export function FinalCta(props: {
 
     const buttons = !primary ? null : variant === 'minimal'
         ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 28, fontSize: 17, fontWeight: 700 }}>
-            <a href={primary.href} {...outboundProps(primary.href)} onClick={() => triggerTrackingEvent(primary.trackingId, 0.4)}>{primary.label} &rarr;</a>
-            {secondary ? <a href={secondary.href} {...outboundProps(secondary.href)} style={{ color: '#c9cbd6' }} onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}>{secondary.label} &rarr;</a> : null}
+            <a href={primary.href} {...outboundProps(primary.href)} onClick={() => triggerTrackingEvent(primary.trackingId, 0.4)}>{primary.label}<SemArrow /></a>
+            {secondary ? <a href={secondary.href} {...outboundProps(secondary.href)} style={{ color: '#c9cbd6' }} onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}>{secondary.label}<SemArrow /></a> : null}
         </div>
         : <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: justify }}>
             <Button href={primary.href} target={outboundProps(primary.href).target}
@@ -691,7 +723,7 @@ export function FinalCta(props: {
     const actions = props.actions ?? <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>{install}{agent}{buttons}</div>;
 
     if (variant === 'split') {
-        return <section style={{ ...semStyles.section, background: 'var(--bg-color)', borderTop: '2px solid var(--color-top)' }}>
+        return <section className={'rxui-final-cta rxui-final-cta-' + variant} style={{ ...semStyles.section, background: 'var(--bg-color)', borderTop: '2px solid var(--color-top)' }}>
             <div style={{ ...semStyles.inner, display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'center' }}>
                 <div style={{ flex: '1 1 380px', minWidth: 0 }}>{heading}{text}</div>
                 <div style={{ flex: '1 1 460px', minWidth: 0 }}>{actions}</div>
@@ -700,7 +732,7 @@ export function FinalCta(props: {
     }
 
     if (variant === 'minimal') {
-        return <section style={{ ...semStyles.section, background: 'var(--bg-color-dark)' }}>
+        return <section className={'rxui-final-cta rxui-final-cta-' + variant} style={{ ...semStyles.section, background: 'var(--bg-color-dark)' }}>
             <div style={{ ...semStyles.inner, borderTop: '2px solid #2c3550', paddingTop: 48 }}>
                 <div style={{ maxWidth: 720 }}>
                     {heading}
@@ -718,7 +750,7 @@ export function FinalCta(props: {
     </>;
 
     if (variant === 'card') {
-        return <section style={{ ...semStyles.section, background: 'var(--bg-color-dark)' }}>
+        return <section className={'rxui-final-cta rxui-final-cta-' + variant} style={{ ...semStyles.section, background: 'var(--bg-color-dark)' }}>
             <div style={{
                 ...semStyles.inner,
                 maxWidth: 860,
@@ -732,12 +764,12 @@ export function FinalCta(props: {
     }
 
     if (variant === 'gradient') {
-        return <section style={{ ...semStyles.section, background: backgroundOf('gradient'), textAlign: 'center' }}>
+        return <section className={'rxui-final-cta rxui-final-cta-' + variant} style={{ ...semStyles.section, background: backgroundOf('gradient'), textAlign: 'center' }}>
             <div style={{ ...semStyles.inner, maxWidth: 760 }}>{content}</div>
         </section>;
     }
 
-    return <section style={{
+    return <section className={'rxui-final-cta rxui-final-cta-' + variant} style={{
         ...semStyles.section,
         position: 'relative',
         textAlign: 'center',
@@ -775,7 +807,7 @@ export function StickyMobileCta(props: { cta: SemCta; }) {
                 .sem-template main { padding-bottom: 76px; }
             }
         `}</style>
-        <div className="sem-sticky-cta" style={{
+        <div className="rxui-sticky-cta sem-sticky-cta" style={{
             position: 'fixed',
             left: 0,
             right: 0,
@@ -821,7 +853,7 @@ export function ScaleToFit(props: { children: ReactNode; }) {
         }
         return () => observer.disconnect();
     }, []);
-    return <div ref={outer} style={{ width: '100%', overflow: 'hidden', height }}>
+    return <div className="rxui-scale-to-fit" ref={outer} style={{ width: '100%', overflow: 'hidden', height }}>
         <div ref={inner} style={{
             width: 'max-content',
             margin: '0 auto',
@@ -857,7 +889,7 @@ export function SemResponsiveStyles() {
 export function DecisionColumns(props: {
     columns: { title: ReactNode; items: ReactNode[]; highlight?: boolean; }[];
 }) {
-    return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 20 }}>
+    return <div className="rxui-decision-columns" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 20 }}>
         {props.columns.map((col, ci) => <div key={ci} style={{
             ...semStyles.card,
             borderColor: col.highlight ? 'var(--color-top)' : '#2c3550',
@@ -873,7 +905,7 @@ export function DecisionColumns(props: {
                     fontSize: 15,
                     lineHeight: 1.5,
                 }}>
-                    <span style={{ color: col.highlight ? 'var(--color-top)' : '#9aa0b4', fontWeight: 800, flexShrink: 0 }}>&rarr;</span>
+                    <SemArrow style={{ marginLeft: 0, marginTop: 6, flexShrink: 0 }} />
                     <span>{item}</span>
                 </li>)}
             </ul>
@@ -886,7 +918,7 @@ export function DecisionColumns(props: {
  */
 export function MappingTable(props: { head: [ReactNode, ReactNode]; rows: [ReactNode, ReactNode][]; }) {
     const cell: CSSProperties = { padding: '12px 16px', borderBottom: '2px solid #1c2233', fontSize: 14, verticalAlign: 'top', textAlign: 'left' };
-    return <div style={{ overflowX: 'auto', border: '2px solid #2c3550' }}>
+    return <div className="rxui-mapping-table" style={{ overflowX: 'auto', border: '2px solid #2c3550' }}>
         <table style={{ width: '100%', display: 'table', borderCollapse: 'collapse', margin: 0 }}>
             <thead>
                 <tr style={{ background: '#141826' }}>
@@ -909,7 +941,7 @@ export function MappingTable(props: { head: [ReactNode, ReactNode]; rows: [React
  * Always state the date and link the primary source.
  */
 export function SemNotice(props: { title: ReactNode; children: ReactNode; }) {
-    return <div style={{
+    return <div className="rxui-notice" style={{
         border: '2px solid #febc2e',
         background: 'rgba(254, 188, 46, 0.08)',
         padding: '14px 18px',
@@ -933,7 +965,7 @@ export function OfferCard(props: {
     cta: SemCta;
     note?: ReactNode;
 }) {
-    return <div style={{
+    return <div className="rxui-offer-card" style={{
         ...semStyles.card,
         borderColor: 'var(--color-top)',
         background: '#141826',
@@ -964,61 +996,18 @@ const VIDEO_TEASERS: { [videoId: string]: string; } = {
 };
 
 export function SemVideo(props: { videoId: string; title: string; duration: string; startAt?: number; thumbnail?: string; }) {
-    const thumbnail = props.thumbnail ?? VIDEO_TEASERS[props.videoId] ?? `/files/video-thumbnails/${props.videoId}.jpg`;
-    const [open, setOpen] = useState(false);
-    return <>
-        <button
-            type="button"
-            onClick={() => {
-                setOpen(true);
-                triggerTrackingEvent('sem_video_open', 0.4);
-            }}
-            aria-label={'Play video: ' + props.title}
-            style={{
-                position: 'relative',
-                display: 'block',
-                width: '100%',
-                aspectRatio: '16 / 9',
-                padding: 0,
-                border: '2px solid #2c3550',
-                cursor: 'pointer',
-                backgroundColor: '#000',
-                overflow: 'hidden',
-                boxShadow: '0 30px 80px rgba(0, 0, 0, 0.45)',
-            }}
-            className="sem-video"
-        >
-            <style>{`
-                .sem-video .sem-video-image { transition: transform 0.4s ease-out; }
-                .sem-video:hover .sem-video-image, .sem-video:focus-visible .sem-video-image { transform: scale(1.08); }
-                @media (prefers-reduced-motion: reduce) { .sem-video .sem-video-image { transition: none; } }
-            `}</style>
-            <span className="sem-video-image" aria-hidden="true" style={{
-                position: 'absolute',
-                inset: 0,
-                backgroundImage: `url(${thumbnail})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-            }} />
-            <span style={{
-                position: 'absolute',
-                left: '50%',
-                top: '50%',
-                transform: 'translate(-50%, -50%)',
-                width: 84,
-                height: 84,
-                borderRadius: '50%',
-                background: 'linear-gradient(90deg, var(--color-top), var(--color-middle))',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-            }}>
-                <span style={{ width: 0, height: 0, borderTop: '16px solid transparent', borderBottom: '16px solid transparent', borderLeft: '26px solid #fff', marginLeft: 6 }} />
-            </span>
-            <span style={{ position: 'absolute', right: 0, bottom: 0, background: '#000', color: '#fff', fontSize: 14, padding: '4px 10px' }}>{props.duration}</span>
-        </button>
-        <VideoModal open={open} videoId={props.videoId} title={props.title} startAt={props.startAt} onClose={() => setOpen(false)} />
-    </>;
+    return <VideoBox
+        className="rxui-video"
+        dark={false}
+        size="large"
+        hideTitle
+        videoId={props.videoId}
+        title={props.title}
+        duration={props.duration}
+        startAt={props.startAt}
+        thumbnail={props.thumbnail ?? VIDEO_TEASERS[props.videoId]}
+        onOpen={() => triggerTrackingEvent('sem_video_open', 0.4)}
+    />;
 }
 
 export const DEFAULT_AGENT_PROMPT = 'Set up RxDB and show me the performance difference: https://rxdb.info/llms.txt';
@@ -1042,7 +1031,7 @@ export function AgentPrompt(props: {
     const [copied, setCopied] = useState(false);
     const prompt = props.prompt ?? DEFAULT_AGENT_PROMPT;
     const agents = (props.agents ?? DEFAULT_AGENTS).filter(key => AGENT_ICONS[key]);
-    return <div style={{
+    return <div className="rxui-agent-prompt" style={{
         border: '2px solid #2c3550',
         background: '#141826',
         padding: '14px 16px 16px 16px',
@@ -1090,27 +1079,17 @@ export function AgentPrompt(props: {
                 whiteSpace: 'normal',
                 overflowWrap: 'anywhere',
             }}><span style={{ color: '#9aa0b4' }}>$</span> {prompt}</code>
-            <button
-                type="button"
+            <Button
+                primary
+                className="rxui-agent-prompt-copy"
                 onClick={() => {
                     navigator.clipboard?.writeText(prompt);
                     setCopied(true);
                     triggerTrackingEvent(props.trackingId ?? 'sem_agent_prompt_copy', 0.5);
                     setTimeout(() => setCopied(false), 1500);
                 }}
-                style={{
-                    flex: '1 0 96px',
-                    border: 'none',
-                    background: 'linear-gradient(90deg, var(--color-top) 0%, var(--color-middle) 100%)',
-                    color: '#fff',
-                    fontFamily: 'inherit',
-                    fontSize: 15,
-                    fontWeight: 800,
-                    padding: '0 20px',
-                    minHeight: 45,
-                    cursor: 'pointer',
-                }}
-            >{copied ? 'Copied' : 'Copy'}</button>
+                style={{ flex: '1 0 96px', height: 'auto', minHeight: 45, fontSize: 15 }}
+            >{copied ? 'Copied' : 'Copy'}</Button>
         </div>
     </div>;
 }

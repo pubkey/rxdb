@@ -1,9 +1,11 @@
 import React, { ReactNode, useEffect, useState } from 'react';
 import { semStyles } from './sem-sections';
 import { Button } from '../button';
+import { Tabs } from '../tabs';
 import { REVIEW_ITEMS } from '../review-block';
 import { triggerTrackingEvent } from '../trigger-event';
 import { outboundProps } from './sem-inline';
+import { SemArrow } from './sem-icons';
 
 /**
  * Interactive blocks for the data-driven SEM pages.
@@ -14,8 +16,8 @@ import { outboundProps } from './sem-inline';
  * inactive ones, so the block always has the size of its largest state
  * and nothing below it moves when the state changes.
  */
-function StateStack(props: { active: number; states: ReactNode[]; style?: React.CSSProperties; }) {
-    return <div style={{ display: 'grid', ...props.style }}>
+function StateStack(props: { active: number; states: ReactNode[]; style?: React.CSSProperties; className?: string; }) {
+    return <div className={props.className} style={{ display: 'grid', ...props.style }}>
         {props.states.map((state, i) => <div
             key={i}
             aria-hidden={i !== props.active}
@@ -44,12 +46,21 @@ const smallButton: React.CSSProperties = {
  * Runs RxDB with the memory storage in the visitor's browser. RxDB is
  * only loaded after the click, so the block does not slow down the page.
  */
+const REVEAL_MS = 2400;
+/**
+ * Part of the reveal animation that shows the inserts, the rest shows the query.
+ */
+const INSERT_SHARE = 0.7;
+
 export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNode; trackingId: string; }) {
     const count = Math.min(Math.max(props.documents ?? 10000, 100), 50000);
     const [state, setState] = useState<
         | { status: 'idle'; }
         | { status: 'running'; step: string; }
-        | { status: 'done'; insertMs: number; queryMs: number; found: number; }
+        /**
+         * progress goes from 0 to 1 while the measured results are revealed.
+         */
+        | { status: 'done'; insertMs: number; queryMs: number; found: number; progress: number; }
         | { status: 'error'; message: string; }
     >({ status: 'idle' });
 
@@ -100,37 +111,68 @@ export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNo
             }).exec();
             const t2 = performance.now();
             await db.remove();
-            setState({ status: 'done', insertMs: t1 - t0, queryMs: t2 - t1, found: result.length });
+            const measured = { status: 'done' as const, insertMs: t1 - t0, queryMs: t2 - t1, found: result.length };
+            /**
+             * The operations take only milliseconds, which is too fast to
+             * follow. The measured results are revealed over REVEAL_MS
+             * so the visitor can see what happened.
+             */
+            const start = performance.now();
+            await new Promise<void>(resolve => {
+                const frame = () => {
+                    const nextProgress = Math.min((performance.now() - start) / REVEAL_MS, 1);
+                    setState({ ...measured, progress: nextProgress });
+                    if (nextProgress < 1) {
+                        requestAnimationFrame(frame);
+                    } else {
+                        resolve();
+                    }
+                };
+                requestAnimationFrame(frame);
+            });
         } catch (err) {
             setState({ status: 'error', message: String(err) });
         }
     }
 
     const done = state.status === 'done' ? state : undefined;
-    const tiles: [string, string][] = [
-        [done ? done.insertMs.toFixed(1) + ' ms' : '-', 'insert ' + count.toLocaleString('en-US') + ' documents'],
-        [done ? done.queryMs.toFixed(1) + ' ms' : '-', done ? 'query, ' + done.found.toLocaleString('en-US') + ' results' : 'sorted query'],
+    const progress = done ? done.progress : 0;
+    const insertShare = done ? Math.min(progress / INSERT_SHARE, 1) : 0;
+    const queryShare = done ? Math.max(0, (progress - INSERT_SHARE) / (1 - INSERT_SHARE)) : 0;
+    const inserted = Math.round(count * insertShare);
+    const tiles: [string, string, boolean][] = [
+        [done ? (done.insertMs * insertShare).toFixed(1) + ' ms' : '-', 'insert ' + count.toLocaleString('en-US') + ' documents', insertShare > 0],
+        [done && queryShare > 0 ? (done.queryMs * queryShare).toFixed(1) + ' ms' : '-', done && queryShare >= 1 ? 'query, ' + done.found.toLocaleString('en-US') + ' results' : 'sorted query', queryShare > 0],
     ];
     const statusText = state.status === 'running'
         ? state.step + '…'
         : state.status === 'error'
             ? 'The benchmark could not run: ' + state.message
-            : state.status === 'done' ? 'Done. Measured on your device.' : 'Press the button to start.';
+            : done
+                ? progress < 1
+                    ? insertShare < 1
+                        ? 'Inserted ' + inserted.toLocaleString('en-US') + ' of ' + count.toLocaleString('en-US') + ' documents'
+                        : 'Running the sorted query'
+                    : 'Done. Measured on your device.'
+                : '\u00a0';
 
-    return <div style={{ ...semStyles.card, maxWidth: 640, width: '100%' }}>
+    return <div className="rxui-live-benchmark" style={{ ...semStyles.card, maxWidth: 640, width: '100%' }}>
         <div style={{ color: '#fff', fontWeight: 700, marginBottom: 6 }}>Run RxDB on your device</div>
         <div style={{ color: '#9aa0b4', fontSize: 14, marginBottom: 18 }}>
             Creates a database with the memory storage in this browser tab, inserts {count.toLocaleString('en-US')} documents and runs a sorted query. Nothing is sent to a server.
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(160px, 100%), 1fr))', gap: 12, marginBottom: 12 }}>
-            {tiles.map(([value, label]) => <div key={label} style={{ background: '#0a0c14', border: '2px solid #2c3550', padding: 14 }}>
-                <div style={{ color: done ? '#fff' : '#5b6380', fontSize: 24, fontWeight: 800 }}>{value}</div>
+            {tiles.map(([value, label, active], i) => <div key={i} style={{ background: '#0a0c14', border: '2px solid #2c3550', padding: 14 }}>
+                <div style={{ color: active ? '#fff' : '#5b6380', fontSize: 24, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
                 <div style={{ color: '#9aa0b4', fontSize: 13 }}>{label}</div>
             </div>)}
         </div>
+        <div style={{ height: 6, background: '#2c3550', marginBottom: 10 }}>
+            <div style={{ height: '100%', width: (progress * 100) + '%', background: 'linear-gradient(90deg, var(--color-top), var(--color-middle))' }} />
+        </div>
         <div style={{ color: state.status === 'error' ? '#ff5c7a' : '#c9cbd6', fontSize: 14, minHeight: '3.2em', marginBottom: 12 }}>{statusText}</div>
         <Button primary style={{ minWidth: 220 }} onClick={() => {
- if (state.status !== 'running') {
+ if (state.status !== 'running' && !(done && progress < 1)) {
  void run();
 }
 }}>
@@ -143,7 +185,7 @@ export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNo
 }
 
 export function GoalRouter(props: { options: { title: ReactNode; text?: ReactNode; href: string; }[]; trackingId: string; }) {
-    return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(190px, 100%), 1fr))', gap: 16 }}>
+    return <div className="rxui-goal-router" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(190px, 100%), 1fr))', gap: 16 }}>
         {props.options.map((option, i) => <a
             key={i}
             href={option.href} {...outboundProps(option.href)}
@@ -153,7 +195,7 @@ export function GoalRouter(props: { options: { title: ReactNode; text?: ReactNod
         >
             <span style={{ color: '#fff', fontWeight: 700, fontSize: 17, marginBottom: 6 }}>{option.title}</span>
             {option.text ? <span style={{ color: '#c9cbd6', fontSize: 14, lineHeight: 1.5, marginBottom: 12 }}>{option.text}</span> : null}
-            <span style={{ marginTop: 'auto', color: 'var(--color-top)', fontWeight: 700 }}>&rarr;</span>
+            <span style={{ marginTop: 'auto', lineHeight: 0 }}><SemArrow style={{ marginLeft: 0 }} /></span>
         </a>)}
         <style>{'.sem-goal:hover { border-color: var(--color-top) !important; }'}</style>
     </div>;
@@ -168,7 +210,7 @@ export function TwoStepCta(props: {
 }) {
     const [open, setOpen] = useState(false);
     const justify = props.centered ? 'center' : 'flex-start';
-    return <StateStack active={open ? 1 : 0} style={{ textAlign: props.centered ? 'center' : 'left' }} states={[
+    return <StateStack className="rxui-two-step-cta" active={open ? 1 : 0} style={{ textAlign: props.centered ? 'center' : 'left' }} states={[
         <div key="closed" style={{ display: 'flex', justifyContent: justify, alignItems: 'center', height: '100%' }}>
             <Button primary onClick={() => {
                 setOpen(true);
@@ -184,7 +226,7 @@ export function TwoStepCta(props: {
                     tabIndex={open ? 0 : -1}
                     onClick={() => triggerTrackingEvent(props.trackingId + '_' + i, 0.5)}
                     style={{ ...smallButton, textDecoration: 'none', borderColor: 'var(--color-top)' }}
-                >{option.label} &rarr;</a>)}
+                >{option.label}<SemArrow /></a>)}
             </div>
         </div>
     ]} />;
@@ -255,18 +297,12 @@ const RUNTIME_LABELS: Record<Runtime, string> = {
 };
 
 export function StorageQuiz(props: { trackingId: string; }) {
-    const [runtime, setRuntime] = useState<Runtime | undefined>(undefined);
-    const [budget, setBudget] = useState<Budget | undefined>(undefined);
-    const step = !runtime ? 1 : !budget ? 2 : 3;
+    const runtimes = Object.keys(RUNTIME_LABELS) as Runtime[];
+    const [active, setActive] = useState<Runtime>(runtimes[0]);
 
-    const question = (title: string, current: number) => <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-        <span style={{ width: 28, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(90deg, var(--color-top), var(--color-middle))', color: '#fff', fontWeight: 800, fontSize: 14 }}>{current}</span>
-        <span style={{ color: '#fff', fontWeight: 700 }}>{title}</span>
-    </div>;
-
-    const results = (r: Runtime, bud: Budget, interactive: boolean) => <>
-        <div style={{ color: '#9aa0b4', fontSize: 14, marginBottom: 12 }}>
-            Recommended for <b style={{ color: '#fff' }}>{RUNTIME_LABELS[r]}</b>, {bud === 'free' ? 'free storages' : 'with Premium'}:
+    const column = (r: Runtime, bud: Budget, interactive: boolean) => <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+        <div style={{ color: '#9aa0b4', fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10 }}>
+            {bud === 'free' ? 'Free' : 'With Premium'}
         </div>
         <div style={{ display: 'grid', gap: 12 }}>
             {STORAGE_RECOMMENDATIONS[r][bud].map(rec => <a key={rec.name} href={rec.href} {...outboundProps(rec.href)}
@@ -278,50 +314,34 @@ export function StorageQuiz(props: { trackingId: string; }) {
                 <span style={{ display: 'block', color: '#c9cbd6', fontSize: 14, marginTop: 4 }}>{rec.why}</span>
             </a>)}
         </div>
-        <button type="button" tabIndex={interactive ? 0 : -1} onClick={() => {
- setRuntime(undefined); setBudget(undefined);
-}}
-            style={{ marginTop: 14, background: 'transparent', border: 'none', color: '#9aa0b4', fontFamily: 'inherit', cursor: 'pointer', padding: 0, fontSize: 13 }}>
-            &#8635; Start over
-        </button>
-    </>;
+    </div>;
 
     /**
-     * Every result is rendered invisibly in the same cell, so the quiz
-     * always has the height of its largest step or result.
+     * Every tab renders the results of all runtimes in the same cell and
+     * shows only its own, so all tabs have the same height and switching
+     * tabs does not move the content below.
      */
-    const allResults: [Runtime, Budget][] = (Object.keys(RUNTIME_LABELS) as Runtime[])
-        .flatMap(r => (['free', 'premium'] as Budget[]).map(bud => [r, bud] as [Runtime, Budget]));
-    const activeResult = runtime && budget ? allResults.findIndex(([r, bud]) => r === runtime && bud === budget) : -1;
+    const panel = (r: Runtime) => <StateStack active={runtimes.indexOf(r)} states={runtimes.map(other => <div key={other} style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
+        {column(other, 'free', other === r)}
+        {column(other, 'premium', other === r)}
+    </div>)} />;
 
-    return <div style={{ ...semStyles.card, maxWidth: 760, width: '100%' }}>
-        <div style={{ display: 'flex', gap: 6, marginBottom: 20 }}>
-            {[1, 2, 3].map(n => <span key={n} style={{ flex: 1, height: 4, background: n <= step ? 'var(--color-top)' : '#2c3550' }} />)}
-        </div>
-        <StateStack active={step === 1 ? 0 : step === 2 ? 1 : 2 + activeResult} states={[
-            <div key="step1">
-                {question('Where does your app run?', 1)}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                    {(Object.keys(RUNTIME_LABELS) as Runtime[]).map(key => <button key={key} type="button" tabIndex={step === 1 ? 0 : -1} style={smallButton} onClick={() => {
-                        setRuntime(key);
-                        triggerTrackingEvent(props.trackingId + '_runtime_' + key, 0.1);
-                    }}>{RUNTIME_LABELS[key]}</button>)}
-                </div>
-            </div>,
-            <div key="step2">
-                {question('Free storages only, or is Premium an option?', 2)}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                    <button type="button" tabIndex={step === 2 ? 0 : -1} style={smallButton} onClick={() => setBudget('free')}>Free only</button>
-                    <button type="button" tabIndex={step === 2 ? 0 : -1} style={smallButton} onClick={() => setBudget('premium')}>Premium is an option</button>
-                </div>
-            </div>,
-            ...allResults.map(([r, bud], i) => <div key={r + bud}>{results(r, bud, i === activeResult)}</div>)
-        ]} />
+    return <div className="rxui-storage-quiz" style={{ ...semStyles.card, maxWidth: 760, width: '100%' }}>
+        <div style={{ color: '#fff', fontWeight: 700, marginBottom: 14 }}>Where does your app run?</div>
+        <Tabs
+            small
+            activeKey={active}
+            onChange={key => {
+                setActive(key as Runtime);
+                triggerTrackingEvent(props.trackingId + '_runtime_' + key, 0.1);
+            }}
+            items={runtimes.map(r => ({ key: r, label: RUNTIME_LABELS[r], children: panel(r) }))}
+        />
     </div>;
 }
 
 export function NotForList(props: { items: { title: ReactNode; text: ReactNode; }[]; }) {
-    return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 16 }}>
+    return <div className="rxui-not-for" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 16 }}>
         {props.items.map((item, i) => <div key={i} style={{ ...semStyles.card, display: 'flex', gap: 14 }}>
             <span style={{ color: '#ff5c7a', fontWeight: 800, fontSize: 18, lineHeight: 1.2 }}>&#10005;</span>
             <span>
@@ -336,7 +356,7 @@ export function TestimonialWall(props: { labels?: string[]; }) {
     const reviews = props.labels
         ? props.labels.map(label => REVIEW_ITEMS.find(item => item.label === label)).filter(Boolean) as typeof REVIEW_ITEMS
         : REVIEW_ITEMS;
-    return <div className="sem-wall" style={{ columnGap: 16 }}>
+    return <div className="rxui-testimonial-wall sem-wall" style={{ columnGap: 16 }}>
         <style>{`
             .sem-wall { column-count: 3; }
             @media (max-width: 1000px) { .sem-wall { column-count: 2; } }
@@ -373,26 +393,20 @@ export function AgentSetupPrompt(props: { title?: ReactNode; intro?: string; ste
     const steps = props.steps ?? DEFAULT_AGENT_SETUP_STEPS;
     const text = intro + '\n' + steps.map((step, i) => (i + 1) + '. ' + step).join('\n');
     const [copied, setCopied] = useState(false);
-    return <div style={{ border: '2px solid #2c3550', background: '#141826', maxWidth: 720, width: '100%', boxSizing: 'border-box', textAlign: 'left' }}>
+    return <div className="rxui-agent-setup" style={{ border: '2px solid #2c3550', background: '#141826', maxWidth: 720, width: '100%', boxSizing: 'border-box', textAlign: 'left' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: '2px solid #2c3550' }}>
             <span style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>{props.title ?? 'Setup prompt for your coding agent'}</span>
-            <button type="button" onClick={() => {
-                navigator.clipboard?.writeText(text);
-                setCopied(true);
-                triggerTrackingEvent(props.trackingId, 0.5);
-                setTimeout(() => setCopied(false), 1500);
-            }} style={{
-                border: 'none',
-                background: 'linear-gradient(90deg, var(--color-top) 0%, var(--color-middle) 100%)',
-                color: '#fff',
-                fontFamily: 'inherit',
-                fontWeight: 800,
-                fontSize: 14,
-                padding: '8px 0',
-                width: 132,
-                flexShrink: 0,
-                cursor: 'pointer',
-            }}>{copied ? 'Copied' : 'Copy prompt'}</button>
+            <Button
+                primary
+                className="rxui-agent-setup-copy"
+                onClick={() => {
+                    navigator.clipboard?.writeText(text);
+                    setCopied(true);
+                    triggerTrackingEvent(props.trackingId, 0.5);
+                    setTimeout(() => setCopied(false), 1500);
+                }}
+                style={{ fontSize: 14, height: 36, width: 132, padding: 0, flexShrink: 0 }}
+            >{copied ? 'Copied' : 'Copy prompt'}</Button>
         </div>
         <pre style={{ margin: 0, padding: '14px 16px', background: '#0a0c14', border: 'none', color: '#fff', fontSize: 14, lineHeight: 1.7, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
             <code style={{ background: 'transparent', border: 'none', padding: 0 }}>{text}</code>
@@ -518,7 +532,7 @@ export function SyncSimulation() {
      * The last state has the most items. It is rendered invisibly in the
      * same cell, so the block does not grow while the simulation runs.
      */
-    return <div style={{ ...semStyles.card, maxWidth: 860, width: '100%' }}>
+    return <div className="rxui-sync-simulation" style={{ ...semStyles.card, maxWidth: 860, width: '100%' }}>
         <StateStack active={0} states={[body(simulate(tick)), body(simulate(SIM_LENGTH - 1))]} />
         <div style={{ fontSize: 12, color: '#9aa0b4' }}>Simulation of the RxDB replication. The timing is slowed down.</div>
     </div>;

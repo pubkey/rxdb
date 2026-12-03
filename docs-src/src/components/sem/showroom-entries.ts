@@ -87,14 +87,14 @@ export const SHOWROOM_ENTRIES: ShowroomEntry[] = [
         type: 'hero-centered',
         eyebrow: 'Local-First Database',
         title: 'The Local-First Database for **JavaScript** Apps',
-        text: 'The blocks below the text replace the fixed install box, agent prompt and buttons.',
+        text: 'Install it from npm or let your coding agent set it up.',
         blocks: [{ type: 'agent-prompt' }, { type: 'github-stars' }]
     }),
     section('Heroes', 'hero-video', 'default video', {
         type: 'hero-video',
         eyebrow: 'Local-First Database',
         title: 'What Is a **Local-First Database**?',
-        text: 'The video loads only after the click.',
+        text: 'RxDB stores the data on the device and syncs it with your backend.',
         install: true,
         ctas: CTAS
     }),
@@ -111,14 +111,14 @@ export const SHOWROOM_ENTRIES: ShowroomEntry[] = [
         title: 'Plan Your **Offline Sync** Before You Build It',
         text: 'Talk it through with the team that builds RxDB.',
         stats: [{ value: 'Since 2016', label: 'building RxDB' }, { value: 'Apache 2.0', label: 'open-source core' }],
-        offer: { title: 'Your app, your data model, your backend', items: ['Your use case', 'Storage choice', 'Replication with your backend'], cta: { label: 'Book a Call', href: '/meeting/' }, note: 'You pick a time slot on the next page.' }
+        offer: { title: 'Your app, your data model, your backend', items: ['Your use case', 'Storage choice', 'Replication with your backend'], cta: { label: 'Book a Call', href: '/meeting/' } }
     }),
     section('Heroes', 'blocks', 'hero: true with aside', {
         type: 'blocks',
         hero: true,
         eyebrow: 'Custom Hero',
         title: 'A Hero **Built From Blocks**',
-        lead: 'Any blocks on the left, any blocks on the right.',
+        lead: 'Store data locally, query it reactively and sync it with any backend.',
         blocks: [{ type: 'bullets', items: ['Free and open source', 'Runs on every JavaScript runtime'] }, { type: 'install' }, { type: 'ctas', ...CTAS }],
         aside: [{ type: 'animation', name: 'ReplicationPushPull' }]
     }),
@@ -134,7 +134,7 @@ export const SHOWROOM_ENTRIES: ShowroomEntry[] = [
     // Content sections
     section('Content', 'features', '3 columns', { type: 'features', eyebrow: 'Why RxDB', title: 'Features in **3 Columns**', items: [{ title: 'Local Queries', text: 'Queries run on the device.' }, { title: 'Reactive Results', text: 'The UI updates when data changes.' }, { title: 'Sync', text: 'Replicate with any backend.', href: '/replication.html' }] }),
     section('Content', 'features', '2 columns, dark', { type: 'features', bg: 'dark', columns: 2, title: 'Features in **2 Columns**', items: [{ title: 'Offline by Default', text: 'All reads and writes go to the local database.' }, { title: 'Schema Migrations', text: 'Stored documents are migrated on the device.' }] }),
-    section('Content', 'steps', 'with code', { type: 'steps', title: 'Offline Sync in **Three Steps**', steps: [{ title: 'Store data locally', text: 'Create a database.', code: 'await myDatabase.todos.insert(todo);' }, { title: 'Connect your backend', text: 'Pull and push handlers.', code: 'replicateRxCollection({ /* ... */ });' }, { title: 'Render from local data', text: 'Subscribe to a query.', code: 'query.$.subscribe(render);' }], note: 'A note below the steps with a [link](/quickstart.html).' }),
+    section('Content', 'steps', 'with code', { type: 'steps', title: 'Offline Sync in **Three Steps**', steps: [{ title: 'Store data locally', text: 'Create a database.', code: 'await myDatabase.todos.insert(todo);' }, { title: 'Connect your backend', text: 'Pull and push handlers.', code: 'replicateRxCollection({ /* ... */ });' }, { title: 'Render from local data', text: 'Subscribe to a query.', code: 'query.$.subscribe(render);' }], note: 'The full setup is in the [Quickstart](/quickstart.html).' }),
     section('Content', 'before-after', 'problem vs solution', { type: 'before-after', bg: 'dark', title: 'Before and **After**', before: { title: 'Hand-written sync', items: ['Writes made offline get lost', 'Each tab runs its own sync'] }, after: { title: 'RxDB Sync Engine', items: ['Writes are stored locally first', 'Leader election runs one sync per browser'] } }),
     section('Content', 'decision', 'pick X when', { type: 'decision', title: 'Which One to **Pick**', columns: [{ title: 'Pick Dexie.js when', items: ['The data never leaves the browser'] }, { title: 'Pick RxDB when', highlight: true, items: ['The data has to sync with your backend'] }] }),
     section('Content', 'comparison', 'table', { type: 'comparison', bg: 'dark', title: 'Comparison **Table**', columns: ['Feature', 'Dexie.js', 'RxDB'], rows: [{ feature: 'Schema validation', values: [false, true] }, { feature: 'Observable queries', values: ['liveQuery', 'RxJS observables'] }, { feature: 'Sync with own backend', values: ['partial', true] }] }),
@@ -160,7 +160,7 @@ export const SHOWROOM_ENTRIES: ShowroomEntry[] = [
     block('github-stars', 'default and custom label', { type: 'github-stars' }, [{ type: 'github-stars', label: 'Star RxDB' }]),
     block('stats', 'two numbers', { type: 'stats', items: [{ value: 'Since 2016', label: 'in production use' }, { value: 'Apache 2.0', label: 'open-source core' }] }),
     block('goal-router', 'four goals', { type: 'goal-router', options: [{ title: 'Quickstart', text: 'Build a todo app in the browser.', href: '/quickstart.html' }, { title: 'Sync my backend', text: 'HTTP, GraphQL, CouchDB and more.', href: '/replication.html' }, { title: 'Migrate from Realm', text: 'Step by step.', href: '/articles/realm-to-rxdb-migration.html' }, { title: 'Set up with my agent', text: 'Copy a setup prompt.', href: '#' }] }),
-    block('storage-quiz', 'runtime and budget', { type: 'storage-quiz' }),
+    block('storage-quiz', 'tabs per runtime', { type: 'storage-quiz' }),
     block('case-study', 'Venice.ai', { type: 'case-study', label: 'Venice.ai', result: 'Venice.ai keeps every conversation on the user\'s device and uses one RxDB data layer for its React web app and its React Native apps.', href: '/articles/case-studies/venice-ai.html' }),
     block('testimonial', 'one quote', { type: 'testimonial', label: 'SafeEx' }),
     block('testimonial-wall', 'all quotes', { type: 'testimonial-wall' }),

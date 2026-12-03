@@ -12,6 +12,7 @@ import {
     NON_PREMIUM_COLLECTION_LIMIT,
     PRICE_PRO_MONTHLY
 } from '../../constants';
+import { SemArrow, SemCheckMarker } from './sem-icons';
 
 /**
  * Blocks for the data-driven SEM pages: case study card, GitHub star
@@ -26,7 +27,7 @@ export function CaseStudyCard(props: {
     trackingId: string;
 }) {
     const review = REVIEW_ITEMS.find(item => item.label === props.label);
-    return <a
+    return <a className="rxui-case-study"
         href={props.href}
         {...outboundProps(props.href)}
         onClick={() => triggerTrackingEvent(props.trackingId, 0.3)}
@@ -58,14 +59,14 @@ export function CaseStudyCard(props: {
             </span>
             <span style={{ display: 'block', color: '#fff', fontSize: 19, lineHeight: 1.45, fontWeight: 700 }}>{props.result}</span>
             <span style={{ display: 'block', marginTop: 10, color: 'var(--color-top)', fontSize: 15, fontWeight: 700 }}>
-                {props.linkText ?? 'Read the case study'} &rarr;
+                {props.linkText ?? 'Read the case study'}<SemArrow />
             </span>
         </span>
     </a>;
 }
 
 export function GithubStarsButton(props: { label?: ReactNode; trackingId: string; }) {
-    return <a
+    return <a className="rxui-github-stars"
         href="/code/"
         target="_blank"
         rel="noopener"
@@ -86,8 +87,8 @@ export function GithubStarsButton(props: { label?: ReactNode; trackingId: string
             </svg>
             {props.label ?? 'Star on GitHub'}
         </span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '10px 16px', borderLeft: '2px solid #fff', background: '#141826' }}>
-            <span style={{ color: '#febc2e' }}>&#9733;</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderLeft: '2px solid #fff', background: '#141826' }}>
+            <img src="/files/icons/github-star-with-logo.svg" alt="GitHub stars" width={20} height={20} loading="lazy" style={{ display: 'block' }} />
             {SOCIAL_PROOF_VALUES.github.toLocaleString('en-US')}
         </span>
     </a>;
@@ -130,12 +131,12 @@ export function PricingTeaser(props: {
         {title ? <div style={{ color: '#fff', fontWeight: 700, marginBottom: 10 }}>{title}</div> : null}
         <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
             {items.map((item, i) => <li key={i} style={{ display: 'flex', gap: 10, padding: '6px 0', color: '#dfe1ea', fontSize: 15 }}>
-                <span style={{ color: highlight ? 'var(--color-top)' : '#50FA7B', fontWeight: 800 }}>&#10003;</span>
+                <SemCheckMarker muted={!highlight} />
                 <span>{item}</span>
             </li>)}
         </ul>
     </div>;
-    return <div>
+    return <div className="rxui-pricing-teaser">
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: 20, maxWidth: 860 }}>
             {column('Free', '$0', 'Open-source core, Apache 2.0', props.free?.title, props.free?.items ?? DEFAULT_FREE_ITEMS, false)}
             {column('Premium', 'from $' + PRICE_PRO_MONTHLY, 'per month, billed annually', props.premium?.title, props.premium?.items ?? DEFAULT_PREMIUM_ITEMS, true)}
@@ -145,7 +146,7 @@ export function PricingTeaser(props: {
             {...outboundProps(props.href ?? '/premium/')}
             onClick={() => triggerTrackingEvent(props.trackingId, 0.4)}
             style={{ display: 'inline-block', marginTop: 16, fontWeight: 700 }}
-        >{props.linkText ?? 'Compare all plans'} &rarr;</a>
+        >{props.linkText ?? 'Compare all plans'}<SemArrow /></a>
     </div>;
 }
 
@@ -159,9 +160,11 @@ export function SemAnimation(props: { name: string; caption?: ReactNode; }) {
         return null;
     }
     const Component = entry.component;
-    return <DocsAnimation subtitle={props.caption ?? entry.title} maxWidth={560} maxHeight={320}>
-        <Component />
-    </DocsAnimation>;
+    return <div className="rxui-animation">
+        <DocsAnimation subtitle={props.caption ?? entry.title} maxWidth={560} maxHeight={320}>
+            <Component />
+        </DocsAnimation>
+    </div>;
 }
 
 type DiffLine = { kind: ' ' | '-' | '+'; text: string; };
@@ -206,7 +209,7 @@ export function CodeDiff(props: { title?: string; before: string; after: string;
     const lines = diffLines(props.before, props.after);
     const removed = lines.filter(l => l.kind === '-').length;
     const added = lines.filter(l => l.kind === '+').length;
-    return <div style={{ border: '2px solid #2c3550', background: 'var(--bg-color-code)', width: '100%', boxSizing: 'border-box' }}>
+    return <div className="rxui-code-diff" style={{ border: '2px solid #2c3550', background: 'var(--bg-color-code)', width: '100%', boxSizing: 'border-box' }}>
         <div style={{
             display: 'flex',
             justifyContent: 'space-between',
@@ -248,7 +251,7 @@ export function AnnouncementBar(props: {
     linkText?: ReactNode;
     trackingId: string;
 }) {
-    return <div style={{
+    return <div className="rxui-announcement" style={{
         background: 'linear-gradient(90deg, rgba(237, 22, 143, 0.18), rgba(117, 42, 138, 0.18))',
         borderBottom: '2px solid #2c3550',
         padding: '10px 16px',
@@ -272,6 +275,6 @@ export function AnnouncementBar(props: {
             {...outboundProps(props.href)}
             onClick={() => triggerTrackingEvent(props.trackingId, 0.2)}
             style={{ marginLeft: 10, fontWeight: 700, whiteSpace: 'nowrap' }}
-        >{props.linkText ?? 'Read more'} &rarr;</a> : null}
+        >{props.linkText ?? 'Read more'}<SemArrow /></a> : null}
     </div>;
 }
