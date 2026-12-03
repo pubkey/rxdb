@@ -1896,31 +1896,7 @@ html #cc-main a {
 /* list area */
 .side-tabs.small .side-tabs__list {
     flex-direction: row !important;
-    mask-image: -webkit-gradient(linear,
-            left top,
-            right top,
-            from(rgb(0, 0, 0)),
-            color-stop(70%, rgb(0, 0, 0)),
-            to(rgba(0, 0, 0, 0)));
-    padding-right: 80px;
-
-    overflow-x: auto;
-    overflow-y: hidden;
-    white-space: nowrap;
-    scroll-snap-type: x mandatory;
-    cursor: grab;
-    scrollbar-width: none;
-}
-
-/* dragging cursor */
-.side-tabs.small .side-tabs__list.is-dragging {
-    cursor: grabbing;
-}
-
-/* prevent selection while dragging */
-.side-tabs.small .side-tabs__list.is-dragging,
-.side-tabs.small .side-tabs__list.is-dragging * {
-    user-select: none;
+    flex-wrap: wrap;
 }
 
 /* tab styling */
@@ -2333,6 +2309,16 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
 
 .rxdb-comparison-table table td:first-child {
     font-weight: 600;
+}
+
+@media (max-width: 600px) {
+    .rxui-comparison-table table th,
+    .rxui-comparison-table table td {
+        padding: 8px 5px;
+        font-size: 12px;
+        line-height: 1.4;
+        hyphens: auto;
+    }
 }
 
 /**

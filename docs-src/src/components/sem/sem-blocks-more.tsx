@@ -1,5 +1,5 @@
-import React, { ReactNode, useEffect, useRef, useState } from 'react';
-import { semStyles, ReviewLogo } from './sem-sections';
+import React, { ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { semStyles, ReviewLogo, SemOnDarkContext } from './sem-sections';
 import { Button } from '../button';
 import { IframeFormModal } from '../modal';
 import { Tabs } from '../tabs';
@@ -339,6 +339,7 @@ export const DEFAULT_COMPAT_GROUPS: CompatGroup[] = [
  */
 export function CompatGrid(props: { groups?: CompatGroup[]; }) {
     const groups = props.groups ?? DEFAULT_COMPAT_GROUPS;
+    const onDark = useContext(SemOnDarkContext);
     return <div className="rxui-compat-grid" style={{ display: 'grid', gap: 20, width: '100%' }}>
         {groups.map((group, gi) => <div key={gi}>
             <div style={{ color: '#9aa0b4', fontSize: 13, fontWeight: 700, letterSpacing: 1, marginBottom: 10 }}>{group.title}</div>
@@ -349,7 +350,7 @@ export function CompatGrid(props: { groups?: CompatGroup[]; }) {
                     {...outboundProps(item.href)}
                     style={{ color: 'inherit', textDecoration: 'none' }}
                 >
-                    <Tag img={item.icon}>{item.label}</Tag>
+                    <Tag dark={onDark} img={item.icon}>{item.label}</Tag>
                 </a>)}
             </div>
         </div>)}

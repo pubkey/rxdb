@@ -88,11 +88,11 @@ type ComponentEntry = {
     name: string;
     file: string;
     code: string;
-    demo: ReactNode;
     /**
-     * Renders the demo on a light background.
+     * Rendered once on --bg-color and once on --bg-color-dark.
+     * A function gets `onDark` to set the dark setting of the component.
      */
-    light?: boolean;
+    demo: ReactNode | ((onDark: boolean) => ReactNode);
 };
 
 type ComponentGroup = { title: string; entries: ComponentEntry[]; };
@@ -211,11 +211,12 @@ const GROUPS: ComponentGroup[] = [
                 className: 'rxui-tag',
                 name: 'Tag',
                 file: 'tag.tsx',
-                code: '<Tag img="/files/icons/react.svg">React</Tag>\n<Tag border>Local-First</Tag>',
-                demo: <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-                    <Tag img="/files/icons/react.svg">React</Tag>
-                    <Tag img="/files/icons/vuejs.svg">Vue</Tag>
-                    <Tag border>Local-First</Tag>
+                code: '<Tag img="/files/icons/react.svg">React</Tag>\n<Tag border>Local-First</Tag>\n\n// on --bg-color-dark\n<Tag dark img="/files/icons/react.svg">React</Tag>',
+                demo: onDark => <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                    <code style={{ flexBasis: '100%' }}>dark={onDark ? '{true}' : '{false}'}</code>
+                    <Tag dark={onDark} img="/files/icons/react.svg">React</Tag>
+                    <Tag dark={onDark} img="/files/icons/vuejs.svg">Vue</Tag>
+                    <Tag dark={onDark} border>Local-First</Tag>
                 </div>
             },
         ]
@@ -228,12 +229,7 @@ const GROUPS: ComponentGroup[] = [
                 name: 'Tabs',
                 file: 'tabs.tsx',
                 code: '<Tabs small items={[\n    { key: \'npm\', label: \'npm\', children: <code>npm install rxdb rxjs</code> },\n    { key: \'yarn\', label: \'yarn\', children: <code>yarn add rxdb rxjs</code> }\n]} />\n\n<Tabs dark={false} items={[ /* ... */ ]} />',
-                demo: <div style={{ display: 'grid', gap: 24 }}>
-                    <TabsDemo dark={true} />
-                    <div style={{ background: 'var(--bg-color-dark)', margin: '0 -24px -24px', padding: 24 }}>
-                        <TabsDemo dark={false} />
-                    </div>
-                </div>
+                demo: onDark => <TabsDemo dark={!onDark} />
             },
             {
                 className: 'rxui-steps',
@@ -305,8 +301,8 @@ const GROUPS: ComponentGroup[] = [
                 className: 'rxui-time-since',
                 name: 'TimeSince',
                 file: 'time-since.tsx',
-                code: 'Published <TimeSince date="2026-01-01" /> ago',
-                demo: <span>Published <TimeSince date="2026-01-01" /> ago</span>
+                code: 'Published <TimeSince date="2026-01-01" />',
+                demo: <span>Published <TimeSince date="2026-01-01" /></span>
             },
             {
                 className: 'rxui-comparison-table',
@@ -502,8 +498,15 @@ function EntryView(props: { entry: ComponentEntry; }) {
             <span style={{ color: '#fff', fontWeight: 700 }}>{entry.name}</span>
             <span style={{ color: '#9aa0b4', fontSize: 13 }}>src/components/{entry.file}</span>
         </div>
-        <div style={{ border: '2px solid #2c3550', background: 'var(--bg-color)', padding: 24, overflowX: 'auto' }}>
-            {entry.demo}
+        <div style={{ display: 'grid', border: '2px solid #2c3550' }}>
+            {[false, true].map(onDark => <div
+                key={String(onDark)}
+                className={onDark ? 'rxui-demo-on-dark' : 'rxui-demo-on-light'}
+                style={{ background: onDark ? 'var(--bg-color-dark)' : 'var(--bg-color)', padding: 24, overflowX: 'auto', minWidth: 0 }}
+            >
+                <div style={{ color: '#9aa0b4', fontSize: 12, marginBottom: 12 }}>{onDark ? '--bg-color-dark' : '--bg-color'}</div>
+                {typeof entry.demo === 'function' ? entry.demo(onDark) : entry.demo}
+            </div>)}
         </div>
         <details style={{ marginTop: 8, border: 'none', background: 'transparent', padding: 0 }}>
             <summary style={{ color: '#9aa0b4', cursor: 'pointer', fontSize: 13 }}>Show code</summary>

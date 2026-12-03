@@ -172,7 +172,7 @@ export function PricingTiers(props: {
                     <div className="tier-cta">
                         {
                             tier.href
-                                ? <Button href={tier.href} style={{ width: '100%' }} icon={<IconChevronsRight />}>{tier.cta}</Button>
+                                ? <Button href={tier.href} style={{ width: '100%', whiteSpace: 'nowrap' }} icon={<IconChevronsRight />}>{tier.cta}</Button>
                                 : <Button primary={tier.recommended} onClick={(e) => {
                                     e.preventDefault();
                                     openTier(tier.id);

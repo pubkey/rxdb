@@ -91,10 +91,6 @@ export const Tabs: React.FC<SideTabsProps> = ({
     // Your existing component logic (unchanged)
     // -------------------------------------------------------------
 
-    const listRef = useRef<HTMLDivElement | null>(null);
-    const isDragging = useRef(false);
-    const startX = useRef(0);
-    const scrollLeft = useRef(0);
     const rootRef = useRef<HTMLDivElement | null>(null);
     const [isSmall, setIsSmall] = useState<boolean>(false);
     const smallMode = small || isSmall;
@@ -115,51 +111,6 @@ export const Tabs: React.FC<SideTabsProps> = ({
 
         return () => observer.disconnect();
     }, []);
-
-    const handleMouseDown: React.MouseEventHandler<HTMLDivElement> = (e) => {
-        if (!listRef.current) return;
-        isDragging.current = true;
-        listRef.current.classList.add('is-dragging');
-
-        startX.current = e.pageX - listRef.current.offsetLeft;
-        scrollLeft.current = listRef.current.scrollLeft;
-    };
-
-    const handleMouseLeaveOrUp = () => {
-        if (!listRef.current) return;
-        isDragging.current = false;
-        listRef.current.classList.remove('is-dragging');
-    };
-
-    const handleMouseMove: React.MouseEventHandler<HTMLDivElement> = (e) => {
-        if (!isDragging.current || !listRef.current) return;
-        e.preventDefault();
-        const x = e.pageX - listRef.current.offsetLeft;
-        const walk = x - startX.current;
-        listRef.current.scrollLeft = scrollLeft.current - walk;
-    };
-
-    const handleTouchStart: React.TouchEventHandler<HTMLDivElement> = (e) => {
-        if (!listRef.current) return;
-        isDragging.current = true;
-        listRef.current.classList.add('is-dragging');
-
-        startX.current = e.touches[0].pageX - listRef.current.offsetLeft;
-        scrollLeft.current = listRef.current.scrollLeft;
-    };
-
-    const handleTouchMove: React.TouchEventHandler<HTMLDivElement> = (e) => {
-        if (!isDragging.current || !listRef.current) return;
-        const x = e.touches[0].pageX - listRef.current.offsetLeft;
-        const walk = x - startX.current;
-        listRef.current.scrollLeft = scrollLeft.current - walk;
-    };
-
-    const handleTouchEnd = () => {
-        if (!listRef.current) return;
-        isDragging.current = false;
-        listRef.current.classList.remove('is-dragging');
-    };
 
     const [innerActiveKey, setInnerActiveKey] = useState<string>(
         defaultActiveKey || finalItems[0]?.key,
@@ -192,14 +143,6 @@ export const Tabs: React.FC<SideTabsProps> = ({
             <div
                 className="side-tabs__list"
                 role="tablist"
-                ref={listRef}
-                onMouseDown={handleMouseDown}
-                onMouseLeave={handleMouseLeaveOrUp}
-                onMouseUp={handleMouseLeaveOrUp}
-                onMouseMove={handleMouseMove}
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleTouchEnd}
             >
                 {finalItems.map((item) => {
                     const isActive = item.key === mergedActiveKey;

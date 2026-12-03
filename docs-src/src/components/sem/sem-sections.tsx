@@ -1,4 +1,4 @@
-import React, { CSSProperties, ReactNode, useEffect, useRef, useState } from 'react';
+import React, { CSSProperties, ReactNode, createContext, useEffect, useRef, useState } from 'react';
 import Layout from '@theme/Layout';
 import Head from '@docusaurus/Head';
 import { Button } from '../button';
@@ -79,6 +79,12 @@ export const semStyles: Record<string, CSSProperties> = {
 
 export type SemBackground = 'darkest' | 'dark' | 'gradient';
 
+/**
+ * True when the surrounding section has the dark background (--bg-color-dark).
+ * Blocks pass it to components with a `dark` setting, like <Tag dark>.
+ */
+export const SemOnDarkContext = createContext(true);
+
 function backgroundOf(bg: SemBackground = 'darkest'): string {
     switch (bg) {
         case 'dark':
@@ -136,18 +142,20 @@ export function SemSection(props: {
         padding: props.compact ? '40px 16px' : semStyles.section.padding,
         background: backgroundOf(props.bg),
     }}>
-        <div style={semStyles.inner}>
-            {(props.eyebrow || props.title || props.lead) ? <div style={{
-                textAlign: props.centered ? 'center' : 'left',
-                maxWidth: props.centered ? 760 : 820,
-                margin: props.centered ? '0 auto 40px auto' : '0 0 40px 0',
-            }}>
-                {props.eyebrow ? <div style={semStyles.eyebrow}>{props.eyebrow}</div> : null}
-                {props.title ? <h2 style={semStyles.h2} className="sem-h2">{props.title}</h2> : null}
-                {props.lead ? <p style={semStyles.lead}>{props.lead}</p> : null}
-            </div> : null}
-            {props.children}
-        </div>
+        <SemOnDarkContext.Provider value={props.bg !== 'dark' && props.bg !== 'gradient'}>
+            <div style={semStyles.inner}>
+                {(props.eyebrow || props.title || props.lead) ? <div style={{
+                    textAlign: props.centered ? 'center' : 'left',
+                    maxWidth: props.centered ? 760 : 820,
+                    margin: props.centered ? '0 auto 40px auto' : '0 0 40px 0',
+                }}>
+                    {props.eyebrow ? <div style={semStyles.eyebrow}>{props.eyebrow}</div> : null}
+                    {props.title ? <h2 style={semStyles.h2} className="sem-h2">{props.title}</h2> : null}
+                    {props.lead ? <p style={semStyles.lead}>{props.lead}</p> : null}
+                </div> : null}
+                {props.children}
+            </div>
+        </SemOnDarkContext.Provider>
     </section>;
 }
 
