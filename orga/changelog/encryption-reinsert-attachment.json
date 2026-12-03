@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX re-inserting a removed document with an inline attachment stored the cipher text as attachment data when the attachments were encrypted. Storage wrappers like the encryption plugin now return the original write row in the errors of `bulkWrite()`",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9928",
+            "linkText": "#9928"
+        }
+    ],
+    "priority": 5
+}
