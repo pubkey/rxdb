@@ -7,6 +7,8 @@ import { TimeSince } from '@site/src/components/time-since';
 import { ArticleByline } from '@site/src/components/article-byline';
 import { PremiumIcon } from '@site/src/components/icons/premium';
 import { IconWarning } from '@site/src/components/icons/warning';
+import { IconCheck } from '@site/src/components/icons/check';
+import { IconClose } from '@site/src/components/icons/close';
 
 function Code(props: React.ComponentProps<'code'>) {
     const isInline =
@@ -26,4 +28,6 @@ export default {
     ArticleByline,
     PremiumIcon,
     IconWarning,
+    IconCheck,
+    IconClose,
 };

@@ -2592,3 +2592,17 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
     height: 14px;
     vertical-align: -1px;
 }
+
+.table-icon-check {
+    width: 18px;
+    height: 13px;
+}
+
+.table-icon-check svg {
+    display: block;
+}
+
+.table-icon-close {
+    width: 15px;
+    height: 15px;
+}

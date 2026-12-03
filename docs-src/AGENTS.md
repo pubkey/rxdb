@@ -27,8 +27,9 @@ the icons in `src/components/icons/` (for example `IconCheck`, `IconClose`,
 (for example `github-star-with-logo.svg`). Add a new icon there only when no
 existing one fits. In React components, use `IconCheck`, `IconClose` and
 `IconWarning` instead of ✅ ❌ ⚠️. `ComparisonTable` renders them for `true`,
-`false` and `'partial'`. Markdown tables in docs pages and the star CTA (⭐) may
-still use the emoji.
+`false` and `'partial'`. In markdown tables of docs pages, keep writing the
+emoji: the remark plugin `src/remark/table-icons.ts` renders ✅ ❌ ⚠️ in table
+cells as these icons. The star CTA (⭐) stays an emoji.
 
 ## Component class names
 
