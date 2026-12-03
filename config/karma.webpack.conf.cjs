@@ -21,7 +21,8 @@ const nodeExternals = new Set([
     'sqlite',
     'util',
     'child_process',
-    'zlib'
+    'zlib',
+    'diagnostics_channel'
 ].map(k => 'node:' + k));
 function externals({ request }, callback) {
     if (nodeExternals.has(request)) {

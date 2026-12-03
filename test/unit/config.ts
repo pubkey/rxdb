@@ -5,6 +5,7 @@ import {
 } from '../../plugins/storage-dexie/index.mjs';
 import { getRxStorageRemoteWebsocket } from '../../plugins/storage-remote-websocket/index.mjs';
 import { getRxStorageMemory } from '../../plugins/storage-memory/index.mjs';
+import { getRxStorageIpcRenderer } from '../../plugins/electron/index.mjs';
 import { getRxStorageDenoKV } from '../../plugins/storage-denokv/index.mjs';
 import { getRxStorageLocalstorage, getLocalStorageMock } from '../../plugins/storage-localstorage/index.mjs';
 import { getRxStorageSQLiteTrial, getSQLiteBasicsNodeNative } from '../../plugins/storage-sqlite/index.mjs';
@@ -264,6 +265,32 @@ export function getStorage(storageKey: string): RxTestStorage {
                             mode: 'storage'
                         }),
                         description: 'remote+dexie+fake-indexeddb'
+                    };
+                },
+                hasPersistence: true,
+                hasMultiInstance: true,
+                hasAttachments: true,
+                hasReplication: true
+            };
+            break;
+        /**
+         * Runs inside of the renderer process of an electron app
+         * where the main process exposes the storage,
+         * see test/electron/main.mjs
+         */
+        case 'electron-ipc':
+            const getElectronIpcStorage = () => getRxStorageIpcRenderer({
+                key: 'rxdb-unit-test-storage',
+                ipcRenderer: (window as any).ipcRenderer,
+                mode: 'storage'
+            });
+            return {
+                name: storageKey,
+                getStorage: () => wrappedValidateAjvStorage({ storage: getElectronIpcStorage() }),
+                getPerformanceStorage() {
+                    return {
+                        storage: getElectronIpcStorage(),
+                        description: 'electron-ipc+memory'
                     };
                 },
                 hasPersistence: true,
