@@ -405,6 +405,8 @@ export function FeatureGrid(props: {
 
 /**
  * Numbered steps in a row, used for "how it works".
+ * The cards share the rows of a subgrid, so the titles, texts
+ * and code blocks of the steps in one row have the same heights.
  */
 export function StepsRow(props: { steps: { title: ReactNode; text?: ReactNode; code?: string; }[]; }) {
     return <div className="rxui-steps" style={{
@@ -412,7 +414,13 @@ export function StepsRow(props: { steps: { title: ReactNode; text?: ReactNode; c
         gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
         gap: 20,
     }}>
-        {props.steps.map((step, i) => <div key={i} style={{ ...semStyles.card, display: 'flex', flexDirection: 'column' }}>
+        {props.steps.map((step, i) => <div key={i} style={{
+            ...semStyles.card,
+            display: 'grid',
+            gridRow: 'span 4',
+            gridTemplateRows: 'subgrid',
+            rowGap: 0,
+        }}>
             <div style={{
                 width: 40,
                 height: 40,
@@ -426,8 +434,8 @@ export function StepsRow(props: { steps: { title: ReactNode; text?: ReactNode; c
                 marginBottom: 16,
             }}>{i + 1}</div>
             <h3 style={{ fontSize: 19, margin: '0 0 8px 0', color: '#fff' }}>{step.title}</h3>
-            {step.text ? <p style={{ margin: '0 0 14px 0', color: '#c9cbd6', fontSize: 15, lineHeight: 1.6 }}>{step.text}</p> : null}
-            {step.code ? <div style={{ marginTop: 'auto' }}><SemCode code={step.code} compact /></div> : null}
+            {step.text ? <p style={{ margin: '0 0 14px 0', color: '#c9cbd6', fontSize: 15, lineHeight: 1.6 }}>{step.text}</p> : <div />}
+            {step.code ? <SemCode code={step.code} compact style={{ height: '100%' }} /> : <div />}
         </div>)}
     </div>;
 }
