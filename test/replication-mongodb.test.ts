@@ -332,6 +332,27 @@ describe('replication-mongodb.test.ts', function () {
 
             await collection.database.remove();
         });
+        it('should remove a field on the server that was removed on the client', async () => {
+            await cleanUpServer();
+            const collection = await humansCollection.create(0);
+            await collection.insert(schemaObjects.humanData('remove-field', 20));
+            await syncCollectionOnce(collection);
+            let serverDoc = await mongoCollection.findOne({ passportId: 'remove-field' });
+            assert.strictEqual(serverDoc.age, 20);
+
+            const doc = await collection.findOne('remove-field').exec(true);
+            await doc.incrementalModify(docData => {
+                delete docData.age;
+                return docData;
+            });
+            await syncCollectionOnce(collection);
+
+            serverDoc = await mongoCollection.findOne({ passportId: 'remove-field' });
+            assert.ok(serverDoc);
+            assert.strictEqual(typeof serverDoc.age, 'undefined', 'must have removed the field on the server');
+
+            await collection.database.remove();
+        });
     });
     describe('live:false pull', () => {
         it('should pull the documents', async () => {
