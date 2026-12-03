@@ -654,6 +654,7 @@
     "cross-env": "10.1.0",
     "delete": "1.1.0",
     "dependency-check": "4.1.0",
+    "electron": "44.11.6",
     "esbuild": "0.28.2",
     "eslint": "10.15.0",
     "eslint-plugin-import": "2.32.0",

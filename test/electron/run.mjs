@@ -50,7 +50,7 @@ async function bundleTests() {
     });
     await new Promise(res => compiler.close(res));
     if (stats.hasErrors()) {
-        console.error(stats.toString({ colors: true, all: false, errors: true }));
+        console.error(stats.toString({ colors: true, all: false, errors: true, moduleTrace: true }));
         process.exit(1);
     }
 }
@@ -71,10 +71,7 @@ async function run() {
         args.push('--no-sandbox');
     }
     const child = spawn(electronBinary, args, {
-        stdio: 'inherit',
-        env: Object.assign({}, process.env, {
-            ELECTRON_DISABLE_SECURITY_WARNINGS: 'true'
-        })
+        stdio: 'inherit'
     });
     child.on('exit', (code, signal) => {
         if (signal) {

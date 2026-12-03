@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX attachments did not work with the electron IPC storage because the electron IPC cannot transfer `Blob` objects. ADD a CI job that runs the unit tests inside of a real electron app with the electron IPC storage (`npm run test:electron`)",
+    "links": [],
+    "priority": 5
+}
