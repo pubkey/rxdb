@@ -14,6 +14,8 @@ import { SemCode } from './sem-code';
 import { VideoBox } from '../video-box';
 import { AGENT_ICONS, AgentIconKey } from './agent-icons';
 import { SemArrow, SemCheckMarker, SemCrossMarker } from './sem-icons';
+import { NotificationBlock } from '../notification-block';
+import { IconWarning } from '../icons/warning';
 
 /**
  * Building blocks for the SEM (Google Ads) landingpage templates.
@@ -946,17 +948,15 @@ export function MappingTable(props: { head: [ReactNode, ReactNode]; rows: [React
  * Always state the date and link the primary source.
  */
 export function SemNotice(props: { title: ReactNode; children: ReactNode; }) {
-    return <div className="rxui-notice" style={{
-        border: '2px solid #febc2e',
-        background: 'rgba(254, 188, 46, 0.08)',
-        padding: '14px 18px',
-        fontSize: 15,
-        color: '#f3e7c6',
-        lineHeight: 1.5,
-        maxWidth: 640,
-    }}>
-        <b style={{ color: '#febc2e' }}>{props.title}</b> {props.children}
-    </div>;
+    return <NotificationBlock
+        className="rxui-notice"
+        color="#febc2e"
+        icon={<IconWarning color="currentColor" />}
+        title={props.title}
+        style={{ maxWidth: 640, marginTop: 0, marginBottom: 0, textAlign: 'left' }}
+    >
+        {props.children}
+    </NotificationBlock>;
 }
 
 /**

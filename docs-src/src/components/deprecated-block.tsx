@@ -1,9 +1,10 @@
 import React, { ReactNode } from 'react';
 import { IconDeprecated } from './icons/deprecated';
+import { NotificationBlock } from './notification-block';
 
 /**
  * Marks a feature or plugin as deprecated. Counterpart to
- * <BetaBlock> and <PremiumBlock>.
+ * <BetaBlock> and <PremiumBlock>, rendered with <NotificationBlock>.
  *
  * Usage in .md/.mdx files:
  *
@@ -28,32 +29,17 @@ export function DeprecatedBlock(props: {
     children?: ReactNode;
 }) {
     return (
-        <div
+        <NotificationBlock
             className="rxui-deprecated-block"
-            style={{
-                borderLeft: '4px solid #eb3d51',
-                backgroundColor: 'rgba(235, 61, 81, 0.1)',
-                padding: '16px 20px',
-                borderRadius: '0 4px 4px 0',
-                marginTop: 20,
-                marginBottom: 20,
-            }}
+            color="#eb3d51"
+            icon={<IconDeprecated />}
+            title="Deprecated"
+            meta={props.since ? <>(since version {props.since})</> : undefined}
         >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: 8 }}>
-                <IconDeprecated style={{ color: '#eb3d51' }} />
-                <strong style={{ fontSize: '1.05em' }}>Deprecated</strong>
-                {props.since && (
-                    <span style={{ fontSize: '0.9em', opacity: 0.85 }}>
-                        (since version {props.since})
-                    </span>
-                )}
-            </div>
-            <div style={{ fontSize: '0.95em' }}>
-                This feature is <strong>deprecated</strong> and should no longer be used in new projects.
-                {props.removedIn && <> It will be removed in version <strong>{props.removedIn}</strong>.</>}
-                {props.replacement && <> Use {props.replacement} instead.</>}
-                {props.children && <div style={{ marginTop: 8 }}>{props.children}</div>}
-            </div>
-        </div>
+            This feature is <strong>deprecated</strong> and should no longer be used in new projects.
+            {props.removedIn && <> It will be removed in version <strong>{props.removedIn}</strong>.</>}
+            {props.replacement && <> Use {props.replacement} instead.</>}
+            {props.children && <div style={{ marginTop: 8 }}>{props.children}</div>}
+        </NotificationBlock>
     );
 }

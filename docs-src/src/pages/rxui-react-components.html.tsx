@@ -13,6 +13,8 @@ import { Tag } from '../components/tag';
 import { PixelToggle } from '../components/toggle';
 import { PremiumBlock } from '../components/premium-block';
 import { BetaBlock } from '../components/beta-block';
+import { NotificationBlock } from '../components/notification-block';
+import { SemNotice } from '../components/sem/sem-sections';
 import { DeprecatedBlock } from '../components/deprecated-block';
 import { HeadlineWithIcon } from '../components/headline-with-icon';
 import { RxdbLogo } from '../components/rxdb-logo';
@@ -319,6 +321,22 @@ const GROUPS: ComponentGroup[] = [
     {
         title: 'Notices',
         entries: [
+            {
+                className: 'rxui-notification-block',
+                name: 'NotificationBlock',
+                file: 'notification-block.tsx',
+                code: '<NotificationBlock color="#febc2e" icon={<IconWarning color="currentColor" />} title="Notice" meta="(optional meta text)">\n    Body text of the notification.\n</NotificationBlock>',
+                demo: <NotificationBlock color="#febc2e" icon={<IconWarning color="currentColor" />} title="Notice" meta="(optional meta text)">
+                    Body text of the notification.
+                </NotificationBlock>
+            },
+            {
+                className: 'rxui-notice',
+                name: 'SemNotice',
+                file: 'sem/sem-sections.tsx',
+                code: '<SemNotice title="Atlas Device Sync was shut down.">MongoDB ended Atlas Device Sync in September 2025.</SemNotice>',
+                demo: <SemNotice title="Atlas Device Sync was shut down.">MongoDB ended Atlas Device Sync in September 2025.</SemNotice>
+            },
             {
                 className: 'rxui-premium-block',
                 name: 'PremiumBlock',
