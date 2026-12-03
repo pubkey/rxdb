@@ -1,6 +1,6 @@
 import React from 'react';
 import { IconCheck } from '../icons/check';
-import { IconCross } from '../icons/cross';
+import { IconClose } from '../icons/close';
 import { IconArrowRightPixel } from '../icons/arrow-right-pixel';
 
 /**
@@ -28,7 +28,7 @@ export function SemCheckMarker(props: { muted?: boolean; }) {
 
 export function SemCrossMarker() {
     return <span className="rxui-cross-marker" aria-hidden="true" style={{ ...markerBox, background: '#3a4360' }}>
-        <IconCross style={{ width: 10, height: 10, display: 'block' }} />
+        <IconClose style={{ width: 10, height: 10, display: 'block' }} />
     </span>;
 }
 

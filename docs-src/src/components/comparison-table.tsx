@@ -1,6 +1,6 @@
 import React, { ReactNode } from 'react';
 import { IconCheck } from './icons/check';
-import { IconCross } from './icons/cross';
+import { IconClose } from './icons/close';
 import { IconWarning } from './icons/warning';
 
 export type ComparisonCellValue = boolean | 'partial' | ReactNode;
@@ -28,7 +28,7 @@ export type ComparisonRow = {
  *
  * </ComparisonTable>
  *
- * 2. Pass data rows. Boolean values render as IconCheck/IconCross,
+ * 2. Pass data rows. Boolean values render as IconCheck/IconClose,
  *    the string 'partial' renders as IconWarning, everything else
  *    is rendered as-is:
  *
@@ -122,7 +122,7 @@ function renderCellValue(value: ComparisonCellValue): ReactNode {
         return <span style={CELL_WRAPPER_STYLE} role="img" aria-label="Yes" title="Yes"><IconCheck color="#ED168F" style={CELL_ICON_STYLE} /></span>;
     }
     if (value === false) {
-        return <span style={CELL_WRAPPER_STYLE} role="img" aria-label="No" title="No"><IconCross color="#9aa0b4" style={{ ...CELL_ICON_STYLE, height: 15 }} /></span>;
+        return <span style={CELL_WRAPPER_STYLE} role="img" aria-label="No" title="No"><IconClose color="#9aa0b4" style={{ ...CELL_ICON_STYLE, width: 15, height: 15 }} /></span>;
     }
     if (value === 'partial') {
         return <span style={CELL_WRAPPER_STYLE} role="img" aria-label="Partial" title="Partial"><IconWarning color="#febc2e" style={CELL_ICON_STYLE} /></span>;

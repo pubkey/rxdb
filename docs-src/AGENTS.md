@@ -22,10 +22,10 @@ when you change an old component anyway.
 ## Reuse the icons
 
 Do not use Unicode symbols like ✓, ✕, → or ★ as icons in components. Reuse
-the icons in `src/components/icons/` (for example `IconCheck`, `IconCross`,
+the icons in `src/components/icons/` (for example `IconCheck`, `IconClose`,
 `IconWarning`, `IconArrowRightPixel`) and the images in `static/files/icons/`
 (for example `github-star-with-logo.svg`). Add a new icon there only when no
-existing one fits. In React components, use `IconCheck`, `IconCross` and
+existing one fits. In React components, use `IconCheck`, `IconClose` and
 `IconWarning` instead of ✅ ❌ ⚠️. `ComparisonTable` renders them for `true`,
 `false` and `'partial'`. Markdown tables in docs pages and the star CTA (⭐) may
 still use the emoji.
