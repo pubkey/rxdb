@@ -242,11 +242,11 @@ async function importDumpRxCollection<RxDocType>(
     exportedJSON: any,
     conflictMode: RxDumpImportConflictMode = 'skip'
 ): Promise<any> {
-    // check schemaHash
-    if (exportedJSON.schemaHash !== await this.schema.hash) {
+    const ownSchemaHash = await this.schema.hash;
+    if (exportedJSON.schemaHash !== ownSchemaHash) {
         throw newRxError('JD2', {
             schemaHash: exportedJSON.schemaHash,
-            own: this.schema.hash
+            own: ownSchemaHash
         });
     }
 
