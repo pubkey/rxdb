@@ -213,11 +213,11 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                                     }
                                 } else {
                                     /**
-                                     * No current but has assumed.
+                                     * No current but has a non-deleted assumed.
                                      * This means the server state was deleted
                                      * and we have a conflict.
                                      */
-                                    if (row.assumedMasterState) {
+                                    if (row.assumedMasterState && !row.assumedMasterState._deleted) {
                                         const conflicting = flatClone(row.assumedMasterState);
                                         conflicting._deleted = true;
                                         conflicts.push(conflicting);
