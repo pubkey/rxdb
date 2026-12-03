@@ -3,6 +3,7 @@ import { semStyles, ReviewLogo } from './sem-sections';
 import { Button } from '../button';
 import { IframeFormModal } from '../modal';
 import { Tabs } from '../tabs';
+import { Tag } from '../tag';
 import { REVIEW_ITEMS } from '../review-block';
 import { triggerTrackingEvent } from '../trigger-event';
 import { IconQuoteStart } from '../icons/quote';
@@ -341,26 +342,14 @@ export function CompatGrid(props: { groups?: CompatGroup[]; }) {
     return <div className="rxui-compat-grid" style={{ display: 'grid', gap: 20, width: '100%' }}>
         {groups.map((group, gi) => <div key={gi}>
             <div style={{ color: '#9aa0b4', fontSize: 13, fontWeight: 700, letterSpacing: 1, marginBottom: 10 }}>{group.title}</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap' }}>
                 {group.items.map(item => <a
                     key={item.label}
                     href={item.href}
                     {...outboundProps(item.href)}
-                    style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        padding: '8px 14px',
-                        border: '2px solid #2c3550',
-                        background: '#141826',
-                        color: '#fff',
-                        fontSize: 14,
-                        fontWeight: 700,
-                        textDecoration: 'none',
-                    }}
+                    style={{ color: 'inherit', textDecoration: 'none' }}
                 >
-                    {item.icon ? <img src={item.icon} alt="" loading="lazy" style={{ width: 20, height: 20, objectFit: 'contain' }} /> : null}
-                    {item.label}
+                    <Tag img={item.icon}>{item.label}</Tag>
                 </a>)}
             </div>
         </div>)}
