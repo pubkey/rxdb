@@ -287,7 +287,17 @@ function renderBlock(block: SemBlock, prefix: string, centered?: boolean): React
                 <GithubStarsButton label={semInline(block.label) ?? undefined} trackingId={prefix + '_github_stars'} />
             </div>;
         case 'pricing':
-            return <PricingTiers tiers={block.tiers} />;
+            return <PricingTiers tiers={block.tiers?.map(tier => typeof tier === 'string' ? tier : {
+                id: tier.id,
+                name: semInline(tier.name) ?? undefined,
+                description: semInline(tier.description) ?? undefined,
+                priceSub: semInline(tier.priceSub) ?? undefined,
+                features: tier.features?.map(feature => semInline(feature)),
+                notIncluded: tier.notIncluded?.map(feature => semInline(feature)),
+                cta: semInline(tier.cta) ?? undefined,
+                href: tier.href,
+                recommended: tier.recommended,
+            })} />;
         case 'animation':
             return <SemAnimation name={block.name} caption={semInline(block.caption) ?? undefined} />;
         case 'code-diff':

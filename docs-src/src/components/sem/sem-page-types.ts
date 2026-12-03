@@ -163,6 +163,27 @@ export type SemVisual =
  * and heroes with a `blocks` list, render their blocks in the given order,
  * so components can be combined freely.
  */
+export type SemPricingTier = {
+    id: PricingTierId;
+    name?: SemText;
+    description?: SemText;
+    /**
+     * Small text below the price.
+     */
+    priceSub?: SemText;
+    features?: SemText[];
+    /**
+     * Shown struck through below the features.
+     */
+    notIncluded?: SemText[];
+    cta?: SemText;
+    /**
+     * Without a href, the button of a paid tier opens its request form.
+     */
+    href?: SemHref;
+    recommended?: boolean;
+};
+
 export type SemBlock =
     | { type: 'heading'; text: SemText; level?: 2 | 3; }
     | { type: 'text'; text: SemText; size?: 'lead' | 'normal' | 'small'; }
@@ -191,8 +212,10 @@ export type SemBlock =
     /**
      * The pricing cards of the premium page. `tiers` selects which
      * plans are shown, in this order. Default: all plans.
+     * A tier is an id or an object that changes the content of that
+     * tier's card. Price and request form always come from the id.
      */
-    | { type: 'pricing'; tiers?: PricingTierId[]; }
+    | { type: 'pricing'; tiers?: (PricingTierId | SemPricingTier)[]; }
     /**
      * One of the docs animations, by its component name in
      * src/components/animations/index.ts, for example 'ReactiveQuery'.

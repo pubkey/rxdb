@@ -8,15 +8,15 @@ import { IconChevronsRight } from './icons/chevrons-right';
 export type PricingTierId = 'free' | 'pro' | 'pro-plus' | 'corporate';
 export type PricingTier = {
     id: PricingTierId;
-    name: string;
-    description: string;
+    name: React.ReactNode;
+    description: React.ReactNode;
     pricePrefix?: string;
     price: number;
     per: string;
     priceSub: React.ReactNode;
     features: React.ReactNode[];
-    notIncluded?: string[];
-    cta: string;
+    notIncluded?: React.ReactNode[];
+    cta: React.ReactNode;
     /**
      * Tiers without a href open their request form in a dialog.
      */
@@ -116,20 +116,39 @@ const FORM_OPEN_EVENTS: Record<PricingTierId, string | undefined> = {
 };
 
 /**
+ * Changes the content of one tier card. The price and the request
+ * form always come from the tier with the same id.
+ */
+export type PricingTierOverride = {
+    id: PricingTierId;
+} & Partial<Pick<PricingTier, 'name' | 'description' | 'priceSub' | 'features' | 'notIncluded' | 'cta' | 'href' | 'recommended'>>;
+
+/**
  * The pricing cards of the premium page. Tiers without a href
  * open their request form in a dialog.
  */
 export function PricingTiers(props: {
     /**
-     * (optional) Which tiers to show, in this order.
+     * (optional) Which tiers to show, in this order. A tier can be
+     * given by its id or by an object that overrides parts of its content.
      * [default=all tiers]
      */
-    tiers?: PricingTierId[];
+    tiers?: (PricingTierId | PricingTierOverride)[];
     className?: string;
 }) {
     const [openDialog, setOpenDialog] = useState<PricingTierId | undefined>(undefined);
-    const tiers = props.tiers
-        ? props.tiers.map(id => PRICING_TIERS.find(tier => tier.id === id)).filter((tier): tier is PricingTier => !!tier)
+    const tiers: PricingTier[] = props.tiers
+        ? props.tiers.flatMap(entry => {
+            const override: PricingTierOverride = typeof entry === 'string' ? { id: entry } : entry;
+            const base = PRICING_TIERS.find(tier => tier.id === override.id);
+            if (!base) {
+                return [];
+            }
+            const defined = Object.fromEntries(
+                Object.entries(override).filter(([, value]) => typeof value !== 'undefined')
+            );
+            return [{ ...base, ...defined }];
+        })
         : PRICING_TIERS;
     const openTier = (id: PricingTierId) => {
         const eventId = FORM_OPEN_EVENTS[id];

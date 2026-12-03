@@ -86,7 +86,7 @@ Blocks are the components inside a section. A section of type `blocks` renders a
 | `logos` | `title` |
 | `case-study` | `label` (entry in `REVIEW_ITEMS`), `result`, `href`, `linkText` |
 | `github-stars` | `label` (button with the current GitHub star count) |
-| `pricing` | `tiers` (optional list of `free`, `pro`, `pro-plus`, `corporate`). Renders the same pricing cards as the premium page |
+| `pricing` | `tiers` (optional list). Each entry is a tier id (`free`, `pro`, `pro-plus`, `corporate`) or an object `{ id, name, description, priceSub, features, notIncluded, cta, href, recommended }` that changes the content of that card. Price and request form always come from the id. Renders the same pricing cards as the premium page |
 | `animation` | `name` of a docs animation in `src/components/animations/index.ts`, `caption` |
 | `code-diff` | `title`, `before`, `after` (line diff, removed lines red, added lines green) |
 | `benchmark-live` | `documents` (100 to 50000, default 10000), `buttonLabel`. Runs RxDB with the Dexie.js storage in the visitor's browser after a click |

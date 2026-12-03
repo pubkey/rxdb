@@ -166,7 +166,13 @@ export const SHOWROOM_ENTRIES: ShowroomEntry[] = [
     block('testimonial-wall', 'all quotes', { type: 'testimonial-wall' }),
     block('logos', 'logo row', { type: 'logos', title: 'Used in production by' }),
     block('pricing', 'all plans', { type: 'pricing' }),
-    block('pricing', 'selected plans', { type: 'pricing', tiers: ['free', 'pro'] }),
+    block('pricing', 'selected plans with custom content', {
+        type: 'pricing',
+        tiers: [
+            { id: 'free', description: 'Everything to build and ship an offline-first app.', features: ['RxDB core and replication', 'localStorage and Dexie.js storages'] },
+            { id: 'pro', name: 'Premium', description: 'Faster storages for large datasets.', features: ['IndexedDB and OPFS storages', 'SQLite for mobile and Electron', 'Encryption and fulltext search'], cta: 'Get Premium' }
+        ]
+    }),
     block('not-for', 'honest anti-sell', { type: 'not-for', items: [{ title: 'Your data only lives on the server', text: 'A server database is simpler.' }, { title: 'You need SQL joins on the client', text: 'RxDB is a NoSQL document database.' }] }),
     block('features', 'grid in a block', { type: 'features', items: [{ title: 'Local Queries', text: 'No network round trip.' }, { title: 'Reactive Results', text: 'The UI follows the data.' }] }),
     block('faq', 'FAQ in a block', { type: 'faq', items: [{ question: 'Can I use RxDB with Firestore?', answer: 'Yes, with the [Firestore replication](/replication-firestore.html).' }] }),
