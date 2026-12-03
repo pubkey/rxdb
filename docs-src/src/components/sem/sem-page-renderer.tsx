@@ -5,12 +5,13 @@ import {
     BenchmarkBars, SemComparison, SemFaq, FinalCta, StickyMobileCta, SemResponsiveStyles,
     DecisionColumns, MappingTable, SemNotice, OfferCard, SemVideo, SemCta, semStyles, AgentPrompt, ScaleToFit
 } from './sem-sections';
+import { PricingTiers } from '../pricing-tiers';
 import { SemCode } from './sem-code';
 import { semInline } from './sem-inline';
 import { applySemVariation } from './sem-page-changes';
 import { fillSemKeyword, pickSemKeyword } from './sem-keyword';
 import {
-    AnnouncementBar, CaseStudyCard, CodeDiff, GithubStarsButton, PricingTeaser, SemAnimation
+    AnnouncementBar, CaseStudyCard, CodeDiff, GithubStarsButton, SemAnimation
 } from './sem-blocks-extra';
 import {
     AgentSetupPrompt, GoalRouter, LiveBenchmark, NotForList, StorageQuiz, SyncSimulation,
@@ -286,13 +287,7 @@ function renderBlock(block: SemBlock, prefix: string, centered?: boolean): React
                 <GithubStarsButton label={semInline(block.label) ?? undefined} trackingId={prefix + '_github_stars'} />
             </div>;
         case 'pricing':
-            return <PricingTeaser
-                free={block.free ? { title: semInline(block.free.title), items: block.free.items?.map(i => semInline(i)) } : undefined}
-                premium={block.premium ? { title: semInline(block.premium.title), items: block.premium.items?.map(i => semInline(i)) } : undefined}
-                href={block.href}
-                linkText={semInline(block.linkText) ?? undefined}
-                trackingId={prefix + '_pricing'}
-            />;
+            return <PricingTiers tiers={block.tiers} />;
         case 'animation':
             return <SemAnimation name={block.name} caption={semInline(block.caption) ?? undefined} />;
         case 'code-diff':

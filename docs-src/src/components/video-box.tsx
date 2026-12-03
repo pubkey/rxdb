@@ -132,6 +132,14 @@ const styles: Record<string, CSSProperties> = {
     },
 };
 
+/**
+ * Sharp SVG versions of video thumbnails. Videos without an entry use
+ * the JPEG that the docs build downloads from YouTube.
+ */
+const VIDEO_TEASERS: { [videoId: string]: string; } = {
+    tj7AaDDHv2g: '/files/video-teasers/tj7AaDDHv2g.svg',
+};
+
 export function VideoBox({ videoId, title, duration, startAt, dark, description, uploadDate, language, hideTitle, size, thumbnail, onOpen, className }: VideoBoxProps) {
     const large = size === 'large';
     const [isHovered, setIsHovered] = useState(false);
@@ -193,7 +201,7 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
                          * from the docs host itself, because the YouTube CDN
                          * (i3.ytimg.com) is blocked in China.
                          */
-                        src={thumbnail ?? `/files/video-thumbnails/${videoId}.jpg`}
+                        src={thumbnail ?? VIDEO_TEASERS[videoId] ?? `/files/video-thumbnails/${videoId}.jpg`}
                         alt={title}
                         style={{
                             ...styles.thumbnail,

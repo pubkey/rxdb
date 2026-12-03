@@ -1,3 +1,4 @@
+import type { PricingTierId } from '../pricing-tiers';
 import type { AgentIconKey } from './agent-icons';
 
 /**
@@ -188,15 +189,10 @@ export type SemBlock =
      */
     | { type: 'github-stars'; label?: SemText; }
     /**
-     * Free core next to Premium. Prices come from constants.ts.
+     * The pricing cards of the premium page. `tiers` selects which
+     * plans are shown, in this order. Default: all plans.
      */
-    | {
-        type: 'pricing';
-        free?: { title?: SemText; items?: SemText[]; };
-        premium?: { title?: SemText; items?: SemText[]; };
-        href?: SemHref;
-        linkText?: SemText;
-    }
+    | { type: 'pricing'; tiers?: PricingTierId[]; }
     /**
      * One of the docs animations, by its component name in
      * src/components/animations/index.ts, for example 'ReactiveQuery'.
@@ -208,7 +204,7 @@ export type SemBlock =
      */
     | { type: 'code-diff'; title?: string; before: string; after: string; }
     /**
-     * Runs a real RxDB database with the memory storage in the visitor's
+     * Runs a real RxDB database with the Dexie.js storage in the visitor's
      * browser after a click and shows the measured insert and query time.
      */
     | { type: 'benchmark-live'; documents?: number; buttonLabel?: SemText; }

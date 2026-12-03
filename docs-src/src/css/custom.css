@@ -2608,9 +2608,17 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
     height: 15px;
 }
 
-/* SEM code with tabs: the code fills the tab content */
+/* SEM code with tabs: the code fills the tab content and the active tab has the code color */
 .rxui-code-tabs .side-tabs.small .side-tabs__content {
     padding: 0;
     background-color: var(--bg-color-code);
     overflow: hidden;
+}
+
+.rxui-code-tabs .side-tabs__tab {
+    border-color: var(--bg-color-code);
+}
+
+.rxui-code-tabs .side-tabs__tab--active {
+    background-color: var(--bg-color-code);
 }

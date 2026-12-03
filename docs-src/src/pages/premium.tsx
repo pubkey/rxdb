@@ -5,9 +5,7 @@ import React, { useEffect } from 'react';
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import { NON_PREMIUM_COLLECTION_LIMIT, PRICE_CORPORATE_YEARLY, PRICE_PRO_MONTHLY, PRICE_PRO_PLUS_MONTHLY } from '../constants';
 import { triggerTrackingEvent } from '../components/trigger-event';
-import { IframeFormModal } from '../components/modal';
-import { Button } from '../components/button';
-import { IconChevronsRight } from '../components/icons/chevrons-right';
+import { PricingTiers } from '../components/pricing-tiers';
 import { Faq, FaqItem } from '../components/faq';
 import { CheckedList } from '../components/checked-list';
 import { PartnerTrophy } from '../components/trophy';
@@ -105,108 +103,6 @@ const PRODUCT_JSON_LD = {
     ],
 };
 
-type PricingTierId = 'free' | 'pro' | 'pro-plus' | 'corporate';
-type PricingTier = {
-    id: PricingTierId;
-    name: string;
-    description: string;
-    pricePrefix?: string;
-    price: number;
-    per: string;
-    priceSub: React.ReactNode;
-    features: React.ReactNode[];
-    notIncluded?: string[];
-    cta: string;
-    /**
-     * Tiers without a href open their request form in a dialog.
-     */
-    href?: string;
-    recommended?: boolean;
-};
-
-const PRICING_TIERS: PricingTier[] = [
-    {
-        id: 'free',
-        name: 'Free',
-        description: 'Open-source core. Get started for free.',
-        price: 0,
-        per: 'forever',
-        priceSub: <a href="https://github.com/pubkey/rxdb/blob/master/LICENSE.txt" target="_blank">Apache 2.0 License</a>,
-        features: [
-            'RxDB core (schemas, queries, hooks)',
-            'Replication & realtime sync',
-            'Default RxStorage (Dexie, Memory, LokiJS)',
-            'Schema validation & migration',
-            <>Up to <a href="/rx-collection.html#faq">{NON_PREMIUM_COLLECTION_LIMIT} open collections</a> in parallel.</>,
-            'Community support on GitHub & Discord',
-        ],
-        notIncluded: [
-            'Premium storages (OPFS, SQLite, Filesystem)',
-            'Performance plugins (Sharding, Memory Mapped)',
-        ],
-        cta: 'Get started',
-        href: '/quickstart.html',
-    },
-    {
-        id: 'pro',
-        name: 'Pro',
-        description: 'Production-grade storage engines.',
-        price: PRICE_PRO_MONTHLY,
-        per: 'month',
-        priceSub: 'billed annually, unlimited developers',
-        features: [
-            'Everything in Free',
-            <><a href="/rx-storage-opfs.html" target="_blank">RxStorage OPFS</a> - newest browser storage</>,
-            <><a href="/rx-storage-indexeddb.html" target="_blank">RxStorage IndexedDB</a> - most reliable browser storage</>,
-            <><a href="/rx-storage-sqlite.html" target="_blank">RxStorage SQLite</a> - Electron, React-Native, Capacitor</>,
-            <><a href="/rx-storage-filesystem-node.html" target="_blank">RxStorage Filesystem</a> (<a href="/rx-storage-filesystem-node.html" target="_blank">Node</a> + <a href="/rx-storage-filesystem-expo.html" target="_blank">Expo</a>)</>,
-            <a href="/encryption.html" target="_blank">WebCrypto Encryption</a>,
-            <a href="/fulltext-search.html" target="_blank">Fulltext Search</a>,
-        ],
-        cta: 'Get Pro',
-        recommended: true,
-    },
-    {
-        id: 'pro-plus',
-        name: 'Pro Plus',
-        description: 'Performance plugins & server adapters.',
-        price: PRICE_PRO_PLUS_MONTHLY,
-        per: 'month',
-        priceSub: 'billed annually, unlimited developers',
-        features: [
-            'Everything in Pro',
-            <><a href="/rx-storage-worker.html" target="_blank">RxStorage Worker</a> - main-thread offload</>,
-            <a href="/rx-storage-shared-worker.html" target="_blank">RxStorage Shared Worker</a>,
-            <a href="/rx-storage-sharding.html" target="_blank">RxStorage Sharding</a>,
-            <a href="/rx-storage-memory-mapped.html" target="_blank">RxStorage Memory-Mapped</a>,
-            <a href="/rx-storage-localstorage-meta-optimizer.html" target="_blank">Localstorage Meta Optimizer</a>,
-            <a href="/query-optimizer.html" target="_blank">Query Optimizer</a>,
-            <a href="/rx-server.html" target="_blank">RxServer adapters: Fastify, Koa</a>,
-            <><a href="/logger.html" target="_blank">Logger plugin</a> (Compatible with Sentry)</>,
-        ],
-        cta: 'Get Pro Plus',
-    },
-    {
-        id: 'corporate',
-        name: 'Corporate',
-        description: 'Pro Plus with consulting sessions.',
-        price: PRICE_CORPORATE_YEARLY,
-        per: 'year',
-        priceSub: 'unlimited developers',
-        features: [
-            'Everything in Pro Plus',
-            <a href="/consulting/" target="_blank">Consulting sessions</a>,
-            'Architecture review & onboarding',
-            'Named engineer',
-            'Source code access',
-            'Private support channel',
-            'Code review of your RxDB integration',
-            'Migration help',
-            'Priority bug fixes & feature requests',
-        ],
-        cta: 'Get Corporate',
-    },
-];
 
 const BENCHMARK_METRICS = [
     { title: 'Insert 500 documents (bulk)', key: 'insert-documents-500' },
@@ -260,40 +156,6 @@ export default function Premium() {
         triggerTrackingEvent('open_pricing_page', 1);
     }, [isBrowser, initDone]);
 
-    // for dialog
-    const [openCorporate, setOpenCorporate] = React.useState(false);
-    const handleOpenCorporateDialog = () => {
-        triggerTrackingEvent('corporate_form_open', 0.4);
-        setOpenCorporate(true);
-    };
-    const handleCloseCorporate = () => {
-        setOpenCorporate(false);
-    };
-
-    const [openPro, setOpenPro] = React.useState(false);
-    const handleOpenProDialog = () => {
-        triggerTrackingEvent('pro_form_open', 0.4);
-        setOpenPro(true);
-    };
-    const handleClosePro = () => {
-        setOpenPro(false);
-    };
-
-    const [openProPlus, setOpenProPlus] = React.useState(false);
-    const handleOpenProPlusDialog = () => {
-        triggerTrackingEvent('pro_plus_form_open', 0.4);
-        setOpenProPlus(true);
-    };
-    const handleCloseProPlus = () => {
-        setOpenProPlus(false);
-    };
-
-    const openDialogByTier: Record<PricingTierId, () => void> = {
-        'free': () => { },
-        'pro': handleOpenProDialog,
-        'pro-plus': handleOpenProPlusDialog,
-        'corporate': handleOpenCorporateDialog,
-    };
 
 
     return (
@@ -356,33 +218,7 @@ export default function Premium() {
                             <h2 style={{ textAlign: 'center' }}>
                                 Pick your <b>Plan</b>
                             </h2>
-                            <div className="pricing-tiers">
-                                {PRICING_TIERS.map(tier => (
-                                    <div key={tier.id} className={'pricing-tier' + (tier.recommended ? ' pro-tier' : '')}>
-                                        {tier.recommended ? <div className="badge-recommended">RECOMMENDED</div> : null}
-                                        <h3>{tier.name}</h3>
-                                        <p className="tier-desc">{tier.description}</p>
-                                        <span className="tier-price-prefix">{tier.pricePrefix ? tier.pricePrefix : <>&nbsp;</>}</span>
-                                        <div className="tier-price">${tier.price}<span>/ {tier.per}</span></div>
-                                        <div className="tier-price-sub">{tier.priceSub}</div>
-                                        <div className="tier-cta">
-                                            {
-                                                tier.href
-                                                    ? <Button href={tier.href} style={{ width: '100%' }} icon={<IconChevronsRight />}>{tier.cta}</Button>
-                                                    : <Button primary={tier.recommended} onClick={(e) => {
-                                                        e.preventDefault();
-                                                        openDialogByTier[tier.id]();
-                                                    }} style={{ width: '100%', whiteSpace: 'nowrap' }} icon={<IconChevronsRight />}>{tier.cta}</Button>
-                                            }
-                                        </div>
-                                        <div className="tier-includes-title">INCLUDES</div>
-                                        <ul className="tier-features">
-                                            {tier.features.map((feature, i) => <li key={i}>{feature}</li>)}
-                                            {(tier.notIncluded || []).map((feature, i) => <li key={'not-' + i} className="strikethrough">{feature}</li>)}
-                                        </ul>
-                                    </div>
-                                ))}
-                            </div>
+                            <PricingTiers />
                         </div>
                     </div>
 
@@ -709,9 +545,6 @@ export default function Premium() {
                         </div>
                     </div>
                     */}
-                    <CorporateFormDialog open={openCorporate} onClose={handleCloseCorporate} />
-                    <ProFormDialog open={openPro} onClose={handleClosePro} />
-                    <ProPlusFormDialog open={openProPlus} onClose={handleCloseProPlus} />
                 </main>
             </Layout >
         </>
@@ -720,34 +553,3 @@ export default function Premium() {
 // function getConverterUrl(price: number) {
 //     return 'https://www.xe.com/en/currencyconverter/convert/?Amount=' + price + '&From=EUR&To=USD';
 // }
-
-
-function CorporateFormDialog({ onClose, open }) {
-    return <IframeFormModal
-        onClose={onClose}
-        open={open}
-        iframeUrl='https://webforms.pipedrive.com/f/63f2Y0mNbp1veI9X0QPYMmLKq4xeHmvN4OgxfmUyvIzLDQeAsTOFC3yLEP17TQWGNt'
-        eventId='custom_package_form'
-        focusEventType='premium_form_focus_x_sec'
-    />;
-}
-
-function ProFormDialog({ onClose, open }) {
-    return <IframeFormModal
-        onClose={onClose}
-        open={open}
-        iframeUrl='https://webforms.pipedrive.com/f/6NclWCnYX2vvtF69NxoNKttBklqjCFyxArtY3ir4YZfLRDCIrBnCu3iewgluQcx5K3'
-        eventId='pro_form'
-        focusEventType='premium_form_focus_x_sec'
-    />;
-}
-
-function ProPlusFormDialog({ onClose, open }) {
-    return <IframeFormModal
-        onClose={onClose}
-        open={open}
-        iframeUrl='https://webforms.pipedrive.com/f/ce8xmRLPWF5wdMuU49wkdta9IFUGbsVGfQpZZnnJUwJHhwztGs6jsqCnOaLFHaHhPJ'
-        eventId='pro_plus_form'
-        focusEventType='premium_form_focus_x_sec'
-    />;
-}

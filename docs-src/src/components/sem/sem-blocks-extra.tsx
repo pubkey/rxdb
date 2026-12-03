@@ -8,11 +8,7 @@ import { triggerTrackingEvent } from '../trigger-event';
 import { outboundProps } from './sem-inline';
 import { ANIMATION_GROUPS } from '../animations';
 import { DocsAnimation } from '../docs-animation';
-import {
-    NON_PREMIUM_COLLECTION_LIMIT,
-    PRICE_PRO_MONTHLY
-} from '../../constants';
-import { SemArrow, SemCheckMarker } from './sem-icons';
+import { SemArrow } from './sem-icons';
 
 /**
  * Blocks for the data-driven SEM pages: case study card, GitHub star
@@ -92,62 +88,6 @@ export function GithubStarsButton(props: { label?: ReactNode; trackingId: string
             {SOCIAL_PROOF_VALUES.github.toLocaleString('en-US')}
         </span>
     </a>;
-}
-
-const DEFAULT_FREE_ITEMS = [
-    'RxDB core, replication and schema migrations',
-    'localStorage, Dexie.js and memory storages',
-    'Up to ' + NON_PREMIUM_COLLECTION_LIMIT + ' open collections',
-];
-const DEFAULT_PREMIUM_ITEMS = [
-    'IndexedDB, OPFS, SQLite and Filesystem storages',
-    'WebCrypto encryption and fulltext search',
-    'Unlimited developers',
-];
-
-export function PricingTeaser(props: {
-    free?: { title?: ReactNode; items?: ReactNode[]; };
-    premium?: { title?: ReactNode; items?: ReactNode[]; };
-    href?: string;
-    linkText?: ReactNode;
-    trackingId: string;
-}) {
-    const column = (
-        name: string,
-        price: ReactNode,
-        priceNote: string,
-        title: ReactNode | undefined,
-        items: ReactNode[],
-        highlight: boolean
-    ) => <div style={{
-        ...semStyles.card,
-        borderColor: highlight ? 'var(--color-top)' : '#2c3550',
-        display: 'flex',
-        flexDirection: 'column',
-    }}>
-        <div style={{ color: '#9aa0b4', fontSize: 14, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>{name}</div>
-        <div style={{ color: '#fff', fontSize: 30, fontWeight: 800, margin: '8px 0 2px 0' }}>{price}</div>
-        <div style={{ color: '#9aa0b4', fontSize: 13, marginBottom: 14 }}>{priceNote}</div>
-        {title ? <div style={{ color: '#fff', fontWeight: 700, marginBottom: 10 }}>{title}</div> : null}
-        <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-            {items.map((item, i) => <li key={i} style={{ display: 'flex', gap: 10, padding: '6px 0', color: '#dfe1ea', fontSize: 15 }}>
-                <SemCheckMarker muted={!highlight} />
-                <span>{item}</span>
-            </li>)}
-        </ul>
-    </div>;
-    return <div className="rxui-pricing-teaser">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: 20, maxWidth: 860 }}>
-            {column('Free', '$0', 'Open-source core, Apache 2.0', props.free?.title, props.free?.items ?? DEFAULT_FREE_ITEMS, false)}
-            {column('Premium', 'from $' + PRICE_PRO_MONTHLY, 'per month, billed annually', props.premium?.title, props.premium?.items ?? DEFAULT_PREMIUM_ITEMS, true)}
-        </div>
-        <a
-            href={props.href ?? '/premium/'}
-            {...outboundProps(props.href ?? '/premium/')}
-            onClick={() => triggerTrackingEvent(props.trackingId, 0.4)}
-            style={{ display: 'inline-block', marginTop: 16, fontWeight: 700 }}
-        >{props.linkText ?? 'Compare all plans'}<SemArrow /></a>
-    </div>;
 }
 
 const ANIMATIONS = new Map(

@@ -43,7 +43,7 @@ const smallButton: React.CSSProperties = {
 };
 
 /**
- * Runs RxDB with the memory storage in the visitor's browser. RxDB is
+ * Runs RxDB with the Dexie.js storage in the visitor's browser. RxDB is
  * only loaded after the click, so the block does not slow down the page.
  */
 export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNode; trackingId: string; }) {
@@ -59,13 +59,13 @@ export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNo
         triggerTrackingEvent(props.trackingId, 0.5);
         setState({ status: 'running', step: 'Loading RxDB' });
         try {
-            const [{ createRxDatabase }, { getRxStorageMemory }] = await Promise.all([
+            const [{ createRxDatabase }, { getRxStorageDexie }] = await Promise.all([
                 import('../../../../plugins/core'),
-                import('../../../../plugins/storage-memory')
+                import('../../../../plugins/storage-dexie')
             ]);
             const db = await createRxDatabase({
                 name: 'sembenchmark' + Date.now(),
-                storage: getRxStorageMemory(),
+                storage: getRxStorageDexie(),
                 multiInstance: false
             });
             await db.addCollections({
@@ -122,7 +122,7 @@ export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNo
     return <div className="rxui-live-benchmark" style={{ ...semStyles.card, maxWidth: 640, width: '100%' }}>
         <div style={{ color: '#fff', fontWeight: 700, marginBottom: 6 }}>Run RxDB on your device</div>
         <div style={{ color: '#9aa0b4', fontSize: 14, marginBottom: 18 }}>
-            Creates a database with the memory storage in this browser tab, inserts {count.toLocaleString('en-US')} documents and runs a sorted query. Nothing is sent to a server.
+            Creates a database with the Dexie.js storage in this browser tab, inserts {count.toLocaleString('en-US')} documents and runs a sorted query. Nothing is sent to a server.
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(160px, 100%), 1fr))', gap: 12, marginBottom: 12 }}>
             {tiles.map(([value, label, active], i) => <div key={i} style={{ background: '#0a0c14', border: '2px solid #2c3550', padding: 14 }}>
@@ -139,7 +139,7 @@ export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNo
             {state.status === 'done' ? 'Run again' : (props.buttonLabel ?? 'Run the benchmark')}
         </Button>
         <div style={{ marginTop: 12, fontSize: 12, color: '#9aa0b4' }}>
-            The memory storage keeps data in RAM, persistent storages are slower. See the <a href="/rx-storage-performance.html">storage benchmarks</a>.
+            See the <a href="/rx-storage-performance.html">storage benchmarks</a>.
         </div>
     </div>;
 }
@@ -444,6 +444,8 @@ function simulate(tick: number) {
     return { online, server, a, b, log };
 }
 
+const SIM_LOGS = Array.from({ length: SIM_LENGTH }, (_, t) => simulate(t).log);
+
 export function SyncSimulation() {
     const [tick, setTick] = useState(0);
     useEffect(() => {
@@ -479,21 +481,23 @@ export function SyncSimulation() {
         {isOnline ? 'online' : 'offline'}
     </span>;
 
-    const body = (sim: ReturnType<typeof simulate>) => <>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-            {column('Client A', sim.a, dot(true))}
-            {column('Server', sim.server)}
-            {column('Client B', sim.b, dot(sim.online))}
-        </div>
-        <div style={{ marginTop: 14, minHeight: '4.8em', color: '#c9cbd6', fontSize: 14 }}>{sim.log}</div>
-    </>;
+    const columns = (sim: ReturnType<typeof simulate>) => <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+        {column('Client A', sim.a, dot(true))}
+        {column('Server', sim.server)}
+        {column('Client B', sim.b, dot(sim.online))}
+    </div>;
 
     /**
-     * The last state has the most items. It is rendered invisibly in the
-     * same cell, so the block does not grow while the simulation runs.
+     * The last state has the most items and the log stack contains every
+     * message. Both are rendered invisibly in the same cell, so the block
+     * and the log line do not move while the simulation runs.
      */
     return <div className="rxui-sync-simulation" style={{ ...semStyles.card, maxWidth: 860, width: '100%' }}>
-        <StateStack active={0} states={[body(simulate(tick)), body(simulate(SIM_LENGTH - 1))]} />
-        <div style={{ fontSize: 12, color: '#9aa0b4' }}>Simulation of the RxDB replication. The timing is slowed down.</div>
+        <StateStack active={0} states={[columns(simulate(tick)), columns(simulate(SIM_LENGTH - 1))]} />
+        <StateStack
+            className="rxui-sync-simulation-log"
+            active={tick}
+            states={SIM_LOGS.map(log => <div style={{ marginTop: 14, color: '#c9cbd6', fontSize: 14 }}>{log}</div>)}
+        />
     </div>;
 }

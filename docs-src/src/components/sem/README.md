@@ -86,10 +86,10 @@ Blocks are the components inside a section. A section of type `blocks` renders a
 | `logos` | `title` |
 | `case-study` | `label` (entry in `REVIEW_ITEMS`), `result`, `href`, `linkText` |
 | `github-stars` | `label` (button with the current GitHub star count) |
-| `pricing` | `free`, `premium` (`title`, `items`), `href`, `linkText`. Prices come from `constants.ts` |
+| `pricing` | `tiers` (optional list of `free`, `pro`, `pro-plus`, `corporate`). Renders the same pricing cards as the premium page |
 | `animation` | `name` of a docs animation in `src/components/animations/index.ts`, `caption` |
 | `code-diff` | `title`, `before`, `after` (line diff, removed lines red, added lines green) |
-| `benchmark-live` | `documents` (100 to 50000, default 10000), `buttonLabel`. Runs RxDB with the memory storage in the visitor's browser after a click |
+| `benchmark-live` | `documents` (100 to 50000, default 10000), `buttonLabel`. Runs RxDB with the Dexie.js storage in the visitor's browser after a click |
 | `goal-router` | `options` (2 to 6, each `title`, `text`, `href`) |
 | `two-step-cta` | `label`, `question`, `options` (2 to 6, each `label`, `href`) |
 | `storage-quiz` | none. Tabs per runtime with the free and the Premium storages, following `docs/rx-storage.md` |

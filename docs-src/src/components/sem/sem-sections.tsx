@@ -985,13 +985,6 @@ export function OfferCard(props: {
  * Large 16:9 video teaser for video-first pages. The YouTube player
  * only loads after the click, so the page stays fast.
  */
-/**
- * Sharp SVG versions of video thumbnails. Videos without an entry use
- * the JPEG that the docs build downloads from YouTube.
- */
-const VIDEO_TEASERS: { [videoId: string]: string; } = {
-    tj7AaDDHv2g: '/files/video-teasers/tj7AaDDHv2g.svg',
-};
 
 export function SemVideo(props: { videoId: string; title: string; duration: string; startAt?: number; thumbnail?: string; }) {
     return <VideoBox
@@ -1003,7 +996,7 @@ export function SemVideo(props: { videoId: string; title: string; duration: stri
         title={props.title}
         duration={props.duration}
         startAt={props.startAt}
-        thumbnail={props.thumbnail ?? VIDEO_TEASERS[props.videoId]}
+        thumbnail={props.thumbnail}
         onOpen={() => triggerTrackingEvent('sem_video_open', 0.4)}
     />;
 }

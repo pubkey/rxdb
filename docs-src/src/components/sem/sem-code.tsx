@@ -85,6 +85,7 @@ function SemCodeTabs(props: { tabs: { label: string; code: string; }[]; }) {
     }}>
         <Tabs
             small
+            dark={false}
             onChange={key => triggerTrackingEvent('sem_code_tab_' + key.toLowerCase().replace(/\W+/g, '_'), 0.1)}
             items={props.tabs.map(tab => ({
                 key: tab.label,
