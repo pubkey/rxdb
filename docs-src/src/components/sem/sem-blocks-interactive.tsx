@@ -341,7 +341,7 @@ export function TestimonialWall(props: { labels?: string[]; }) {
 
 export const DEFAULT_AGENT_SETUP_INTRO = 'Set up RxDB in this project. Read https://rxdb.info/llms.txt first.';
 export const DEFAULT_AGENT_SETUP_STEPS = [
-    'Install the rxdb and rxjs packages.',
+    'Install RxDB and RxJS.',
     'Pick the RxStorage that fits this runtime and tell me why.',
     'Create a database with a todos collection and a JSON schema.',
     'Show a reactive query that updates the UI when data changes.',

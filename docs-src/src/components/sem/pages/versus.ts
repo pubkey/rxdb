@@ -26,7 +26,7 @@ const myDatabase = await createRxDatabase({
 
 /**
  * Head-to-Head ("X vs RxDB").
- * For "dexie vs rxdb" keywords.
+ * For "Dexie vs RxDB" keywords.
  */
 export const SEM_PAGE_VERSUS: SemPageData = {
     id: 'versus',

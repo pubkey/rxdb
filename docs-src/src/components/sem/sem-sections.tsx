@@ -51,7 +51,6 @@ export const semStyles: Record<string, CSSProperties> = {
         fontSize: 13,
         fontWeight: 700,
         letterSpacing: 1.5,
-        textTransform: 'uppercase',
         color: 'var(--color-top)',
         marginBottom: 14,
     },
@@ -360,7 +359,7 @@ export function LogoWall(props: { title?: ReactNode; }) {
     const logos = REVIEW_ITEMS.filter(item => item.logo);
     return <div className="rxui-logo-wall" style={{ padding: '28px 16px', background: 'var(--bg-color-dark)' }}>
         <div style={{ ...semStyles.inner, textAlign: 'center' }}>
-            <div style={{ fontSize: 13, color: '#9aa0b4', marginBottom: 18, letterSpacing: 1, textTransform: 'uppercase' }}>
+            <div style={{ fontSize: 13, color: '#9aa0b4', marginBottom: 18, letterSpacing: 1 }}>
                 {props.title ?? 'Used in production by'}
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center', alignItems: 'center' }}>
