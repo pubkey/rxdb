@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the `JD2` error of `importJSON()` contained a Promise instead of the schema hash of the collection in its `own` parameter",
+    "links": [],
+    "priority": 2
+}
