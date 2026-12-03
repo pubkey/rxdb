@@ -169,14 +169,14 @@ function DemoWidget(props: { prefix: string; }) {
         justifyContent: 'center',
     }}>
         <EmojiChatStateful dark={true} online={online} chatId="sem_demo_left" simulateClicks={true} />
-        <div style={{ textAlign: 'center', minWidth: 120 }}>
+        <div className="rxui-demo-widget-toggle" style={{ textAlign: 'center', flex: '0 0 120px', width: 120 }}>
             <IconWifi style={{ width: '100%', paddingBottom: 6 }} />
             <PixelToggle checked={online} onChange={(value) => {
                 setOnline(value);
                 triggerTrackingEvent(props.prefix + (value ? '_go_online' : '_go_offline'), 0.3);
             }} label="online/offline" />
-            <div style={{ marginTop: 10, fontSize: 14, fontWeight: 700, color: online ? '#50FA7B' : '#ff5c7a' }}>
-                {online ? 'Online: syncing' : 'Offline: local only'}
+            <div style={{ marginTop: 10, fontSize: 14, lineHeight: 1.4, fontWeight: 700, color: online ? '#50FA7B' : '#ff5c7a' }}>
+                {online ? <>Online:<br />syncing</> : <>Offline:<br />local only</>}
             </div>
         </div>
         <EmojiChatStateful dark={true} online={online} chatId="sem_demo_right" buttonEmojis={['🧩', '👩🏼‍💻', '🔥']} simulateClicks={false} />
