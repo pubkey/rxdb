@@ -144,7 +144,7 @@ export const SHOWROOM_ENTRIES: ShowroomEntry[] = [
     section('Content', 'benchmark', 'bars', { type: 'benchmark', bg: 'dark', title: 'Benchmark **Bars**', charts: [{ title: 'Insert 500 documents', metric: 'insert-documents-500', storages: ['IndexedDB', 'Dexie.js'], labels: ['IndexedDB (Premium)', 'Dexie.js storage'] }, { title: 'Expo storages, find by query', metric: 'find-by-query', storages: ['Expo Fs (Async)', 'Expo Fs (Sync)', 'Expo SQLite'] }] }),
     section('Content', 'benchmark', 'race: true', { type: 'benchmark', title: 'Benchmark **Race**', charts: [{ title: 'Find 3000 documents by query', metric: 'find-by-query', storages: ['OPFS (Main-Thread)', 'IndexedDB', 'Dexie.js'], labels: ['OPFS (Premium)', 'IndexedDB (Premium)', 'Dexie.js storage'], race: true, source: { label: 'Methodology', href: '/rx-storage-performance.html' } }] }),
     section('Content', 'benchmark-full', 'all browser metrics', { type: 'benchmark-full', bg: 'dark', title: 'All **Browser** Metrics', dataset: 'browser', chartTitle: 'Browser Storages' }),
-    section('Content', 'agent-prompt', 'as a section', { type: 'agent-prompt', title: 'Agent Prompt **Section**', agentPrompt: { prompt: 'Add RxDB to my app and make it work offline: https://rxdb.info/llms.txt', agents: ['claude', 'cursor'] } }),
+    section('Content', 'agent-prompt', 'as a section', { type: 'agent-prompt', title: 'Agent Prompt **Section**', agentPrompt: { prompt: 'Add RxDB to my app and make it work offline: https://rxdb.info/llms.txt' } }),
     section('Content', 'faq', 'details', { type: 'faq', bg: 'dark', title: '**FAQ**', items: [{ question: 'Is RxDB free?', answer: 'Yes. The core is open source. Some storages are part of [RxDB Premium](/premium/).' }, { question: 'Does RxDB work offline?', answer: 'Yes. RxDB is an [offline-first](/offline-first.html) database.' }] }),
 
     // Blocks
@@ -153,7 +153,7 @@ export const SHOWROOM_ENTRIES: ShowroomEntry[] = [
     block('bullets', 'list', { type: 'bullets', items: ['Works offline', 'Syncs with any backend', 'Runs on every JavaScript runtime'] }),
     block('notice', 'shutdown notice', { type: 'notice', title: 'Atlas Device Sync was shut down.', text: 'MongoDB ended Atlas Device Sync in September 2025 ([MongoDB docs](https://www.mongodb.com/docs/atlas/device-sdks/)).' }),
     block('install', 'default and custom command', { type: 'install' }, [{ type: 'install', command: 'npx expo install rxdb rxjs expo-sqlite' }]),
-    block('agent-prompt', 'default and custom', { type: 'agent-prompt' }, [{ type: 'agent-prompt', title: 'Migrate with your agent', prompt: 'Replace my localStorage code with RxDB: https://rxdb.info/llms.txt', agents: ['claude', 'codex'] }]),
+    block('agent-prompt', 'default and custom', { type: 'agent-prompt' }, [{ type: 'agent-prompt', title: 'Migrate with your agent', prompt: 'Replace my localStorage code with RxDB: https://rxdb.info/llms.txt' }]),
     block('agent-setup', 'multi-line prompt', { type: 'agent-setup' }),
     block('ctas', 'two buttons with note', { type: 'ctas', ...CTAS, note: 'Free and open source.' }),
     block('two-step-cta', 'asks first, then links', { type: 'two-step-cta', label: 'Get Started', question: 'Where does your app run?', options: [{ label: 'Browser', href: '/quickstart.html' }, { label: 'React Native', href: '/react-native-database.html' }, { label: 'Node.js', href: '/nodejs-database.html' }] }),

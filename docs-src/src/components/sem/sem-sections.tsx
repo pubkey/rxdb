@@ -1022,13 +1022,12 @@ export function AgentPrompt(props: {
      */
     prompt?: string;
     title?: ReactNode;
-    agents?: AgentIconKey[];
     trackingId?: string;
     centered?: boolean;
 }) {
     const [copied, setCopied] = useState(false);
     const prompt = props.prompt ?? DEFAULT_AGENT_PROMPT;
-    const agents = (props.agents ?? DEFAULT_AGENTS).filter(key => AGENT_ICONS[key]);
+    const agents = DEFAULT_AGENTS.filter(key => AGENT_ICONS[key]);
     return <div className="rxui-agent-prompt" style={{
         border: '2px solid #2c3550',
         background: '#141826',

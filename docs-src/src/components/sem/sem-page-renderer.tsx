@@ -106,7 +106,6 @@ function renderAgentPrompt(agentPrompt: SemAgentPrompt | undefined, prefix: stri
         <AgentPrompt
             prompt={agentPrompt.prompt}
             title={semInline(agentPrompt.title) ?? undefined}
-            agents={agentPrompt.agents}
             trackingId={agentPrompt.trackingId ?? prefix + '_agent_prompt_copy'}
             centered={centered}
         />
@@ -253,7 +252,6 @@ function renderBlock(block: SemBlock, prefix: string, centered?: boolean): React
                 <AgentPrompt
                     prompt={block.prompt}
                     title={semInline(block.title) ?? undefined}
-                    agents={block.agents}
                     trackingId={block.trackingId ?? prefix + '_agent_prompt_copy'}
                     centered={centered}
                 />

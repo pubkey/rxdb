@@ -1,5 +1,4 @@
 import type { PricingTierId } from '../pricing-tiers';
-import type { AgentIconKey } from './agent-icons';
 
 /**
  * Data format of a data-driven SEM landingpage.
@@ -127,11 +126,6 @@ export type SemAgentPrompt = {
      * (optional) [default='Build with your agent']
      */
     title?: SemText;
-    /**
-     * (optional) Keys of AGENT_ICONS in agent-icons.ts, shown as icons
-     * in the header. [default=all icons]
-     */
-    agents?: AgentIconKey[];
     trackingId?: string;
 };
 

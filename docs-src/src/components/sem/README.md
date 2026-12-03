@@ -55,7 +55,7 @@ Every section has an `id` (unique on the page), a `type`, and optionally `hidden
 | `benchmark-full` | `dataset` (`browser`, `node`, `expo`, `opfs`), `chartTitle` |
 | `testimonial` | `label` of an entry in `REVIEW_ITEMS` |
 | `testimonials` | `labels` |
-| `agent-prompt` | `agentPrompt` (`prompt`, `title`, `agents`: icon keys `claude`, `cursor`, `copilot`, `codex`) |
+| `agent-prompt` | `agentPrompt` (`prompt`, `title`). Always shows the icons of all agents in `agent-icons.ts` |
 | `blocks` | `blocks`, `aside` (right column), `hero` (render as the page H1 with hero background) |
 | `announcement` | `text`, `href`, `linkText` (thin bar, usually added before the hero) |
 | `faq` | `items` (`question`, `answer`) |
@@ -74,7 +74,7 @@ Blocks are the components inside a section. A section of type `blocks` renders a
 | `bullets` | `items`, rendered with `CheckedList` like on the homepage |
 | `notice` | `title`, `text` |
 | `install` | `command` (default `npm install rxdb rxjs`) |
-| `agent-prompt` | `prompt`, `title`, `agents` |
+| `agent-prompt` | `prompt`, `title` |
 | `ctas` | `primary`, `secondary`, `note` |
 | `stats` | `items` (`value`, `label`) |
 | `visual` | `visual` (see below) |
