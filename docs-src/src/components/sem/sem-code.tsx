@@ -1,5 +1,6 @@
 import React, { ReactNode, useState } from 'react';
 import { triggerTrackingEvent } from '../trigger-event';
+import { Tabs } from '../tabs';
 
 /**
  * Small code window for the SEM templates. Shiki highlighting only runs
@@ -46,22 +47,84 @@ export function highlightCode(code: string): ReactNode[] {
     return out;
 }
 
+function CopyCodeButton(props: { code: string; style?: React.CSSProperties; }) {
+    const [copied, setCopied] = useState(false);
+    return <button type="button"
+        className="rxui-code-copy"
+        onClick={() => {
+            navigator.clipboard?.writeText(props.code);
+            setCopied(true);
+            triggerTrackingEvent('sem_code_copy', 0.3);
+            setTimeout(() => setCopied(false), 1500);
+        }}
+        style={{
+            border: '2px solid #2c3550',
+            background: 'var(--bg-color-code)',
+            color: copied ? '#50FA7B' : '#9aa0b4',
+            cursor: 'pointer',
+            fontFamily: 'inherit',
+            fontSize: 12,
+            padding: '3px 0',
+            width: 72,
+            textAlign: 'center',
+            flexShrink: 0,
+            ...props.style,
+        }}>{copied ? 'Copied' : 'Copy'}</button>;
+}
+
+/**
+ * Code with tabs, rendered with the shared Tabs component. Every tab has
+ * the height of the longest one, so switching tabs does not move the
+ * content below.
+ */
+function SemCodeTabs(props: { tabs: { label: string; code: string; }[]; }) {
+    const maxLines = Math.max(...props.tabs.map(tab => tab.code.split('\n').length));
+    return <div className="rxui-code rxui-code-tabs" style={{
+        width: '100%',
+        boxShadow: '0 30px 80px rgba(0, 0, 0, 0.45)',
+    }}>
+        <Tabs
+            small
+            onChange={key => triggerTrackingEvent('sem_code_tab_' + key.toLowerCase().replace(/\W+/g, '_'), 0.1)}
+            items={props.tabs.map(tab => ({
+                key: tab.label,
+                label: tab.label,
+                children: <div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '10px 12px 0 12px' }}>
+                        <CopyCodeButton code={tab.code} />
+                    </div>
+                    <pre style={{
+                        margin: 0,
+                        padding: '4px 20px 18px 20px',
+                        height: 'calc(' + maxLines + ' * 1.6em + 38px)',
+                        overflow: 'auto',
+                        boxSizing: 'border-box',
+                        background: 'transparent',
+                        border: 'none',
+                        fontSize: 14,
+                        lineHeight: 1.6,
+                        color: 'var(--shiki-foreground)',
+                        whiteSpace: 'pre',
+                    }}><code style={{ background: 'transparent', border: 'none', padding: 0, fontSize: 'inherit' }}>{highlightCode(tab.code)}</code></pre>
+                </div>,
+            }))}
+        />
+    </div>;
+}
+
 export function SemCode(props: {
     code: string;
     title?: ReactNode;
     compact?: boolean;
     tabs?: { label: string; code: string; }[];
 }) {
-    const [active, setActive] = useState(0);
-    const code = props.tabs ? props.tabs[active].code : props.code;
-    /**
-     * With tabs, the code area always has the height of the longest tab
-     * plus room for a horizontal scrollbar, so switching tabs does not
-     * move the content below.
-     */
-    const maxLines = props.tabs ? Math.max(...props.tabs.map(tab => tab.code.split('\n').length)) : 0;
-    const [copied, setCopied] = useState(false);
+    if (props.tabs) {
+        return <SemCodeTabs tabs={props.tabs} />;
+    }
+    return <SemCodeSingle code={props.code} title={props.title} compact={props.compact} />;
+}
 
+function SemCodeSingle(props: { code: string; title?: ReactNode; compact?: boolean; }) {
     return <div className="rxui-code" style={{
         border: '2px solid #2c3550',
         background: 'var(--bg-color-code)',
@@ -69,69 +132,25 @@ export function SemCode(props: {
         width: '100%',
         boxSizing: 'border-box',
     }}>
-        {(props.title || props.tabs || !props.compact) ? <div style={{
+        {(props.title || !props.compact) ? <div style={{
             display: 'flex',
             alignItems: 'center',
             gap: 8,
             borderBottom: '2px solid #2c3550',
             background: '#1d1924',
-            overflowX: 'auto',
-            padding: props.tabs ? '0 12px 0 0' : '10px 14px',
+            padding: '10px 14px',
             fontSize: 13,
             color: '#9aa0b4',
         }}>
-            {props.tabs ? props.tabs.map((tab, i) => <button
-                key={tab.label}
-                type="button"
-                onClick={() => {
-                    setActive(i);
-                    triggerTrackingEvent('sem_code_tab_' + tab.label.toLowerCase().replace(/\W+/g, '_'), 0.1);
-                }}
-                style={{
-                    border: 'none',
-                    borderRight: '2px solid #2c3550',
-                    borderBottom: i === active ? '2px solid var(--color-top)' : '2px solid transparent',
-                    marginBottom: -2,
-                    background: i === active ? 'var(--bg-color-code)' : 'transparent',
-                    color: i === active ? '#fff' : '#9aa0b4',
-                    padding: '10px 16px',
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                    fontSize: 13,
-                    fontWeight: 700,
-                }}
-            >{tab.label}</button>) : <>
-                <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#ff5f57', display: 'inline-block' }} />
-                <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#febc2e', display: 'inline-block' }} />
-                <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#28c840', display: 'inline-block' }} />
-                <span style={{ marginLeft: 10 }}>{props.title}</span>
-            </>}
-            <button type="button"
-                onClick={() => {
-                    navigator.clipboard?.writeText(code);
-                    setCopied(true);
-                    triggerTrackingEvent('sem_code_copy', 0.3);
-                    setTimeout(() => setCopied(false), 1500);
-                }}
-                style={{
-                    marginLeft: 'auto',
-                    border: '2px solid #2c3550',
-                    background: 'transparent',
-                    color: copied ? '#50FA7B' : '#9aa0b4',
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                    fontSize: 12,
-                    padding: '3px 0',
-                    width: 72,
-                    textAlign: 'center',
-                    flexShrink: 0,
-                }}>{copied ? 'Copied' : 'Copy'}</button>
+            <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#ff5f57', display: 'inline-block' }} />
+            <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#febc2e', display: 'inline-block' }} />
+            <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#28c840', display: 'inline-block' }} />
+            <span style={{ marginLeft: 10 }}>{props.title}</span>
+            <CopyCodeButton code={props.code} style={{ marginLeft: 'auto' }} />
         </div> : null}
         <pre style={{
             margin: 0,
             padding: props.compact ? '12px 14px' : '18px 20px',
-            height: maxLines ? 'calc(' + maxLines + ' * 1.6em + ' + ((props.compact ? 24 : 36) + 16) + 'px)' : undefined,
-            overflowY: maxLines ? 'auto' : undefined,
             boxSizing: 'border-box',
             background: 'transparent',
             border: 'none',
@@ -146,6 +165,6 @@ export function SemCode(props: {
             whiteSpace: props.compact ? 'pre-wrap' : 'pre',
             overflowWrap: props.compact ? 'anywhere' : undefined,
             maxHeight: props.compact ? 'none' : undefined,
-        }}><code style={{ background: 'transparent', border: 'none', padding: 0, fontSize: 'inherit' }}>{highlightCode(code)}</code></pre>
+        }}><code style={{ background: 'transparent', border: 'none', padding: 0, fontSize: 'inherit' }}>{highlightCode(props.code)}</code></pre>
     </div>;
 }

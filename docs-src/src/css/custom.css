@@ -2607,3 +2607,10 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
     width: 15px;
     height: 15px;
 }
+
+/* SEM code with tabs: the code fills the tab content */
+.rxui-code-tabs .side-tabs.small .side-tabs__content {
+    padding: 0;
+    background-color: var(--bg-color-code);
+    overflow: hidden;
+}
