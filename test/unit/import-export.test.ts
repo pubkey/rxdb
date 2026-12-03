@@ -713,6 +713,13 @@ describe('import-export.test.js', () => {
                 'create the collections'
             );
 
+            // the error must be a rejection of the returned promise
+            let rejected: any;
+            await db2.importJSON(json).catch(err => {
+                rejected = err;
+            });
+            assert.strictEqual(rejected.code, 'JD1');
+
             // should work when the collection exists
             const cols2 = await db2.addCollections({
                 demo: {
