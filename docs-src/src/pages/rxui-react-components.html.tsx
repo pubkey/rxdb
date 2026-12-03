@@ -96,6 +96,21 @@ type ComponentEntry = {
 
 type ComponentGroup = { title: string; entries: ComponentEntry[]; };
 
+function TabsDemo(props: { dark: boolean; }) {
+    return <div style={{ display: 'grid', gap: 16 }}>
+        <code style={{ justifySelf: 'start' }}>dark={props.dark ? '{true}' : '{false}'}</code>
+        <Tabs small dark={props.dark} items={[
+            { key: 'npm', label: 'npm', children: <code>npm install rxdb rxjs</code> },
+            { key: 'yarn', label: 'yarn', children: <code>yarn add rxdb rxjs</code> },
+        ]} />
+        <Tabs dark={props.dark} items={[
+            { key: 'browser', label: 'Browser', children: 'Use the localStorage or IndexedDB storage.' },
+            { key: 'node', label: 'Node.js', children: 'Use the Filesystem or SQLite storage.' },
+            { key: 'mobile', label: 'React Native', children: 'Use the SQLite storage.' },
+        ]} />
+    </div>;
+}
+
 function ToggleDemo() {
     const [checked, setChecked] = useState(true);
     return <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -209,17 +224,12 @@ const GROUPS: ComponentGroup[] = [
                 className: 'rxui-tabs',
                 name: 'Tabs',
                 file: 'tabs.tsx',
-                code: '<Tabs small items={[\n    { key: \'npm\', label: \'npm\', children: <code>npm install rxdb rxjs</code> },\n    { key: \'yarn\', label: \'yarn\', children: <code>yarn add rxdb rxjs</code> }\n]} />',
+                code: '<Tabs small items={[\n    { key: \'npm\', label: \'npm\', children: <code>npm install rxdb rxjs</code> },\n    { key: \'yarn\', label: \'yarn\', children: <code>yarn add rxdb rxjs</code> }\n]} />\n\n<Tabs dark={false} items={[ /* ... */ ]} />',
                 demo: <div style={{ display: 'grid', gap: 24 }}>
-                    <Tabs small items={[
-                        { key: 'npm', label: 'npm', children: <code>npm install rxdb rxjs</code> },
-                        { key: 'yarn', label: 'yarn', children: <code>yarn add rxdb rxjs</code> },
-                    ]} />
-                    <Tabs items={[
-                        { key: 'browser', label: 'Browser', children: 'Use the localStorage or IndexedDB storage.' },
-                        { key: 'node', label: 'Node.js', children: 'Use the Filesystem or SQLite storage.' },
-                        { key: 'mobile', label: 'React Native', children: 'Use the SQLite storage.' },
-                    ]} />
+                    <TabsDemo dark={true} />
+                    <div style={{ background: 'var(--bg-color-dark)', margin: '0 -24px -24px', padding: 24 }}>
+                        <TabsDemo dark={false} />
+                    </div>
                 </div>
             },
             {
