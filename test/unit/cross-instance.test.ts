@@ -304,7 +304,7 @@ describe('cross-instance.test.js', () => {
                 });
                 return collections.human;
             };
-            for (let round = 0; round < 4; round++) {
+            for (let round = 0; round < 6; round++) {
                 const name = randomToken(10);
                 const c1 = await createCollection(name);
                 const lastEventAgeById = new Map<string, number>();
@@ -327,7 +327,7 @@ describe('cross-instance.test.js', () => {
                 })();
                 let ownWriteCount = 0;
                 const ownWrites = (async () => {
-                    while (running && ownWriteCount < 100) {
+                    while (running && ownWriteCount < 40) {
                         await wait(5);
                         ownWriteCount = ownWriteCount + 1;
                         await c1.upsert(schemaObjects.humanData('own-' + (ownWriteCount % 5), ownWriteCount % 100));
