@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxState.set()` kept the changes of a modifier that changed its input and then threw, when other `set()` calls were written in the same batch",
+    "links": [],
+    "priority": 4
+}
