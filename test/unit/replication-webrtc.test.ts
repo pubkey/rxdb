@@ -6,8 +6,12 @@ import {
     defaultHashSha256,
     createRxDatabase,
     ensureNotFalsy,
-    RxError
+    RxError,
+    addRxPlugin,
+    createBlob
 } from '../../plugins/core/index.mjs';
+import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
+import { nextPort } from '../helper/port-manager.ts';
 
 import {
     replicateWebRTC,
@@ -289,6 +293,70 @@ describe('replication-webrtc.test.ts', function () {
 
             c1.database.close();
             c3.database.close();
+        });
+    });
+    describe('attachments', () => {
+        if (isFastMode()) {
+            return;
+        }
+        it('should replicate the attachment data in both directions', async () => {
+            if (!config.storage.hasAttachments || !isNode) {
+                return;
+            }
+            addRxPlugin(RxDBAttachmentsPlugin);
+            const server = await startSignalingServerSimplePeer({ port: await nextPort() });
+            const c1 = await humansCollection.createAttachments(0, undefined, false);
+            const c2 = await humansCollection.createAttachments(0, undefined, false);
+
+            async function insertWithAttachment(collection: RxCollection<any>, text: string) {
+                const doc = await collection.insert(schemaObjects.humanData(text));
+                await doc.putAttachment({
+                    id: text + '.txt',
+                    data: createBlob(text, 'text/plain'),
+                    type: 'text/plain'
+                });
+                return doc.primary;
+            }
+            async function assertAttachmentData(collection: RxCollection<any>, docId: string, text: string) {
+                await waitUntil(async () => {
+                    const found = await collection.findOne(docId).exec();
+                    return !!found && !!found.getAttachment(text + '.txt');
+                }, 1000 * 20);
+                const doc = await collection.findOne(docId).exec(true);
+                const attachment = ensureNotFalsy(doc.getAttachment(text + '.txt'));
+                assert.strictEqual(await attachment.getStringData(), text);
+            }
+
+            const beforeSync1 = await insertWithAttachment(c1, 'before-sync-1');
+            const beforeSync2 = await insertWithAttachment(c2, 'before-sync-2');
+
+            const topic = randomToken(10);
+            const pools = await Promise.all([c1, c2].map(collection => replicateWebRTC<any, SimplePeer>({
+                collection,
+                topic,
+                connectionHandlerCreator: getConnectionHandlerSimplePeer({
+                    signalingServerUrl: server.localUrl,
+                    wrtc,
+                    webSocketConstructor
+                }),
+                pull: {},
+                push: {}
+            })));
+            await Promise.all(pools.map(pool => pool.awaitFirstPeer()));
+
+            await assertAttachmentData(c2, beforeSync1, 'before-sync-1');
+            await assertAttachmentData(c1, beforeSync2, 'before-sync-2');
+
+            const afterSync1 = await insertWithAttachment(c1, 'after-sync-1');
+            const afterSync2 = await insertWithAttachment(c2, 'after-sync-2');
+            await assertAttachmentData(c2, afterSync1, 'after-sync-1');
+            await assertAttachmentData(c1, afterSync2, 'after-sync-2');
+
+            await Promise.all(pools.map(pool => pool.cancel()));
+            await c1.database.close();
+            await c2.database.close();
+            server.server.clients.forEach(client => client.terminate());
+            await new Promise<void>(res => server.server.close(() => res()));
         });
     });
     describe('reliability', () => {
