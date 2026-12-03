@@ -97,6 +97,15 @@ Blocks are the components inside a section. A section of type `blocks` renders a
 | `testimonial-wall` | `labels` (default: all entries of `REVIEW_ITEMS`) |
 | `agent-setup` | `title`, `intro`, `steps`: multi-line setup prompt for coding agents |
 | `sync-simulation` | none. Two clients and a server, one goes offline and catches up, labeled as a simulation |
+| `latency-compare` | `latencyMs` (50 to 3000, default 300), `localTitle`, `serverTitle`. The same todo list twice, a click updates the local list at once and the other one after a simulated round trip, both show the measured time |
+| `cost-calculator` | `pricePerMillionReads` (needs `priceHref`), `priceLabel`, `priceHref`. Sliders for users, reads and changes, compares the monthly read cost of cloud-first and local-first. Default price: Firestore reads in us-central1 |
+| `data-flow-pipeline` | `stages` (`label`, `text`, `code`, `output`). One tab per stage of a document: insert, store, query, observe, render, replicate |
+| `compat-grid` | `groups` (`title`, `items` with `label`, `href`, `icon`). Default: runtimes, frameworks, storages, sync backends |
+| `metric-story-cards` | `items` (`metric`, `text`, `label` from REVIEW_ITEMS, `href`, `source`). Every number needs a `source` or `href` |
+| `inline-proof` | `title`, `text`, `label` from REVIEW_ITEMS, `excerpt` (must be a part of the quote). A claim with the quote that backs it |
+| `security-trust` | `items` (`title`, `text`, `href`, `icon`: `encryption`, `storage`, `replication`, `code`, `github`). Default: four facts about where the data lives |
+| `book-a-call` | `title`, `text`, `url` (default: the RxDB scheduler), `buttonLabel`. The calendar loads after the click |
+| `migrate-from` | `items` (`label`, `href`, `icon`, `text`). Default: PouchDB, Dexie.js, Firestore, Realm, WatermelonDB |
 
 Benchmark charts (`benchmark` sections and `benchmark` visuals) accept `"race": true` to animate the bars at real proportions with a replay button.
 

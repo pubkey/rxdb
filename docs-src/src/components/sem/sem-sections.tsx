@@ -481,7 +481,7 @@ export function BeforeAfter(props: {
  * Round customer logo, styled like the logos in the review slider of the
  * homepage (.slider-content .slider-profile img in custom.css).
  */
-function ReviewLogo(props: { review: typeof REVIEW_ITEMS[number]; size?: number; }) {
+export function ReviewLogo(props: { review: typeof REVIEW_ITEMS[number]; size?: number; }) {
     const size = props.size ?? 30;
     if (!props.review.logo) {
         return null;

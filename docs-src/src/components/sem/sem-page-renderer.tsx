@@ -7,6 +7,17 @@ import {
 } from './sem-sections';
 import { PricingTiers } from '../pricing-tiers';
 import { SemCode } from './sem-code';
+import {
+    BookACall,
+    CompatGrid,
+    CostCalculator,
+    DataFlowPipeline,
+    InlineProof,
+    LatencyCompare,
+    MetricStoryCards,
+    MigrateFrom,
+    SecurityTrust
+} from './sem-blocks-more';
 import { semInline } from './sem-inline';
 import { applySemVariation } from './sem-page-changes';
 import { fillSemKeyword, pickSemKeyword } from './sem-keyword';
@@ -331,6 +342,59 @@ function renderBlock(block: SemBlock, prefix: string, centered?: boolean): React
             </div>;
         case 'sync-simulation':
             return <div style={{ display: 'flex', justifyContent: align }}><SyncSimulation /></div>;
+        case 'latency-compare':
+            return <div style={{ display: 'flex', justifyContent: align }}>
+                <LatencyCompare
+                    latencyMs={block.latencyMs}
+                    localTitle={semInline(block.localTitle) ?? undefined}
+                    serverTitle={semInline(block.serverTitle) ?? undefined}
+                    trackingId={prefix + '_latency_compare'}
+                />
+            </div>;
+        case 'cost-calculator':
+            return <div style={{ display: 'flex', justifyContent: align }}>
+                <CostCalculator
+                    pricePerMillionReads={block.pricePerMillionReads}
+                    priceLabel={semInline(block.priceLabel) ?? undefined}
+                    priceHref={block.priceHref}
+                />
+            </div>;
+        case 'data-flow-pipeline':
+            return <div style={{ display: 'flex', justifyContent: align }}>
+                <DataFlowPipeline
+                    stages={block.stages?.map(stage => ({ ...stage, text: semInline(stage.text) ?? undefined }))}
+                    trackingId={prefix + '_pipeline'}
+                />
+            </div>;
+        case 'compat-grid':
+            return <CompatGrid groups={block.groups?.map(group => ({ title: semInline(group.title), items: group.items }))} />;
+        case 'metric-story-cards':
+            return <MetricStoryCards items={block.items.map(item => ({
+                metric: semInline(item.metric),
+                text: semInline(item.text),
+                label: item.label,
+                href: item.href,
+                source: item.source ? { href: item.source.href, text: semInline(item.source.text) } : undefined,
+            }))} />;
+        case 'inline-proof':
+            return <InlineProof title={semInline(block.title)} text={semInline(block.text) ?? undefined} label={block.label} excerpt={block.excerpt} />;
+        case 'security-trust':
+            return <SecurityTrust items={block.items?.map(item => ({ ...item, title: semInline(item.title), text: semInline(item.text) }))} />;
+        case 'book-a-call':
+            return <div style={{ display: 'flex', justifyContent: align }}>
+                <BookACall
+                    title={semInline(block.title) ?? undefined}
+                    text={semInline(block.text) ?? undefined}
+                    url={block.url}
+                    buttonLabel={semInline(block.buttonLabel) ?? undefined}
+                    trackingId={prefix + '_book_a_call'}
+                />
+            </div>;
+        case 'migrate-from':
+            return <MigrateFrom
+                items={block.items?.map(item => ({ ...item, text: semInline(item.text) ?? undefined }))}
+                trackingId={prefix + '_migrate_from'}
+            />;
         default:
             return null;
     }

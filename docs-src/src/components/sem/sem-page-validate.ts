@@ -1,3 +1,4 @@
+import { REVIEW_ITEMS } from '../review-block';
 import type { SemBlock, SemBlockType, SemFinalCtaStyle, SemPageChanges, SemPageData, SemSection, SemSectionType } from './sem-page-types';
 import { applySemChanges } from './sem-page-changes';
 import { isSemAnimationName } from './sem-animation-names';
@@ -59,7 +60,10 @@ const BLOCK_TYPE_MAP: Record<SemBlockType, true> = {
     'demo': true, 'testimonial': true, 'features': true, 'faq': true, 'logos': true,
     'case-study': true, 'github-stars': true, 'pricing': true, 'animation': true, 'code-diff': true,
     'benchmark-live': true, 'goal-router': true, 'two-step-cta': true, 'storage-quiz': true,
-    'not-for': true, 'testimonial-wall': true, 'agent-setup': true, 'sync-simulation': true
+    'not-for': true, 'testimonial-wall': true, 'agent-setup': true, 'sync-simulation': true,
+    'latency-compare': true, 'cost-calculator': true, 'data-flow-pipeline': true, 'compat-grid': true,
+    'metric-story-cards': true, 'inline-proof': true, 'security-trust': true, 'book-a-call': true,
+    'migrate-from': true
 };
 const BLOCK_TYPES = Object.keys(BLOCK_TYPE_MAP) as SemBlockType[];
 
@@ -148,6 +152,34 @@ function checkSections(sections: SemSection[], path: string, errors: string[]) {
                 }
                 if ((block.type === 'goal-router' || block.type === 'two-step-cta') && (!Array.isArray(block.options) || block.options.length < 2 || block.options.length > 6)) {
                     errors.push(blockPath + ': ' + block.type + ' needs 2 to 6 options');
+                }
+                if (block.type === 'inline-proof') {
+                    const review = REVIEW_ITEMS.find(item => item.label === block.label);
+                    if (!review) {
+                        errors.push(blockPath + '.label: unknown review ' + JSON.stringify(block.label) + ', see REVIEW_ITEMS in src/components/review-block.tsx');
+                    } else if (block.excerpt !== undefined && !review.description.includes(block.excerpt)) {
+                        errors.push(blockPath + '.excerpt: must be a part of the quote of ' + JSON.stringify(block.label));
+                    }
+                }
+                if (block.type === 'metric-story-cards') {
+                    if (!Array.isArray(block.items) || block.items.length === 0) {
+                        errors.push(blockPath + '.items: missing');
+                    } else {
+                        block.items.forEach((item, ii) => {
+                            if (!item.source && !item.href) {
+                                errors.push(blockPath + '.items[' + ii + ']: a metric needs a `source` or `href`');
+                            }
+                            if (item.label !== undefined && !REVIEW_ITEMS.some(review => review.label === item.label)) {
+                                errors.push(blockPath + '.items[' + ii + '].label: unknown review ' + JSON.stringify(item.label));
+                            }
+                        });
+                    }
+                }
+                if (block.type === 'latency-compare' && block.latencyMs !== undefined && (typeof block.latencyMs !== 'number' || block.latencyMs < 50 || block.latencyMs > 3000)) {
+                    errors.push(blockPath + '.latencyMs: must be a number from 50 to 3000');
+                }
+                if (block.type === 'cost-calculator' && block.pricePerMillionReads !== undefined && (typeof block.pricePerMillionReads !== 'number' || block.pricePerMillionReads <= 0 || !block.priceHref)) {
+                    errors.push(blockPath + '.pricePerMillionReads: must be a positive number and needs a `priceHref` to its source');
                 }
                 if (block.type === 'benchmark-live' && block.documents !== undefined && (typeof block.documents !== 'number' || block.documents < 100 || block.documents > 50000)) {
                     errors.push(blockPath + '.documents: must be a number from 100 to 50000');

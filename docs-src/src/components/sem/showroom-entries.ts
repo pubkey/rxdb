@@ -186,6 +186,27 @@ export const SHOWROOM_ENTRIES: ShowroomEntry[] = [
     block('demo', 'offline sync demo', { type: 'demo' }),
     block('sync-simulation', 'animated', { type: 'sync-simulation' }),
     block('benchmark-live', 'runs in the browser', { type: 'benchmark-live', documents: 5000 }),
+    block('latency-compare', 'local write vs server round trip', { type: 'latency-compare' }),
+    block('cost-calculator', 'Firestore read pricing', { type: 'cost-calculator' }),
+    block('data-flow-pipeline', 'default stages', { type: 'data-flow-pipeline' }),
+    block('compat-grid', 'default groups', { type: 'compat-grid' }),
+    block('metric-story-cards', 'two customers', {
+        type: 'metric-story-cards',
+        items: [
+            { metric: '3M+', text: 'active users on one shared RxDB data layer for web and mobile.', label: 'Venice.ai', href: '/articles/case-studies/venice-ai.html' },
+            { metric: '10,000s', text: 'of documents per user, offline on every platform.', label: 'Readwise', source: { href: 'https://readwise.io/', text: 'from their review' } }
+        ]
+    }),
+    block('inline-proof', 'claim with quote excerpt', {
+        type: 'inline-proof',
+        title: 'Fast with **large datasets**',
+        text: 'Queries run on the device, so the speed does not depend on the network.',
+        label: 'Readwise',
+        excerpt: 'RxDB was the only cross-platform, offline-first solution with good enough performance to meet our needs.'
+    }),
+    block('security-trust', 'default facts', { type: 'security-trust' }),
+    block('book-a-call', 'scheduler after click', { type: 'book-a-call' }),
+    block('migrate-from', 'default tools', { type: 'migrate-from' }),
 
     // Footer
     section('Footer', 'final-cta', 'style: dark (default)', { type: 'final-cta', style: 'dark', title: 'Footer **dark**', text: 'The default style.', install: true, agentPrompt: {}, ...CTAS }),

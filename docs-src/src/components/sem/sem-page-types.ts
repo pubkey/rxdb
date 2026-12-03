@@ -261,7 +261,54 @@ export type SemBlock =
      * Animated simulation of two clients and a server where one client
      * goes offline and catches up on reconnect. Labeled as a simulation.
      */
-    | { type: 'sync-simulation'; };
+    | { type: 'sync-simulation'; }
+    /**
+     * The same todo list twice. A click toggles a todo in both lists:
+     * the local-first list updates at once, the other one after a
+     * simulated server round trip. Shows the measured time of both.
+     */
+    | { type: 'latency-compare'; latencyMs?: number; localTitle?: SemText; serverTitle?: SemText; }
+    /**
+     * Sliders for users, reads and changes per day. Compares the monthly
+     * cost of document reads, cloud-first against local-first.
+     * Default price: Firestore reads in us-central1.
+     */
+    | { type: 'cost-calculator'; pricePerMillionReads?: number; priceLabel?: SemText; priceHref?: SemHref; }
+    /**
+     * The path of one document through RxDB, one tab per stage with code
+     * and result. [default=insert, store, query, observe, render, replicate]
+     */
+    | { type: 'data-flow-pipeline'; stages?: { label: string; text?: SemText; code: string; output?: string; }[]; }
+    /**
+     * Rows of runtimes, frameworks, storages and sync backends that link
+     * to their docs pages. [default=all four groups]
+     */
+    | { type: 'compat-grid'; groups?: { title: SemText; items: { label: string; href: SemHref; icon?: string; }[]; }[]; }
+    /**
+     * Customer cards that lead with one number. `label` selects the logo
+     * and name from REVIEW_ITEMS. Every number needs a `source` or `href`.
+     */
+    | { type: 'metric-story-cards'; items: { metric: SemText; text: SemText; label?: string; href?: SemHref; source?: { href: SemHref; text: SemText; }; }[]; }
+    /**
+     * A claim with the customer quote that backs it directly below.
+     * `label` selects the quote from REVIEW_ITEMS, `excerpt` must be a
+     * part of that quote.
+     */
+    | { type: 'inline-proof'; title: SemText; text?: SemText; label: string; excerpt?: string; }
+    /**
+     * Facts about where the data lives and who can read it.
+     * [default=device storage, own backend, encryption, open source]
+     */
+    | { type: 'security-trust'; items?: { title: SemText; text: SemText; href?: SemHref; icon?: 'encryption' | 'storage' | 'replication' | 'code' | 'github'; }[]; }
+    /**
+     * Booking calendar that loads after a click. [default url=the RxDB scheduler]
+     */
+    | { type: 'book-a-call'; title?: SemText; text?: SemText; url?: SemHref; buttonLabel?: SemText; }
+    /**
+     * One card per tool to migrate from, linking to its guide.
+     * [default=PouchDB, Dexie.js, Firestore, Realm, WatermelonDB]
+     */
+    | { type: 'migrate-from'; items?: { label: string; href: SemHref; icon?: string; text?: SemText; }[]; };
 
 export type SemBlockType = SemBlock['type'];
 

@@ -2608,6 +2608,12 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
     height: 15px;
 }
 
+/* Icons of any size fit into the icon box of the security-trust block */
+.rxui-security-trust-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
 /* SEM code with tabs: the code fills the tab content and the active tab has the code color */
 .rxui-code-tabs .side-tabs.small .side-tabs__content {
     padding: 0;
