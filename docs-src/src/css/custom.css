@@ -1285,6 +1285,7 @@ details>summary::-webkit-details-marker {
 details>summary::after {
     content: '[+]';
     color: var(--color-top);
+    font-weight: bold;
 }
 
 details[open]>summary::after {
