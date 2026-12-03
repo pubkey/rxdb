@@ -545,11 +545,11 @@ describe('backup.test.ts', () => {
                 syncBuiltinESMExports();
             }
 
+            await db.close();
+
             assert.strictEqual(maxRunningMetaWrites, 1);
             const meta: BackupMetaFileContent = JSON.parse(fs.readFileSync(metaFileLocation, 'utf-8'));
             assert.deepStrictEqual(Object.keys(meta.collectionStates).sort(), ['first', 'second']);
-
-            await db.close();
         });
     });
 });
