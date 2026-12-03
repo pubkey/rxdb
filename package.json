@@ -467,6 +467,8 @@
     "test:browser:dexie": "  npm run transpile && cross-env CI=true DEFAULT_STORAGE=dexie   karma start ./config/karma.conf.cjs --single-run",
     "test:browser:remote": "  npm run transpile && cross-env CI=true DEFAULT_STORAGE=remote karma start ./config/karma.conf.cjs --single-run",
     "test:browser:remote:loop": "npm run test:browser:remote && npm run test:browser:remote:loop",
+    "// test:electron": "runs the unit tests in the renderer process of a real electron app with the electron IPC storage. On linux without a display, run it with xvfb-run",
+    "test:electron": "npm run transpile && cross-env DEFAULT_STORAGE=electron-ipc node ./test/electron/run.mjs",
     "test:browser:custom": " npm run transpile && cross-env CI=true DEFAULT_STORAGE=custom  karma start ./config/karma.conf.cjs --single-run",
     "test:browser:custom:chromium": " npm run transpile && cross-env CI=true DEFAULT_STORAGE=custom  karma start ./config/karma.conf.cjs --single-run --browsers Chromium",
     "test:browser:custom:chrome": " npm run transpile && cross-env CI=true DEFAULT_STORAGE=custom  karma start ./config/karma.conf.cjs --single-run --browsers Chrome",
