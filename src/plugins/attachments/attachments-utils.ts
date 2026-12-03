@@ -56,7 +56,7 @@ export async function fillWriteDataForAttachmentsChange<RxDocType>(
 
     const docId: string = (newDocument as any)[primaryPath];
     const originalAttachmentsIds = new Set(
-        originalDocument && originalDocument._attachments
+        originalDocument && originalDocument._attachments && !originalDocument._deleted
             ? Object.keys(originalDocument._attachments)
             : []
     );
