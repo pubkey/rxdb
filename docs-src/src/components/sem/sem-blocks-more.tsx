@@ -455,10 +455,10 @@ export function SecurityTrust(props: { items?: SecurityFact[]; }) {
 }
 
 /**
- * The Pipedrive web form where the visitor describes the project
- * before a call is planned. Without a form url the block renders nothing.
+ * The Pipedrive web form "rxdb.info - Talk to the maintainer" where the
+ * visitor describes the project before a call is planned.
  */
-export const BOOK_A_CALL_FORM_URL: string | undefined = undefined;
+export const BOOK_A_CALL_FORM_URL = 'https://webforms.pipedrive.com/f/6rAwrLY1yPtmmfO5MYWfDsK5UqDBgFT7EA8fd9Fvnanhf2iWcQSLV5WrEkp64FJSwP';
 
 /**
  * Opens the request form in the same modal as the request forms of the
