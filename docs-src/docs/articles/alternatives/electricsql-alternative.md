@@ -194,10 +194,6 @@ This setup mirrors what ElectricSQL provides on the read side, adds the write pa
 
 If you only need read-path sync from Postgres, for example to stream live data into dashboards, and you already handle writes through an existing API, Electric does that job well. It is open source, and the [Electric 1.0 release](https://electric-sql.com/blog/2025/03/17/electricsql-1.0-released) stabilized its APIs. Same goes for [PGlite](https://pglite.dev/): if you want a full Postgres in the browser, it is the best-known option. Compare it with other browser databases in [RxDB vs SQLite WASM vs PGlite](../rxdb-vs-sqlite-wasm-vs-pglite.md).
 
-## Migrate from ElectricSQL to RxDB with an AI Agent
-
-Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from ElectricSQL to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
-
 <MigrationAgentPrompt id="electricsql" />
 
 ## FAQ

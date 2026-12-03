@@ -221,10 +221,6 @@ A common split looks like this:
 
 This split lets you adopt RxDB collection by collection. Start with the most offline-sensitive feature, point its queries at RxDB, and leave the rest of the app on Apollo until you decide to migrate.
 
-## Migrate from Apollo Client to RxDB with an AI Agent
-
-Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from Apollo Client to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
-
 <MigrationAgentPrompt id="apollo" />
 
 ## FAQ

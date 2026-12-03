@@ -229,10 +229,6 @@ replicationPool.error$.subscribe(err => {
 
 This example sets up a live **P2P replication** where any new peers joining the same topic automatically sync local data with each other, eliminating the need for a dedicated central server for the actual data exchange.
 
-## Migrate from Firestore to RxDB with an AI Agent
-
-Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from Firestore to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
-
 <MigrationAgentPrompt id="firestore" />
 
 ## Is RxDB Right for Your Project?

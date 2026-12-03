@@ -150,8 +150,6 @@ Most NeDB projects can move to RxDB in a few steps:
 
 A migration script that runs once on first launch is often enough. After a successful import, the legacy NeDB file can be deleted.
 
-Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from NeDB to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
-
 <MigrationAgentPrompt id="nedb" />
 
 ## FAQ

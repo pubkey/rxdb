@@ -201,10 +201,6 @@ The [Dexie RxStorage](../../rx-storage-dexie.md) wraps Dexie as a storage backen
 
 The migration path is small. Documents stored by Dexie use the same IndexedDB databases that the Dexie RxStorage reads, but the RxDB layer adds its own metadata for revisions and replication checkpoints. Most projects copy the data from the legacy Dexie database into a new RxCollection on first start. For larger datasets see the notes on [slow IndexedDB writes](../../slow-indexeddb.md) which apply to both Dexie and the Dexie RxStorage.
 
-## Migrate from Dexie.js to RxDB with an AI Agent
-
-Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from Dexie.js to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
-
 <MigrationAgentPrompt id="dexie" />
 
 ## FAQ

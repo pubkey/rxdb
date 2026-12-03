@@ -509,8 +509,6 @@ If you have an existing application using PouchDB, migration to RxDB involves th
 
 The main conceptual shift is moving from PouchDB's event-based model (listen to changes, re-run queries manually) to RxDB's reactive model (subscribe to query observables, receive automatic updates).
 
-Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from PouchDB to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
-
 <MigrationAgentPrompt id="pouchdb" />
 
 ---

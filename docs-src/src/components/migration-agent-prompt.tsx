@@ -172,6 +172,7 @@ export function MigrationAgentPrompt(props: { id: string; }) {
             title={'Migrate from ' + data.from + ' with your agent'}
             prompt={getMigrationPrompt(props.id)}
             trackingId="docs_migration_prompt_copy"
+            centered
         />
     </div>;
 }

@@ -619,10 +619,6 @@ From this point, the application reads and writes to IndexedDB, and the replicat
 | **Backend flexibility** | Supabase only | Supabase, CouchDB, GraphQL, HTTP, WebRTC |
 | **Vendor lock-in** | Auth + DB tightly coupled | Swap backend without changing app code |
 
-## Migrate from Supabase to RxDB with an AI Agent
-
-Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from Supabase to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
-
 <MigrationAgentPrompt id="supabase" />
 
 ---

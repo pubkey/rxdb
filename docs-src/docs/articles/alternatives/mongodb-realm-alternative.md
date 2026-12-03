@@ -164,8 +164,6 @@ The dedicated [Realm to RxDB migration guide](../realm-to-rxdb-migration.md) cov
 
 A staged rollout where both databases run side by side for one release is the safest path. RxDB writes the authoritative copy, Realm stays read only, and the next release removes Realm.
 
-Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from Realm and Atlas Device Sync to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
-
 <MigrationAgentPrompt id="mongodb-realm" />
 
 ## FAQ

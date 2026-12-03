@@ -160,10 +160,6 @@ The full contract, including the event stream for live updates, is described in 
 - **You need SQL in the browser**: If your app runs complex SQL queries over local data and you control the response headers, Turso Database in the browser gives you a SQLite-compatible engine with an async API. Also compare it with SQLite-Wasm and PGlite in [RxDB vs SQLite WASM vs PGlite](../rxdb-vs-sqlite-wasm-vs-pglite.md).
 - **You want open source engine work**: Turso Database is MIT licensed, and the team publishes its engine work in the open.
 
-## Migrate from Turso to RxDB with an AI Agent
-
-Coding agents like Claude Code, Cursor, GitHub Copilot and Codex can do the migration from Turso to RxDB in your codebase. The prompt points the agent to the [RxDB docs for LLMs](https://rxdb.info/llms.txt) and asks it to show what improves after the switch, measured on your own project.
-
 <MigrationAgentPrompt id="turso" />
 
 ## FAQ
