@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxDatabase.importJSON()` threw the `JD1` error synchronously instead of rejecting the returned promise",
+    "links": [],
+    "priority": 2
+}

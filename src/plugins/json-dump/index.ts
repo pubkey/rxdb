@@ -97,7 +97,7 @@ function throwOnIntersectingDocuments(
     }
 }
 
-const importDumpRxDatabase = function (
+const importDumpRxDatabase = async function (
     this: RxDatabase,
     dump: any,
     conflictMode: RxDumpImportConflictMode = 'skip'
