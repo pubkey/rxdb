@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX `RxDatabase.importJSON()` threw the `JD1` error synchronously instead of rejecting the returned promise",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9949",
+            "linkText": "#9949"
+        }
+    ],
     "priority": 2
 }
