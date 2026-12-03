@@ -65,7 +65,11 @@ export const SNIPPET_FIRESTORE_AFTER = `import {
 replicateFirestore({
     replicationIdentifier: 'todos-firestore',
     collection: myDatabase.todos,
-    firestore: { projectId, database, collection: todosRef },
+    firestore: {
+        projectId,
+        database,
+        collection: todosRef
+    },
     pull: {},
     push: {},
     live: true
