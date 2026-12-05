@@ -19,6 +19,24 @@ Some older components still have rounded corners. Do not copy their radius
 values. Use square corners when you build something new, and remove the radius
 when you change an old component anyway.
 
+## Reuse the icons
+
+Do not use Unicode symbols like ✓, ✕, → or ★ as icons in components. Reuse
+the icons in `src/components/icons/` (for example `IconCheck`, `IconClose`,
+`IconWarning`, `IconArrowRightPixel`) and the images in `static/files/icons/`
+(for example `github-star-with-logo.svg`). Add a new icon there only when no
+existing one fits. In React components, use `IconCheck`, `IconClose` and
+`IconWarning` instead of ✅ ❌ ⚠️. `ComparisonTable` renders them for `true`,
+`false` and `'partial'`. In markdown tables of docs pages, keep writing the
+emoji: the remark plugin `src/remark/table-icons.ts` renders ✅ ❌ ⚠️ in table
+cells as these icons. The star CTA (⭐) stays an emoji.
+
+## Component class names
+
+Every new component gets a CSS class name with the `rxui-` prefix on its root
+element, for example `rxui-browser-window` or `rxui-install-command`. This
+makes it easy to name the component in a review or a bug report.
+
 ## Relative dates
 
 Never write a relative time span into the prose. A sentence that says "no

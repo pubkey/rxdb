@@ -18,7 +18,7 @@ export function SidebarIcon({ iconName, position = 'before' }: { iconName: strin
     if (!IconComponent) {
         return null;
     }
-    return <span className="sidebar-item-icon" style={{
+    return <span className="sidebar-item-icon rxui-icon-sidebar-icon" style={{
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',

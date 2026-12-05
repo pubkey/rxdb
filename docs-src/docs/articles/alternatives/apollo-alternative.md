@@ -221,6 +221,8 @@ A common split looks like this:
 
 This split lets you adopt RxDB collection by collection. Start with the most offline-sensitive feature, point its queries at RxDB, and leave the rest of the app on Apollo until you decide to migrate.
 
+<MigrationAgentPrompt id="apollo" />
+
 ## FAQ
 
 <Faq>

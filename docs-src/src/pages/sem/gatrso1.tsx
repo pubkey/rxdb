@@ -67,7 +67,7 @@ export default function Page() {
     return Home({
         sem: {
             id: 'gads',
-            metaTitle: 'RxDB: SQLite Storage With Sync and Reactive Queries',
+            metaTitle: 'SQLite Storage With Sync and Reactive Queries',
             metaDescription: 'RxDB runs on SQLite in React Native, Electron and Node.js, writes locally, replicates to your backend and lets you decide how sync conflicts merge.',
             title: variation.title,
             text: variation.text,

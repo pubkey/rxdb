@@ -171,6 +171,8 @@ const db = await createRxDatabase({
 
 Schemas, queries, replication setup, and reactive subscriptions stay identical. The same pattern applies if you target Node.js with [SQLite storage](../../rx-storage-sqlite.md) or React Native.
 
+<MigrationAgentPrompt id="absurd-sql" />
+
 ## FAQ
 
 <Faq>

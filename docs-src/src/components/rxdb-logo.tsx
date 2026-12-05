@@ -25,7 +25,7 @@ export function RxdbLogo({
 }: RxdbLogoProps) {
     const height = Math.round(width / LOGO_ASPECT_RATIO);
     return (
-        <p style={{ textAlign: 'center' }}>
+        <p className="rxui-rxdb-logo" style={{ textAlign: 'center' }}>
             <a href={href}>
                 <img
                     src="/files/logo/rxdb_javascript_database.svg"

@@ -8,6 +8,7 @@ export function IconQuickstart({ width = 25, height = 25, ...props }: React.SVGP
         height={height}
         fill="none"
         {...props}
+        className={'rxui-icon-quickstart' + (props.className ? ' ' + props.className : '')}
     >
         <path
             stroke="#fff"

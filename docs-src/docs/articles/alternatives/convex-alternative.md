@@ -281,6 +281,8 @@ While the device is offline, writes stay in the local database and the replicati
 - **Native Swift and Kotlin clients**: Convex ships first-party clients for iOS and Android. RxDB is JavaScript only.
 - **You want offline support without leaving Convex**: Add RxDB as the offline layer as shown above, and keep Convex as the backend.
 
+<MigrationAgentPrompt id="convex" />
+
 ## FAQ
 
 <Faq>

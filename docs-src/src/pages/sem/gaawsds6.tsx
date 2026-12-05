@@ -71,7 +71,7 @@ export default function Page() {
     return Home({
         sem: {
             id: 'gads',
-            metaTitle: 'RxDB: Keep Offline Support When Your Sync Layer Ends',
+            metaTitle: 'Keep Offline Support When Your Sync Layer Ends',
             metaDescription: 'Replacing an offline sync engine with a plain API client drops offline support. RxDB keeps data on the device, live queries in the UI and syncs later.',
             title: variation.title,
             text: variation.text,

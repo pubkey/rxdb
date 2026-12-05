@@ -181,6 +181,8 @@ Because RxDB speaks the CouchDB replication protocol, the server does not know o
 
 If you later decide to leave IBM Cloud entirely, you can repoint the [CouchDB replication](../../replication-couchdb.md) at a self-hosted CouchDB cluster, or switch to [generic HTTP replication](../../replication-http.md) against your own API. The client code does not change.
 
+<MigrationAgentPrompt id="cloudant" />
+
 ## FAQ
 
 <Faq>

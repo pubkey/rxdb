@@ -494,6 +494,8 @@ After the initial setup, you can add [replication](../../replication.md) to sync
 
 </ComparisonTable>
 
+<MigrationAgentPrompt id="minimongo" />
+
 ---
 
 ## FAQ

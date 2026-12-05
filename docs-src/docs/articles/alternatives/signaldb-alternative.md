@@ -172,6 +172,8 @@ A pattern that has emerged in the local-first community is to use SignalDB for *
 
 The result keeps the signal-friendly API that Vue, Solid, and React components consume, while RxDB handles IndexedDB or OPFS persistence, multi-tab coordination, schema migrations, and backend replication. This hybrid is a pragmatic upgrade path for teams already invested in SignalDB but hitting its persistence or sync limits.
 
+<MigrationAgentPrompt id="signaldb" />
+
 ## FAQ
 
 <Faq>

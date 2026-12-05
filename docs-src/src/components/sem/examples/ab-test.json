@@ -1,0 +1,60 @@
+{
+    "template": "code-first",
+    "add": [
+        {
+            "after": "proof",
+            "section": {
+                "id": "agent",
+                "type": "blocks",
+                "eyebrow": "Try It With Your Agent",
+                "title": "Let Your **Coding Agent** Set Up RxDB",
+                "blocks": [
+                    { "type": "text", "text": "Paste this prompt into your agent. It reads the RxDB docs, creates a database and compares the storages in your app." },
+                    { "type": "agent-prompt" }
+                ],
+                "aside": [
+                    {
+                        "type": "visual",
+                        "visual": {
+                            "type": "benchmark",
+                            "chart": {
+                                "title": "Insert 500 documents",
+                                "metric": "insert-documents-500",
+                                "storages": ["IndexedDB", "Dexie.js"],
+                                "labels": ["IndexedDB (Premium)", "Dexie.js storage"]
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    ],
+    "variations": {
+        "a": {},
+        "b": {
+            "add": [
+                {
+                    "before": "hero",
+                    "section": {
+                        "id": "hero-b",
+                        "type": "blocks",
+                        "hero": true,
+                        "centered": true,
+                        "eyebrow": "JavaScript Database",
+                        "title": "Your App Data, **Local** and **in Sync**",
+                        "blocks": [
+                            { "type": "text", "text": "RxDB is a local-first NoSQL database for JavaScript. Queries run on the device and changes sync to your backend." },
+                            { "type": "agent-prompt" },
+                            { "type": "ctas", "primary": { "label": "Start the Quickstart", "href": "/quickstart.html" }, "secondary": { "label": "View on GitHub", "href": "/code/" } }
+                        ]
+                    }
+                }
+            ],
+            "sections": {
+                "hero": null,
+                "features": { "title": "Six Reasons Teams **Switch** to RxDB" }
+            },
+            "order": ["hero-b", "logos", "agent", "features", "quote", "final"]
+        }
+    }
+}

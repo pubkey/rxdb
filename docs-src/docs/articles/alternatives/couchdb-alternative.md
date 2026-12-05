@@ -527,6 +527,8 @@ server {
 | **Schema migrations** | Manual | Automatic via versioned strategies |
 | **Backend flexibility** | CouchDB protocol only | CouchDB, Supabase, GraphQL, HTTP, WebRTC |
 
+<MigrationAgentPrompt id="couchdb" />
+
 ---
 
 ## FAQ

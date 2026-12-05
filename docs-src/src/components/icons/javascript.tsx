@@ -9,6 +9,7 @@ export function IconJavascript({ width = 59, height = 59, ...props }: React.SVGP
             width={width}
             height={height}
             {...props}
+            className={'rxui-icon-javascript' + (props.className ? ' ' + props.className : '')}
         >
             <path
                 stroke="#fff"

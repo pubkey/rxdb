@@ -1285,6 +1285,7 @@ details>summary::-webkit-details-marker {
 details>summary::after {
     content: '[+]';
     color: var(--color-top);
+    font-weight: bold;
 }
 
 details[open]>summary::after {
@@ -1895,31 +1896,7 @@ html #cc-main a {
 /* list area */
 .side-tabs.small .side-tabs__list {
     flex-direction: row !important;
-    mask-image: -webkit-gradient(linear,
-            left top,
-            right top,
-            from(rgb(0, 0, 0)),
-            color-stop(70%, rgb(0, 0, 0)),
-            to(rgba(0, 0, 0, 0)));
-    padding-right: 80px;
-
-    overflow-x: auto;
-    overflow-y: hidden;
-    white-space: nowrap;
-    scroll-snap-type: x mandatory;
-    cursor: grab;
-    scrollbar-width: none;
-}
-
-/* dragging cursor */
-.side-tabs.small .side-tabs__list.is-dragging {
-    cursor: grabbing;
-}
-
-/* prevent selection while dragging */
-.side-tabs.small .side-tabs__list.is-dragging,
-.side-tabs.small .side-tabs__list.is-dragging * {
-    user-select: none;
+    flex-wrap: wrap;
 }
 
 /* tab styling */
@@ -2205,14 +2182,11 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
 }
 
 .pricing-tier ul.tier-features li.strikethrough::before {
-    content: "\2715";
-    background: none;
-    color: #6b7280;
-    font-size: 13px;
-    top: 1px;
-    left: 3px;
-    width: auto;
-    height: auto;
+    top: 5px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' shape-rendering='crispEdges'%3E%3Cpath d='M4 16H8V12H4ZM0 20H4V16H0ZM8 12H12V8H8ZM4 8H8V4H4ZM0 4H4V0H0ZM16 12H12V16H16ZM20 16H16V20H20ZM16 4H12V8H16ZM20 0H16V4H20Z' fill='%236b7280'/%3E%3C/svg%3E") no-repeat center / contain;
 }
 
 @media (max-width: 1150px) {
@@ -2335,6 +2309,16 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
 
 .rxdb-comparison-table table td:first-child {
     font-weight: 600;
+}
+
+@media (max-width: 600px) {
+    .rxui-comparison-table table th,
+    .rxui-comparison-table table td {
+        padding: 8px 5px;
+        font-size: 12px;
+        line-height: 1.4;
+        hyphens: auto;
+    }
 }
 
 /**
@@ -2583,4 +2567,47 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
         height: auto;
         background: var(--color-bottom);
     }
+}
+
+/* Icons that the table-icons remark plugin puts into markdown table cells */
+.table-icon {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    vertical-align: -1px;
+}
+
+.table-icon-check {
+    width: 18px;
+    height: 13px;
+}
+
+.table-icon-check svg {
+    display: block;
+}
+
+.table-icon-close {
+    width: 15px;
+    height: 15px;
+}
+
+/* Icons of any size fit into the icon box of the security-trust block */
+.rxui-security-trust-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+/* SEM code with tabs: the code fills the tab content and the active tab has the code color */
+.rxui-code-tabs .side-tabs.small .side-tabs__content {
+    padding: 0;
+    background-color: var(--bg-color-code);
+    overflow: hidden;
+}
+
+.rxui-code-tabs .side-tabs__tab {
+    border-color: var(--bg-color-code);
+}
+
+.rxui-code-tabs .side-tabs__tab--active {
+    background-color: var(--bg-color-code);
 }

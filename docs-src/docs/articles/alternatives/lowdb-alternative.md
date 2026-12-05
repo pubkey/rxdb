@@ -179,6 +179,8 @@ LowDB stays a sensible choice when the project meets all of these conditions:
 
 For a `git`-style config file, a personal todo CLI, or a fixture file used in tests, LowDB stays lean and pleasant to use. For anything that grows past one process or one screen, RxDB is built for the next step.
 
+<MigrationAgentPrompt id="lowdb" />
+
 ## FAQ
 
 <Faq>

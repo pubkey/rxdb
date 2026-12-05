@@ -187,6 +187,8 @@ Some teams reach for sql.js because they have an existing body of SQL queries or
 
 If your goal is to ship a static, read-only SQLite file for full-text search or reference data, sql.js remains a fine fit. The same is true for the official [SQLite-Wasm build and for PGlite](../rxdb-vs-sqlite-wasm-vs-pglite.md), which add OPFS persistence but still leave reactivity and sync to you. If your goal is an application that writes data, syncs across devices, and reacts to changes, RxDB on top of SQLite covers the same engine plus everything sql.js leaves to you.
 
+<MigrationAgentPrompt id="sql-js" />
+
 ## FAQ
 
 <Faq>

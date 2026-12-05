@@ -20,7 +20,7 @@ export function HeadlineWithIcon({ children, icon, subtitle, h1, h2, h3 }: { chi
     }
 
     return (
-        <span style={{ display: 'inline-flex', alignItems: 'center', verticalAlign: 'bottom' }}>
+        <span className="rxui-headline-with-icon" style={{ display: 'inline-flex', alignItems: 'center', verticalAlign: 'bottom' }}>
             {icon && (
                 <span style={{ width: size, height: size, marginRight, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                     {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<any>, {

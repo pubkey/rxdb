@@ -27,6 +27,7 @@ export function IconDevicePhone({
       viewBox="0 0 44 76"
       fill="none"
       {...props}
+      className={'rxui-icon-device-phone' + (props.className ? ' ' + props.className : '')}
     >
       <defs>
         <clipPath id="phoneScreenClip">

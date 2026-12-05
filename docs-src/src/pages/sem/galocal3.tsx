@@ -82,7 +82,7 @@ export default function Page() {
     return Home({
         sem: {
             id: 'gads',
-            metaTitle: 'RxDB: Offline-First Sync Engine for JavaScript',
+            metaTitle: 'Offline-First Sync Engine for JavaScript',
             appName: 'JavaScript',
             metaDescription: 'RxDB is an offline-first sync engine for JavaScript: writes land on the device first, then replicate to any backend with conflict handling.',
             title: variation.title,

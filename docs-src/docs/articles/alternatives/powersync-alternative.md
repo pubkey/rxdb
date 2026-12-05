@@ -179,6 +179,8 @@ PowerSync is a strong fit when:
 
 If those constraints match, PowerSync gives you a coherent path. If you need browser-first performance, a NoSQL query model, custom backends, or unrestricted licensing, RxDB is the better tool.
 
+<MigrationAgentPrompt id="powersync" />
+
 ## FAQ
 
 <Faq>

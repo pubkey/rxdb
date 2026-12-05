@@ -61,7 +61,7 @@ export function PixelToggle({
         }
       }}
       style={container}
-      className={className}
+      className={'rxui-pixel-toggle' + (className ? ' ' + className : '')}
     >
       {/* Track SVG */}
       <svg

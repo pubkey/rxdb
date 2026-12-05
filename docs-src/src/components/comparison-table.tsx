@@ -1,4 +1,7 @@
 import React, { ReactNode } from 'react';
+import { IconCheck } from './icons/check';
+import { IconClose } from './icons/close';
+import { IconWarning } from './icons/warning';
 
 export type ComparisonCellValue = boolean | 'partial' | ReactNode;
 
@@ -25,8 +28,9 @@ export type ComparisonRow = {
  *
  * </ComparisonTable>
  *
- * 2. Pass data rows. Boolean values render as ✅/❌, the string
- *    'partial' renders as ⚠️, everything else is rendered as-is:
+ * 2. Pass data rows. Boolean values render as IconCheck/IconClose,
+ *    the string 'partial' renders as IconWarning, everything else
+ *    is rendered as-is:
  *
  * <ComparisonTable
  *   columns={['Feature', 'Dexie.js', 'RxDB']}
@@ -51,7 +55,7 @@ export function ComparisonTable(props: {
 }) {
     if (!props.columns || !props.rows) {
         return (
-            <div className="rxdb-comparison-table" style={styles.scrollContainer}>
+            <div className="rxdb-comparison-table rxui-comparison-table" style={styles.scrollContainer}>
                 {props.children}
             </div>
         );
@@ -62,7 +66,7 @@ export function ComparisonTable(props: {
         : props.columns.length - 2;
 
     return (
-        <div style={styles.scrollContainer}>
+        <div className="rxui-comparison-table" style={styles.scrollContainer}>
             <table style={{ width: '100%', display: 'table' }}>
                 <thead>
                     <tr>
@@ -99,15 +103,29 @@ export function ComparisonTable(props: {
     );
 }
 
+const CELL_WRAPPER_STYLE: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 22,
+    verticalAlign: 'middle',
+};
+
+const CELL_ICON_STYLE: React.CSSProperties = {
+    height: 18,
+    width: 'auto',
+    display: 'block',
+};
+
 function renderCellValue(value: ComparisonCellValue): ReactNode {
     if (value === true) {
-        return '✅';
+        return <span style={CELL_WRAPPER_STYLE} role="img" aria-label="Yes" title="Yes"><IconCheck color="#ED168F" style={CELL_ICON_STYLE} /></span>;
     }
     if (value === false) {
-        return '❌';
+        return <span style={CELL_WRAPPER_STYLE} role="img" aria-label="No" title="No"><IconClose color="#9aa0b4" style={{ ...CELL_ICON_STYLE, width: 15, height: 15 }} /></span>;
     }
     if (value === 'partial') {
-        return '⚠️';
+        return <span style={CELL_WRAPPER_STYLE} role="img" aria-label="Partial" title="Partial"><IconWarning color="#febc2e" style={{ ...CELL_ICON_STYLE, width: 14, height: 14 }} /></span>;
     }
     return value;
 }

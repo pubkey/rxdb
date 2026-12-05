@@ -434,6 +434,8 @@ myDatabase.todos.find().sort({ dueAt: 'asc' }).$.subscribe(todos => {
 
 From here, you can add [replication](../../replication.md) to sync with any backend, connect a frontend framework, and deploy to web, desktop, or mobile using the same codebase.
 
+<MigrationAgentPrompt id="meteor" />
+
 ---
 
 ## FAQ

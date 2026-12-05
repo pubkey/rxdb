@@ -50,7 +50,7 @@ export function Steps(props: { children: ReactElement<any>[]; name?: string; }) 
     };
 
     return (
-        <div style={styles.stepsContainer}>
+        <div className="rxui-steps" style={styles.stepsContainer}>
             {howToSteps.length > 0 && <JsonLd data={howToJsonLd} />}
             {steps.map((step, index) => (
                 <div key={index} style={styles.stepWrapper}>

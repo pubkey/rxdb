@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react';
 import { IconExperiment } from './icons/experiment';
+import { NotificationBlock } from './notification-block';
 
 export function BetaBlock(props: {
     /**
@@ -13,27 +14,15 @@ export function BetaBlock(props: {
     children?: ReactNode;
 }) {
     return (
-        <div
-            style={{
-                borderLeft: '4px solid #e6a700',
-                backgroundColor: 'rgba(230, 167, 0, 0.1)',
-                padding: '16px 20px',
-                borderRadius: '0 4px 4px 0',
-                marginTop: 20,
-                marginBottom: 20,
-            }}
+        <NotificationBlock
+            className="rxui-beta-block"
+            color="#e6a700"
+            icon={<IconExperiment />}
+            title="Beta Feature"
+            meta={<>(available since version {props.since})</>}
         >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: 8 }}>
-                <IconExperiment />
-                <strong style={{ fontSize: '1.05em' }}>Beta Feature</strong>
-                <span style={{ fontSize: '0.9em', opacity: 0.85 }}>
-                    (available since version {props.since})
-                </span>
-            </div>
-            <div style={{ fontSize: '0.95em' }}>
-                This feature is in <strong>beta</strong> and may have breaking changes without a major RxDB version release.
-                {props.children && <div style={{ marginTop: 8 }}>{props.children}</div>}
-            </div>
-        </div>
+            This feature is in <strong>beta</strong> and may have breaking changes without a major RxDB version release.
+            {props.children && <div style={{ marginTop: 8 }}>{props.children}</div>}
+        </NotificationBlock>
     );
 }

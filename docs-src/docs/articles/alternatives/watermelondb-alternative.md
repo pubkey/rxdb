@@ -559,6 +559,8 @@ To add replication with your backend, import `replicateRxCollection` and point i
 
 </ComparisonTable>
 
+<MigrationAgentPrompt id="watermelondb" />
+
 ---
 
 ## FAQ

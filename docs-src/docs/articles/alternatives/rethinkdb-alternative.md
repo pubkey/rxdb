@@ -498,6 +498,8 @@ All of this works offline. Connect a replication plugin when you need server syn
 
 </ComparisonTable>
 
+<MigrationAgentPrompt id="rethinkdb" />
+
 ---
 
 ## FAQ

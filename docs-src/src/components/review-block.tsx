@@ -147,7 +147,7 @@ export function ReviewsBlock() {
     return (
         <>
             <JsonLd data={reviewsJsonLd} />
-            <Slider items={
+            <Slider className="rxui-reviews-block" items={
                 REVIEW_ITEMS.map((item) => (
                     <div className="slider-content" key={item.label}>
                         <IconQuoteStart />

@@ -619,6 +619,8 @@ From this point, the application reads and writes to IndexedDB, and the replicat
 | **Backend flexibility** | Supabase only | Supabase, CouchDB, GraphQL, HTTP, WebRTC |
 | **Vendor lock-in** | Auth + DB tightly coupled | Swap backend without changing app code |
 
+<MigrationAgentPrompt id="supabase" />
+
 ---
 
 ## FAQ

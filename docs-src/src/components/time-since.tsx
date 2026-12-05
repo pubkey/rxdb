@@ -28,7 +28,7 @@ export function TimeSince(props: {
     unit?: 'auto' | 'days' | 'months' | 'years';
 }) {
     return (
-        <span suppressHydrationWarning={true}>
+        <span className="rxui-time-since" suppressHydrationWarning={true}>
             {timeSince(props.date, new Date(), props.unit)}
         </span>
     );

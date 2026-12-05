@@ -206,6 +206,8 @@ This has practical consequences:
 
 Neither model is universally better. Mutators are convenient for tightly coupled collaborative editing. Documents are convenient for general application data, offline-first apps, and existing backends.
 
+<MigrationAgentPrompt id="replicache" />
+
 ## FAQ
 
 <Faq>

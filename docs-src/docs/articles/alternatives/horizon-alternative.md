@@ -541,6 +541,8 @@ This works entirely offline. Connect a replication plugin when you need server s
 
 </ComparisonTable>
 
+<MigrationAgentPrompt id="horizon" />
+
 ---
 
 ## FAQ

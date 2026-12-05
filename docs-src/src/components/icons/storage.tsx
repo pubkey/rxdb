@@ -1,5 +1,5 @@
 export function IconStorage() {
-    return <svg
+    return <svg className="rxui-icon-storage"
         xmlns="http://www.w3.org/2000/svg"
         width={25}
         height={24}

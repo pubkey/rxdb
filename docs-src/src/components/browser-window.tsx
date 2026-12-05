@@ -1,4 +1,7 @@
+import React, { ReactNode } from 'react';
+
 /**
+ * Frame that looks like a browser window around its children.
  *
  * @link https://www.w3schools.com/howto/howto_css_browser_window.asp
  */
@@ -6,110 +9,66 @@ export function BrowserWindow(props: {
     opacity?: number;
     iconUrl?: string;
     iconAlt?: string;
-    children?: any;
+    children?: ReactNode;
 }) {
     const opacity = props.opacity ? props.opacity : 1;
+    const dot = (color: string) => <span style={{
+        height: 12,
+        width: 12,
+        flexShrink: 0,
+        backgroundColor: props.iconUrl ? '#f1f1f1' : color,
+        borderRadius: '50%',
+        display: 'inline-block',
+    }} />;
+    const bar = <span style={{ width: 17, height: 3, backgroundColor: '#aaa', display: 'block' }} />;
 
-    const styles = {
-        '': { 'boxSizing': 'border-box' },
-        'container': {
-            'border': '1px solid rgb(241 241 241 / ' + opacity * 100 + '%)',
-            'borderTopLeftRadius': '7px',
-            'borderTopRightRadius': '7px',
-            'borderBottomLeftRadius': '3px',
-            'borderBottomRightRadius': '3px',
-            overflow: 'hidden',
-            'backgroundClip': 'padding-box'
-        },
-        'row': {
-            'padding': '10px',
-            'background': '#f1f1f1',
-            opacity
-        },
-        'left': {
-            'float': 'left',
-            'width': '15%'
-        },
-        'right': {
-            marginTop: 3,
-            'float': 'left',
-            'width': '10%'
-
-        },
-        'middle': { 'float': 'left', 'width': '75%' },
-        'row_after': { 'content': '""', 'display': 'table', 'clear': 'both' },
-        'dot': {
-            'marginTop': '4px',
-            marginRight: 2,
-            'height': '12px', 'width': '12px',
-            'backgroundColor': '#bbb',
-            'borderRadius': '50%',
-            'display': 'inline-block'
-        },
-        'input_type_text': {
-            'width': '100%',
-            'borderRadius': '3px',
-            'border': 'none',
-            'backgroundColor': 'white',
-            'marginTop': '-8px',
-            'height': '25px',
-            'color': '#666',
-            'padding': '5px'
-        },
-        'bar': {
-            'width': '17px', 'height': '3px',
-            'backgroundColor': '#aaa',
-            'margin': '3px 0',
-            'display': 'block'
-        },
-        'content': {
-            'padding': '10px',
-            'backgroundColor': 'var(--bg-color)',
-            'minWidth': 335
-        },
-        input: {
-            backgroundColor: 'white',
-            borderRadius: 4,
-            borderWidth: 1,
-            paddingTop: 3
-        },
-        iconUrl: {
-            position: 'absolute',
-            height: 35,
-            marginLeft: -2,
-            marginTop: -52
-        }
-    } as any;
-
-    return <div style={styles.container}>
-        <div style={styles.row}>
-            <div style={{ ...styles.column, ...styles.left }}>
-                <span style={{ ...styles.dot, ...{ background: props.iconUrl ? '#f1f1f1' : '#ED594A' } }}></span>
-                <span style={{ ...styles.dot, ...{ background: props.iconUrl ? '#f1f1f1' : '#FDD800' } }} ></span>
-                <span style={{ ...styles.dot, ...{ background: props.iconUrl ? '#f1f1f1' : '#5AC05A' } }} ></span>
-            </div>
-            <div style={{ ...styles.column, ...styles.middle }}>
-                <input type="text" value="" disabled style={styles.input} />
-            </div>
-            <div style={{ ...styles.column, ...styles.right }}>
-                <div style={{ float: 'right' }}>
-                    <span style={styles.bar}></span>
-                    <span style={styles.bar}></span>
-                    <span style={styles.bar}></span>
-                </div>
-            </div>
-            <div className='clear'></div>
-        </div >
-        <div style={styles.content}>
+    return <div className="rxui-browser-window" style={{
+        border: '1px solid rgb(241 241 241 / ' + opacity * 100 + '%)',
+        borderTopLeftRadius: 7,
+        borderTopRightRadius: 7,
+        borderBottomLeftRadius: 3,
+        borderBottomRightRadius: 3,
+        overflow: 'hidden',
+        backgroundClip: 'padding-box',
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+    }}>
+        <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            padding: 10,
+            background: '#f1f1f1',
+            opacity,
+        }}>
+            <span style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+                {dot('#ED594A')}
+                {dot('#FDD800')}
+                {dot('#5AC05A')}
+            </span>
+            <input type="text" value="" disabled style={{
+                flex: 1,
+                minWidth: 0,
+                height: 25,
+                backgroundColor: 'white',
+                borderRadius: 4,
+                border: 'none',
+            }} />
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 3, flexShrink: 0 }}>
+                {bar}
+                {bar}
+                {bar}
+            </span>
+        </div>
+        <div style={{ position: 'relative', padding: 10, backgroundColor: 'var(--bg-color)' }}>
             {
-                props.iconUrl ? <img src={props.iconUrl} style={{ ...styles.iconUrl }} alt={props.iconAlt}></img> : ''
+                props.iconUrl ? <img src={props.iconUrl} style={{ position: 'absolute', height: 35, left: 8, top: -42 }} alt={props.iconAlt} /> : null
             }
             <img
-                // src="/img/hero.svg"
                 src="/files/logo/logo_text.svg"
                 className="hero-img"
-                style={{ padding: 40, paddingLeft: 80, paddingRight: 80 }}
-                alt="rxdb-image"
+                style={{ display: 'block', width: '100%', maxWidth: 360, boxSizing: 'border-box', padding: '40px 10%', margin: '0 auto' }}
+                alt="RxDB logo"
             />
             {props.children}
         </div>

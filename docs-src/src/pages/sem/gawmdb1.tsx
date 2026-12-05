@@ -84,7 +84,7 @@ export default function Page() {
     return Home({
         sem: {
             id: 'gads',
-            metaTitle: 'RxDB: A WatermelonDB Alternative for React Native',
+            metaTitle: 'A WatermelonDB Alternative for React Native',
             metaDescription: 'RxDB is a WatermelonDB alternative for React Native with sync built in. Runs on SQLite, works offline and replicates to HTTP, GraphQL, Supabase or CouchDB.',
             appName: 'React Native',
             title: variation.title,

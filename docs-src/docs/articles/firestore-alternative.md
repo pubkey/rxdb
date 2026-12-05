@@ -229,6 +229,8 @@ replicationPool.error$.subscribe(err => {
 
 This example sets up a live **P2P replication** where any new peers joining the same topic automatically sync local data with each other, eliminating the need for a dedicated central server for the actual data exchange.
 
+<MigrationAgentPrompt id="firestore" />
+
 ## Is RxDB Right for Your Project?
 
 - **You want offline-first**: If you need an offline-first app that starts offline, RxDB's local database approach and sync protocol excel at this.
