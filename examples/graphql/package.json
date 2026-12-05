@@ -53,7 +53,7 @@
     "rimraf": "6.1.4",
     "source-map-loader": "5.0.0",
     "style-loader": "4.0.0",
-    "testcafe": "3.7.7",
+    "testcafe": "3.7.8",
     "testcafe-hammerhead": "31.7.9",
     "webpack": "5.112.2",
     "webpack-cli": "7.3.1",

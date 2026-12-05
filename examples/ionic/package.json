@@ -46,7 +46,7 @@
     "async-test-util": "2.5.0",
     "concurrently": "10.0.7",
     "local-web-server": "5.4.2",
-    "testcafe": "3.7.7",
+    "testcafe": "3.7.8",
     "typescript": "6.0.3"
   }
 }
