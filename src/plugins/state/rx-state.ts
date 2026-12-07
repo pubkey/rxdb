@@ -21,7 +21,8 @@ import type {
     RxDocumentData,
     RxError,
     RxStorageWriteErrorConflict,
-    Paths
+    Paths,
+    Reactified
 } from '../../types';
 import {
     RXJS_SHARE_REPLAY_DEFAULTS,
@@ -454,7 +455,7 @@ export class RxStateBase<T, Reactivity = unknown> {
             shareReplay(RXJS_SHARE_REPLAY_DEFAULTS),
         );
     }
-    get$$(path?: Paths<T>): Reactivity {
+    get$$(path?: Paths<T>): Reactified<Reactivity, any> {
         const obs = this.get$(path);
         const reactivity = this.collection.database.getReactivityFactory();
         return reactivity.fromObservable(
