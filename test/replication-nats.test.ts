@@ -4,7 +4,8 @@ import {
     randomToken,
     RxCollection,
     WithDeleted,
-    addRxPlugin
+    addRxPlugin,
+    createRxDatabase
 } from '../plugins/core/index.mjs';
 
 import {
@@ -12,7 +13,8 @@ import {
     schemaObjects,
     ensureReplicationHasNoErrors,
     HumanWithTimestampDocumentType,
-    runReplicationBaseTestSuite
+    runReplicationBaseTestSuite,
+    schemas
 } from '../plugins/test-utils/index.mjs';
 
 import {
@@ -93,9 +95,11 @@ describe('replication-nats.test.js', () => {
         const consumer = await connectionState.js.consumers.get(name, {
             deliver_policy: DeliverPolicy.LastPerSubject
         });
-        const messageResponse = await consumer.fetch();
-        await (messageResponse as any).signal;
-        await messageResponse.close();
+        const pending = (await consumer.info()).num_pending;
+        if (pending === 0) {
+            return [];
+        }
+        const messageResponse = await consumer.fetch({ max_messages: pending });
         const useMessages: WithDeleted<TestDocType>[] = [];
         for await (const m of messageResponse) {
             useMessages.push(m.json());
@@ -353,6 +357,47 @@ describe('replication-nats.test.js', () => {
 
             await collection.database.close();
         });
+        it('should pull all documents of a batch when the messages arrive in multiple socket reads', async function () {
+            this.timeout(30 * 1000);
+            const natsName = randomToken(10);
+            const docsAmount = 20;
+            async function createCollection(): Promise<RxCollection<TestDocType>> {
+                const db = await createRxDatabase<{ humans: RxCollection<TestDocType>; }>({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage()
+                });
+                const collections = await db.addCollections({
+                    humans: {
+                        schema: Object.assign({}, schemas.humanWithTimestamp, {
+                            properties: Object.assign({}, schemas.humanWithTimestamp.properties, {
+                                name: { type: 'string' }
+                            })
+                        })
+                    }
+                });
+                return collections.humans;
+            }
+
+            const collectionA = await createCollection();
+            await collectionA.bulkInsert(
+                new Array(docsAmount).fill(0).map((_v, i) => schemaObjects.humanWithTimestampData({
+                    id: 'doc' + i,
+                    name: 'x'.repeat(20 * 1000)
+                }))
+            );
+            const replicationStateA = syncNats(collectionA, natsName);
+            await replicationStateA.awaitInitialReplication();
+            await replicationStateA.awaitInSync();
+
+            const collectionB = await createCollection();
+            const replicationStateB = syncNats(collectionB, natsName);
+            await replicationStateB.awaitInitialReplication();
+            const docsB = await collectionB.find().exec();
+            assert.strictEqual(docsB.length, docsAmount);
+
+            await collectionA.database.close();
+            await collectionB.database.close();
+        });
     });
     describe('special chars in primary keys', () => {
         async function getServerSubjects(name: string): Promise<string[]> {
@@ -360,9 +405,11 @@ describe('replication-nats.test.js', () => {
             const consumer = await connectionState.js.consumers.get(name, {
                 deliver_policy: DeliverPolicy.LastPerSubject
             });
-            const messageResponse = await consumer.fetch();
-            await (messageResponse as any).signal;
-            await messageResponse.close();
+            const pending = (await consumer.info()).num_pending;
+            if (pending === 0) {
+                return [];
+            }
+            const messageResponse = await consumer.fetch({ max_messages: pending });
             const subjects: string[] = [];
             for await (const m of messageResponse) {
                 subjects.push(m.subject);

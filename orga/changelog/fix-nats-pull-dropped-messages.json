@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX NATS replication pull dropped the messages of a batch that arrived after the first one, so `awaitInitialReplication()` resolved with missing documents when the documents were large",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/TODO",
+            "linkText": "#TODO"
+        }
+    ],
+    "priority": 7
+}
