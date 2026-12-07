@@ -155,6 +155,35 @@ describe('rx-schema.test.ts', () => {
                         required: ['id']
                     });
                 });
+                it('validate default and enum values that contain an index key', () => {
+                    checkSchema({
+                        version: 0,
+                        primaryKey: 'id',
+                        type: 'object',
+                        properties: {
+                            id: {
+                                type: 'string',
+                                maxLength: 100
+                            },
+                            position: {
+                                type: 'object',
+                                properties: {
+                                    index: {
+                                        type: 'number'
+                                    }
+                                },
+                                default: {
+                                    index: 1
+                                }
+                            },
+                            mode: {
+                                type: 'object',
+                                enum: [{ index: 1 }]
+                            }
+                        },
+                        required: ['id']
+                    });
+                });
                 it('validate point', () => {
                     checkSchema(schemas.point);
                 });
@@ -247,6 +276,24 @@ describe('rx-schema.test.ts', () => {
                             }
                         },
                         required: ['job']
+                    }), 'RxError', 'SC26');
+                });
+                it('break when index is defined on a field named like a schema keyword', async () => {
+                    await assertThrows(() => checkSchema({
+                        version: 0,
+                        primaryKey: 'id',
+                        type: 'object',
+                        properties: {
+                            id: {
+                                type: 'string',
+                                maxLength: 100
+                            },
+                            default: {
+                                type: 'string',
+                                index: true
+                            } as any
+                        },
+                        required: ['id']
                     }), 'RxError', 'SC26');
                 });
                 it('throw when underscore field is used as property name', async () => {

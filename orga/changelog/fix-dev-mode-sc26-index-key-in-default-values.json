@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX The dev-mode schema check threw `SC26` when a `default` or `enum` value contained an object with an `index` key, like `default: { index: 1 }` on an object field",
+    "links": [],
+    "priority": 4
+}

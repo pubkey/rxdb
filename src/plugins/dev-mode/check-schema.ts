@@ -61,6 +61,23 @@ export function checkFieldNameRegex(fieldName: string) {
 }
 
 /**
+ * The values of these schema keywords are document data,
+ * so their keys are not field names and must not be checked.
+ */
+const dataKeywords = ['default', 'enum', 'const', 'examples'];
+
+function isPathInsideDataKeyword(path: string): boolean {
+    let isFieldMap = false;
+    return path.split('.').some(part => {
+        if (!isFieldMap && dataKeywords.includes(part)) {
+            return true;
+        }
+        isFieldMap = !isFieldMap && (part === 'properties' || part === 'patternProperties');
+        return false;
+    });
+}
+
+/**
  * validate that all schema-related things are ok
  */
 export function validateFieldsDeep(rxJsonSchema: RxJsonSchema<any>): true {
@@ -177,12 +194,6 @@ export function validateFieldsDeep(rxJsonSchema: RxJsonSchema<any>): true {
             }
         }
     }
-
-    /**
-     * The values of these schema keywords are document data,
-     * so their keys are not field names and must not be checked.
-     */
-    const dataKeywords = ['default', 'enum', 'const', 'examples'];
 
     /**
      * @param isFieldMap true if the keys of currentObj are field names,
@@ -521,6 +532,7 @@ export function checkSchema(jsonSchema: RxJsonSchema<any>) {
         })
         .filter(key => key !== '')
         .filter(key => key.indexOf('.patternProperties.') === -1) // regex in patternProperties not interpreted as array index
+        .filter(key => !isPathInsideDataKeyword(key))
         .filter((elem, pos, arr) => arr.indexOf(elem) === pos) // unique
         .filter(key => { // check if this path defines an index
             const value = getProperty(jsonSchema, key);
