@@ -558,6 +558,22 @@ function getNestedDocumentProperty(doc: RxDocument, objPath: string, valueObj: a
 
 const HAS_OWN_PROPERTY = Object.prototype.hasOwnProperty;
 
+/**
+ * Property names that contain path syntax characters
+ * are escaped so that their path and cache key
+ * point to this key and not to a value of another path.
+ */
+function getNestedPath(objPath: string, property: string): string {
+    if (
+        property.includes('.') ||
+        property.includes('[') ||
+        property.includes('\\')
+    ) {
+        return objPath + '.' + property.replace(/[\\.[]/g, '\\$&');
+    }
+    return trimDots(objPath + '.' + property);
+}
+
 function createDocumentPropertyValue(doc: RxDocument, objPath: string, valueObj: any): any {
     // direct return if array or non-object
     if (
@@ -598,14 +614,14 @@ function createDocumentPropertyValue(doc: RxDocument, objPath: string, valueObj:
                 if (isAccessor && lastChar === '$') {
                     if (property.endsWith('$$')) {
                         const key = property.slice(0, -2);
-                        return doc.get$$(trimDots(objPath + '.' + key));
+                        return doc.get$$(getNestedPath(objPath, key));
                     } else {
                         const key = property.slice(0, -1);
-                        return doc.get$(trimDots(objPath + '.' + key));
+                        return doc.get$(getNestedPath(objPath, key));
                     }
                 } else if (isAccessor) {
                     const key = property.slice(0, -1);
-                    return doc.populate(trimDots(objPath + '.' + key));
+                    return doc.populate(getNestedPath(objPath, key));
                 } else {
 
                     /**
@@ -623,27 +639,11 @@ function createDocumentPropertyValue(doc: RxDocument, objPath: string, valueObj:
                         return plainValue;
                     }
 
-                    const nestedPath = trimDots(objPath + '.' + property);
+                    const nestedPath = getNestedPath(objPath, property);
                     if (
                         typeof plainValue === 'object' &&
                         property !== '__proto__'
                     ) {
-                        /**
-                         * Property names that contain path syntax characters
-                         * are escaped so that their path and cache key
-                         * point to this key and not to a value of another path.
-                         */
-                        if (
-                            property.includes('.') ||
-                            property.includes('[') ||
-                            property.includes('\\')
-                        ) {
-                            return getNestedDocumentProperty(
-                                doc,
-                                objPath + '.' + property.replace(/[\\.[]/g, '\\$&'),
-                                plainValue
-                            );
-                        }
                         return getNestedDocumentProperty(doc, nestedPath, plainValue);
                     }
                     return getDocumentProperty(doc, nestedPath);
