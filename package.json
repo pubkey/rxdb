@@ -641,7 +641,7 @@
     "@types/react": "19.3.3",
     "@typescript-eslint/eslint-plugin": "8.74.0",
     "@typescript-eslint/parser": "8.74.0",
-    "@w3c/webmcp-polyfill": "0.2.0",
+    "@w3c/webmcp-polyfill": "0.2.1",
     "appwrite": "29.3.1",
     "assert": "2.1.0",
     "async-test-util": "2.5.0",
