@@ -241,10 +241,10 @@ describe('reactive-document.test.js', () => {
                 });
                 const emitted: any[] = [];
                 const errors: any[] = [];
-                const sub1 = doc.get$('meta.price$').subscribe(v => emitted.push(v));
+                const sub1 = doc.get$('meta.price$').subscribe((v: any) => emitted.push(v));
                 const sub2 = doc.get$('meta.user_').subscribe({
                     next: () => { },
-                    error: err => errors.push(err)
+                    error: (err: any) => errors.push(err)
                 });
                 await doc.incrementalPatch({ meta: { price$: 3 } });
                 await doc.incrementalPatch({ meta: {} });
