@@ -227,8 +227,8 @@ async function importAttachmentsOfDocument(
                 length: blob.size,
                 data: blob,
                 /**
-                 * The digest is recalculated because the hashFunction
-                 * of the importing database can be a different one.
+                 * The digest is calculated from the decoded data
+                 * instead of being taken from the dump.
                  */
                 digest: await collection.database.hashFunction(blob)
             });
