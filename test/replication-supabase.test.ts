@@ -592,6 +592,42 @@ describe('replication-supabase.test.ts', function () {
 
             await collection.database.remove();
         });
+        it('removing an optional field locally must clear the column on the server', async () => {
+            await cleanUpServer();
+            const collection = await humansCollection.createPrimary(0, undefined, false);
+            const replicationState = syncCollection<PrimaryHumanDocType>(collection);
+
+            const doc = await collection.insert({
+                passportId: 'remove-age',
+                firstName: 'Alice',
+                lastName: 'Smith',
+                age: 42
+            });
+            await replicationState.awaitInSync();
+            assert.strictEqual((ensureNotFalsy((await getServerState())[0]) as any).age, 42);
+
+            await doc.incrementalModify(d => {
+                delete d.age;
+                return d;
+            });
+            await replicationState.awaitInSync();
+            assert.strictEqual((ensureNotFalsy((await getServerState())[0]) as any).age, null);
+
+            /**
+             * The next update must not run into a conflict
+             * because the server still has the removed value.
+             */
+            await doc.getLatest().incrementalPatch({ firstName: 'Bob' });
+            await replicationState.awaitInSync();
+            const serverDoc = ensureNotFalsy((await getServerState())[0]) as any;
+            assert.strictEqual(serverDoc.firstName, 'Bob');
+            assert.strictEqual(serverDoc.age, null);
+            const localDoc = await collection.findOne('remove-age').exec(true);
+            assert.strictEqual(localDoc.firstName, 'Bob');
+            assert.strictEqual(localDoc.age, undefined);
+
+            await collection.database.close();
+        });
         it('#7513 push.modifier is never applied', async () => {
             await cleanUpServer();
 
