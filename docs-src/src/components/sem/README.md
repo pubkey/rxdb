@@ -12,11 +12,19 @@ SEM landingpages are built from sections. A page is a JSON object that lists its
 
 ## Example Pages
 
-Three complete keyword pages show how the section and block types are combined. Use them as a reference when you write a new page.
+Three complete keyword pages show how the section and block types are combined, and how a/b tests are written. Use them as a reference when you write a new page.
 
 - **SQLite sync** at `/sem/preview/sqlite-sync`: data in [`pages/sqlite-sync.ts`](./pages/sqlite-sync.ts), route in [`src/pages/sem/preview/sqlite-sync.tsx`](../../pages/sem/preview/sqlite-sync.tsx).
 - **Supabase offline** at `/sem/preview/supabase-offline`: data in [`pages/supabase-offline.ts`](./pages/supabase-offline.ts), route in [`src/pages/sem/preview/supabase-offline.tsx`](../../pages/sem/preview/supabase-offline.tsx).
 - **Firestore alternative** at `/sem/preview/firestore-alternative`: data and route in [`src/pages/sem/preview/firestore-alternative.tsx`](../../pages/sem/preview/firestore-alternative.tsx).
+
+Each page has the control `a` and two variations that use a different kind of change:
+
+| Page | `b` | `c` |
+| --- | --- | --- |
+| SQLite sync | changed hero copy (`sections`) | new section order, one section skipped (`order`) |
+| Supabase offline | new agent prompt section (`add`) | footer look (`finalCtaStyle`) |
+| Firestore alternative | search keyword in the hero (`keywords`) | swapped call to action, one section removed (`sections` with `null`) |
 
 ## Page
 

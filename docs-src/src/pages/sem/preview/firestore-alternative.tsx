@@ -109,7 +109,37 @@ const PAGE_DATA: SemPageData = {
             primary: { label: 'Sync With Firestore', href: '/replication-firestore.html' },
             secondary: { label: 'Quickstart', href: '/quickstart.html' }
         }
-    ]
+    ],
+    /**
+     * a: control.
+     * b: the hero title shows the search keyword from the ad, for example
+     *    ?utm_term=firebase+alternative.
+     * c: the comparison article is the primary call to action and the
+     *    latency section is removed.
+     */
+    keywords: ['Firestore Alternative', 'Firebase Alternative', 'Firestore Offline'],
+    variations: {
+        a: {},
+        b: {
+            sections: {
+                hero: {
+                    eyebrow: '{keyword|Firestore Alternative}',
+                    title: 'A **{keyword|Firestore Alternative}** That Reads From the Device'
+                }
+            }
+        },
+        c: {
+            sections: {
+                hero: {
+                    ctas: {
+                        primary: { label: 'Read the Comparison', href: '/articles/firestore-alternative.html' },
+                        secondary: { label: 'Sync With Firestore', href: '/replication-firestore.html' }
+                    }
+                },
+                latency: null
+            }
+        }
+    }
 };
 
 export default function Page() {

@@ -137,5 +137,24 @@ export const SEM_PAGE_SQLITE_SYNC: SemPageData = {
             primary: { label: 'Set Up SQLite Storage', href: '/rx-storage-sqlite.html' },
             secondary: { label: 'Quickstart', href: '/quickstart.html' }
         }
-    ]
+    ],
+    /**
+     * a: control.
+     * b: hero copy that leads with offline writes instead of SQLite.
+     * c: shorter page, conflict handling moves up and "not for" is skipped.
+     */
+    variations: {
+        a: {},
+        b: {
+            sections: {
+                hero: {
+                    title: 'Your App Writes to **SQLite** Offline, RxDB Syncs It Later',
+                    text: 'Writes go into SQLite on the device and the UI updates at once. When the device is online, RxDB pushes the changes to your backend, pulls new ones and resolves conflicts.'
+                }
+            }
+        },
+        c: {
+            order: ['hero', 'proof', 'problem', 'conflicts', 'simulation', 'steps', 'compat', 'faq', 'final']
+        }
+    }
 };

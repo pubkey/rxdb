@@ -139,5 +139,30 @@ export const SEM_PAGE_SUPABASE_OFFLINE: SemPageData = {
             primary: { label: 'Set Up Supabase Sync', href: '/replication-supabase.html' },
             secondary: { label: 'View on GitHub', href: '/code/' }
         }
-    ]
+    ],
+    /**
+     * a: control.
+     * b: an agent prompt section directly after the proof bar.
+     * c: the card style for the footer.
+     */
+    variations: {
+        a: {},
+        b: {
+            add: [{
+                after: 'proof',
+                section: {
+                    id: 'agent',
+                    type: 'blocks',
+                    blocks: [{
+                        type: 'agent-prompt',
+                        title: 'Add offline mode with your agent',
+                        prompt: 'Add RxDB to this Supabase project and sync the tables with the RxDB Supabase replication, so the app works offline: https://rxdb.info/llms.txt'
+                    }]
+                }
+            }]
+        },
+        c: {
+            finalCtaStyle: 'card'
+        }
+    }
 };
