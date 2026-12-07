@@ -204,10 +204,6 @@ export function replicateGraphQL<RxDocType, CheckpointType>(
 
     if (mustUseSocket) {
         const wsUrl = ensureNotFalsy(url.ws);
-        /**
-         * A websocket client is only shared with other replications
-         * when it does not depend on the headers or wsOptions of this replication.
-         */
         const wsSocketKey = pull.includeWsHeaders || pull.wsOptions ? wsUrl + '|' + randomToken(10) : wsUrl;
         openStreamWhileStarted(graphqlReplicationState, () => {
             const httpHeaders = pull.includeWsHeaders ? () => mutateableClientState.headers : undefined;
