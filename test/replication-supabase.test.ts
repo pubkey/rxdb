@@ -488,7 +488,7 @@ describe('replication-supabase.test.ts', function () {
 
             await collection.database.remove();
         });
-        it('should push and pull with a custom deletedField', async () => {
+        it('should push inserts, updates and deletes with a custom deletedField', async () => {
             const customTableName = 'humans_custom_deleted';
             const { error: cleanError } = await supabase
                 .from(customTableName)
