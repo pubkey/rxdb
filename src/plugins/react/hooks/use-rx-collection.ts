@@ -1,5 +1,5 @@
 import { useState, useEffect, useContext } from 'react';
-import { filter } from 'rxjs';
+import { filter, type Subscription } from 'rxjs';
 
 import type { RxCollection, RxCollectionEvent, RxDatabase } from '../../../types/index.d.ts';
 import { RxDatabaseContext } from '../database-context.ts';
@@ -85,22 +85,28 @@ export function useRxCollectionByName<
         if (database == null || name === undefined) {
             return;
         }
-        const dbCollection = database.collections[name] as CollectionType | undefined;
-        setState(dbCollection != null ? { database, name, collection: dbCollection } : null);
+        let closedSubscription: Subscription | undefined;
+        const setCollection = (collection: CollectionType | undefined) => {
+            if (closedSubscription) {
+                closedSubscription.unsubscribe();
+            }
+            if (!collection) {
+                setState(null);
+                return;
+            }
+            setState({ database, name, collection });
+            closedSubscription = collection.closed$.subscribe(() => setState(null));
+        };
+        setCollection(database.collections[name] as CollectionType | undefined);
         const subscription = database.collections$
-            .pipe(filter((evt: RxCollectionEvent) => evt.collection.name === name))
-            .subscribe((evt: RxCollectionEvent) => {
-                if (evt.type == 'ADDED') {
-                    setState({
-                        database,
-                        name,
-                        collection: evt.collection as CollectionType
-                    });
-                } else if (evt.type == 'CLOSED') {
-                    setState(null);
-                }
-            });
-        return () => subscription.unsubscribe();
+            .pipe(filter((evt: RxCollectionEvent) => evt.collection.name === name && evt.type === 'ADDED'))
+            .subscribe((evt: RxCollectionEvent) => setCollection(evt.collection as CollectionType));
+        return () => {
+            subscription.unsubscribe();
+            if (closedSubscription) {
+                closedSubscription.unsubscribe();
+            }
+        };
     }, [database, name]);
 
     if (state && state.database === database && state.name === name) {
