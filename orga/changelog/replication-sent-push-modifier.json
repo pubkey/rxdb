@@ -1,10 +1,10 @@
 {
     "$schema": "./schema.json",
-    "text": "FIX `sent$` of the replication emitted the output of the `push.modifier` instead of the document of the collection, so `awaitDocumentPushed()` never resolved when the push modifier renamed the primary key",
+    "text": "FIX replication: `awaitDocumentPushed()` never resolved when the `push.modifier` renamed the primary key. `sent$` now emits the documents of the collection and not the output of the `push.modifier`",
     "links": [
         {
-            "url": "https://github.com/pubkey/rxdb/tree/claude/elegant-shannon-uuwrug-hunt-repl2",
-            "linkText": "branch"
+            "url": "https://github.com/pubkey/rxdb/pull/9997",
+            "linkText": "#9997"
         }
     ],
     "priority": 4
