@@ -2652,6 +2652,27 @@ describe('replication-graphql.test.ts', () => {
                     );
                 });
             });
+            it('should create valid pull and stream queries when ignoreInputKeys is set', async () => {
+                const input = {
+                    schema: schemas.humanWithTimestamp,
+                    checkpointFields: ['id', 'updatedAt'],
+                    headerFields: ['Authorization'],
+                    ignoreInputKeys: ['updatedAt']
+                };
+                const graphQLSchema = buildSchema(
+                    graphQLSchemaFromRxSchema({ human: input }).asString
+                );
+                const pullOutput = await pullQueryBuilderFromRxSchema('human', input)(null, batchSize);
+                const streamOutput = await pullStreamBuilderFromRxSchema('human', input)({});
+                [pullOutput, streamOutput].forEach(output => {
+                    const validationErrors = validateQuery(graphQLSchema, parseQuery(output.query));
+                    assert.deepStrictEqual(
+                        validationErrors.map(error => error.message),
+                        [],
+                        output.query
+                    );
+                });
+            });
             it('issue #7532 Array type is omitted in GraphQL query builder', async () => {
                 const builder = pullQueryBuilderFromRxSchema(
                     'human', {
