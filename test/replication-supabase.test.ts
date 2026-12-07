@@ -298,10 +298,11 @@ describe('replication-supabase.test.ts', function () {
                 undefined,
                 false
             );
+            const replicationIdentifier = randomToken(10);
             const replicationState = replicateSupabase<TestDocType>({
                 tableName,
                 client: supabase,
-                replicationIdentifier: randomToken(10),
+                replicationIdentifier,
                 collection,
                 live: true,
                 pull: {
@@ -312,6 +313,10 @@ describe('replication-supabase.test.ts', function () {
             });
             ensureReplicationHasNoErrors(replicationState);
             await replicationState.awaitInitialReplication();
+            await waitUntil(() => supabase.getChannels().some(
+                channel => channel.topic === 'realtime:' + replicationIdentifier &&
+                    channel.state === 'joined'
+            ));
             await replicationState.awaitInSync();
 
             await insertDocument(
