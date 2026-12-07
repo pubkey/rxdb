@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX live `backup()` did not write the documents of collections that were added after `backup()` was called",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/TODO",
+            "linkText": "#TODO"
+        }
+    ],
+    "priority": 4
+}
