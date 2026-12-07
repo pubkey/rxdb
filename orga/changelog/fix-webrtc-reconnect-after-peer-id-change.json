@@ -3,8 +3,8 @@
     "text": "FIX WebRTC replication did not reconnect a broken peer connection when the own peer id had changed on a reconnect to the signaling server, because the initiator role was taken from the time the connection was created",
     "links": [
         {
-            "url": "https://github.com/pubkey/rxdb/pull/TODO",
-            "linkText": "#TODO"
+            "url": "https://github.com/pubkey/rxdb/pull/10010",
+            "linkText": "#10010"
         }
     ],
     "priority": 6
