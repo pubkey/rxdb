@@ -454,9 +454,7 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
              * before marking documents as successfully pushed.
              * When the replication is paused during a push retry,
              * masterWrite() returns MASTER_WRITE_NOT_SENT because no documents
-             * were actually sent. The replication can already be running again
-             * when the other batches have finished, so the paused state alone
-             * does not tell if all batches have been sent.
+             * were actually sent.
              * Without this check the meta instance and the checkpoint would
              * be updated, causing the documents to never be retried on resume.
              * The documents are put back into the non-persisted list so that
