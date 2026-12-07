@@ -309,8 +309,13 @@ describe('cross-instance.test.js', () => {
              * so the full test would run for minutes there.
              */
             const isRandomDelay = config.storage.name.includes('random-delay');
+            /**
+             * The trial SQLite storage throws SQL3 after 500 operations
+             * per storage instance.
+             */
+            const isSQLiteTrial = config.storage.name === 'sqlite-trial';
             const rounds = isRandomDelay ? 2 : 6;
-            const docsPerInstance = isRandomDelay ? 20 : 100;
+            const docsPerInstance = isRandomDelay || isSQLiteTrial ? 20 : 100;
             for (let round = 0; round < rounds; round++) {
                 const name = randomToken(10);
                 const c1 = await createCollection(name);
