@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX an observed query on the destination collection of an RxPipeline emitted partially processed data while the pipeline handler was running",
+    "links": [],
+    "priority": 5
+}

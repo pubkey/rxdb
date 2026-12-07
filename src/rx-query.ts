@@ -20,6 +20,7 @@ import {
     overwriteGetterForCaching,
     clone,
     PROMISE_RESOLVE_FALSE,
+    PROMISE_RESOLVE_VOID,
     RXJS_SHARE_REPLAY_DEFAULTS,
     ensureNotFalsy,
     areRxDocumentArraysEqual,
@@ -198,7 +199,10 @@ export class RxQueryBase<
                  * When enabled, liveQueryUpdateThrottleTime groups change-triggered
                  * reruns before this point so downstream throttling is not too late.
                  */
-                mergeMap(() => _ensureEqual(this as any)),
+                mergeMap((changeEventBulk) => changeEventBulk && this.collection.awaitBeforeReads.size > 0 ?
+                    PROMISE_RESOLVE_VOID.then(() => _ensureEqual(this as any)) :
+                    _ensureEqual(this as any)
+                ),
                 // use the current result set, written by _ensureEqual().
                 map(() => this._result),
                 // do not run stuff above for each new subscriber, only once.
