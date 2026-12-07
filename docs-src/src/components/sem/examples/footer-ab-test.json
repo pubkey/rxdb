@@ -1,8 +1,0 @@
-{
-    "template": "code-first",
-    "variations": {
-        "a": {},
-        "b": { "finalCtaStyle": "card" },
-        "c": { "finalCtaStyle": "split" }
-    }
-}

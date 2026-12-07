@@ -8,7 +8,6 @@ SEM landingpages are built from sections. A page is a JSON object that lists its
 - `sem-page-changes.ts`: applies variations and remote changes (add, change or remove, order).
 - `sem-remote.ts`, `sem-page-validate.ts` and `src/pages/sem/t.tsx`: the runtime page `/sem/t/?id=<slug>` that loads its data from the events worker.
 - `docs-src/scripts/sem-page.ts` (`npm run sem`): command line tool to list, validate and preview pages.
-- `examples/ab-test.json`: an a/b test that adds and recombines sections.
 - `/sem/showroom` (`showroom-entries.ts`): every section and block type in one or more versions, each with its data. Add an entry there when you add a new type.
 
 ## Page
@@ -158,7 +157,7 @@ Variations and remote pages describe changes to a base page. They are applied in
 2. `sections`: fields are shallow-merged into the section with that id (nested objects like `ctas` are replaced as a whole). `null` for a section removes the section, `null` for a field removes that field, for example `{ "final": { "install": null } }`. Added sections can be changed too.
 3. `order`: section ids in render order. Sections that are not listed are skipped.
 
-`metaTitle`, `metaDescription`, `stickyCta` and `finalCtaStyle` can be changed as well. So the footer look can be a/b tested without knowing the section id, see `examples/footer-ab-test.json`:
+`metaTitle`, `metaDescription`, `stickyCta` and `finalCtaStyle` can be changed as well. So the footer look can be a/b tested without knowing the section id:
 
 ```json
 "variations": {
@@ -168,7 +167,7 @@ Variations and remote pages describe changes to a base page. They are applied in
 }
 ```
 
-The content of the footer is changed the same way as any other section. A `blocks` list replaces its install box, agent prompt and buttons, see `examples/footer-content-ab-test.json`.
+The content of the footer is changed the same way as any other section. A `blocks` list replaces its install box, agent prompt and buttons.
 
 ```json
 "variations": {
@@ -229,7 +228,7 @@ Agents create and a/b test pages by writing JSON, never by editing components. R
 
 1. `npm run sem -- templates` lists the templates with their section ids and types.
 2. `npm run sem -- show code-first` prints a template as a starting point.
-3. Write a remote page JSON: start from a template and use `add`, `sections` and `order`, or define `page.sections` from scratch. Put each a/b test idea into its own variation letter. See `examples/ab-test.json`.
+3. Write a remote page JSON: start from a template and use `add`, `sections` and `order`, or define `page.sections` from scratch. Put each a/b test idea into its own variation letter.
 4. `npm run sem -- validate page.json` checks the file and prints the section order of every variation. Fix every reported error.
 5. `npm run sem -- url page.json b 3000` prints a localhost URL that renders variation `b` on the dev server (`npm run start`), for screenshots. The `preview` parameter only works on localhost.
 6. Publish the JSON to the events worker under a slug. The page is live at `/sem/t/?id=<slug>`.
