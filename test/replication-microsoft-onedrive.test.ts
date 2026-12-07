@@ -1113,9 +1113,11 @@ describe('replication-microsoft-onedrive.test.ts', function () {
                 const otherState = new SignalingState(options, options.initData, { wrtc });
                 await otherState.processNewMessages();
 
+                const processedBefore = closedState.processedMessageIds.size;
                 g.document.dispatchEvent(new Event('visibilitychange'));
                 await wait(1000);
 
+                assert.strictEqual(closedState.processedMessageIds.size, processedBefore);
                 assert.strictEqual(closedState.peerBySenderId.size, 0);
                 otherState.close();
             } finally {
