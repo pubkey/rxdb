@@ -551,6 +551,61 @@ testStorages.forEach(storages => {
 
                 await db.remove();
             });
+            it('should migrate the attachments', async () => {
+                if (!config.storage.hasAttachments) {
+                    return;
+                }
+                const schemaWithAttachments = Object.assign({}, human, {
+                    attachments: {}
+                });
+                const oldDatabaseName = DB_PREFIX + randomToken(12);
+                const oldDb = await (storages.createRxDatabaseOld as any)({
+                    name: oldDatabaseName,
+                    storage: storages.old() as any,
+                    multiInstance: false
+                });
+                await oldDb.addCollections({
+                    col1: {
+                        schema: schemaWithAttachments as any
+                    }
+                });
+                const oldDoc = await oldDb.col1.insert(schemaObjects.humanData('alice'));
+                await oldDoc.putAttachment({
+                    id: 'text.txt',
+                    data: createBlob('foobar', 'text/plain'),
+                    type: 'text/plain'
+                });
+                await destroyOrClose(oldDb);
+
+                const db = await storages.createRxDatabaseNew({
+                    name: DB_PREFIX + randomToken(12),
+                    storage: storages.new(),
+                    multiInstance: false
+                });
+                await db.addCollections({
+                    col1: {
+                        schema: schemaWithAttachments
+                    }
+                });
+
+                await migrateStorage({
+                    database: db,
+                    oldDatabaseName,
+                    oldStorage: storages.old() as any
+                });
+
+                const doc = await db.col1.findOne('alice').exec(true);
+                const attachment = ensureNotFalsy(doc.getAttachment('text.txt'));
+                assert.strictEqual(attachment.length, 6);
+                assert.strictEqual(attachment.type, 'text/plain');
+                assert.strictEqual(await attachment.getStringData(), 'foobar');
+                assert.strictEqual(
+                    attachment.digest,
+                    await db.hashFunction(await attachment.getData())
+                );
+
+                await db.remove();
+            });
         });
     });
 });

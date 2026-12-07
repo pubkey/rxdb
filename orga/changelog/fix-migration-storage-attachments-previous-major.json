@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `migrateStorage()` broke the attachments when it migrated from the previous major version. The old storage returns the attachment data as a base64 string, which was written to the new storage as if it was a `Blob`, so the migrated attachment had no `length` and its data could not be read",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9987",
+            "linkText": "#9987"
+        }
+    ],
+    "priority": 5
+}
