@@ -509,7 +509,10 @@ If you have an existing application using PouchDB, migration to RxDB involves th
 
 The main conceptual shift is moving from PouchDB's event-based model (listen to changes, re-run queries manually) to RxDB's reactive model (subscribe to query observables, receive automatic updates).
 
-<MigrationAgentPrompt id="pouchdb" />
+<MigrationAgentPrompt
+    from="PouchDB"
+    task="Migrate this project from PouchDB to RxDB and keep the CouchDB sync with the RxDB CouchDB replication. Then show me the difference in storage size and query speed"
+/>
 
 ---
 

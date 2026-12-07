@@ -498,7 +498,10 @@ All of this works offline. Connect a replication plugin when you need server syn
 
 </ComparisonTable>
 
-<MigrationAgentPrompt id="rethinkdb" />
+<MigrationAgentPrompt
+    from="RethinkDB"
+    task="Replace the RethinkDB changefeeds in this project with a local RxDB database and replication to my backend. Then show me the difference in read latency and offline support"
+/>
 
 ---
 

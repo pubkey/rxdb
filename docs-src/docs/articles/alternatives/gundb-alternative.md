@@ -163,7 +163,10 @@ const replicationPool = await replicateWebRTC({
 });
 ```
 
-<MigrationAgentPrompt id="gundb" />
+<MigrationAgentPrompt
+    from="GUN"
+    task="Migrate this project from GUN to RxDB. Then show me the difference in query capabilities, schema validation and conflict handling"
+/>
 
 ## FAQ
 

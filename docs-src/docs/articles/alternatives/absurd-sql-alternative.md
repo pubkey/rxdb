@@ -171,7 +171,10 @@ const db = await createRxDatabase({
 
 Schemas, queries, replication setup, and reactive subscriptions stay identical. The same pattern applies if you target Node.js with [SQLite storage](../../rx-storage-sqlite.md) or React Native.
 
-<MigrationAgentPrompt id="absurd-sql" />
+<MigrationAgentPrompt
+    from="absurd-sql"
+    task="Migrate this project from absurd-sql to RxDB with the OPFS storage. Then show me the difference in write speed and in the browsers it runs in"
+/>
 
 ## FAQ
 

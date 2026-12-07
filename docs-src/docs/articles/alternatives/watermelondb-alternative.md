@@ -559,7 +559,10 @@ To add replication with your backend, import `replicateRxCollection` and point i
 
 </ComparisonTable>
 
-<MigrationAgentPrompt id="watermelondb" />
+<MigrationAgentPrompt
+    from="WatermelonDB"
+    task="Migrate this project from WatermelonDB to RxDB. Then show me the difference in the platforms it runs on and in the replication options"
+/>
 
 ---
 

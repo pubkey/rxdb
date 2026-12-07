@@ -527,7 +527,10 @@ server {
 | **Schema migrations** | Manual | Automatic via versioned strategies |
 | **Backend flexibility** | CouchDB protocol only | CouchDB, Supabase, GraphQL, HTTP, WebRTC |
 
-<MigrationAgentPrompt id="couchdb" />
+<MigrationAgentPrompt
+    from="CouchDB"
+    task="Replace the direct CouchDB calls in this project with a local RxDB database that syncs with CouchDB over the RxDB CouchDB replication. Then show me the difference in read latency and offline support"
+/>
 
 ---
 

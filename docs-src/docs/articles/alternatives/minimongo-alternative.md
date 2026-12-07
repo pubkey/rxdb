@@ -494,7 +494,10 @@ After the initial setup, you can add [replication](../../replication.md) to sync
 
 </ComparisonTable>
 
-<MigrationAgentPrompt id="minimongo" />
+<MigrationAgentPrompt
+    from="Minimongo"
+    task="Migrate this project from Minimongo to RxDB. Then show me the difference in persistence, offline sync and query speed"
+/>
 
 ---
 

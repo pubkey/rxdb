@@ -229,7 +229,10 @@ replicationPool.error$.subscribe(err => {
 
 This example sets up a live **P2P replication** where any new peers joining the same topic automatically sync local data with each other, eliminating the need for a dedicated central server for the actual data exchange.
 
-<MigrationAgentPrompt id="firestore" />
+<MigrationAgentPrompt
+    from="Firestore"
+    task="Migrate the client data layer of this project from the Firestore SDK to RxDB, and keep Firestore as the backend with the RxDB Firestore replication. Then show me the difference in read latency and in the number of billed Firestore reads"
+/>
 
 ## Is RxDB Right for Your Project?
 

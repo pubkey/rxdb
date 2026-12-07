@@ -150,7 +150,10 @@ Most NeDB projects can move to RxDB in a few steps:
 
 A migration script that runs once on first launch is often enough. After a successful import, the legacy NeDB file can be deleted.
 
-<MigrationAgentPrompt id="nedb" />
+<MigrationAgentPrompt
+    from="NeDB"
+    task="Migrate this project from NeDB to RxDB. Then show me the difference in query speed and in the runtimes and storages it supports"
+/>
 
 ## FAQ
 

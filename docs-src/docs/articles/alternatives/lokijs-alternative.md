@@ -161,7 +161,10 @@ Earlier RxDB versions shipped a `lokijs` RxStorage that wrapped LokiJS as a back
 
 If you previously used the LokiJS RxStorage, the migration is to pick whichever of those storages matches your durability needs and switch the `storage` option of `createRxDatabase`. Schemas and collection definitions stay the same.
 
-<MigrationAgentPrompt id="lokijs" />
+<MigrationAgentPrompt
+    from="LokiJS"
+    task="Migrate this project from LokiJS to RxDB. Then show me the difference in persistence, multi-tab support and replication options"
+/>
 
 ## FAQ
 

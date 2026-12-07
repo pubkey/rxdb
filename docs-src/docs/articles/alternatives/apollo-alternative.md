@@ -221,7 +221,10 @@ A common split looks like this:
 
 This split lets you adopt RxDB collection by collection. Start with the most offline-sensitive feature, point its queries at RxDB, and leave the rest of the app on Apollo until you decide to migrate.
 
-<MigrationAgentPrompt id="apollo" />
+<MigrationAgentPrompt
+    from="Apollo Client"
+    task="Replace the Apollo Client cache in this project with RxDB and the RxDB GraphQL replication. Then show me the difference in offline support and in the queries I can run on the local data"
+/>
 
 ## FAQ
 

@@ -619,7 +619,10 @@ From this point, the application reads and writes to IndexedDB, and the replicat
 | **Backend flexibility** | Supabase only | Supabase, CouchDB, GraphQL, HTTP, WebRTC |
 | **Vendor lock-in** | Auth + DB tightly coupled | Swap backend without changing app code |
 
-<MigrationAgentPrompt id="supabase" />
+<MigrationAgentPrompt
+    from="Supabase"
+    task="Migrate the client data layer of this project from supabase-js to RxDB, and keep Supabase as the backend with the RxDB Supabase replication. Then show me the difference in read latency and offline support"
+/>
 
 ---
 

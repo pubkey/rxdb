@@ -206,7 +206,10 @@ This has practical consequences:
 
 Neither model is universally better. Mutators are convenient for tightly coupled collaborative editing. Documents are convenient for general application data, offline-first apps, and existing backends.
 
-<MigrationAgentPrompt id="replicache" />
+<MigrationAgentPrompt
+    from="Replicache"
+    task="Migrate this project from Replicache to RxDB. Then show me the difference in query capabilities and how the sync works with my backend"
+/>
 
 ## FAQ
 

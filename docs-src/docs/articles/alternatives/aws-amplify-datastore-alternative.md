@@ -488,7 +488,10 @@ db.todos.find({ selector: { done: false } }).$.subscribe(todos => {
 
 The backend can remain AppSync during migration. Point the RxDB GraphQL replication plugin at the same AppSync endpoint and the data keeps flowing while you replace the client layer.
 
-<MigrationAgentPrompt id="aws-amplify-datastore" />
+<MigrationAgentPrompt
+    from="AWS Amplify DataStore"
+    task="Migrate this project from AWS Amplify DataStore to RxDB. Then show me how the sync works with my own backend and the difference in query capabilities"
+/>
 
 ---
 
