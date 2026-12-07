@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX GraphQL replication shared one websocket client between all replications to the same `url.ws`, so a replication with `pull.includeWsHeaders` or `pull.wsOptions` connected with the headers and options of another replication",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/TODO",
+            "linkText": "#TODO"
+        }
+    ],
+    "priority": 5
+}

@@ -1743,6 +1743,64 @@ describe('replication-graphql.test.ts', () => {
                 server.close();
                 c.database.close();
             });
+            it('should use the headers of each replication for its websocket connection when two replications use the same url', async () => {
+                const server = await SpawnServer.spawn();
+                server.requireHeader('token', 'token-b');
+                const collectionA = await humansCollection.createHumanWithTimestamp(0);
+                const collectionB = await humansCollection.createHumanWithTimestamp(0);
+
+                const replicationStateA = replicateGraphQL({
+                    replicationIdentifier: randomToken(10),
+                    collection: collectionA,
+                    url: server.url,
+                    pull: {
+                        batchSize,
+                        queryBuilder: pullQueryBuilder,
+                        streamQueryBuilder: pullStreamQueryBuilder,
+                        includeWsHeaders: true,
+                        wsOptions: {
+                            retryAttempts: 0
+                        }
+                    },
+                    headers: {
+                        token: 'token-a'
+                    },
+                    live: true,
+                    retryTime: 100,
+                    deletedField: 'deleted'
+                });
+                await firstValueFrom(replicationStateA.error$);
+
+                const replicationStateB = replicateGraphQL({
+                    replicationIdentifier: randomToken(10),
+                    collection: collectionB,
+                    url: server.url,
+                    pull: {
+                        batchSize,
+                        queryBuilder: pullQueryBuilder,
+                        streamQueryBuilder: pullStreamQueryBuilder,
+                        includeWsHeaders: true
+                    },
+                    headers: {
+                        token: 'token-b'
+                    },
+                    live: true,
+                    deletedField: 'deleted'
+                });
+                ensureReplicationHasNoErrors(replicationStateB);
+                await replicationStateB.awaitInitialReplication();
+                await server.setDocument(getTestData(1)[0]);
+                await waitUntil(async () => {
+                    const docs = await collectionB.find().exec();
+                    return docs.length === 1;
+                }, 4000);
+
+                await replicationStateA.cancel();
+                await replicationStateB.cancel();
+                await server.close();
+                await collectionA.database.close();
+                await collectionB.database.close();
+            });
             it('should respect pull.wsOptions', async () => {
                 const capturedWSStates: string[] = [];
                 const [c, server] = await Promise.all([
