@@ -2,6 +2,6 @@
   <title>IndexedDB</title>
   <path fill="#E34F26" d="M41 460 0 0h451l-41 460-185 52z"/>
   <path fill="#EF652A" d="m226 472 149-41 35-394H226z"/>
-  <path fill="#EBEBEB" d="M116 130h220v60H116zM116 210h220v60H116zM116 290h220v60H116z"/>
-  <path fill="#FFF" d="M226 130h110v60H226zM226 210h110v60H226zM226 290h110v60H226z"/>
+  <path fill="#EBEBEB" d="M116 130h220l-5.3 60H121.3zM123.1 210h205.8l-5.4 60h-195zM130.3 290h191.4l-5.3 60H135.6z"/>
+  <path fill="#FFF" d="M226 130h110l-5.3 60H226zM226 210h102.9l-5.4 60H226zM226 290h95.7l-5.3 60H226z"/>
 </svg>
