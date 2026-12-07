@@ -18,7 +18,8 @@ import {
 /**
  * In-memory emulation of the Appwrite documents REST endpoints
  * with the documented server behavior that list endpoints
- * return 25 documents when no limit query is given.
+ * return 25 documents when no limit query is given
+ * and query strings can have at most 4096 characters.
  */
 class MockAppwriteClient extends Client {
     docs = new Map<string, any>();
@@ -46,6 +47,11 @@ class MockAppwriteClient extends Client {
         const parts = url.pathname.split('/documents');
         const docId = parts[1] ? decodeURIComponent(parts[1].slice(1)) : undefined;
         if (method === 'get' && !docId) {
+            (params.queries || []).forEach((q: string) => {
+                if (q.length > 4096) {
+                    throw new AppwriteException('Invalid queries param', 400);
+                }
+            });
             const queries = (params.queries || []).map((q: string) => JSON.parse(q));
             let limit = 25;
             let docs = Array.from(this.docs.values());
@@ -88,10 +94,10 @@ describe('replication-appwrite-mock.test.ts', () => {
     if (!config.storage.hasReplication) {
         return;
     }
-    it('should push updates of more than 25 documents in one batch', async () => {
+    it('should push updates of a full batch of 100 documents', async () => {
         const client = new MockAppwriteClient();
         const collection = await humansCollection.create(0);
-        const docsData = new Array(30).fill(0).map((_v, i) => schemaObjects.humanData('doc' + i, 20));
+        const docsData = new Array(100).fill(0).map((_v, i) => schemaObjects.humanData('doc' + i, 20));
         await collection.bulkInsert(docsData);
 
         const replicationIdentifier = randomToken(10);
@@ -112,7 +118,7 @@ describe('replication-appwrite-mock.test.ts', () => {
         const first = runPush();
         await first.awaitInitialReplication();
         await first.cancel();
-        assert.strictEqual(client.docs.size, 30);
+        assert.strictEqual(client.docs.size, 100);
 
         const docs = await collection.find().exec();
         await Promise.all(docs.map(doc => doc.incrementalPatch({ age: 50 })));
