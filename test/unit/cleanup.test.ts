@@ -649,6 +649,40 @@ describe('cleanup.test.js', () => {
                 []
             );
         });
+        it('must not start a cleanup timer on a removed collection when a collection with the same name is added again', async () => {
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage(),
+                multiInstance: false,
+                cleanupPolicy: {
+                    minimumCollectionAge: 0,
+                    minimumDeletedTime: 0,
+                    runEach: 200000,
+                    waitForLeadership: false
+                }
+            });
+            await db.addCollections({
+                humans: {
+                    schema: schemas.human
+                }
+            });
+            const oldCollection: RxCollection<HumanDocumentType> = db.humans;
+            await wait(isFastMode() ? 100 : 300);
+
+            await oldCollection.remove();
+            await db.addCollections({
+                humans: {
+                    schema: schemas.human
+                }
+            });
+            await db.humans.insert(schemaObjects.humanData());
+            await wait(isFastMode() ? 50 : 150);
+
+            assert.ok(oldCollection.closed);
+            assert.strictEqual(oldCollection.timeouts.size, 0);
+
+            await db.close();
+        });
         it('fields with umlauts and emojis could break the state after cleanup in some storages', async () => {
             type DocType = {
                 id: string;

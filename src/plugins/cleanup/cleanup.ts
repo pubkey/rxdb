@@ -3,7 +3,7 @@ import { PROMISE_RESOLVE_TRUE, getFromMapOrCreate } from '../../plugins/utils/in
 import { REPLICATION_STATE_BY_COLLECTION } from '../replication/index.ts';
 import { DEFAULT_CLEANUP_POLICY, awaitReplicationInSyncOrCanceled } from './cleanup-helper.ts';
 import { runAsyncPluginHooks } from '../../hooks.ts';
-import { filter, firstValueFrom } from 'rxjs';
+import { firstValueFrom, race } from 'rxjs';
 
 /**
  * Even on multiple databases,
@@ -132,7 +132,12 @@ export async function runCleanupAfterDelete(
          * So instead we just wait for any write event and then we anyway throttle
          * the calls with the promiseWait() below.
          */
-        await firstValueFrom(rxCollection.eventBulks$).catch(() => { });
+        await firstValueFrom(
+            race(rxCollection.eventBulks$, rxCollection.closed$)
+        ).catch(() => { });
+        if (rxCollection.closed) {
+            return;
+        }
 
         await rxCollection.promiseWait(cleanupPolicy.runEach);
         if (rxCollection.closed) {
