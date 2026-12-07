@@ -8,8 +8,9 @@ image: /headers/rx-storage-indexeddb.jpg
 import { PerformanceChart } from '@site/src/components/performance-chart';
 import { PERFORMANCE_DATA_BROWSER, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
 import {PremiumBlock} from '@site/src/components/premium-block';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# IndexedDB RxStorage
+# <HeadlineWithIcon h1 icon={<img src="/files/icons/indexeddb.svg" alt="IndexedDB" />}>IndexedDB RxStorage</HeadlineWithIcon>
 
 The IndexedDB [RxStorage](./rx-storage.md) is based on plain IndexedDB and can be used in browsers, [electron](./electron-database.md) or [hybrid apps](./articles/mobile-database.md).
 Compared to other [browser based storages](./articles/browser-database.md), the IndexedDB storage has the smallest write- and read latency, the fastest initial page load

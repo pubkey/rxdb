@@ -311,7 +311,7 @@ export const DEFAULT_COMPAT_GROUPS: CompatGroup[] = [
         title: 'Storages',
         items: [
             { label: 'localStorage', href: '/rx-storage-localstorage.html', icon: '/files/icons/browser.svg' },
-            { label: 'IndexedDB', href: '/rx-storage-indexeddb.html', icon: '/files/icons/browser.svg' },
+            { label: 'IndexedDB', href: '/rx-storage-indexeddb.html', icon: '/files/icons/indexeddb.svg' },
             { label: 'Dexie.js', href: '/rx-storage-dexie.html', icon: '/files/icons/dexie.svg' },
             { label: 'OPFS', href: '/rx-storage-opfs.html', icon: '/files/icons/browser.svg' },
             { label: 'SQLite', href: '/rx-storage-sqlite.html', icon: '/files/icons/sqlite.svg' },

@@ -66,6 +66,10 @@ The API is not asynchronous which means if fully blocks your JavaScript process 
 
 ### What is IndexedDB
 
+<center>
+        <img src="../files/icons/indexeddb.svg" alt="IndexedDB" width="70" />
+</center>
+
 IndexedDB was first introduced as "Indexed Database API" [in 2015](https://www.w3.org/TR/IndexedDB/#sotd).
 
 [IndexedDB](../rx-storage-indexeddb.md) is a low-level API for storing large amounts of structured JSON data. While the API is a bit hard to use, IndexedDB can utilize indexes and asynchronous operations. It lacks support for complex queries and only allows to iterate over the indexes which makes it more like a base layer for other libraries then a fully fledged database.
