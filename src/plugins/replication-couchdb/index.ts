@@ -131,11 +131,32 @@ export function replicateCouchDB<RxDocType>(
                     collection,
                     jsonResponse.results.map(row => ensureNotFalsy(row.doc))
                 );
+                const checkpoint = {
+                    sequence: jsonResponse.last_seq
+                };
+                /**
+                 * Tombstones of documents that are not stored locally
+                 * are not returned. So a full page of changes can result
+                 * in fewer documents than the batchSize, which the replication
+                 * would see as the end of the data.
+                 * Then the remaining documents are fetched from the next page.
+                 */
+                if (
+                    documents.length < batchSize &&
+                    jsonResponse.results.length === batchSize
+                ) {
+                    const next = await ensureNotFalsy(replicationPrimitivesPull).handler(
+                        checkpoint,
+                        batchSize - documents.length
+                    );
+                    return {
+                        documents: documents.concat(next.documents),
+                        checkpoint: next.checkpoint
+                    };
+                }
                 return {
                     documents,
-                    checkpoint: {
-                        sequence: jsonResponse.last_seq
-                    }
+                    checkpoint
                 };
             },
             batchSize: ensureNotFalsy(options.pull).batchSize,
