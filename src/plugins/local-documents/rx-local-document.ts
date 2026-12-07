@@ -51,7 +51,7 @@ import {
     throwLocalDocumentWriteError
 } from './local-documents-helper.ts';
 import { isRxDatabase } from '../../rx-database.ts';
-import { DocumentCache } from '../../doc-cache.ts';
+import { DocumentCache, isNewerDocumentState } from '../../doc-cache.ts';
 import { IncrementalWriteQueue } from '../../incremental-write.ts';
 
 const RxDocumentParent = createRxDocumentConstructor() as any;
@@ -110,7 +110,7 @@ const RxLocalDocumentPrototype: any = {
             filter((event: RxStorageChangeEvent<any> | undefined) => !!event),
             map((changeEvent: any) => ensureNotFalsy(changeEvent).documentData),
             startWith(state.docCache.getLatestDocumentData(id)),
-            distinctUntilChanged((prev: any, curr: any) => prev._rev === curr._rev),
+            distinctUntilChanged((prev: any, curr: any) => prev._rev === curr._rev || !isNewerDocumentState(curr, prev)),
             map((docData: any) => state.docCache.getCachedRxDocument(docData))
         )).pipe(
             shareReplay(RXJS_SHARE_REPLAY_DEFAULTS)
