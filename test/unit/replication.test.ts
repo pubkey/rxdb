@@ -2326,6 +2326,42 @@ describe('replication.test.ts', () => {
             await localCollection.database.close();
             await remoteCollection.database.close();
         });
+        it('should push a local change of a pulled document that had no _attachments', async () => {
+            const collection = await humansCollection.createAttachments(0);
+            const masterDoc = Object.assign(schemaObjects.humanData('alice'), { _deleted: false });
+            const pushed: any[] = [];
+            const errors: (RxError | RxTypeError)[] = [];
+            const replicationState = replicateRxCollection<any, any>({
+                collection,
+                replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                live: true,
+                pull: {
+                    handler: (checkpoint: any) => Promise.resolve(
+                        checkpoint ?
+                            { documents: [], checkpoint } :
+                            { documents: [masterDoc], checkpoint: { done: true } }
+                    )
+                },
+                push: {
+                    handler: rows => {
+                        pushed.push(...rows);
+                        return Promise.resolve([]);
+                    }
+                }
+            });
+            replicationState.error$.subscribe(err => errors.push(err));
+            await replicationState.awaitInitialReplication();
+
+            const doc = await collection.findOne('alice').exec(true);
+            await doc.incrementalPatch({ age: 99 });
+            await waitUntil(() => pushed.length > 0 || errors.length > 0);
+
+            assert.deepStrictEqual(errors.map(err => err.code), []);
+            assert.strictEqual(pushed[0].newDocumentState.age, 99);
+            assert.strictEqual(pushed[0].assumedMasterState.passportId, 'alice');
+
+            await collection.database.close();
+        });
         it('should push the attachment data of a document that was deleted and inserted again', async () => {
             const localCollection = await humansCollection.createAttachments(0);
             const remoteCollection = await humansCollection.createAttachments(0);
