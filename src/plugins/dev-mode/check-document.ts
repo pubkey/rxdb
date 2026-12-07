@@ -239,7 +239,7 @@ function isPathInsideOfArray(jsonSchema: JsonSchema, path: string): boolean {
             return false;
         }
         const type = current.type;
-        if (type === 'array' || (Array.isArray(type) && type.includes('array'))) {
+        if (!current.properties && (type === 'array' || (Array.isArray(type) && type.includes('array')))) {
             return true;
         }
     }
