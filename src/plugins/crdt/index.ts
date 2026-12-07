@@ -633,6 +633,40 @@ export const RxDBcrdtPlugin: RxPlugin = {
                 }
 
 
+                /**
+                 * An insert can overwrite a deleted document.
+                 * Its CRDT history is kept and the insert is appended as a new operation
+                 * that first removes all fields of the deleted state,
+                 * so that a merge with another instance replays the insert after the delete.
+                 */
+                const appendToHistoryOfDeletedDocuments = async function (docsData: any[]): Promise<any[]> {
+                    const primaryPath = collection.schema.primaryPath;
+                    const storedDocs = await collection.storageInstance.findDocumentsById(docsData.map(d => d[primaryPath]), true);
+                    const deletedDocsById = new Map(storedDocs.filter(d => d._deleted).map(d => [(d as any)[primaryPath], d]));
+                    if (deletedDocsById.size === 0) {
+                        return docsData;
+                    }
+                    const unsetMe: Record<string, any> = {};
+                    Object.keys(collection.schema.jsonSchema.properties)
+                        .filter(key => !key.startsWith('_') && key !== crdtField && key !== primaryPath)
+                        .forEach(key => unsetMe[key] = '');
+                    const resetPart: CRDTEntry<any> = { ifMatch: { $set: { _deleted: false } as any, $unset: unsetMe } };
+                    return Promise.all(docsData.map(async (docData) => {
+                        const deletedDoc = deletedDocsById.get(docData[primaryPath]);
+                        if (!deletedDoc) {
+                            return docData;
+                        }
+                        const crdtDocField: CRDTDocumentField<any> = clone(getCrdt(deletedDoc));
+                        getCrdt(docData).operations.forEach(row => crdtDocField.operations.push(
+                            row.map(op => Object.assign({}, op, { body: [resetPart].concat(op.body) }))
+                        ));
+                        crdtDocField.hash = await hashCRDTOperations(collection.database.hashFunction, crdtDocField);
+                        const ret = Object.assign({}, docData);
+                        setProperty(ret, crdtField, crdtDocField);
+                        return ret;
+                    }));
+                };
+
                 const bulkInsertBefore = collection.bulkInsert.bind(collection);
                 collection.bulkInsert = async function (docsData: any[]) {
                     const storageToken = await collection.database.storageToken;
@@ -700,7 +734,7 @@ export const RxDBcrdtPlugin: RxPlugin = {
                             return docData;
                         })
                     );
-                    return bulkInsertBefore(useDocsData);
+                    return bulkInsertBefore(await appendToHistoryOfDeletedDocuments(useDocsData));
                 };
 
                 /**

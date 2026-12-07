@@ -1021,6 +1021,49 @@ describe('crdt.test.ts', () => {
                 await replicationState.awaitInSync();
                 await replicationState.cancel();
             }
+            [
+                'insert',
+                'insertCRDT',
+                'upsert',
+                'incrementalUpsert'
+            ].forEach(method => {
+                it('a re-insert of a deleted document via ' + method + '() must survive a merge with a concurrent change', async () => {
+                    const clientACollection = await getCRDTCollection();
+                    const clientBCollection = await getCRDTCollection();
+                    const serverCollection = await getCRDTCollection();
+
+                    const writeData = schemaObjects.humanData('foobar', 0);
+                    await clientACollection.insert(writeData);
+                    await replicateOnce(clientACollection, serverCollection);
+                    await replicateOnce(clientBCollection, serverCollection);
+
+                    const docA = await clientACollection.findOne().exec(true);
+                    await docA.remove();
+                    const docB = await clientBCollection.findOne().exec(true);
+                    await docB.updateCRDT({ ifMatch: { $inc: { age: 1 } } });
+                    await replicateOnce(clientACollection, serverCollection);
+                    await replicateOnce(clientBCollection, serverCollection);
+
+                    const reinsertData = Object.assign({}, writeData, { lastName: 'reinserted' });
+                    if (method === 'insertCRDT') {
+                        await clientACollection.insertCRDT({ ifMatch: { $set: reinsertData } });
+                    } else {
+                        await (clientACollection as any)[method](reinsertData);
+                    }
+                    await replicateOnce(clientACollection, serverCollection);
+                    await replicateOnce(clientBCollection, serverCollection);
+
+                    for (const collection of [clientACollection, clientBCollection, serverCollection]) {
+                        const docsAfter = await collection.find().exec();
+                        assert.deepStrictEqual(docsAfter.map(d => d.lastName), ['reinserted']);
+                        assert.strictEqual(docsAfter[0].age, 0);
+                    }
+
+                    await clientACollection.database.close();
+                    await clientBCollection.database.close();
+                    await serverCollection.database.close();
+                });
+            });
             it('should merge the +1 increments', async () => {
                 const clientACollection = await getCRDTCollection();
                 const clientBCollection = await getCRDTCollection();
