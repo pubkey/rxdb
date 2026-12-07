@@ -18,6 +18,8 @@ Three complete keyword pages show how the section and block types are combined, 
 - **Supabase offline** at `/sem/preview/supabase-offline`: data in [`pages/supabase-offline.ts`](./pages/supabase-offline.ts), route in [`src/pages/sem/preview/supabase-offline.tsx`](../../pages/sem/preview/supabase-offline.tsx).
 - **Firestore alternative** at `/sem/preview/firestore-alternative`: data and route in [`src/pages/sem/preview/firestore-alternative.tsx`](../../pages/sem/preview/firestore-alternative.tsx).
 
+Add `?variation=<letter>` to the URL of a preview or template page to see one variation, for example `/sem/preview/sqlite-sync/?variation=b`. The letter is not stored as the visitor's assignment.
+
 Each page has the control `a` and two variations that use a different kind of change:
 
 | Page | `b` | `c` |

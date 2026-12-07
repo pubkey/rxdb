@@ -671,14 +671,18 @@ export function SemPage(props: { data: SemPageData; variation?: string; }) {
  * Renders a page that is defined in code. When the data has variations,
  * the first letter is rendered on the server and on the first client
  * render to avoid a hydration mismatch, then the assigned letter.
+ * The URL parameter ?variation=<letter> shows that letter without
+ * storing it as the visitor's assignment.
  */
 export function SemPageWithVariations(props: { data: SemPageData; }) {
     const letters = Object.keys(props.data.variations ?? {});
     const [letter, setLetter] = useState<string | undefined>(letters[0]);
     useEffect(() => {
-        if (letters.length > 0) {
-            setLetter(getSemVariation(letters));
+        if (letters.length === 0) {
+            return;
         }
+        const forced = new URLSearchParams(location.search).get('variation');
+        setLetter(forced && letters.includes(forced) ? forced : getSemVariation(letters));
     }, []);
     return <SemPage data={props.data} variation={letter} />;
 }
