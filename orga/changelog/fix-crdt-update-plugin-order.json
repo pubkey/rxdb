@@ -3,8 +3,8 @@
     "text": "FIX `update()` and `incrementalUpdate()` did not write a CRDT operation on a CRDT collection when the update plugin was added after the CRDT plugin. The CRDT plugin now adds the update plugin itself.",
     "links": [
         {
-            "url": "https://github.com/pubkey/rxdb/pull/9907",
-            "linkText": "#9907"
+            "url": "https://github.com/pubkey/rxdb/pull/9980",
+            "linkText": "#9980"
         }
     ],
     "priority": 5
