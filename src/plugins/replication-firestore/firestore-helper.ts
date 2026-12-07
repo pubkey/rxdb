@@ -24,11 +24,6 @@ export function stripServerTimestampField<RxDocType>(
 }
 
 
-/**
- * Firestore timestamps have microsecond precision,
- * so the fraction of the ISO string has nine digits
- * instead of the milliseconds of Date.toISOString().
- */
 export function serverTimestampToIsoString(serverTimestampField: string, docData: any): string {
     const timestamp: Timestamp = (docData as any)[serverTimestampField];
     const secondsIsoString = new Date(timestamp.seconds * 1000).toISOString().slice(0, 19);
