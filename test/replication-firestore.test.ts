@@ -44,7 +44,8 @@ import {
     orderBy,
     limit,
     getDoc,
-    QueryConstraint
+    QueryConstraint,
+    Timestamp
 } from 'firebase/firestore';
 import {
     FirestoreOptions,
@@ -469,6 +470,46 @@ describe('replication-firestore.test.ts', function () {
             assert.strictEqual(allLocalDocs.length, 2);
 
             collection.database.close();
+        });
+        it('replicates all docs with an identical serverTimestamp that has microseconds', async () => {
+            const firestoreState = getFirestoreState();
+            const collection = await humansCollection.create(0);
+
+            /**
+             * Firestore stores timestamps with microsecond precision,
+             * so all documents of one batched write get the same
+             * commit time with microseconds.
+             */
+            const commitTime = new Timestamp(Math.floor(Date.now() / 1000), 123456000);
+            const docIds = ['micro-1', 'micro-2', 'micro-3'];
+            for (const docId of docIds) {
+                await setDoc(DocRef(firestoreState.collection, docId), {
+                    ...makeFirestoreHumanDocument(
+                        schemaObjects.humanData(docId, 30, 'micro')
+                    ),
+                    serverTimestamp: commitTime
+                });
+            }
+
+            const replicationState = replicateFirestore({
+                replicationIdentifier: firestoreState.projectId,
+                collection,
+                firestore: firestoreState,
+                live: false,
+                pull: {
+                    batchSize: 2
+                }
+            });
+            ensureReplicationHasNoErrors(replicationState);
+            await replicationState.awaitInitialReplication();
+
+            const allLocalDocs = await collection.find().exec();
+            assert.deepStrictEqual(
+                allLocalDocs.map(d => d.passportId).sort(),
+                docIds
+            );
+
+            await collection.database.close();
         });
         it('#6707 firestore replication this owner rules', async () => {
             const collection1 = await humansCollection.createHumanWithOwnership(2, undefined, false, ownerUid);
