@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX typings of `RxState.get$$()` returned the reactivity lambda type instead of the reactive value type like `Signal<T>`",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9970",
+            "linkText": "#9970"
+        }
+    ],
     "priority": 4
 }
