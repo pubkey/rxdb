@@ -1,5 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 451 596">
-  <title>IndexedDB</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 451 596" role="img" aria-labelledby="indexeddb-text-icon-title" aria-describedby="indexeddb-text-icon-desc">
+  <title id="indexeddb-text-icon-title">IndexedDB Icon with Text</title>
+  <desc id="indexeddb-text-icon-desc">Unofficial icon for IndexedDB, the browser API that stores structured data on the client. It shows the word INDEXEDDB in black letters above the orange HTML5 shield with three stacked white bars that stand for a database. Created by RxDB, a local-first JavaScript database that can store its data in IndexedDB.</desc>
+  <metadata>
+    <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">
+      <rdf:Description rdf:about="https://rxdb.info/files/icons/indexeddb_text.svg">
+        <dc:title>IndexedDB Icon with Text</dc:title>
+        <dc:description>Unofficial icon for IndexedDB, the browser API that stores structured data on the client. It shows the word INDEXEDDB in black letters above the orange HTML5 shield with three stacked white bars that stand for a database. Created by RxDB, a local-first JavaScript database that can store its data in IndexedDB.</dc:description>
+        <dc:creator>RxDB</dc:creator>
+        <dc:publisher>https://rxdb.info/</dc:publisher>
+        <dc:relation>https://rxdb.info/rx-storage-indexeddb.html</dc:relation>
+        <dc:subject>IndexedDB, IndexedDB icon, IndexedDB logo, browser database, client-side storage, HTML5, RxDB, RxStorage</dc:subject>
+        <dc:type>http://purl.org/dc/dcmitype/StillImage</dc:type>
+        <dc:format>image/svg+xml</dc:format>
+        <dc:language>en</dc:language>
+      </rdf:Description>
+    </rdf:RDF>
+  </metadata>
   <path d="M0 0L12 0L12 60L0 60zM24.13 0L36.13 0L36.13 60L24.13 60zM56.13 0L68.13 0L68.13 60L56.13 60zM24.13 0L39.13 0L68.13 60L53.13 60zM80.25 0L114.25 0L124.25 10L124.25 50L114.25 60L80.25 60zM92.25 12L92.25 48L109.25 48L112.25 45L112.25 15L109.25 12zM136.38 0L174.38 0L174.38 12L148.38 12L148.38 24L170.38 24L170.38 36L148.38 36L148.38 48L174.38 48L174.38 60L136.38 60zM186.5 0L201.5 0L232.5 60L217.5 60zM217.5 0L232.5 0L201.5 60L186.5 60zM244.63 0L282.63 0L282.63 12L256.63 12L256.63 24L278.63 24L278.63 36L256.63 36L256.63 48L282.63 48L282.63 60L244.63 60zM294.75 0L328.75 0L338.75 10L338.75 50L328.75 60L294.75 60zM306.75 12L306.75 48L323.75 48L326.75 45L326.75 15L323.75 12zM350.88 0L384.88 0L394.88 10L394.88 50L384.88 60L350.88 60zM362.88 12L362.88 48L379.88 48L382.88 45L382.88 15L379.88 12zM407 0L441 0L451 10L451 25L446 30L451 35L451 50L441 60L407 60zM419 12L419 24L437 24L439 22L439 14L437 12zM419 36L419 48L437 48L439 46L439 38L437 36z"/>
   <path fill="#E34F26" d="M41 544 0 84h451l-41 460-185 52z"/>
   <path fill="#EF652A" d="m226 556 149-41 35-394H226z"/>
