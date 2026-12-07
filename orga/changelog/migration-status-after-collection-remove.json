@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX `collection.remove()` kept the stored status of a finished schema migration. When the collection was added again with an older schema version and later migrated to the same version, `addCollections()` and `migratePromise()` resolved before any document was migrated, the collection was empty, and writes threw `COL25` until the migration finished in the background",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9998",
+            "linkText": "#9998"
+        }
+    ],
     "priority": 6
 }
