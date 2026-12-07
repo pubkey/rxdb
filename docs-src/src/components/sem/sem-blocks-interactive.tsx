@@ -5,7 +5,7 @@ import { Button } from '../button';
 import { Tabs } from '../tabs';
 import { REVIEW_ITEMS } from '../review-block';
 import { triggerTrackingEvent } from '../trigger-event';
-import { outboundProps } from './sem-inline';
+import { linkProps, primaryLinkProps } from './sem-inline';
 import { SemArrow } from './sem-icons';
 import { IconClose } from '../icons/close';
 
@@ -183,7 +183,7 @@ export function LiveBenchmark(props: { documents?: number; buttonLabel?: ReactNo
             {state.status === 'done' ? 'Run again' : (props.buttonLabel ?? 'Run the benchmark')}
         </Button>
         <div style={{ marginTop: 12, fontSize: 12, color: '#9aa0b4' }}>
-            See the <a href="/rx-storage-performance.html">storage benchmarks</a>.
+            See the <a href="/rx-storage-performance.html" {...linkProps('/rx-storage-performance.html')}>storage benchmarks</a>.
         </div>
     </div>;
 }
@@ -192,7 +192,7 @@ export function GoalRouter(props: { options: { title: ReactNode; text?: ReactNod
     return <div className="rxui-goal-router" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(190px, 100%), 1fr))', gap: 16 }}>
         {props.options.map((option, i) => <a
             key={i}
-            href={option.href} {...outboundProps(option.href)}
+            href={option.href} {...primaryLinkProps(option.href)}
             onClick={() => triggerTrackingEvent(props.trackingId + '_' + i, 0.3)}
             className="sem-goal"
             style={{ ...semStyles.card, display: 'flex', flexDirection: 'column', textDecoration: 'none' }}
@@ -226,7 +226,7 @@ export function TwoStepCta(props: {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: justify }}>
                 {props.options.map((option, i) => <a
                     key={i}
-                    href={option.href} {...outboundProps(option.href)}
+                    href={option.href} {...primaryLinkProps(option.href)}
                     tabIndex={open ? 0 : -1}
                     onClick={() => triggerTrackingEvent(props.trackingId + '_' + i, 0.5)}
                     style={{ ...smallButton, textDecoration: 'none', borderColor: 'var(--color-top)' }}
@@ -309,7 +309,7 @@ export function StorageQuiz(props: { trackingId: string; }) {
             {bud === 'free' ? 'Free' : 'With Premium'}
         </div>
         <div style={{ display: 'grid', gap: 12 }}>
-            {STORAGE_RECOMMENDATIONS[r][bud].map(rec => <a key={rec.name} href={rec.href} {...outboundProps(rec.href)}
+            {STORAGE_RECOMMENDATIONS[r][bud].map(rec => <a key={rec.name} href={rec.href} {...linkProps(rec.href)}
                 tabIndex={interactive ? 0 : -1}
                 onClick={() => triggerTrackingEvent(props.trackingId + '_result', 0.4)}
                 style={{ display: 'block', background: '#0a0c14', border: '2px solid #2c3550', padding: 14, textDecoration: 'none' }}>

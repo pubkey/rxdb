@@ -69,6 +69,9 @@ import { IconStorage } from '../components/icons/storage';
 import { IconTwitter } from '../components/icons/twitter';
 import { IconVibeCoding } from '../components/icons/vibe-coding';
 import { IconWarning } from '../components/icons/warning';
+import { IconInfo } from '../components/icons/info';
+import { IconTip } from '../components/icons/tip';
+import { AdmonitionBlock } from '../components/admonition-block';
 import { AgentIcon } from '../components/icons/agent';
 import { IconWifi } from '../components/icons/wifi';
 
@@ -138,6 +141,8 @@ const ICONS: [string, ReactNode][] = [
     ['IconCheck', <IconCheck />],
     ['IconClose', <IconClose />],
     ['IconWarning', <IconWarning />],
+    ['IconInfo', <IconInfo />],
+    ['IconTip', <IconTip />],
     ['AgentIcon', <AgentIcon />],
     ['IconAttachment', <IconAttachment />],
     ['IconCode', <IconCode />],
@@ -338,6 +343,18 @@ const GROUPS: ComponentGroup[] = [
                 demo: <NotificationBlock color="#febc2e" icon={<IconWarning color="currentColor" />} title="Notice" meta="(optional meta text)">
                     Body text of the notification.
                 </NotificationBlock>
+            },
+            {
+                className: 'rxui-admonition',
+                name: 'AdmonitionBlock',
+                file: 'admonition-block.tsx',
+                code: ':::note\nText of the note.\n:::\n\n<AdmonitionBlock type="tip">Text of the tip.</AdmonitionBlock>',
+                demo: <>
+                    <AdmonitionBlock type="note">Rendered for :::note in markdown.</AdmonitionBlock>
+                    <AdmonitionBlock type="info">Rendered for :::info in markdown.</AdmonitionBlock>
+                    <AdmonitionBlock type="tip">Rendered for :::tip in markdown.</AdmonitionBlock>
+                    <AdmonitionBlock type="warning">Rendered for :::warning in markdown.</AdmonitionBlock>
+                </>
             },
             {
                 className: 'rxui-notice',

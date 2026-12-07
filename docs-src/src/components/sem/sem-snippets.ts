@@ -32,7 +32,9 @@ await myDatabase.todos.insert({
     done: false
 });`;
 
-export const SNIPPET_SYNC = `import { replicateRxCollection } from 'rxdb/plugins/replication';
+export const SNIPPET_SYNC = `import {
+    replicateRxCollection
+} from 'rxdb/plugins/replication';
 
 // Sync with your own backend over HTTP.
 const replicationState = replicateRxCollection({
@@ -88,7 +90,9 @@ import * as SQLite from 'expo-sqlite';
 const myDatabase = await createRxDatabase({
     name: 'mydatabase',
     storage: getRxStorageSQLiteTrial({
-        sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
+        sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(
+            SQLite.openDatabaseAsync
+        )
     })
 });`;
 

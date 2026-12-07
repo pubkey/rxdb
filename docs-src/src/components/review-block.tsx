@@ -159,7 +159,7 @@ export function ReviewsBlock() {
                             marginBottom: 0
                         }}>
                             {item.description}
-                            {item.caseStudyHref ? <> <a href={item.caseStudyHref}>Read more</a></> : <></>}
+                            {item.caseStudyHref ? <> <a href={item.caseStudyHref} target="_blank" rel="noopener">Read more</a></> : <></>}
                         </p>
                         <IconQuoteEnd />
                         <div className="slider-profile">

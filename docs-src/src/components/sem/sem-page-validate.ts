@@ -1,3 +1,4 @@
+import { SEM_CODE_TAB_MAX_LINE_LENGTH, findTooLongCodeLines } from './sem-code-limits';
 import { REVIEW_ITEMS } from '../review-block';
 import type { SemBlock, SemBlockType, SemFinalCtaStyle, SemPageChanges, SemPageData, SemSection, SemSectionType } from './sem-page-types';
 import { applySemChanges } from './sem-page-changes';
@@ -219,6 +220,23 @@ function checkChangeReferences(page: SemPageData, changes: SemPageChanges, path:
     }
 }
 
+function checkCodeTabLineLength(value: unknown, path: string, errors: string[]) {
+    if (!value || typeof value !== 'object') {
+        return;
+    }
+    const obj = value as { type?: unknown; tabs?: unknown; };
+    if (obj.type === 'code-tabs' && Array.isArray(obj.tabs)) {
+        obj.tabs.forEach((tab: { code?: unknown; }, i: number) => {
+            if (typeof tab?.code === 'string' && findTooLongCodeLines(tab.code).length > 0) {
+                errors.push(path + '.tabs.' + i + '.code: lines must not be longer than ' + SEM_CODE_TAB_MAX_LINE_LENGTH + ' characters');
+            }
+        });
+    }
+    for (const [key, child] of Object.entries(obj)) {
+        checkCodeTabLineLength(child, path + '.' + key, errors);
+    }
+}
+
 /**
  * Validates the page and every variation applied to it.
  */
@@ -263,6 +281,7 @@ export function validateSemPageData(data: unknown): string[] {
         checkSections(applySemChanges(page, variation).sections, path + ' (applied).sections', errors);
     }
     checkValues(page, 'page', errors);
+    checkCodeTabLineLength(page, 'page', errors);
     return errors;
 }
 

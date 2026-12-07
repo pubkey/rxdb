@@ -108,7 +108,7 @@ Blocks are the components inside a section. A section of type `blocks` renders a
 
 Benchmark charts (`benchmark` sections and `benchmark` visuals) accept `"race": true` to animate the bars at real proportions with a replay button.
 
-A hero `visual` is one of `code`, `code-tabs`, `benchmark`, `comparison`, `replication-diagram` or `image`.
+A hero `visual` is one of `code`, `code-tabs`, `benchmark`, `comparison`, `replication-diagram` or `image`. Lines in `code-tabs` must not be longer than 62 characters, the validator reports longer lines and the component throws.
 
 Benchmark numbers are not part of the data. A chart names the storages (`"IndexedDB"`, `"Dexie.js"`, `"OPFS (Worker)"`, `"Expo SQLite"`, ...) and the metric, and the values are read from `performance-data.ts`. So a page can not show numbers that differ from the benchmark page.
 

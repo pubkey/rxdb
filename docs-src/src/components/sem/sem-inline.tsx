@@ -47,7 +47,20 @@ export function isOutboundHref(href: string | undefined): boolean {
     return REDIRECT_PATHS.includes(path);
 }
 
-export function outboundProps(href: string | undefined): { target?: '_blank'; rel?: string; } {
+/**
+ * Link attributes for every link that is not the primary call-to-action.
+ * They open in a new tab so the landingpage stays open,
+ * only anchors on the same page do not.
+ */
+export function linkProps(href: string | undefined): { target?: '_blank'; rel?: string; } {
+    return href && !href.startsWith('#') ? { target: '_blank', rel: 'noopener' } : {};
+}
+
+/**
+ * Link attributes for primary buttons. They open in the same tab,
+ * unless they leave rxdb.info.
+ */
+export function primaryLinkProps(href: string | undefined): { target?: '_blank'; rel?: string; } {
     return isOutboundHref(href) ? { target: '_blank', rel: 'noopener' } : {};
 }
 
@@ -70,7 +83,7 @@ export function semInline(text: string | undefined | null): ReactNode {
         } else if (code !== undefined) {
             out.push(<code key={key++}>{code}</code>);
         } else if (isSafeHref(href)) {
-            out.push(<a key={key++} href={href} {...outboundProps(href)}>{linkText}</a>);
+            out.push(<a key={key++} href={href} {...linkProps(href)}>{linkText}</a>);
         } else {
             out.push(linkText);
         }

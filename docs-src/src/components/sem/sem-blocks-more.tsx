@@ -12,7 +12,7 @@ import { IconReplication } from '../icons/replication';
 import { IconStorage } from '../icons/storage';
 import { IconCode } from '../icons/code';
 import { IconGithub } from '../icons/github';
-import { outboundProps } from './sem-inline';
+import { linkProps } from './sem-inline';
 import { SemArrow } from './sem-icons';
 import { highlightCode } from './sem-code';
 
@@ -198,7 +198,7 @@ export function CostCalculator(props: {
         </div>
         <div style={{ marginTop: 8, fontSize: 12, color: '#9aa0b4' }}>
             Based on {props.priceLabel ?? (props.pricePerMillionReads === undefined ? DEFAULT_PRICE_LABEL : <>${price.toFixed(2)} per 1 million document reads</>)}
-            {priceHref ? <> (<a href={priceHref} {...outboundProps(priceHref)}>pricing</a>)</> : null}. Storage, writes and bandwidth are not included.
+            {priceHref ? <> (<a href={priceHref} {...linkProps(priceHref)}>pricing</a>)</> : null}. Storage, writes and bandwidth are not included.
         </div>
     </div>;
 }
@@ -347,7 +347,7 @@ export function CompatGrid(props: { groups?: CompatGroup[]; }) {
                 {group.items.map(item => <a
                     key={item.label}
                     href={item.href}
-                    {...outboundProps(item.href)}
+                    {...linkProps(item.href)}
                     style={{ color: 'inherit', textDecoration: 'none' }}
                 >
                     <Tag dark={onDark} img={item.icon}>{item.label}</Tag>
@@ -381,8 +381,8 @@ export function MetricStoryCards(props: { items: MetricStory[]; }) {
                 <p style={{ margin: '0 0 16px 0', color: '#dfe1ea', fontSize: 15, lineHeight: 1.6 }}>{item.text}</p>
                 <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: '#9aa0b4', flexWrap: 'wrap' }}>
                     {review ? <><ReviewLogo review={review} /><b style={{ color: '#fff' }}>{review.label}</b></> : null}
-                    {item.source ? <a href={item.source.href} {...outboundProps(item.source.href)} style={{ fontSize: 13 }}>{item.source.text}</a> : null}
-                    {item.href ? <a href={item.href} {...outboundProps(item.href)} style={{ marginLeft: 'auto', fontWeight: 700 }}>Read more<SemArrow /></a> : null}
+                    {item.source ? <a href={item.source.href} {...linkProps(item.source.href)} style={{ fontSize: 13 }}>{item.source.text}</a> : null}
+                    {item.href ? <a href={item.href} {...linkProps(item.href)} style={{ marginLeft: 'auto', fontWeight: 700 }}>Read more<SemArrow /></a> : null}
                 </div>
             </div>;
         })}
@@ -449,7 +449,7 @@ export function SecurityTrust(props: { items?: SecurityFact[]; }) {
                 }}><Icon /></div> : null}
                 <h3 style={{ fontSize: 18, margin: '0 0 8px 0', color: '#fff' }}>{item.title}</h3>
                 <p style={{ margin: 0, color: '#c9cbd6', fontSize: 15, lineHeight: 1.6 }}>{item.text}</p>
-                {item.href ? <a href={item.href} {...outboundProps(item.href)} style={{ marginTop: 'auto', paddingTop: 12, fontWeight: 700, fontSize: 14 }}>Learn more<SemArrow /></a> : null}
+                {item.href ? <a href={item.href} {...linkProps(item.href)} style={{ marginTop: 'auto', paddingTop: 12, fontWeight: 700, fontSize: 14 }}>Learn more<SemArrow /></a> : null}
             </div>;
         })}
     </div>;
@@ -510,7 +510,7 @@ export function MigrateFrom(props: { items?: MigrateFromItem[]; trackingId: stri
         {items.map(item => <a
             key={item.label}
             href={item.href}
-            {...outboundProps(item.href)}
+            {...linkProps(item.href)}
             onClick={() => triggerTrackingEvent(props.trackingId, 0.3)}
             style={{ ...semStyles.card, display: 'flex', flexDirection: 'column', gap: 8, textDecoration: 'none', color: '#fff' }}
         >

@@ -1,6 +1,8 @@
-import React, { ReactNode, useState } from 'react';
+import React, { ReactNode } from 'react';
 import { triggerTrackingEvent } from '../trigger-event';
 import { Tabs } from '../tabs';
+import { CodeCopyButton } from '../code-copy-button';
+import { SEM_CODE_TAB_MAX_LINE_LENGTH, findTooLongCodeLines } from './sem-code-limits';
 
 /**
  * Small code window for the SEM templates. Shiki highlighting only runs
@@ -47,37 +49,23 @@ export function highlightCode(code: string): ReactNode[] {
     return out;
 }
 
-function CopyCodeButton(props: { code: string; style?: React.CSSProperties; }) {
-    const [copied, setCopied] = useState(false);
-    return <button type="button"
-        className="rxui-code-copy"
-        onClick={() => {
-            navigator.clipboard?.writeText(props.code);
-            setCopied(true);
-            triggerTrackingEvent('sem_code_copy', 0.3);
-            setTimeout(() => setCopied(false), 1500);
-        }}
-        style={{
-            border: '2px solid #2c3550',
-            background: 'var(--bg-color-code)',
-            color: copied ? '#50FA7B' : '#9aa0b4',
-            cursor: 'pointer',
-            fontFamily: 'inherit',
-            fontSize: 12,
-            padding: '3px 0',
-            width: 72,
-            textAlign: 'center',
-            flexShrink: 0,
-            ...props.style,
-        }}>{copied ? 'Copied' : 'Copy'}</button>;
+function trackCopy() {
+    triggerTrackingEvent('sem_code_copy', 0.3);
 }
 
 /**
- * Code with tabs, rendered with the shared Tabs component. Every tab has
- * the height of the longest one, so switching tabs does not move the
+ * Code with tabs, rendered with the shared Tabs component. Long lines
+ * wrap instead of scrolling. Every tab is at least as high as the longest
+ * one without wraps, so switching tabs does not move the
  * content below.
  */
 function SemCodeTabs(props: { tabs: { label: string; code: string; }[]; }) {
+    props.tabs.forEach(tab => {
+        const tooLong = findTooLongCodeLines(tab.code);
+        if (tooLong.length > 0) {
+            throw new Error('SemCodeTabs: tab "' + tab.label + '" has a line with more than ' + SEM_CODE_TAB_MAX_LINE_LENGTH + ' characters: ' + tooLong[0]);
+        }
+    });
     const maxLines = Math.max(...props.tabs.map(tab => tab.code.split('\n').length));
     return <div className="rxui-code rxui-code-tabs" style={{
         width: '100%',
@@ -90,23 +78,13 @@ function SemCodeTabs(props: { tabs: { label: string; code: string; }[]; }) {
             items={props.tabs.map(tab => ({
                 key: tab.label,
                 label: tab.label,
-                children: <div>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '10px 12px 0 12px' }}>
-                        <CopyCodeButton code={tab.code} />
-                    </div>
-                    <pre style={{
-                        margin: 0,
-                        padding: '4px 20px 18px 20px',
-                        height: 'calc(' + maxLines + ' * 1.6em + 38px)',
-                        overflow: 'auto',
-                        boxSizing: 'border-box',
-                        background: 'transparent',
-                        border: 'none',
+                children: <div className="theme-code-block" style={{ position: 'relative' }}>
+                    <CodeCopyButton code={tab.code} onCopy={trackCopy} />
+                    <CompactCode code={tab.code} style={{
+                        padding: '18px 20px',
                         fontSize: 14,
-                        lineHeight: 1.6,
-                        color: 'var(--shiki-foreground)',
-                        whiteSpace: 'pre',
-                    }}><code style={{ background: 'transparent', border: 'none', padding: 0, fontSize: 'inherit' }}>{highlightCode(tab.code)}</code></pre>
+                        minHeight: 'calc(' + maxLines + ' * 1.6em + 36px)',
+                    }} />
                 </div>,
             }))}
         />
@@ -157,7 +135,7 @@ function withBreakPoints(line: string): ReactNode[] {
  * and a wrapped line continues one indentation level deeper than the
  * line itself, like the soft wrap of a code editor.
  */
-function CompactCode(props: { code: string; }) {
+function CompactCode(props: { code: string; style?: React.CSSProperties; }) {
     return <pre style={{
         margin: 0,
         padding: '12px 14px',
@@ -170,6 +148,7 @@ function CompactCode(props: { code: string; }) {
         whiteSpace: 'normal',
         overflow: 'visible',
         maxHeight: 'none',
+        ...props.style,
     }}><code style={{ display: 'block', background: 'transparent', border: 'none', padding: 0, fontSize: 'inherit' }}>
         {props.code.split('\n').map((line, i) => {
             const indent = line.length - line.trimStart().length;
@@ -208,19 +187,21 @@ function SemCodeSingle(props: { code: string; title?: ReactNode; compact?: boole
             <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#febc2e', display: 'inline-block' }} />
             <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#28c840', display: 'inline-block' }} />
             <span style={{ marginLeft: 10 }}>{props.title}</span>
-            <CopyCodeButton code={props.code} style={{ marginLeft: 'auto' }} />
         </div> : null}
-        {props.compact ? <CompactCode code={props.code} /> : <pre style={{
-            margin: 0,
-            padding: '18px 20px',
-            boxSizing: 'border-box',
-            background: 'transparent',
-            border: 'none',
-            fontSize: 14,
-            lineHeight: 1.6,
-            color: 'var(--shiki-foreground)',
-            overflowX: 'auto',
-            whiteSpace: 'pre',
-        }}><code style={{ background: 'transparent', border: 'none', padding: 0, fontSize: 'inherit' }}>{highlightCode(props.code)}</code></pre>}
+        <div className="theme-code-block" style={{ position: 'relative' }}>
+            <CodeCopyButton code={props.code} onCopy={trackCopy} />
+            {props.compact ? <CompactCode code={props.code} /> : <pre style={{
+                margin: 0,
+                padding: '18px 20px',
+                boxSizing: 'border-box',
+                background: 'transparent',
+                border: 'none',
+                fontSize: 14,
+                lineHeight: 1.6,
+                color: 'var(--shiki-foreground)',
+                overflowX: 'auto',
+                whiteSpace: 'pre',
+            }}><code style={{ background: 'transparent', border: 'none', padding: 0, fontSize: 'inherit' }}>{highlightCode(props.code)}</code></pre>}
+        </div>
     </div>;
 }

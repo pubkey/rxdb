@@ -9,7 +9,7 @@ import { REVIEW_ITEMS } from '../review-block';
 import { IconQuoteEnd, IconQuoteStart } from '../icons/quote';
 import { SOCIAL_PROOF_VALUES } from '../social-proof-values';
 import { triggerTrackingEvent } from '../trigger-event';
-import { outboundProps } from './sem-inline';
+import { linkProps, primaryLinkProps } from './sem-inline';
 import { SemCode } from './sem-code';
 import { VideoBox } from '../video-box';
 import { SemArrow, SemCheckMarker, SemCrossMarker } from './sem-icons';
@@ -230,10 +230,10 @@ export function CtaRow(props: {
             gap: 12,
             justifyContent: props.centered ? 'center' : 'flex-start',
         }}>
-            <Button primary href={props.primary.href} target={outboundProps(props.primary.href).target}
+            <Button primary href={props.primary.href} target={primaryLinkProps(props.primary.href).target}
                 onClick={() => triggerTrackingEvent(props.primary.trackingId, 0.4)}
             >{props.primary.label}</Button>
-            {secondary ? <Button href={secondary.href} target={outboundProps(secondary.href).target}
+            {secondary ? <Button href={secondary.href} target={linkProps(secondary.href).target}
                 onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}
             >{secondary.label}</Button> : null}
         </div>
@@ -378,7 +378,7 @@ export function FeatureGrid(props: {
             <div style={{ width: 32, height: 4, background: 'linear-gradient(90deg, var(--color-top), var(--color-middle))', marginBottom: 16 }} />
             <h3 style={{ fontSize: 19, margin: '0 0 10px 0', color: '#fff' }}>{item.title}</h3>
             <p style={{ margin: 0, color: '#c9cbd6', fontSize: 15, lineHeight: 1.6 }}>{item.text}</p>
-            {item.href ? <a href={item.href} {...outboundProps(item.href)} style={{ display: 'inline-block', marginTop: 12, fontSize: 14 }}>Read more</a> : null}
+            {item.href ? <a href={item.href} {...linkProps(item.href)} style={{ display: 'inline-block', marginTop: 12, fontSize: 14 }}>Read more</a> : null}
         </div>)}
     </div>;
 }
@@ -509,7 +509,7 @@ export function Testimonial(props: { label: string; }) {
         <figcaption style={{ marginTop: 18, display: 'flex', alignItems: 'center', gap: 14, color: '#9aa0b4', fontSize: 14 }}>
             <ReviewLogo review={review} size={36} />
             <span><b style={{ color: '#fff' }}>{review.label}</b> ({review.location})</span>
-            {review.caseStudyHref ? <a href={review.caseStudyHref} {...outboundProps(review.caseStudyHref)}>Read the case study</a> : null}
+            {review.caseStudyHref ? <a href={review.caseStudyHref} {...linkProps(review.caseStudyHref)}>Read the case study</a> : null}
         </figcaption>
     </figure>;
 }
@@ -626,7 +626,7 @@ export function BenchmarkBars(props: {
             </div>;
         })}
         {props.race ? <div style={{ fontSize: 12, color: '#9aa0b4', marginTop: 4 }}>Replayed at real proportions: the slowest bar runs {(RACE_DURATION_MS / 1000).toFixed(1)} seconds.</div> : null}
-        {props.source ? <div style={{ marginTop: 8, fontSize: 13 }}><a href={props.source.href} {...outboundProps(props.source.href)}>{props.source.label}</a></div> : null}
+        {props.source ? <div style={{ marginTop: 8, fontSize: 13 }}><a href={props.source.href} {...linkProps(props.source.href)}>{props.source.label}</a></div> : null}
     </div>;
 }
 
@@ -690,16 +690,16 @@ export function FinalCta(props: {
 
     const buttons = !primary ? null : variant === 'minimal'
         ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 28, fontSize: 17, fontWeight: 700 }}>
-            <a href={primary.href} {...outboundProps(primary.href)} onClick={() => triggerTrackingEvent(primary.trackingId, 0.4)}>{primary.label}<SemArrow /></a>
-            {secondary ? <a href={secondary.href} {...outboundProps(secondary.href)} style={{ color: '#c9cbd6' }} onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}>{secondary.label}<SemArrow /></a> : null}
+            <a href={primary.href} {...primaryLinkProps(primary.href)} onClick={() => triggerTrackingEvent(primary.trackingId, 0.4)}>{primary.label}<SemArrow /></a>
+            {secondary ? <a href={secondary.href} {...linkProps(secondary.href)} style={{ color: '#c9cbd6' }} onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}>{secondary.label}<SemArrow /></a> : null}
         </div>
         : <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: justify }}>
-            <Button href={primary.href} target={outboundProps(primary.href).target}
+            <Button href={primary.href} target={primaryLinkProps(primary.href).target}
                 primary={variant !== 'gradient'}
                 style={variant === 'gradient' ? { background: '#fff', color: '#0D0F18', border: '2px solid #fff', fontWeight: 800 } : undefined}
                 onClick={() => triggerTrackingEvent(primary.trackingId, 0.4)}
             >{primary.label}</Button>
-            {secondary ? <Button href={secondary.href} target={outboundProps(secondary.href).target}
+            {secondary ? <Button href={secondary.href} target={linkProps(secondary.href).target}
                 onClick={() => triggerTrackingEvent(secondary.trackingId, 0.2)}
             >{secondary.label}</Button> : null}
         </div>;
@@ -805,7 +805,7 @@ export function StickyMobileCta(props: { cta: SemCta; }) {
             transform: visible ? 'translateY(0)' : 'translateY(110%)',
             transition: 'transform 0.2s ease-out',
         }}>
-            <Button primary href={props.cta.href} target={outboundProps(props.cta.href).target} style={{ width: '100%' }}
+            <Button primary href={props.cta.href} target={primaryLinkProps(props.cta.href).target} style={{ width: '100%' }}
                 onClick={() => triggerTrackingEvent(props.cta.trackingId + '_sticky', 0.4)}
             >{props.cta.label}</Button>
         </div>
@@ -960,7 +960,7 @@ export function OfferCard(props: {
         <ol style={{ margin: '0 0 26px 0', paddingLeft: 22, color: '#dfe1ea', fontSize: 15, lineHeight: 1.7 }}>
             {props.items.map((item, i) => <li key={i} style={{ marginBottom: 6 }}>{item}</li>)}
         </ol>
-        <Button primary href={props.cta.href} target={outboundProps(props.cta.href).target} style={{ width: '100%' }}
+        <Button primary href={props.cta.href} target={primaryLinkProps(props.cta.href).target} style={{ width: '100%' }}
             onClick={() => triggerTrackingEvent(props.cta.trackingId, 0.6)}
         >{props.cta.label}</Button>
         {props.note ? <div style={{ marginTop: 12, fontSize: 13, color: '#9aa0b4', textAlign: 'center' }}>{props.note}</div> : null}
