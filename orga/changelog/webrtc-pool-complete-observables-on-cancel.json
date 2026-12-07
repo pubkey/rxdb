@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX The `error$` and `peerStates$` observables of the WebRTC replication pool did not complete when the pool was canceled or its collection was closed, so `awaitFirstPeer()` never settled",
+    "links": [],
+    "priority": 4
+}
