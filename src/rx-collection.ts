@@ -1466,6 +1466,15 @@ export async function createRxCollection(
          */
         if (autoMigrate && collection.schema.version !== 0) {
             await collection.migratePromise();
+        } else if (
+            collection.migrationInProgress &&
+            !(await collection.migrationNeeded())
+        ) {
+            /**
+             * Without autoMigrate, writes must only be blocked
+             * when there is something to migrate.
+             */
+            collection.migrationInProgress = false;
         }
 
     } catch (err) {
