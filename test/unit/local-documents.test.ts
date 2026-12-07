@@ -271,6 +271,22 @@ describe('local-documents.test.ts', () => {
 
                 c.database.close();
             });
+            it('should remove a field when it is patched to undefined', async () => {
+                const c = await humansCollection.create(0);
+                const doc = await c.insertLocal<LocalDocType>('foobar', {
+                    foo: 'bar',
+                    added: 'foo'
+                });
+
+                const patched = await doc.patch({ added: undefined });
+                assert.deepStrictEqual(Object.keys(patched.toJSON().data), ['foo']);
+
+                const withAdded = await patched.incrementalPatch({ added: 'foo' });
+                const incrementalPatched = await withAdded.incrementalPatch({ added: undefined });
+                assert.deepStrictEqual(Object.keys(incrementalPatched.toJSON().data), ['foo']);
+
+                c.database.close();
+            });
             it('should throw a conflict when called on an outdated document', async () => {
                 const c = await humansCollection.create(0);
                 const doc = await c.insertLocal<LocalDocType>('foobar', {

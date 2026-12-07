@@ -1130,6 +1130,37 @@ describe('rx-document.test.js', () => {
                 assert.ok(docAfter === returnedDoc);
                 c.database.close();
             });
+            it('should remove a field when it is patched to undefined', async () => {
+                const db = await createRxDatabase({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage()
+                });
+                await db.addCollections({
+                    todos: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: { type: 'string', maxLength: 100 },
+                                name: { type: 'string' },
+                                note: { type: 'string' }
+                            },
+                            required: ['id', 'name']
+                        }
+                    }
+                });
+                const doc = await db.todos.insert({ id: 'todo2', name: 'Buy groceries', note: 'Milk, eggs, bread' });
+
+                const patched = await doc.patch({ note: undefined });
+                assert.deepStrictEqual(Object.keys(patched.toJSON()).sort(), ['id', 'name']);
+
+                const withNote = await patched.incrementalPatch({ note: 'Milk' });
+                const incrementalPatched = await withNote.incrementalPatch({ note: undefined });
+                assert.deepStrictEqual(Object.keys(incrementalPatched.toJSON()).sort(), ['id', 'name']);
+
+                await db.close();
+            });
         });
         describe('negative', () => {
             it('should throw on conflict', async () => {

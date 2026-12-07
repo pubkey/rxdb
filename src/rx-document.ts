@@ -343,7 +343,11 @@ export const basePrototype = {
         Object
             .entries(patch)
             .forEach(([k, v]) => {
-                (newData as any)[k] = v;
+                if (typeof v === 'undefined') {
+                    delete (newData as any)[k];
+                } else {
+                    (newData as any)[k] = v;
+                }
             });
         return this._saveData(newData, oldData);
     },
@@ -359,7 +363,11 @@ export const basePrototype = {
             Object
                 .entries(patch)
                 .forEach(([k, v]) => {
-                    (docData as any)[k] = v;
+                    if (typeof v === 'undefined') {
+                        delete (docData as any)[k];
+                    } else {
+                        (docData as any)[k] = v;
+                    }
                 });
             return docData;
         });
