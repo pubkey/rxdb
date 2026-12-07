@@ -512,6 +512,9 @@ describe('replication-firestore.test.ts', function () {
             ).data();
             assert.strictEqual(docOnServerAfterUpdate.name, 'bar');
             assert.strictEqual(docOnServerAfterUpdate.id, 'external-id-1');
+            const localDocAfterUpdate = await db.items.findOne('k1').exec(true);
+            assert.strictEqual(localDocAfterUpdate.id, 'external-id-1');
+            assert.strictEqual(localDocAfterUpdate.name, 'bar');
 
             await db.close();
         });
