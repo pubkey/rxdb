@@ -139,7 +139,7 @@ export function replicateCouchDB<RxDocType>(
                  * are not returned. So a full page of changes can result
                  * in fewer documents than the batchSize, which the replication
                  * would see as the end of the data.
-                 * Then the remaining documents are fetched from the next page.
+                 * In that case the next page is fetched and added to the result.
                  */
                 if (
                     documents.length < batchSize &&
@@ -147,7 +147,7 @@ export function replicateCouchDB<RxDocType>(
                 ) {
                     const next = await ensureNotFalsy(replicationPrimitivesPull).handler(
                         checkpoint,
-                        batchSize - documents.length
+                        batchSize
                     );
                     return {
                         documents: documents.concat(next.documents),
