@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX Google Drive and OneDrive replication: the WebRTC signaling kept its visibilitychange listener after cancel() or pause() and created new WebRTC peers on a closed replication",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/TODO",
+            "linkText": "#TODO"
+        }
+    ],
+    "priority": 4
+}

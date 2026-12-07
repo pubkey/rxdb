@@ -285,7 +285,7 @@ export class SignalingState {
         this.closed = true;
         if (typeof window !== 'undefined') {
             window.removeEventListener('online', this.resetReaderFn);
-            window.removeEventListener('visibilitychange', this.resetReaderFn);
+            document.removeEventListener('visibilitychange', this.resetReaderFn);
         }
         Array.from(this.peerBySenderId.values()).forEach(peer => peer.destroy())
         this._resync$.complete();

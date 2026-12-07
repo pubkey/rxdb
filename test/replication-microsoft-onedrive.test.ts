@@ -1097,6 +1097,34 @@ describe('replication-microsoft-onedrive.test.ts', function () {
             );
             await state.close();
         });
+        it('a closed state must not process new messages when the page visibility changes', async () => {
+            const g = globalThis as any;
+            const hadWindow = typeof g.window !== 'undefined';
+            if (!hadWindow) {
+                g.window = new EventTarget();
+                g.document = new EventTarget();
+            }
+            try {
+                const closedState = new SignalingState(options, options.initData, { wrtc });
+                await closedState.processNewMessages();
+                closedState.close();
+                await wait(500);
+
+                const otherState = new SignalingState(options, options.initData, { wrtc });
+                await otherState.processNewMessages();
+
+                g.document.dispatchEvent(new Event('visibilitychange'));
+                await wait(1000);
+
+                assert.strictEqual(closedState.peerBySenderId.size, 0);
+                otherState.close();
+            } finally {
+                if (!hadWindow) {
+                    delete g.window;
+                    delete g.document;
+                }
+            }
+        });
         it('two clients should now about each other', async () => {
             const state1 = new SignalingState(
                 options,
