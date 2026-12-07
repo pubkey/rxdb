@@ -472,6 +472,49 @@ describe('replication-firestore.test.ts', function () {
 
             await collection.database.close();
         });
+        it('should not remove a field named id that is not the primary key', async () => {
+            const firestoreState: FirestoreOptions<any> = getFirestoreState();
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            await db.addCollections({
+                items: {
+                    schema: {
+                        version: 0,
+                        primaryKey: 'key',
+                        type: 'object',
+                        properties: {
+                            key: { type: 'string', maxLength: 100 },
+                            id: { type: 'string' },
+                            name: { type: 'string' }
+                        },
+                        required: ['key', 'name']
+                    }
+                }
+            });
+            await db.items.insert({ key: 'k1', id: 'external-id-1', name: 'foo' });
+            await syncOnce(db.items, firestoreState);
+            await syncOnce(db.items, firestoreState);
+
+            const docOnServer = ensureNotFalsy(
+                (await getDocs(query(firestoreState.collection))).docs.find(d => d.id === 'k1')
+            ).data();
+            assert.strictEqual(docOnServer.id, 'external-id-1');
+
+            const localDoc = await db.items.findOne('k1').exec(true);
+            assert.strictEqual(localDoc.id, 'external-id-1');
+
+            await localDoc.incrementalPatch({ name: 'bar' });
+            await syncOnce(db.items, firestoreState);
+            const docOnServerAfterUpdate = ensureNotFalsy(
+                (await getDocs(query(firestoreState.collection))).docs.find(d => d.id === 'k1')
+            ).data();
+            assert.strictEqual(docOnServerAfterUpdate.name, 'bar');
+            assert.strictEqual(docOnServerAfterUpdate.id, 'external-id-1');
+
+            await db.close();
+        });
         it('replicates all docs with identical serverTimestamp from the server', async () => {
             const firestoreState = getFirestoreState();
             const collection = await humansCollection.create(0);
