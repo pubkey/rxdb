@@ -897,3 +897,13 @@ Todo:
 - Add tests that write from multiple processes to the same folder.
 - Update `rx-storage-filesystem-node.md` and `rx-server-scaling.md`, which now say that only one process may use a folder.
 - Breaking: the files of a database folder get a lock file and a generation marker, which changes the folder layout.
+
+## String index fields must not treat trailing spaces and control characters like the end of the string
+
+`getIndexMeta()` in `src/custom-index.ts` pads string index values with `' '` up to `maxLength`, and the query bounds are padded the same way. So `'foo'` and `'foo '` get the same index string, and `'foo\t'` sorts before `'foo'` in the index while JavaScript, mingo and IndexedDB sort `'foo' < 'foo\t' < 'foo '`. Because `$eq`, `$gt`, `$lte` on one indexed string field are `selectorSatisfiedByIndex`, no query matcher corrects the result on the memory and localStorage storages. With the documents `'foo '`, `'foo'` and `'foo\t'`, `{ name: 'foo' }` returns two documents, `$gt: 'foo'` returns none and the ascending sort is wrong. Dexie returns the correct results. The closed pull request [#9469](https://github.com/pubkey/rxdb/pull/9469) already named the trailing space case.
+
+Todo:
+- Pad string index values and lower bounds with `'\x00'` instead of `' '`, or always run the query matcher on string index fields.
+- With other padding, rebuild the stored index strings of the localStorage storage and of the premium storages that use `getIndexableStringMonad()` on the first start, similar to `rebuildCleanupIndexFromLegacyIndex()`.
+- Test in `test/unit/rx-storage-query-correctness.test.ts` with the documents `'foo '`, `'foo'` and `'foo\t'` on an indexed `name` field: `$eq: 'foo'` returns `['b']`, `$gt: 'foo'` returns `['c', 'a']`, `$lte: 'foo'` returns `['b']`, sort by name returns `['b', 'c', 'a']`.
+- Breaking: stored index strings change, or `count()` on string index fields becomes a slow count and throws `QU14` without `allowSlowCount`.
