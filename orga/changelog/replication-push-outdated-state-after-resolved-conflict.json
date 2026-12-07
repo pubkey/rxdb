@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX replication pushed an outdated document state over the master after a push conflict of the same document was resolved, when the replication was paused during a failing push and started again. The write of the other client was lost although the conflict handler had kept it",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pulls",
+            "linkText": "PR"
+        }
+    ],
+    "priority": 6
+}
