@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxDocument.get$()`, `get$$()` and the nested `$` accessors threw `DOC4` in dev-mode when they observed a field of an object that has `properties` and matches its `patternProperties`, while the same call worked without dev-mode",
+    "links": [],
+    "priority": 4
+}

@@ -207,13 +207,25 @@ function isInFreeFormObject(jsonSchema: JsonSchema, path: string): boolean {
     let current: JsonSchema | undefined = jsonSchema;
     for (let i = 0; i < parts.length && current; i++) {
         if (current.properties && !current.additionalProperties) {
-            current = current.properties[parts[i]];
+            const part = parts[i];
+            current = Object.prototype.hasOwnProperty.call(current.properties, part)
+                ? current.properties[part]
+                : getPatternPropertiesSchema(current, part);
         } else {
             const type = current.type;
             return type === 'object' || (Array.isArray(type) && type.includes('object'));
         }
     }
-    return false;
+    return !!current;
+}
+
+function getPatternPropertiesSchema(schema: JsonSchema, key: string): JsonSchema | undefined {
+    const patternProperties = schema.patternProperties;
+    if (!patternProperties) {
+        return undefined;
+    }
+    const pattern = Object.keys(patternProperties).find(p => new RegExp(p).test(key));
+    return pattern ? patternProperties[pattern] : undefined;
 }
 
 /**
