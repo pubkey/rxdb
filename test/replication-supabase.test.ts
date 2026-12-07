@@ -287,6 +287,54 @@ describe('replication-supabase.test.ts', function () {
             await replicationState.cancel();
             await collection.database.remove();
         });
+        it('should respect the pull query builder on live realtime events', async () => {
+            await cleanUpServer();
+            await insertDocument(
+                schemaObjects.humanData('live-builder-allowed', undefined, 'allowed')
+            );
+
+            const collection = await humansCollection.createPrimary(
+                0,
+                undefined,
+                false
+            );
+            const replicationState = replicateSupabase<TestDocType>({
+                tableName,
+                client: supabase,
+                replicationIdentifier: randomToken(10),
+                collection,
+                live: true,
+                pull: {
+                    batchSize,
+                    queryBuilder: ({ query }) =>
+                        query.eq('firstName', 'allowed'),
+                },
+            });
+            ensureReplicationHasNoErrors(replicationState);
+            await replicationState.awaitInitialReplication();
+            await replicationState.awaitInSync();
+
+            await insertDocument(
+                schemaObjects.humanData('live-builder-blocked', undefined, 'blocked')
+            );
+            await insertDocument(
+                schemaObjects.humanData('live-builder-allowed-2', undefined, 'allowed')
+            );
+            await waitUntil(async () => {
+                const doc = await collection.findOne('live-builder-allowed-2').exec();
+                return !!doc;
+            });
+            await replicationState.awaitInSync();
+
+            const docs = await collection.find().exec();
+            assert.deepStrictEqual(
+                docs.map(d => d.passportId).sort(),
+                ['live-builder-allowed', 'live-builder-allowed-2']
+            );
+
+            await replicationState.cancel();
+            await collection.database.remove();
+        });
     });
     describe('deletes', () => {
         it('should push the deletion', async () => {

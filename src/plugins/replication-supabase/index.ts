@@ -285,6 +285,11 @@ export function replicateSupabase<RxDocType>(
                             return;
                         }
 
+                        if (options.pull?.queryBuilder) {
+                            pullStream$.next('RESYNC');
+                            return;
+                        }
+
                         const row = payload.new;
                         const doc = rowToDoc(row);
                         pullStream$.next({
