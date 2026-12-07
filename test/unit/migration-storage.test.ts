@@ -599,6 +599,10 @@ testStorages.forEach(storages => {
                 assert.strictEqual(attachment.length, 6);
                 assert.strictEqual(attachment.type, 'text/plain');
                 assert.strictEqual(await attachment.getStringData(), 'foobar');
+                assert.strictEqual(
+                    attachment.digest,
+                    await db.hashFunction(await attachment.getData())
+                );
 
                 await db.remove();
             });
