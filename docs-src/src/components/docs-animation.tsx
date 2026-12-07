@@ -2,8 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 
 /**
  * Frame for embedding an animation into a docs page.
- * Centers the animation, limits its width and gives it the dark
- * background that the animation components are designed for.
+ * Centers the animation and limits its width. The frame and the
+ * animations are transparent, so they work on every background.
  * The animation itself should scale to 100% of the frame width.
  * Animation components live in docs-src/src/components/animations/.
  *
@@ -46,7 +46,6 @@ export function DocsAnimation(props: {
             <div
                 className="docs-animation-frame"
                 style={{
-                    background: '#0D0F18',
                     overflow: 'hidden',
                     lineHeight: 0,
                     '--docs-animation-max-height': (props.maxHeight ?? 256) + 'px'
