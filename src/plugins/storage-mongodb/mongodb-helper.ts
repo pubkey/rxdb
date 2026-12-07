@@ -32,10 +32,8 @@ export function primarySwapMongoDBQuerySelector<RxDocType>(
     primaryKey: keyof RxDocType,
     selector: MangoQuerySelector<RxDocType>
 ): MongoQuerySelector<RxDocType> {
-    selector = flatClone(selector);
-
     if (primaryKey !== '_id') {
-        return selector as any;
+        return flatClone(selector) as any;
     }
     if (Array.isArray(selector)) {
         return selector.map(item => primarySwapMongoDBQuerySelector(primaryKey, item)) as any;
@@ -43,7 +41,7 @@ export function primarySwapMongoDBQuerySelector<RxDocType>(
         const ret: any = {};
         Object.entries(selector).forEach(([k, v]) => {
             if (k === primaryKey) {
-                ret._id = v;
+                ret[MONGO_ID_SUBSTITUTE_FIELDNAME] = v;
             } else {
                 if (k.startsWith('$')) {
                     ret[k] = primarySwapMongoDBQuerySelector(primaryKey, v as any);
