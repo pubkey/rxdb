@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX CRDT plugin: `insert()`, `bulkInsert()` and the upsert methods on a deleted document replaced its CRDT operations instead of appending to them, so the insert was lost when it was merged with an update of another client that had not seen the delete",
+    "links": [],
+    "priority": 5
+}

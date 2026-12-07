@@ -633,44 +633,75 @@ export const RxDBcrdtPlugin: RxPlugin = {
                 }
 
 
+                const getUnsetOfMissingFields = (setMe: Record<string, any>) => {
+                    const unsetMe: Record<string, any> = {};
+                    Object.keys(collection.schema.jsonSchema.properties).forEach(key => {
+                        if (
+                            !key.startsWith('_') &&
+                            key !== crdtField &&
+                            key !== collection.schema.primaryPath &&
+                            !Object.prototype.hasOwnProperty.call(setMe, key)
+                        ) {
+                            unsetMe[key] = '';
+                        }
+                    });
+                    return unsetMe;
+                };
+
                 const bulkInsertBefore = collection.bulkInsert.bind(collection);
                 collection.bulkInsert = async function (docsData: any[]) {
                     const storageToken = await collection.database.storageToken;
+                    const preparedDocsData = docsData.map((docData) => {
+                        if (INSERT_DATA_WITH_CRDT_OPERATIONS.has(docData)) {
+                            return docData;
+                        }
+                        /**
+                         * Work on a copy so that the object of the caller
+                         * stays untouched and frozen objects can be inserted.
+                         */
+                        docData = isRxDocument(docData) ? docData.toMutableJSON() : clone(docData);
+
+                        /**
+                         * Fill schema default values before creating CRDT operations,
+                         * so that default values are captured in the operations and
+                         * will be preserved during rebuildFromCRDT (conflict resolution).
+                         */
+                        fillObjectWithDefaults(collection.schema, docData);
+
+                        /**
+                         * Fill composite primary key before building the CRDT $set body.
+                         * When a schema uses a composite primary key, the value of the
+                         * primary key field is computed from other fields by RxDB and
+                         * is not provided by the user. Without this, the CRDT operation
+                         * would miss the primary key field and rebuildFromCRDT (used
+                         * during conflict resolution) would produce a document without
+                         * the primary key.
+                         */
+                        if (typeof collection.schema.jsonSchema.primaryKey !== 'string') {
+                            fillPrimaryKey(
+                                collection.schema.primaryPath,
+                                collection.schema.jsonSchema,
+                                docData
+                            );
+                        }
+                        return docData;
+                    });
+                    const deletedDocsInStorage = new Map<string, RxDocumentData<any>>();
+                    (await collection.storageInstance.findDocumentsById(
+                        preparedDocsData
+                            .filter(docData => !INSERT_DATA_WITH_CRDT_OPERATIONS.has(docData))
+                            .map(docData => docData[collection.schema.primaryPath]),
+                        true
+                    )).forEach(doc => {
+                        if (doc._deleted) {
+                            deletedDocsInStorage.set(doc[collection.schema.primaryPath], doc);
+                        }
+                    });
                     const useDocsData = await Promise.all(
-                        docsData.map(async (docData) => {
+                        preparedDocsData.map(async (docData) => {
                             if (INSERT_DATA_WITH_CRDT_OPERATIONS.has(docData)) {
                                 return docData;
                             }
-                            /**
-                             * Work on a copy so that the object of the caller
-                             * stays untouched and frozen objects can be inserted.
-                             */
-                            docData = isRxDocument(docData) ? docData.toMutableJSON() : clone(docData);
-
-                            /**
-                             * Fill schema default values before creating CRDT operations,
-                             * so that default values are captured in the operations and
-                             * will be preserved during rebuildFromCRDT (conflict resolution).
-                             */
-                            fillObjectWithDefaults(collection.schema, docData);
-
-                            /**
-                             * Fill composite primary key before building the CRDT $set body.
-                             * When a schema uses a composite primary key, the value of the
-                             * primary key field is computed from other fields by RxDB and
-                             * is not provided by the user. Without this, the CRDT operation
-                             * would miss the primary key field and rebuildFromCRDT (used
-                             * during conflict resolution) would produce a document without
-                             * the primary key.
-                             */
-                            if (typeof collection.schema.jsonSchema.primaryKey !== 'string') {
-                                fillPrimaryKey(
-                                    collection.schema.primaryPath,
-                                    collection.schema.jsonSchema,
-                                    docData
-                                );
-                            }
-
                             const setMe: Partial<RxDocumentData<any>> = {};
                             Object.entries(docData).forEach(([key, value]) => {
                                 if (
@@ -681,18 +712,21 @@ export const RxDBcrdtPlugin: RxPlugin = {
                                 }
                             });
 
+                            const deletedDoc = deletedDocsInStorage.get(docData[collection.schema.primaryPath]);
+                            const ifMatch: Record<string, any> = { $set: setMe };
+                            if (deletedDoc) {
+                                setMe._deleted = false;
+                                const unsetMe = getUnsetOfMissingFields(setMe);
+                                if (Object.keys(unsetMe).length > 0) {
+                                    ifMatch.$unset = unsetMe;
+                                }
+                            }
                             const crdtOperations: CRDTDocumentField<any> = {
-                                operations: [
-                                    [{
-                                        creator: storageToken,
-                                        body: [{
-                                            ifMatch: {
-                                                $set: setMe
-                                            }
-                                        }],
-                                        time: now()
-                                    }]
-                                ],
+                                operations: (deletedDoc ? clone(getCrdt(deletedDoc).operations) : []).concat([[{
+                                    creator: storageToken,
+                                    body: [{ ifMatch }],
+                                    time: now()
+                                }]]),
                                 hash: ''
                             };
                             crdtOperations.hash = await hashCRDTOperations(collection.database.hashFunction, crdtOperations);
@@ -728,17 +762,7 @@ export const RxDBcrdtPlugin: RxPlugin = {
                             setMe[key] = value;
                         }
                     });
-                    const unsetMe: Record<string, any> = {};
-                    Object.keys(collection.schema.jsonSchema.properties).forEach(key => {
-                        if (
-                            !key.startsWith('_') &&
-                            key !== crdtField &&
-                            key !== collection.schema.primaryPath &&
-                            !Object.prototype.hasOwnProperty.call(setMe, key)
-                        ) {
-                            unsetMe[key] = '';
-                        }
-                    });
+                    const unsetMe = getUnsetOfMissingFields(setMe);
                     const ifMatch: Record<string, any> = {
                         $set: setMe
                     };

@@ -1159,6 +1159,54 @@ describe('crdt.test.ts', () => {
                     serverCollection.database.close();
                 }
             });
+            it('should not lose the insert() of a deleted document when it is merged with an update of another client', async () => {
+                const clientACollection = await getCRDTCollection();
+                const clientBCollection = await getCRDTCollection();
+                const serverCollection = await getCRDTCollection();
+
+                const writeData = schemaObjects.humanData('foobar', 0);
+                await clientACollection.insert(writeData);
+                await replicateOnce(clientACollection, serverCollection);
+                await replicateOnce(clientBCollection, serverCollection);
+
+                const docA = await clientACollection.findOne().exec(true);
+                await docA.remove();
+                await replicateOnce(clientACollection, serverCollection);
+                await clientACollection.insert({
+                    passportId: 'foobar',
+                    firstName: 'inserted-again',
+                    lastName: 'inserted-again'
+                });
+
+                // B has not seen the delete
+                const docB = await clientBCollection.findOne().exec(true);
+                await docB.updateCRDT({
+                    ifMatch: {
+                        $inc: {
+                            age: 1
+                        }
+                    }
+                });
+
+                await replicateOnce(clientBCollection, serverCollection);
+                await replicateOnce(clientACollection, serverCollection);
+                await replicateOnce(clientBCollection, serverCollection);
+
+                const docsAfter = await Promise.all(
+                    [clientACollection, clientBCollection, serverCollection].map(async (collection) => {
+                        const doc = await collection.findOne('foobar').exec(true);
+                        assert.strictEqual(doc.lastName, 'inserted-again');
+                        assert.strictEqual(doc.age, undefined);
+                        return doc.toJSON();
+                    })
+                );
+                assert.deepStrictEqual(docsAfter[0], docsAfter[1]);
+                assert.deepStrictEqual(docsAfter[0], docsAfter[2]);
+
+                clientACollection.database.close();
+                clientBCollection.database.close();
+                serverCollection.database.close();
+            });
             it('should merge the operations of two collections of the same database', async () => {
                 const db = await createRxDatabase({
                     name: randomToken(10),
