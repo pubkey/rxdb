@@ -39,9 +39,9 @@ export async function fillWriteDataForAttachmentsChange<RxDocType>(
 ): Promise<WithDeletedAndAttachments<RxDocType>> {
 
     /**
-     * The originalDocument can come from a replication backend
-     * that does not send the _attachments field,
-     * then it is handled like a document without attachments.
+     * The originalDocument can miss the _attachments field
+     * when the replication handler returns documents without it.
+     * It is then handled like a document without attachments.
      */
     if (!newDocument._attachments) {
         throw newRxError('AT4', {
