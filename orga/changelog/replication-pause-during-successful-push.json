@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX When a replication was paused while the push handler was running and the handler then resolved, the written documents were treated as not sent. After `start()` they were pushed again with the old `assumedMasterState`, so the backend reported a conflict for the client's own write and `conflict$` emitted it",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pulls",
+            "linkText": "#TODO"
+        }
+    ],
+    "priority": 5
+}

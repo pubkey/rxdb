@@ -2768,6 +2768,94 @@ describe('replication.test.ts', () => {
 
             await collection.database.close();
         });
+        it('should not report a conflict for its own write when the replication was paused while the push handler was running', async () => {
+            type ServerCheckpoint = { id: string; updatedAt: number; };
+            const collection = await humansCollection.createHumanWithTimestamp(0, undefined, false);
+            const server = new Map<string, WithDeleted<TestDocType>>();
+            let serverClock = 0;
+            const serverWrite = (doc: WithDeleted<TestDocType>) => {
+                server.set(doc.id, Object.assign({}, doc, { updatedAt: ++serverClock }));
+            };
+            serverWrite(Object.assign(schemaObjects.humanWithTimestampData({ id: 'aaa', name: 'initial' }), { _deleted: false }));
+
+            let holdPush = false;
+            let pushStarted = false;
+            let releasePush: () => void = () => { };
+            const pushedNames: string[] = [];
+            const replicationState = replicateRxCollection<TestDocType, ServerCheckpoint>({
+                collection,
+                replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                live: true,
+                retryTime: 50,
+                pull: {
+                    handler: (checkpoint, batchSize) => {
+                        const minUpdatedAt = checkpoint ? checkpoint.updatedAt : 0;
+                        const documents = Array.from(server.values())
+                            .filter(doc => doc.updatedAt > minUpdatedAt)
+                            .sort((a, b) => a.updatedAt - b.updatedAt)
+                            .slice(0, batchSize);
+                        const last = lastOfArray(documents);
+                        return Promise.resolve({
+                            documents,
+                            checkpoint: last ? { id: last.id, updatedAt: last.updatedAt } : checkpoint
+                        });
+                    }
+                },
+                push: {
+                    handler: async (rows) => {
+                        if (holdPush) {
+                            pushStarted = true;
+                            await new Promise<void>(res => releasePush = res);
+                        }
+                        const conflicts: WithDeleted<TestDocType>[] = [];
+                        rows.forEach(row => {
+                            pushedNames.push(row.newDocumentState.name);
+                            const masterState = server.get(row.newDocumentState.id);
+                            if (
+                                masterState &&
+                                (
+                                    !row.assumedMasterState ||
+                                    row.assumedMasterState.updatedAt !== masterState.updatedAt
+                                )
+                            ) {
+                                conflicts.push(masterState);
+                            } else {
+                                serverWrite(row.newDocumentState);
+                            }
+                        });
+                        return conflicts;
+                    }
+                }
+            });
+            ensureReplicationHasNoErrors(replicationState);
+            await replicationState.awaitInSync();
+
+            const conflictInputs: string[] = [];
+            replicationState.conflict$.subscribe(conflict => conflictInputs.push(conflict.input.newDocumentState.name));
+
+            holdPush = true;
+            const localDocBefore = await collection.findOne('aaa').exec(true);
+            await localDocBefore.incrementalPatch({ name: 'local' });
+            await waitUntil(() => pushStarted);
+            holdPush = false;
+
+            await replicationState.pause();
+            releasePush();
+            await wait(isFastMode() ? 50 : 200);
+
+            await replicationState.start();
+            await replicationState.awaitInSync();
+            await wait(isFastMode() ? 100 : 300);
+            await replicationState.awaitInSync();
+
+            assert.deepStrictEqual(conflictInputs, []);
+            assert.deepStrictEqual(pushedNames, ['local']);
+            assert.strictEqual(ensureNotFalsy(server.get('aaa')).name, 'local');
+            const localDoc = await collection.findOne('aaa').exec(true);
+            assert.strictEqual(localDoc.name, 'local');
+
+            await collection.database.close();
+        });
     });
     describe('pull-only', () => {
         it('should not store document metadata on pull only replications', async () => {
