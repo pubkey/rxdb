@@ -32,6 +32,7 @@ import {
     INTERNAL_CONTEXT_COLLECTION,
     RxStorage,
     RxJsonSchema,
+    RxDatabase,
     deepEqual,
     now
 } from '../../plugins/core/index.mjs';
@@ -369,6 +370,77 @@ describe('migration-schema.test.ts', function () {
                     assert.strictEqual(docsAfter.length, 0);
                     await db.remove();
                 }
+            });
+            it('should migrate the documents of a collection that was removed after a finished migration and added again', async () => {
+                const dbName = randomToken(10);
+                const getSchema = (version: number): RxJsonSchema<{ id: string; value: number; }> => ({
+                    version,
+                    primaryKey: 'id',
+                    type: 'object',
+                    properties: {
+                        id: {
+                            type: 'string',
+                            maxLength: 100
+                        },
+                        value: {
+                            type: 'number'
+                        }
+                    },
+                    required: ['id', 'value']
+                });
+                const migrationStrategies = {
+                    1: (oldDoc: any) => {
+                        oldDoc.value = oldDoc.value + 100;
+                        return oldDoc;
+                    }
+                };
+                const insertDocuments = async (db: RxDatabase) => {
+                    await db.addCollections({
+                        items: {
+                            schema: getSchema(0)
+                        }
+                    });
+                    await db.items.bulkInsert(
+                        new Array(5).fill(0).map((_v, i) => ({ id: 'doc' + i, value: i }))
+                    );
+                    await db.close();
+                };
+
+                await insertDocuments(await createRxDatabase({
+                    name: dbName,
+                    storage: config.storage.getStorage()
+                }));
+                const db1 = await createRxDatabase({
+                    name: dbName,
+                    storage: config.storage.getStorage()
+                });
+                await db1.addCollections({
+                    items: {
+                        schema: getSchema(1),
+                        migrationStrategies
+                    }
+                });
+                assert.strictEqual(await db1.items.count().exec(), 5);
+                await db1.items.remove();
+                await insertDocuments(db1);
+
+                const db2 = await createRxDatabase({
+                    name: dbName,
+                    storage: config.storage.getStorage()
+                });
+                await db2.addCollections({
+                    items: {
+                        schema: getSchema(1),
+                        migrationStrategies
+                    }
+                });
+                const docs = await db2.items.find().exec();
+                assert.deepStrictEqual(
+                    docs.map(d => d.value).sort((a, b) => a - b),
+                    [100, 101, 102, 103, 104]
+                );
+                await db2.items.insert({ id: 'new', value: 1 });
+                await db2.remove();
             });
         });
         describe('.migrate()', () => {
