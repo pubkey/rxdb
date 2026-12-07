@@ -8,8 +8,9 @@ image: /headers/alternatives/minimongo-alternative.jpg
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {Timeline} from '@site/src/components/timeline';
 import {ComparisonTable} from '@site/src/components/comparison-table';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# RxDB as a Minimongo Alternative
+# <HeadlineWithIcon h1 icon={<img src="/files/alternatives/meteor.svg" alt="Meteor Minimongo" />}>RxDB as a Minimongo Alternative</HeadlineWithIcon>
 
 <RxdbLogo alt="JavaScript Database" />
 

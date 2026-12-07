@@ -8,8 +8,9 @@ image: /headers/alternatives/watermelondb-alternative.jpg
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# RxDB as a WatermelonDB Alternative
+# <HeadlineWithIcon h1 icon={<img src="/files/alternatives/watermelondb.svg" alt="WatermelonDB" />}>RxDB as a WatermelonDB Alternative</HeadlineWithIcon>
 
 <RxdbLogo alt="JavaScript Database" />
 

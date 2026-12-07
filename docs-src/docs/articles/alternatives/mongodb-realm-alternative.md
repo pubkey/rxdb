@@ -7,8 +7,9 @@ image: /headers/mongodb-realm-alternative.jpg
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# RxDB as a MongoDB Realm Alternative After Atlas Device Sync Deprecation
+# <HeadlineWithIcon h1 icon={<img src="/files/icons/mongodb-icon.svg" alt="MongoDB Realm" />}>RxDB as a MongoDB Realm Alternative After Atlas Device Sync Deprecation</HeadlineWithIcon>
 
 Teams that built mobile and web applications on top of [MongoDB Realm](https://www.mongodb.com/docs/realm/) and the Atlas Device SDKs are now in a difficult position. In September 2024, MongoDB announced the deprecation of the Atlas Device SDKs and Atlas Device Sync, with end of life targeted for September 2025. Applications that still rely on Realm for client storage and bidirectional sync need a JavaScript friendly replacement that does not lock the project to a single cloud vendor and that will keep receiving updates well past 2025.
 

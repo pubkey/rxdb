@@ -7,8 +7,9 @@ image: /headers/alternatives/couchdb-alternative.jpg
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# RxDB as a CouchDB Alternative
+# <HeadlineWithIcon h1 icon={<img src="/files/icons/couchdb.svg" alt="CouchDB" />}>RxDB as a CouchDB Alternative</HeadlineWithIcon>
 
 <RxdbLogo alt="JavaScript Database" />
 

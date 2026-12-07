@@ -8,8 +8,9 @@ image: /headers/alternatives/aws-amplify-datastore-alternative.jpg
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# RxDB as an AWS Amplify DataStore Alternative
+# <HeadlineWithIcon h1 icon={<img src="/files/alternatives/aws-amplify.svg" alt="AWS Amplify" />}>RxDB as an AWS Amplify DataStore Alternative</HeadlineWithIcon>
 
 <RxdbLogo alt="JavaScript Database" />
 

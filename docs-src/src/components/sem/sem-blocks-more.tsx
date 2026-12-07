@@ -304,19 +304,14 @@ const REQUEST_ACTIONS: RequestAction[] = [
 const REQUEST_PUSH_DELAY_MS = 1000;
 const REQUEST_LOG_LENGTH = 5;
 const REQUEST_STEP_MS = 450;
-/**
- * The session that is played: indexes into REQUEST_ACTIONS.
- * Fixed, so that every visitor sees the same numbers.
- */
-const REQUEST_SESSION = [0, 1, 3, 2, 3, 3, 0, 1, 3, 2, 0, 3, 1, 3, 3, 2, 0, 1, 3, 0, 2, 3, 1, 3, 0, 2, 3, 3, 1, 0];
 
 /**
- * A small todo app plays a fixed session of clicks when it scrolls into
- * view. Each click is counted twice: as the requests a server-first app
- * sends (one per read, a write plus a refetch per change) and as the
- * requests of the same app with RxDB sync (reads are local, writes are
- * pushed in batches). Everything is simulated in the browser, no request
- * is sent.
+ * A small todo app clicks through random interactions without end while
+ * it is in view. Each click is counted twice: as the requests a
+ * server-first app sends (one per read, a write plus a refetch per
+ * change) and as the requests of the same app with RxDB sync (reads are
+ * local, writes are pushed in batches). Everything is simulated in the
+ * browser, no request is sent.
  */
 export function RequestCounter(props: {
     serverTitle?: ReactNode;
@@ -362,24 +357,18 @@ export function RequestCounter(props: {
             return;
         }
         let interval: ReturnType<typeof setInterval> | undefined;
-        const start = () => {
-            let done = 0;
-            interval = setInterval(() => {
-                apply(REQUEST_ACTIONS[REQUEST_SESSION[done]]);
-                done++;
-                setStep(done);
-                if (done >= REQUEST_SESSION.length) {
-                    clearInterval(interval);
-                    setCurrent(undefined);
-                }
-            }, REQUEST_STEP_MS);
-        };
         const observer = new IntersectionObserver(entries => {
-            if (entries.some(entry => entry.isIntersecting)) {
-                observer.disconnect();
-                start();
+            const visible = entries.some(entry => entry.isIntersecting);
+            if (visible && !interval) {
+                interval = setInterval(() => {
+                    apply(REQUEST_ACTIONS[Math.floor(Math.random() * REQUEST_ACTIONS.length)]);
+                    setStep(prev => prev + 1);
+                }, REQUEST_STEP_MS);
+            } else if (!visible && interval) {
+                clearInterval(interval);
+                interval = undefined;
             }
-        }, { threshold: 0.4 });
+        }, { threshold: 0.2 });
         observer.observe(element);
         return () => {
             observer.disconnect();
@@ -421,12 +410,11 @@ export function RequestCounter(props: {
     </div>;
 
     const ratio = localCount > 0 ? serverCount / localCount : 0;
-    const finished = step >= REQUEST_SESSION.length;
 
     return <div ref={containerRef} className="rxui-request-counter" style={{ maxWidth: 860, width: '100%' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 16 }}>
             <div style={{ fontSize: 14, color: '#c9cbd6', minHeight: 22 }}>
-                Click {step} of {REQUEST_SESSION.length}{current ? <>: <b style={{ color: '#fff' }}>{current}</b></> : null}
+                {step.toLocaleString('en-US')} {step === 1 ? 'click' : 'clicks'}{current ? <>: <b style={{ color: '#fff' }}>{current}</b></> : null}
             </div>
             <button type="button" onClick={restart} style={{
                 border: '2px solid #2c3550',
@@ -444,10 +432,7 @@ export function RequestCounter(props: {
             {pane(props.localTitle ?? 'Sync with RxDB', localCount, localLog, true)}
         </div>
         <div style={{ marginTop: 12, fontSize: 14, color: '#c9cbd6', minHeight: 22 }}>
-            {finished || ratio >= 1.5 ? <><b style={{ color: '#50FA7B' }}>{ratio.toFixed(1)}x fewer requests</b> with sync</> : null}
-        </div>
-        <div style={{ marginTop: 6, fontSize: 12, color: '#9aa0b4' }}>
-            Simulated in this browser tab. The sync side counts the initial pull and one push per second with all changes of that second. Changes of other users arrive over the pull stream.
+            {ratio >= 1.5 ? <><b style={{ color: '#50FA7B' }}>{ratio.toFixed(1)}x fewer requests</b> with sync</> : null}
         </div>
     </div>;
 }

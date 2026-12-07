@@ -8,8 +8,9 @@ image: /files/alternatives/meteor_text.svg
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# RxDB as a Meteor Alternative
+# <HeadlineWithIcon h1 icon={<img src="/files/alternatives/meteor.svg" alt="Meteor" />}>RxDB as a Meteor Alternative</HeadlineWithIcon>
 
 <RxdbLogo alt="JavaScript Database" />
 
