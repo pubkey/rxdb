@@ -190,7 +190,7 @@ export const SHOWROOM_ENTRIES: ShowroomEntry[] = [
     block('benchmark-live', 'runs in the browser', { type: 'benchmark-live' }),
     block('latency-compare', 'local write vs server round trip', { type: 'latency-compare' }),
     block('offline-toggle', 'go offline, add, reload', { type: 'offline-toggle' }),
-    block('request-counter', 'requests per interaction vs sync', { type: 'request-counter' }),
+    block('request-counter', 'plays a session of 30 clicks', { type: 'request-counter' }),
     block('cost-calculator', 'Firestore read pricing', { type: 'cost-calculator' }),
     block('data-flow-pipeline', 'default stages', { type: 'data-flow-pipeline' }),
     block('compat-grid', 'default groups', { type: 'compat-grid' }),

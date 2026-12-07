@@ -6,7 +6,7 @@ import { SNIPPET_FIRESTORE_AFTER, SNIPPET_FIRESTORE_BEFORE } from '../../../comp
  * Keyword page for "firestore alternative".
  * Leads with the read cost, then shows that Firestore can stay the backend.
  */
-const PAGE_DATA: SemPageData = {
+export const PAGE_DATA: SemPageData = {
     id: 'firestore_alternative',
     metaTitle: 'Firestore Alternative With Local Queries and No Read Billing',
     metaDescription: 'Compare Firestore with RxDB. Run queries on the device, start offline and sync with Firestore or your own backend without paying for every read.',

@@ -2612,6 +2612,15 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
     background-color: var(--bg-color-code);
 }
 
+/* SEM data flow pipeline: the stage tabs stay in one row and scroll sideways */
+.rxui-data-flow-pipeline .side-tabs.small .side-tabs__list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-top: 3px;
+    scrollbar-width: thin;
+}
+
 .rxui-admonition p:last-child,
 .rxui-admonition ul:last-child,
 .rxui-admonition ol:last-child {

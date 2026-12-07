@@ -62,6 +62,7 @@ export const SEM_PAGE_ALTERNATIVE: SemPageData = {
                 ]
             }
         },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'migration',
             type: 'code',
@@ -85,6 +86,7 @@ export const SEM_PAGE_ALTERNATIVE: SemPageData = {
                 { title: 'Large shared datasets', text: 'When each client only touches a tiny slice of a huge dataset, replicating to the device adds no value.' },
             ]
         },
+        { id: 'trophy-discord', type: 'trophy', name: 'discord' },
         {
             id: 'faq',
             type: 'faq',

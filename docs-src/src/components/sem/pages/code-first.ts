@@ -49,6 +49,7 @@ export const SEM_PAGE_CODE_FIRST: SemPageData = {
                 { title: 'Swap the Storage', text: 'Start with localStorage, move to IndexedDB, OPFS or SQLite later. Switching storages is a configuration change, not a rewrite.' },
             ]
         },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'performance',
             type: 'benchmark',
@@ -73,6 +74,7 @@ export const SEM_PAGE_CODE_FIRST: SemPageData = {
             ]
         },
         { id: 'quote', type: 'testimonial', label: 'Readwise' },
+        { id: 'trophy-discord', type: 'trophy', name: 'discord' },
         {
             id: 'final',
             type: 'final-cta',

@@ -7,7 +7,7 @@ import { SNIPPET_CREATE, SNIPPET_QUERY, SNIPPET_SYNC } from '../../../components
  * The visitor wants an app that keeps working without a connection,
  * so the page lets them turn off the network first and explains after.
  */
-const PAGE_DATA: SemPageData = {
+export const PAGE_DATA: SemPageData = {
     id: 'offline_ready_apps',
     metaTitle: 'Offline-Ready Apps - Local Data, Queued Writes and Sync',
     metaDescription: 'Build offline-ready apps with RxDB. Store data on the device, save writes without a connection and sync them with your backend when the device is online.',

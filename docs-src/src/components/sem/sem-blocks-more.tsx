@@ -303,14 +303,20 @@ const REQUEST_ACTIONS: RequestAction[] = [
 ];
 const REQUEST_PUSH_DELAY_MS = 1000;
 const REQUEST_LOG_LENGTH = 5;
-const REQUEST_SESSION_LENGTH = 30;
+const REQUEST_STEP_MS = 450;
+/**
+ * The session that is played: indexes into REQUEST_ACTIONS.
+ * Fixed, so that every visitor sees the same numbers.
+ */
+const REQUEST_SESSION = [0, 1, 3, 2, 3, 3, 0, 1, 3, 2, 0, 3, 1, 3, 3, 2, 0, 1, 3, 0, 2, 3, 1, 3, 0, 2, 3, 3, 1, 0];
 
 /**
- * The visitor clicks through a small todo app. Each click is counted
- * twice: as the requests a server-first app sends (one per read, a write
- * plus a refetch per change) and as the requests of the same app with
- * RxDB sync (reads are local, writes are pushed in batches). Everything
- * is simulated in the browser, no request is sent.
+ * A small todo app plays a fixed session of clicks when it scrolls into
+ * view. Each click is counted twice: as the requests a server-first app
+ * sends (one per read, a write plus a refetch per change) and as the
+ * requests of the same app with RxDB sync (reads are local, writes are
+ * pushed in batches). Everything is simulated in the browser, no request
+ * is sent.
  */
 export function RequestCounter(props: {
     serverTitle?: ReactNode;
@@ -319,28 +325,20 @@ export function RequestCounter(props: {
 }) {
     const [serverCount, setServerCount] = useState(1);
     const [localCount, setLocalCount] = useState(1);
-    const [interactions, setInteractions] = useState(0);
+    const [step, setStep] = useState(0);
     const [serverLog, setServerLog] = useState<string[]>(['GET /todos']);
     const [localLog, setLocalLog] = useState<string[]>(['initial pull, 1 request']);
-    const [playing, setPlaying] = useState(false);
+    const [current, setCurrent] = useState<string | undefined>(undefined);
+    const [run, setRun] = useState(0);
+    const containerRef = useRef<HTMLDivElement>(null);
     const pendingWrites = useRef(0);
     const pushTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const sessionTimer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
     const tracked = useRef(false);
-
-    useEffect(() => () => {
-        clearTimeout(pushTimer.current);
-        clearInterval(sessionTimer.current);
-    }, []);
 
     const addLog = (set: React.Dispatch<React.SetStateAction<string[]>>, lines: string[]) => set(prev => [...lines.slice().reverse(), ...prev].slice(0, REQUEST_LOG_LENGTH));
 
-    function run(action: RequestAction) {
-        if (!tracked.current) {
-            tracked.current = true;
-            triggerTrackingEvent(props.trackingId, 0.3);
-        }
-        setInteractions(prev => prev + 1);
+    function apply(action: RequestAction) {
+        setCurrent(action.label);
         setServerCount(prev => prev + action.serverRequests.length);
         addLog(setServerLog, action.serverRequests);
         addLog(setLocalLog, [action.localText + ', 0 requests']);
@@ -358,32 +356,53 @@ export function RequestCounter(props: {
         }
     }
 
-    function playSession() {
-        if (playing) {
+    useEffect(() => {
+        const element = containerRef.current;
+        if (!element) {
             return;
         }
-        setPlaying(true);
-        let done = 0;
-        sessionTimer.current = setInterval(() => {
-            run(REQUEST_ACTIONS[Math.floor(Math.random() * REQUEST_ACTIONS.length)]);
-            done++;
-            if (done >= REQUEST_SESSION_LENGTH) {
-                clearInterval(sessionTimer.current);
-                setPlaying(false);
+        let interval: ReturnType<typeof setInterval> | undefined;
+        const start = () => {
+            let done = 0;
+            interval = setInterval(() => {
+                apply(REQUEST_ACTIONS[REQUEST_SESSION[done]]);
+                done++;
+                setStep(done);
+                if (done >= REQUEST_SESSION.length) {
+                    clearInterval(interval);
+                    setCurrent(undefined);
+                }
+            }, REQUEST_STEP_MS);
+        };
+        const observer = new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting)) {
+                observer.disconnect();
+                start();
             }
-        }, 120);
-    }
+        }, { threshold: 0.4 });
+        observer.observe(element);
+        return () => {
+            observer.disconnect();
+            clearInterval(interval);
+            clearTimeout(pushTimer.current);
+            pushTimer.current = undefined;
+            pendingWrites.current = 0;
+        };
+    }, [run]);
 
-    const buttonStyle: React.CSSProperties = {
-        border: '2px solid #2c3550',
-        background: 'transparent',
-        color: '#fff',
-        fontFamily: 'inherit',
-        fontSize: 14,
-        fontWeight: 700,
-        padding: '8px 14px',
-        cursor: 'pointer',
-    };
+    function restart() {
+        if (!tracked.current) {
+            tracked.current = true;
+            triggerTrackingEvent(props.trackingId, 0.3);
+        }
+        setServerCount(1);
+        setLocalCount(1);
+        setStep(0);
+        setServerLog(['GET /todos']);
+        setLocalLog(['initial pull, 1 request']);
+        setCurrent(undefined);
+        setRun(prev => prev + 1);
+    }
 
     const pane = (title: ReactNode, count: number, log: string[], highlight: boolean) => <div style={{
         flex: '1 1 260px',
@@ -402,21 +421,30 @@ export function RequestCounter(props: {
     </div>;
 
     const ratio = localCount > 0 ? serverCount / localCount : 0;
+    const finished = step >= REQUEST_SESSION.length;
 
-    return <div className="rxui-request-counter" style={{ maxWidth: 860, width: '100%' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
-            {REQUEST_ACTIONS.map(action => <button key={action.label} type="button" onClick={() => run(action)} style={buttonStyle}>{action.label}</button>)}
-            <button type="button" onClick={playSession} disabled={playing} style={{ ...buttonStyle, borderColor: 'var(--color-top)', opacity: playing ? 0.6 : 1 }}>
-                {playing ? 'Playing' : 'Play a session of ' + REQUEST_SESSION_LENGTH + ' clicks'}
-            </button>
+    return <div ref={containerRef} className="rxui-request-counter" style={{ maxWidth: 860, width: '100%' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 16 }}>
+            <div style={{ fontSize: 14, color: '#c9cbd6', minHeight: 22 }}>
+                Click {step} of {REQUEST_SESSION.length}{current ? <>: <b style={{ color: '#fff' }}>{current}</b></> : null}
+            </div>
+            <button type="button" onClick={restart} style={{
+                border: '2px solid #2c3550',
+                background: 'transparent',
+                color: '#fff',
+                fontFamily: 'inherit',
+                fontSize: 14,
+                fontWeight: 700,
+                padding: '8px 14px',
+                cursor: 'pointer',
+            }}>Restart</button>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
             {pane(props.serverTitle ?? 'One request per interaction', serverCount, serverLog, false)}
             {pane(props.localTitle ?? 'Sync with RxDB', localCount, localLog, true)}
         </div>
-        <div style={{ marginTop: 12, fontSize: 14, color: '#c9cbd6' }}>
-            {interactions.toLocaleString('en-US')} {interactions === 1 ? 'interaction' : 'interactions'}
-            {ratio >= 1.5 ? <>, <b style={{ color: '#50FA7B' }}>{ratio.toFixed(1)}x fewer requests</b> with sync</> : null}
+        <div style={{ marginTop: 12, fontSize: 14, color: '#c9cbd6', minHeight: 22 }}>
+            {finished || ratio >= 1.5 ? <><b style={{ color: '#50FA7B' }}>{ratio.toFixed(1)}x fewer requests</b> with sync</> : null}
         </div>
         <div style={{ marginTop: 6, fontSize: 12, color: '#9aa0b4' }}>
             Simulated in this browser tab. The sync side counts the initial pull and one push per second with all changes of that second. Changes of other users arrive over the pull stream.

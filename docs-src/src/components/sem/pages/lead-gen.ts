@@ -46,6 +46,7 @@ export const SEM_PAGE_LEAD_GEN: SemPageData = {
                 { title: 'Large datasets', text: 'Some clients hold more than 100k documents. Which storage keeps startup and queries fast?' },
             ]
         },
+        { id: 'trophy-mongodb', type: 'trophy', name: 'mongodb' },
         {
             id: 'customers',
             type: 'testimonials',
@@ -53,6 +54,7 @@ export const SEM_PAGE_LEAD_GEN: SemPageData = {
             title: 'From Teams Who Made the Decision',
             labels: ['SafeEx', 'MoreApp', 'myAgro']
         },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'faq',
             type: 'faq',

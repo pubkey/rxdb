@@ -33,7 +33,9 @@ export const SEM_PAGE_VIDEO_FIRST: SemPageData = {
                 { title: 'The UI follows the data', text: 'Queries are observable. When a document changes, locally or from the server, the UI updates.' },
             ]
         },
+        { id: 'trophy-discord', type: 'trophy', name: 'discord' },
         { id: 'logos', type: 'logo-wall' },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'final',
             type: 'final-cta',

@@ -53,6 +53,7 @@ export const SEM_PAGE_USE_CASE: SemPageData = {
                 { title: 'Schema Migrations', text: 'Ship a new app version with a changed schema. Stored documents are migrated on the device.' },
             ]
         },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'performance',
             type: 'benchmark',
@@ -77,6 +78,7 @@ export const SEM_PAGE_USE_CASE: SemPageData = {
             title: 'Teams Shipping RxDB on **Mobile**',
             labels: ['Venice.ai', 'SafeEx', 'myAgro']
         },
+        { id: 'trophy-discord', type: 'trophy', name: 'discord' },
         {
             id: 'faq',
             type: 'faq',

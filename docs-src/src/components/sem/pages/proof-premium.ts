@@ -31,6 +31,7 @@ export const SEM_PAGE_PROOF_PREMIUM: SemPageData = {
             centered: true,
             labels: ['Readwise', 'Nutrien', 'WooCommerce POS', 'MoreApp', 'WebWare', 'atroo GmbH']
         },
+        { id: 'trophy-mongodb', type: 'trophy', name: 'mongodb' },
         {
             id: 'premium',
             type: 'features',
@@ -47,6 +48,7 @@ export const SEM_PAGE_PROOF_PREMIUM: SemPageData = {
             ]
         },
         { id: 'quote', type: 'testimonial', label: 'Venice.ai' },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'faq',
             type: 'faq',

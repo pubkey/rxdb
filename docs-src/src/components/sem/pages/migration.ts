@@ -64,6 +64,7 @@ export const SEM_PAGE_MIGRATION: SemPageData = {
                 ['Atlas Device Sync', 'Replication over HTTP, GraphQL, CouchDB, Firestore, Supabase and more'],
             ]
         },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'steps',
             type: 'steps',
@@ -78,6 +79,7 @@ export const SEM_PAGE_MIGRATION: SemPageData = {
             ],
             note: 'Each step with full code is in the [Realm to RxDB migration guide](/articles/realm-to-rxdb-migration.html).'
         },
+        { id: 'trophy-discord', type: 'trophy', name: 'discord' },
         {
             id: 'faq',
             type: 'faq',

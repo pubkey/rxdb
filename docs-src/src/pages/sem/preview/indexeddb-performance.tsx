@@ -30,7 +30,7 @@ const myDatabase = await createRxDatabase({
     storage: getRxStorageIndexedDB()
 });`;
 
-const PAGE_DATA: SemPageData = {
+export const PAGE_DATA: SemPageData = {
     id: 'indexeddb_performance',
     metaTitle: 'IndexedDB Performance - Why It Is Slow and How to Fix It',
     metaDescription: 'Learn why IndexedDB is slow and how to fix it. RxDB batches transactions, reads with a batched cursor and lets you switch to OPFS with the same queries.',

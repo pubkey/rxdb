@@ -3,6 +3,12 @@ import { SemLayout, SemResponsiveStyles, semStyles } from '../../components/sem/
 import { renderSemSection } from '../../components/sem/sem-page-renderer';
 import { SHOWROOM_ENTRIES, ShowroomEntry } from '../../components/sem/showroom-entries';
 import type { SemPageData } from '../../components/sem/sem-page-types';
+import { SEM_PAGE_SQLITE_SYNC } from '../../components/sem/pages/sqlite-sync';
+import { SEM_PAGE_SUPABASE_OFFLINE } from '../../components/sem/pages/supabase-offline';
+import { PAGE_DATA as FIRESTORE_ALTERNATIVE } from './preview/firestore-alternative';
+import { PAGE_DATA as INDEXEDDB_PERFORMANCE } from './preview/indexeddb-performance';
+import { PAGE_DATA as OFFLINE_READY_APPS } from './preview/offline-ready-apps';
+import { PAGE_DATA as REDUCE_SERVER_COSTS } from './preview/reduce-server-costs';
 
 /**
  * Internal showroom of all SEM page components: /sem/showroom
@@ -17,6 +23,19 @@ const SHOWROOM_PAGE: SemPageData = {
     metaDescription: 'All components of the data-driven SEM pages.',
     sections: SHOWROOM_ENTRIES.map(entry => entry.section)
 };
+
+/**
+ * The example pages in src/pages/sem/preview/, linked with one link
+ * per a/b test variation.
+ */
+const EXAMPLE_PAGES: { path: string; data: SemPageData; }[] = [
+    { path: '/sem/preview/sqlite-sync/', data: SEM_PAGE_SQLITE_SYNC },
+    { path: '/sem/preview/supabase-offline/', data: SEM_PAGE_SUPABASE_OFFLINE },
+    { path: '/sem/preview/firestore-alternative/', data: FIRESTORE_ALTERNATIVE },
+    { path: '/sem/preview/indexeddb-performance/', data: INDEXEDDB_PERFORMANCE },
+    { path: '/sem/preview/offline-ready-apps/', data: OFFLINE_READY_APPS },
+    { path: '/sem/preview/reduce-server-costs/', data: REDUCE_SERVER_COSTS },
+];
 
 function anchorOf(entry: ShowroomEntry): string {
     return 'show-' + entry.section.id;
@@ -64,6 +83,17 @@ export default function Page() {
                     {SHOWROOM_ENTRIES.length} examples of {sectionTypes.size} section types and {blockTypes.size} block types. Each example shows its data under &quot;Show data&quot;. Copy it into a page JSON and check it with <code>npm run sem -- validate</code>. The format is described in <code>src/components/sem/README.md</code>.
                 </p>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: 16 }}>
+                    <div style={{ ...semStyles.card, padding: 16 }}>
+                        <div style={{ color: '#fff', fontWeight: 700, marginBottom: 8 }}>Example Pages</div>
+                        <ul style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: 13, lineHeight: 1.8 }}>
+                            {EXAMPLE_PAGES.map(page => <li key={page.path}>
+                                <a href={page.path} target="_blank" rel="noopener">{page.path.split('/')[3]}</a>{' '}
+                                {Object.keys(page.data.variations ?? {}).sort().map(letter => <React.Fragment key={letter}>
+                                    {' '}<a href={page.path + '?variation=' + letter} target="_blank" rel="noopener" style={{ color: '#9aa0b4' }}>{letter}</a>
+                                </React.Fragment>)}
+                            </li>)}
+                        </ul>
+                    </div>
                     {groups.map(group => <div key={group} style={{ ...semStyles.card, padding: 16 }}>
                         <div style={{ color: '#fff', fontWeight: 700, marginBottom: 8 }}>{group}</div>
                         <ul style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: 13, lineHeight: 1.8 }}>

@@ -7,7 +7,7 @@ import { SNIPPET_QUERY, SNIPPET_SYNC } from '../../../components/sem/sem-snippet
  * one request per user interaction". The visitor pays for every API
  * request, so the page counts the requests first and explains after.
  */
-const PAGE_DATA: SemPageData = {
+export const PAGE_DATA: SemPageData = {
     id: 'reduce_server_costs',
     metaTitle: 'Reduce Server Costs - Sync Data Instead of One Request per Click',
     metaDescription: 'Reduce server costs by syncing data to the client. RxDB runs queries on the device and pushes writes in batches instead of one API request per interaction.',

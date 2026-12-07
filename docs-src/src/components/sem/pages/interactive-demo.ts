@@ -33,6 +33,7 @@ export const SEM_PAGE_INTERACTIVE_DEMO: SemPageData = {
                 { title: 'Sync on reconnect', text: 'When the connection is back, the replication pushes the local writes and pulls the writes of other devices.', code: 'replicateRxCollection({\n    collection: myDatabase.messages,\n    /* ... */\n});' },
             ]
         },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'beyond',
             type: 'features',
@@ -44,6 +45,7 @@ export const SEM_PAGE_INTERACTIVE_DEMO: SemPageData = {
                 { title: 'Every Runtime', text: 'The same code runs in the browser, Node.js, Electron, React Native, Capacitor, Deno and Bun.' },
             ]
         },
+        { id: 'trophy-discord', type: 'trophy', name: 'discord' },
         {
             id: 'final',
             type: 'final-cta',

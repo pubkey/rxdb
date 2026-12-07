@@ -44,6 +44,7 @@ export const SEM_PAGE_BENCHMARK: SemPageData = {
                 labels: ['OPFS (Main-Thread)', 'OPFS (Worker)', 'IndexedDB (Premium)', 'Dexie.js storage'],
             }]
         },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'all',
             type: 'benchmark-full',
@@ -65,6 +66,7 @@ export const SEM_PAGE_BENCHMARK: SemPageData = {
                 { title: 'Query planner', text: 'RxDB picks the best index for a query and only reads the matching key range.' },
             ]
         },
+        { id: 'trophy-discord', type: 'trophy', name: 'discord' },
         {
             id: 'faq',
             type: 'faq',

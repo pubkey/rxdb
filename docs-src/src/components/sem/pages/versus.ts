@@ -81,6 +81,7 @@ export const SEM_PAGE_VERSUS: SemPageData = {
                 },
             ]
         },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'queries',
             type: 'code',
@@ -110,6 +111,7 @@ export const SEM_PAGE_VERSUS: SemPageData = {
                 { feature: 'Runtimes', values: ['Browser', 'Browser, Node.js, React Native, Electron'] },
             ]
         },
+        { id: 'trophy-discord', type: 'trophy', name: 'discord' },
         {
             id: 'combine',
             type: 'code',

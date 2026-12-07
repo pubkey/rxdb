@@ -50,6 +50,7 @@ export const SEM_PAGE_PROBLEM_SOLUTION: SemPageData = {
                 ]
             }
         },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'how',
             type: 'steps',
@@ -75,6 +76,7 @@ export const SEM_PAGE_PROBLEM_SOLUTION: SemPageData = {
             ]
         },
         { id: 'case-study', type: 'testimonial', eyebrow: 'Case Study', label: 'Venice.ai' },
+        { id: 'trophy-discord', type: 'trophy', name: 'discord' },
         {
             id: 'faq',
             type: 'faq',
