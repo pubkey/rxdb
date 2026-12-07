@@ -925,3 +925,13 @@ Todo:
 - With other padding, rebuild the stored index strings of the localStorage storage and of the premium storages that use `getIndexableStringMonad()` on the first start, similar to `rebuildCleanupIndexFromLegacyIndex()`.
 - Test in `test/unit/rx-storage-query-correctness.test.ts` with the documents `'foo '`, `'foo'` and `'foo\t'` on an indexed `name` field: `$eq: 'foo'` returns `['b']`, `$gt: 'foo'` returns `['c', 'a']`, `$lte: 'foo'` returns `['b']`, sort by name returns `['b', 'c', 'a']`.
 - Breaking: stored index strings change, or `count()` on string index fields becomes a slow count and throws `QU14` without `allowSlowCount`.
+
+## `incrementalRemove()` must not run the `preSave` and `postSave` hooks
+
+`incrementalRemove()` writes through the incremental write queue, which runs the `preSave` hooks in `beforeDocumentUpdateWrite()` and the `postSave` hooks after every write. So `incrementalRemove()` runs `preRemove`, `preSave`, `postSave`, `postRemove`, while `remove()` only runs `preRemove` and `postRemove`. The [middleware docs](https://rxdb.info/middleware.html) do not list removes under the save hooks. A `preSave` hook that throws to stop a save makes `incrementalRemove()` reject, while `remove()` of the same document works.
+
+Todo:
+- Skip the `preSave` and `postSave` hooks in `beforeDocumentUpdateWrite()` and in the `postWrite` of the incremental write queue in `src/rx-collection.ts` when the new document state is `_deleted`. Keep the `_meta` merge and the dev-mode `validateChange()`.
+- Decide whether `incrementalModify()` that sets `_deleted: true` should run the remove hooks instead, because with the change above it runs no hooks at all.
+- Test: `incrementalRemove()` runs the same hooks as `remove()` (`['preRemove', 'postRemove']`).
+- Breaking: collections whose `preSave` or `postSave` hooks run side effects or throw no longer get them on `incrementalRemove()`.
