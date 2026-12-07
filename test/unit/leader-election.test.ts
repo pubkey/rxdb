@@ -208,6 +208,7 @@ describe('leader-election.test.js', () => {
             const closePromise = db1.close();
             let closingBecameLeader = false;
             db1.waitForLeadership().then(() => closingBecameLeader = true);
+            assert.strictEqual(db1.isLeader(), false);
             await closePromise;
 
             const db2 = await createRxDatabase({
