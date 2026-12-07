@@ -198,6 +198,31 @@ describe('leader-election.test.js', () => {
 
             await db2.close();
         });
+        it('a database that is closing must not take part in the election', async () => {
+            const name = randomToken(10);
+            const db1 = await createRxDatabase({
+                name,
+                storage: config.storage.getStorage()
+            });
+
+            const closePromise = db1.close();
+            let closingBecameLeader = false;
+            db1.waitForLeadership().then(() => closingBecameLeader = true);
+            await closePromise;
+
+            const db2 = await createRxDatabase({
+                name,
+                storage: config.storage.getStorage()
+            });
+            await Promise.race([
+                db2.waitForLeadership(),
+                AsyncTestUtil.wait(3000)
+            ]);
+            assert.strictEqual(closingBecameLeader, false);
+            assert.strictEqual(db2.isLeader(), true);
+
+            await db2.close();
+        });
         it('a closed database must not take part in the election', async () => {
             const name = randomToken(10);
             const c1 = await humansCollection.createMultiInstance(name);

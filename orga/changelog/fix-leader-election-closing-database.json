@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX a database that was closing could still join the leader election through `waitForLeadership()`, `isLeader()` or the cleanup plugin, and then blocked a new database with the same name from becoming leader",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/TODO",
+            "linkText": "#TODO"
+        }
+    ],
+    "priority": 5
+}
