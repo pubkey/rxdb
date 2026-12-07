@@ -880,6 +880,46 @@ describe('import-export.test.js', () => {
             });
             await mergeWithoutCol.database.close();
         });
+        it('importJSON() merge must keep an existing attachment with the id __proto__', async () => {
+            if (!config.storage.hasAttachments) {
+                return;
+            }
+            const source = await humansCollection.createAttachments(0);
+            const target = await humansCollection.createAttachments(0);
+            const data = schemaObjects.humanData('alice');
+            const doc = await source.insert(data);
+            await doc.putAttachment({ id: 'dump.txt', type: 'text/plain', data: createBlob('meow', 'text/plain') });
+            const json = await source.exportJSON({ attachments: true });
+            const tdoc = await target.insert(data);
+            await tdoc.putAttachment({ id: '__proto__', type: 'text/plain', data: createBlob('woof', 'text/plain') });
+            await target.importJSON(json, 'merge');
+            const after = await target.findOne('alice').exec(true);
+            assert.deepStrictEqual(after.allAttachments().map(a => a.id).sort(), ['__proto__', 'dump.txt']);
+            await source.database.close();
+            await target.database.close();
+        });
+        it('importJSON() merge must import an attachment with the id __proto__ from a parsed dump', async () => {
+            if (!config.storage.hasAttachments) {
+                return;
+            }
+            const source = await humansCollection.createAttachments(0);
+            const target = await humansCollection.createAttachments(0);
+            const data = schemaObjects.humanData('alice');
+            const doc = await source.insert(data);
+            await doc.putAttachment({ id: '__proto__', type: 'text/plain', data: createBlob('meow', 'text/plain') });
+            const json = JSON.parse(JSON.stringify(await source.exportJSON({ attachments: true })));
+            const tdoc = await target.insert(data);
+            await tdoc.putAttachment({ id: 'existing.txt', type: 'text/plain', data: createBlob('woof', 'text/plain') });
+            await target.importJSON(json, 'merge');
+            const after = await target.findOne('alice').exec(true);
+            assert.deepStrictEqual(after.allAttachments().map(a => a.id).sort(), ['__proto__', 'existing.txt']);
+            assert.strictEqual(
+                await ensureNotFalsy(after.getAttachment('__proto__')).getStringData(),
+                'meow'
+            );
+            await source.database.close();
+            await target.database.close();
+        });
         it('should work on the database level', async () => {
             if (!config.storage.hasAttachments) {
                 return;

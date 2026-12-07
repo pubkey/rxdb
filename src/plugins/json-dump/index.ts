@@ -281,11 +281,10 @@ async function importDumpRxCollection<RxDocType>(
                  * that are not in the dump are kept.
                  */
                 document._meta = previous._meta;
-                document._attachments = Object.assign(
-                    {},
-                    previous._attachments,
-                    attachments
-                );
+                document._attachments = {
+                    ...previous._attachments,
+                    ...attachments
+                };
                 return {
                     previous,
                     document
