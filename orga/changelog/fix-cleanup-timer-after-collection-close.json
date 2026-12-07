@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX cleanup plugin started a `runEach` timer on a closed or removed collection when a collection with the same name was added again and written to, which kept the Node.js process alive after `close()`",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9979",
+            "linkText": "#9979"
+        }
+    ],
     "priority": 4
 }
