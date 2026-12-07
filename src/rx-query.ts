@@ -530,9 +530,15 @@ export class RxQueryBase<
             const ids: string[] = (this.mangoQuery.selector as any)[this.collection.schema.primaryPath].$in;
             value = '|findByIds|' + JSON.stringify(ids);
         } else {
+            /**
+             * The sort of the given query is part of the key
+             * because the query-builder appends sort() steps to it
+             * and different sorts can have the same normalized sort.
+             */
             const stringObj = sortObject({
                 op: this.op,
                 query: this.normalizedQuery,
+                sort: this.mangoQuery.sort,
                 other: this.other
             }, true);
             value = JSON.stringify(stringObj);

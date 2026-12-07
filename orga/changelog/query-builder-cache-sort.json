@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX query-builder chained `sort()` onto the sort of another query from the query cache. When `find({ selector, index: ['priority'] })` was created first, `find({ selector, index: ['priority'], sort: [{ priority: 'asc' }] }).sort('-name')` got the sort `[{ name: 'desc' }]` instead of `[{ priority: 'asc' }, { name: 'desc' }]` and returned the documents in the wrong order",
+    "links": [
+        {
+            "url": "https://rxdb.info/query-builder.html",
+            "linkText": "Query Builder"
+        }
+    ],
+    "priority": 4
+}

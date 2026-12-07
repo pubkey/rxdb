@@ -428,6 +428,30 @@ describe('query-builder.test.js', () => {
 
             c.database.close();
         });
+        it('should chain sort() onto the sort of the given query when an equal query is in the query cache', async () => {
+            const c = await humansCollection.createBySchema(schemas.humanAgeIndex);
+            await c.bulkInsert([
+                { passportId: 'a', firstName: 'Bob', lastName: 'A', age: 5 },
+                { passportId: 'b', firstName: 'Alice', lastName: 'B', age: 1 }
+            ]);
+
+            await c.find({
+                selector: { age: { $gte: 0 } },
+                index: ['age']
+            }).exec();
+
+            const query = c.find({
+                selector: { age: { $gte: 0 } },
+                index: ['age'],
+                sort: [{ age: 'asc' }]
+            }).sort('-firstName');
+
+            assert.deepStrictEqual(query.mangoQuery.sort, [{ age: 'asc' }, { firstName: 'desc' }]);
+            const result = await query.exec();
+            assert.deepStrictEqual(result.map(d => d.passportId), ['b', 'a']);
+
+            c.database.close();
+        });
         it('should not have an all() method because $all is not a supported query operator', async () => {
             const c = await humansCollection.create(0);
             const query = c.find();
