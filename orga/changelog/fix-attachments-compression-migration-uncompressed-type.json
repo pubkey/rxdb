@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX attachments-compression: a compressed attachment could not be read after a schema migration when the new schema no longer compresses its type",
+    "links": [],
+    "priority": 5
+}
