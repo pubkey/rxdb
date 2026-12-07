@@ -297,19 +297,21 @@ export function getQueryPlan<RxDocType>(
 /**
  * Rounds a query value that lies between two steps of the index precision
  * to the next step with the given rounding function.
- * Values that differ from a step only by the floating point
- * error are returned unchanged because they get the index string
- * of that step, same as document values.
+ * A value is a step when it is the same number as the step
+ * that is nearest to it, like 1.1 for a multipleOf of 0.1.
+ * A value like 0.1 + 0.2 is not a step because it is
+ * bigger than 0.3, so it is rounded like any other value.
  */
 function roundToIndexStep(
     parsedLengths: ReturnType<typeof getStringLengthOfIndexNumber>,
     value: number,
     round: (value: number) => number
 ): number {
-    const scaled = value * parsedLengths.multiplier;
-    return Math.abs(scaled - Math.round(scaled)) <= Number.EPSILON * 4 * Math.max(1, Math.abs(scaled)) ?
+    const multiplier = parsedLengths.multiplier;
+    const scaled = value * multiplier;
+    return Math.round(scaled) / multiplier === value ?
         value :
-        round(scaled) / parsedLengths.multiplier;
+        round(scaled) / multiplier;
 }
 
 export const LOGICAL_OPERATORS = new Set(['$eq', '$gt', '$gte', '$lt', '$lte']);

@@ -2965,6 +2965,53 @@ describe('rx-storage-query-correctness.test.ts', () => {
         ]
     });
 
+    testCorrectQueries<{ id: string; price: number; }>({
+        testTitle: 'query value with a floating point error next to a step of an indexed number field',
+        data: [
+            { id: 'aa', price: 0.2 },
+            { id: 'bb', price: 0.3 },
+            { id: 'cc', price: 0.4 }
+        ],
+        schema: {
+            version: 0,
+            indexes: [['price']],
+            primaryKey: 'id',
+            type: 'object',
+            properties: {
+                id: { type: 'string', maxLength: 2 },
+                price: { type: 'number', minimum: 0, maximum: 100, multipleOf: 0.1 }
+            },
+            required: ['id', 'price']
+        },
+        queries: [
+            {
+                info: '$gte slightly above a step',
+                query: { selector: { price: { $gte: 0.1 + 0.2 } }, sort: [{ price: 'asc' }] },
+                expectedResultDocIds: ['cc']
+            },
+            {
+                info: '$lt slightly above a step',
+                query: { selector: { price: { $lt: 0.1 + 0.2 } }, sort: [{ price: 'asc' }] },
+                expectedResultDocIds: ['aa', 'bb']
+            },
+            {
+                info: '$eq slightly above a step',
+                query: { selector: { price: 0.1 + 0.2 }, sort: [{ price: 'asc' }] },
+                expectedResultDocIds: []
+            },
+            {
+                info: '$lte slightly below a step',
+                query: { selector: { price: { $lte: 0.7 - 0.4 } }, sort: [{ price: 'asc' }] },
+                expectedResultDocIds: ['aa']
+            },
+            {
+                info: '$gte on a step',
+                query: { selector: { price: { $gte: 0.3 } }, sort: [{ price: 'asc' }] },
+                selectorSatisfiedByIndex: true,
+                expectedResultDocIds: ['bb', 'cc']
+            }
+        ]
+    });
     it('number query value that no document can have on a compound index must return no documents', async () => {
         type TodoDocType = { id: string; name: string; priority: number; };
         const todoSchema = (index: string[]): RxJsonSchema<TodoDocType> => ({
