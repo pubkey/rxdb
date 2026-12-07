@@ -839,6 +839,17 @@ describe('typings.test.ts', function () {
             // @ts-expect-error count().$$ must not be assignable to Signal<string>
             const countWrong: Signal<string> = db.hero.count().$$;
         });
+        it('RxState.get$$() should return the reactified type', async () => {
+            const db: RxDatabase<{}, unknown, unknown, AngularSignalReactivityLambda> = {} as any;
+            const myState = await db.addState<{ myField: number; }>();
+
+            const fieldSignal: Signal<number> = myState.myField$$;
+            const getSignal: Signal<number> = myState.get$$('myField');
+            const rootSignal: Signal<{ myField: number; }> = myState.get$$();
+
+            // @ts-expect-error get$$() must not be assignable to number
+            const getWrong: number = myState.get$$('myField');
+        });
     });
 });
 describe('local documents', () => {

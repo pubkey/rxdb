@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX typings of `RxState.get$$()` returned the reactivity lambda type instead of the reactive value type like `Signal<T>`",
+    "links": [],
+    "priority": 4
+}
