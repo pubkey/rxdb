@@ -9,7 +9,8 @@ import {
     RxStorage,
     prepareQuery,
     PreparedQuery,
-    FilledMangoQuery
+    FilledMangoQuery,
+    createBlobFromBase64
 } from '../../index.ts';
 
 export type RxStorageOld<A, B> = RxStorage<A, B> | any;
@@ -153,14 +154,17 @@ export async function migrateCollection<RxDocType>(
                     const docId: string = (doc as any)[primaryPath];
                     await Promise.all(
                         Object.entries(doc._attachments).map(async ([attachmentId, attachmentMeta]) => {
-                            const attachmentBlob = await oldStorageInstance.getAttachmentData(
+                            const attachmentData: Blob | string = await oldStorageInstance.getAttachmentData(
                                 docId,
                                 attachmentId,
                                 (attachmentMeta as any).digest
                             );
+                            const attachmentBlob = typeof attachmentData === 'string' ?
+                                await createBlobFromBase64(attachmentData, (attachmentMeta as any).type) :
+                                attachmentData;
                             (doc as any)._attachments[attachmentId] = {
                                 data: attachmentBlob,
-                                digest: (attachmentMeta as any).digest,
+                                digest: await collection.database.hashFunction(attachmentBlob),
                                 length: attachmentBlob.size,
                                 type: (attachmentMeta as any).type
                             }
