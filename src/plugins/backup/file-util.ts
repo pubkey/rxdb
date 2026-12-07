@@ -92,10 +92,12 @@ export function writeJsonToFile(
     );
 }
 
+const META_FILE_NAME = 'backup_meta.json';
+
 export function metaFileLocation(options: BackupOptions): string {
     return path.join(
         options.directory,
-        'backup_meta.json'
+        META_FILE_NAME
     );
 }
 
@@ -142,7 +144,10 @@ export function toFileName(id: string): string {
     if (lastChar === '.' || lastChar === ' ') {
         ret = ret.slice(0, -1) + escapeFileNameChar(lastChar);
     }
-    if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(ret)) {
+    if (
+        /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(ret) ||
+        ret === META_FILE_NAME
+    ) {
         ret = escapeFileNameChar(ret[0]) + ret.slice(1);
     }
     return ret;
