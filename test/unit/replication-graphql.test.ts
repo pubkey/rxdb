@@ -2948,6 +2948,23 @@ describe('replication-graphql.test.ts', () => {
                 const pushDoc = pushData.variables.humanPushRow[0].newDocumentState;
                 assert.ok(pushDoc.deleted);
             });
+            it('should not request the ignoreOutputKeys in the returned documents', async () => {
+                const input = {
+                    schema: schemas.humanWithTimestamp,
+                    checkpointFields: ['id', 'updatedAt'],
+                    ignoreOutputKeys: ['age']
+                };
+                const graphQLSchema = buildSchema(
+                    graphQLSchemaFromRxSchema({ human: input }).asString
+                );
+                const pushOutput = await pushQueryBuilderFromRxSchema('human', input)([]);
+                const validationErrors = validateQuery(graphQLSchema, parseQuery(pushOutput.query));
+                assert.deepStrictEqual(
+                    validationErrors.map(error => error.message),
+                    [],
+                    pushOutput.query
+                );
+            });
         });
         describe('integrations', () => {
             it('should work with encryption', async () => {
