@@ -22,6 +22,7 @@ const nodeExternals = new Set([
     'util',
     'child_process',
     'zlib',
+    'crypto',
     'diagnostics_channel'
 ].map(k => 'node:' + k));
 function externals({ request }, callback) {
