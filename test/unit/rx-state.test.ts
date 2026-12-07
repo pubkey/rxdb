@@ -379,6 +379,32 @@ addRxPlugin(RxDBJsonDumpPlugin);
 
                 state.collection.database.remove();
             });
+            it('$, get$() and the proxy-getter a$ must complete when the database is closed', async () => {
+                const state = await getState();
+                await state.set('a', () => 1);
+                const observables = [
+                    state.$,
+                    state.get$('a'),
+                    state.get$(),
+                    state.a$
+                ];
+                const completed = observables.map(() => 0);
+                observables.forEach((obs, index) => obs.subscribe({
+                    complete: () => completed[index]++
+                }));
+
+                await state.collection.database.close();
+                await waitUntil(() => completed.every(c => c === 1));
+
+                const lateEmitted = observables.map(() => 0);
+                const lateCompleted = observables.map(() => 0);
+                observables.forEach((obs, index) => obs.subscribe({
+                    next: () => lateEmitted[index]++,
+                    complete: () => lateCompleted[index]++
+                }));
+                await waitUntil(() => lateCompleted.every(c => c === 1));
+                assert.deepStrictEqual(lateEmitted, [0, 0, 0, 0]);
+            });
         });
         describe('.get$$()', () => {
             it('should get the correct object', async () => {

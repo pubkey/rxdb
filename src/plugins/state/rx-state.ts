@@ -8,6 +8,7 @@ import {
     merge,
     shareReplay,
     startWith,
+    takeUntil,
     tap
 } from 'rxjs';
 import { overwritable } from '../../overwritable.ts';
@@ -165,7 +166,8 @@ export class RxStateBase<T, Reactivity = unknown> {
             )
         ).pipe(
             shareReplay(RXJS_SHARE_REPLAY_DEFAULTS),
-            map(() => this._state)
+            map(() => this._state),
+            takeUntil(this.collection.closed$)
         );
         // directly subscribe because of the tap() side effect
         this.$.subscribe();
@@ -463,6 +465,7 @@ export class RxStateBase<T, Reactivity = unknown> {
             distinctUntilChanged(deepEqual),
         )).pipe(
             shareReplay(RXJS_SHARE_REPLAY_DEFAULTS),
+            takeUntil(this.collection.closed$)
         );
     }
     get$$(path?: Paths<T>): Reactified<Reactivity, any> {

@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxState.$`, `RxState.get$()` and the proxy getters like `myState.foo$` did not complete when the database or the collection of the state was closed, so their subscriptions were never ended. They now complete on close like `RxQuery.$` and `RxDocument.$`",
+    "links": [],
+    "priority": 4
+}
