@@ -205,11 +205,18 @@ export class RxQueryBase<
                 shareReplay(RXJS_SHARE_REPLAY_DEFAULTS),
                 // do not proceed if result set has not changed.
                 distinctUntilChanged((prev: RxQuerySingleResult<RxDocType> | null, curr: RxQuerySingleResult<RxDocType> | null) => {
-                    if (prev && prev.time === ensureNotFalsy(curr).time) {
-                        return true;
-                    } else {
+                    if (!prev) {
                         return false;
                     }
+                    /**
+                     * exec() can replace the result between two emits,
+                     * so a newer result object can have the same value as the emitted one.
+                     */
+                    const current = ensureNotFalsy(curr);
+                    return prev.time === current.time || (
+                        prev.count === current.count &&
+                        prev.documents.every((doc, index) => doc === current.documents[index])
+                    );
                 }),
                 filter((result: RxQuerySingleResult<RxDocType> | null) => !!result),
                 /**

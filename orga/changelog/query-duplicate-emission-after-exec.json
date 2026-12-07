@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxQuery.$` emitted the same result twice when `exec()` of the same query ran inside of the `liveQueryUpdateThrottleTime` window",
+    "links": [],
+    "priority": 4
+}
