@@ -18,6 +18,9 @@ export type UpdateQuery<TSchema> = {
     $push?: AnyKeys<TSchema> & AnyObject;
     $addToSet?: AnyKeys<TSchema> & AnyObject;
     $pop?: AnyKeys<TSchema> & AnyObject;
+    $pull?: AnyKeys<TSchema> & AnyObject;
     $pullAll?: AnyKeys<TSchema> & AnyObject;
+    $mul?: AnyKeys<TSchema> & AnyObject;
+    $bit?: AnyKeys<TSchema> & AnyObject;
     $rename?: Record<string, string>;
 };
