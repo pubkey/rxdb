@@ -2760,6 +2760,57 @@ describe('replication-graphql.test.ts', () => {
                     pullOutput.query
                 );
             });
+            it('should create valid queries for nullable object fields and nullable arrays of objects', async () => {
+                const todoSchema: RxJsonSchema<{
+                    id: string;
+                    assignee?: { name: string; } | null;
+                    subtasks?: { title: string; }[] | null;
+                    updatedAt: number;
+                }> = {
+                    version: 0,
+                    primaryKey: 'id',
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string', maxLength: 100 },
+                        assignee: {
+                            type: ['object', 'null'],
+                            properties: {
+                                name: { type: 'string' }
+                            }
+                        },
+                        subtasks: {
+                            type: ['array', 'null'],
+                            items: {
+                                type: 'object',
+                                properties: {
+                                    title: { type: 'string' }
+                                }
+                            }
+                        },
+                        updatedAt: { type: 'number' }
+                    },
+                    required: ['id', 'updatedAt']
+                };
+                const input = {
+                    schema: todoSchema,
+                    checkpointFields: ['id', 'updatedAt'],
+                    headerFields: ['Authorization']
+                };
+                const graphQLSchema = buildSchema(
+                    graphQLSchemaFromRxSchema({ todos: input }).asString
+                );
+                const pullOutput = await pullQueryBuilderFromRxSchema('todos', input)(null, batchSize);
+                const streamOutput = await pullStreamBuilderFromRxSchema('todos', input)({});
+                const pushOutput = await pushQueryBuilderFromRxSchema('todos', input)([]);
+                [pullOutput, streamOutput, pushOutput].forEach(output => {
+                    const validationErrors = validateQuery(graphQLSchema, parseQuery(output.query));
+                    assert.deepStrictEqual(
+                        validationErrors.map(error => error.message),
+                        [],
+                        output.query
+                    );
+                });
+            });
         });
         describe('.pullStreamBuilderFromRxSchema()', () => {
             it('should create a valid builder', async () => {
