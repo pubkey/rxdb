@@ -10,6 +10,14 @@ SEM landingpages are built from sections. A page is a JSON object that lists its
 - `docs-src/scripts/sem-page.ts` (`npm run sem`): command line tool to list, validate and preview pages.
 - `/sem/showroom` (`showroom-entries.ts`): every section and block type in one or more versions, each with its data. Add an entry there when you add a new type.
 
+## Example Pages
+
+Three complete keyword pages show how the section and block types are combined. Use them as a reference when you write a new page.
+
+- **SQLite sync** at `/sem/preview/sqlite-sync`: data in [`pages/sqlite-sync.ts`](./pages/sqlite-sync.ts), route in [`src/pages/sem/preview/sqlite-sync.tsx`](../../pages/sem/preview/sqlite-sync.tsx).
+- **Supabase offline** at `/sem/preview/supabase-offline`: data in [`pages/supabase-offline.ts`](./pages/supabase-offline.ts), route in [`src/pages/sem/preview/supabase-offline.tsx`](../../pages/sem/preview/supabase-offline.tsx).
+- **Firestore alternative** at `/sem/preview/firestore-alternative`: data and route in [`src/pages/sem/preview/firestore-alternative.tsx`](../../pages/sem/preview/firestore-alternative.tsx).
+
 ## Page
 
 ```json
@@ -233,7 +241,7 @@ Agents create and a/b test pages by writing JSON, never by editing components. R
 5. `npm run sem -- url page.json b 3000` prints a localhost URL that renders variation `b` on the dev server (`npm run start`), for screenshots. The `preview` parameter only works on localhost.
 6. Publish the JSON to the events worker under a slug. The page is live at `/sem/t/?id=<slug>`.
 
-The JSON of a runtime page is stored in the Cloudflare KV store of the events worker, not in this repository. Do not add page data files or preview routes for single landing pages to `src/`. Only the templates in `pages/` live in the repository.
+The JSON of a runtime page is stored in the Cloudflare KV store of the events worker, not in this repository. Only the templates in `pages/` and the [example pages](#example-pages) live in the repository.
 
 Rules:
 
