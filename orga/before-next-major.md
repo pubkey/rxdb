@@ -836,6 +836,6 @@ An implementation with tests is in the pull request `#636` of the RxDB Premium r
 The query builder `sort()` accepts `1`, `-1`, `'ascending'` and `'descending'` as sort direction (`src/plugins/query-builder/mquery/nosql-query-builder.ts`) and converts them to `'asc'` and `'desc'`. But `RxQuery.sort()` is typed with `MangoQuerySortPart`, which only allows `'asc' | 'desc'`, so `myCollection.find().sort({ priority: -1 })` works at runtime but does not compile in TypeScript. Plain mango queries only know `'asc'` and `'desc'`.
 
 Todo:
-- Only allow `'asc'` and `'desc'` in the object form of the query builder `sort()`. Remove `1`, `-1`, `'ascending'` and `'descending'` from `_toSortDirection()`, `isValidSortValue()`, the `sort: { [k: string]: 1 | -1 }` typing of `NoSqlQueryBuilderOptions` and the JSDoc of `sort()`. The string form (`'-priority name'`) stays.
+- Only allow `'asc'` and `'desc'` in the object form of the query builder `sort()`. Throw `MQ7` for `1`, `-1`, `'ascending'` and `'descending'` in the `push()` helper of `sort()`, and update the JSDoc of `sort()`. The string form (`'-priority name'`) and the internal `1`/`-1` format that `mQuerySortToRxDBSort()` converts stay.
 - Update `docs-src/docs/query-builder.md`, which says that `sort()` takes `'asc'`, `'desc'`, `1` or `-1`.
 - Breaking: query builder code that sorts with `1`, `-1`, `'ascending'` or `'descending'` has to use `'asc'` or `'desc'`.
