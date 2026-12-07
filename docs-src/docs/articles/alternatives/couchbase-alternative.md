@@ -467,6 +467,11 @@ RxDB is the better fit when:
 - The team wants schema validation and TypeScript type inference from the data model.
 - Budget or operational capacity does not support running Couchbase Server and Sync Gateway.
 
+<MigrationAgentPrompt
+    from="Couchbase"
+    task="Migrate the client data layer of this project from Couchbase to RxDB. Then show me the difference in offline support and in the JavaScript runtimes it runs in"
+/>
+
 ---
 
 ## Comparison Table

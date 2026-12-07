@@ -7,8 +7,9 @@ image: /headers/alternatives/supabase-alternative.jpg
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# RxDB as a Supabase Alternative
+# <HeadlineWithIcon h1 icon={<img src="/files/icons/supabase.svg" alt="Supabase" />}>RxDB as a Supabase Alternative</HeadlineWithIcon>
 
 <RxdbLogo alt="JavaScript Database" />
 
@@ -618,6 +619,11 @@ From this point, the application reads and writes to IndexedDB, and the replicat
 | **Schema migrations** | SQL ALTER TABLE | Automatic via versioned migration strategies |
 | **Backend flexibility** | Supabase only | Supabase, CouchDB, GraphQL, HTTP, WebRTC |
 | **Vendor lock-in** | Auth + DB tightly coupled | Swap backend without changing app code |
+
+<MigrationAgentPrompt
+    from="Supabase"
+    task="Migrate the client data layer of this project from supabase-js to RxDB, and keep Supabase as the backend with the RxDB Supabase replication. Then show me the difference in read latency and offline support"
+/>
 
 ---
 

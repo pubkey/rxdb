@@ -26,6 +26,7 @@ export function InstallTabs(props: {
     ];
     return (
         <Tabs
+            className="rxui-install-tabs"
             small
             items={commands.map(item => ({
                 key: item.key,

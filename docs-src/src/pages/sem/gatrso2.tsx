@@ -67,7 +67,7 @@ export default function Page() {
     return Home({
         sem: {
             id: 'gads',
-            metaTitle: 'RxDB: Local-First NoSQL Database for JavaScript Apps',
+            metaTitle: 'Local-First NoSQL Database for JavaScript Apps',
             metaDescription: 'RxDB is a local-first NoSQL database for JavaScript with reactive queries, SQLite storage for React Native and Electron, and replication to any backend.',
             title: variation.title,
             text: variation.text,

@@ -8,8 +8,9 @@ image: /headers/alternatives/minimongo-alternative.jpg
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {Timeline} from '@site/src/components/timeline';
 import {ComparisonTable} from '@site/src/components/comparison-table';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# RxDB as a Minimongo Alternative
+# <HeadlineWithIcon h1 icon={<img src="/files/alternatives/meteor.svg" alt="Meteor Minimongo" />}>RxDB as a Minimongo Alternative</HeadlineWithIcon>
 
 <RxdbLogo alt="JavaScript Database" />
 
@@ -493,6 +494,11 @@ After the initial setup, you can add [replication](../../replication.md) to sync
 | **License** | MIT | Apache 2.0 |
 
 </ComparisonTable>
+
+<MigrationAgentPrompt
+    from="Minimongo"
+    task="Migrate this project from Minimongo to RxDB. Then show me the difference in persistence, offline sync and query speed"
+/>
 
 ---
 

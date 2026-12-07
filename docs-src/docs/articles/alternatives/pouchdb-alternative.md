@@ -8,8 +8,9 @@ image: /headers/alternatives/pouchdb-alternative.jpg
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# RxDB as a PouchDB Alternative
+# <HeadlineWithIcon h1 icon={<img src="/files/icons/pouchdb.svg" alt="PouchDB" />}>RxDB as a PouchDB Alternative</HeadlineWithIcon>
 
 <RxdbLogo alt="JavaScript Database" />
 
@@ -508,6 +509,11 @@ If you have an existing application using PouchDB, migration to RxDB involves th
 6. **Migrate existing local data** using RxDB's migration strategies if local documents already exist in IndexedDB.
 
 The main conceptual shift is moving from PouchDB's event-based model (listen to changes, re-run queries manually) to RxDB's reactive model (subscribe to query observables, receive automatic updates).
+
+<MigrationAgentPrompt
+    from="PouchDB"
+    task="Migrate this project from PouchDB to RxDB and keep the CouchDB sync with the RxDB CouchDB replication. Then show me the difference in storage size and query speed"
+/>
 
 ---
 

@@ -98,7 +98,7 @@ export const REVIEW_ITEMS: {
         this kind of apps.`,
             href: 'https://atroo.de/',
             target: '_blank',
-            logo: '/files/companies/atroo.png',
+            logo: '/files/companies/atroo.svg',
             logoStyle: 'slider-logo-black ',
         },
         {
@@ -147,7 +147,7 @@ export function ReviewsBlock() {
     return (
         <>
             <JsonLd data={reviewsJsonLd} />
-            <Slider items={
+            <Slider className="rxui-reviews-block" items={
                 REVIEW_ITEMS.map((item) => (
                     <div className="slider-content" key={item.label}>
                         <IconQuoteStart />
@@ -159,7 +159,7 @@ export function ReviewsBlock() {
                             marginBottom: 0
                         }}>
                             {item.description}
-                            {item.caseStudyHref ? <> <a href={item.caseStudyHref}>Read more</a></> : <></>}
+                            {item.caseStudyHref ? <> <a href={item.caseStudyHref} target="_blank" rel="noopener">Read more</a></> : <></>}
                         </p>
                         <IconQuoteEnd />
                         <div className="slider-profile">

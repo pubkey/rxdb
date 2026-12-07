@@ -421,7 +421,7 @@ export function SyncDiagram(props: SyncDiagramProps) {
   const ariaLabel = props.ariaLabel ?? `Sync diagram: ${defaultAria}`;
 
   return (
-    <figure ref={figureRef} className={`sync-diagram${compact ? ' is-compact' : ''} ${className}`} style={style}>
+    <figure ref={figureRef} className={`sync-diagram rxui-sync-diagram${compact ? ' is-compact' : ''} ${className}`} style={style}>
       <style>{`
         .sync-diagram {
           --sd-push: var(--color-top, #ED168F);

@@ -158,11 +158,16 @@ OPFS is a new high-performance file system API for the web.
 - **Why it fails**: It is a file system, not a database. It has no indexing, no querying, and no document structure. It is extremely low-level.
 - **Note**: RxDB *uses* OPFS in its [OPFS RxStorage](../rx-storage-opfs.md) to give you the performance of OPFS with the features of a real database.
 
+<MigrationAgentPrompt
+    from="IndexedDB"
+    task="Replace the direct IndexedDB calls in this project with RxDB. Then show me the difference in code size, query speed and reactive queries"
+/>
+
 ## Comparison
 
 <ComparisonTable>
 
-| Feature | Raw IndexedDB | <img src="../files/logo/logo.svg" alt="RxDB" width="20" /> **RxDB** |
+| Feature | <img src="../files/icons/indexeddb.svg" alt="IndexedDB" width="20" /> Raw IndexedDB | <img src="../files/logo/logo.svg" alt="RxDB" width="20" /> **RxDB** |
 | :--- | :--- | :--- |
 | **Api Style** | Event-based / Callback | Promise / Observable |
 | **Reactivity** | ❌ None | ✅ [Observables](../rx-query.md) / [Signals](../reactivity.md) |

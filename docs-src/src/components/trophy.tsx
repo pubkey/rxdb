@@ -1,13 +1,6 @@
 import { triggerTrackingEvent } from './trigger-event';
 
-export const SOCIAL_PROOF_VALUES = {
-    // @link https://www.star-history.com/#pubkey/rxdb&Date
-    github: 22869,
-    // @link https://x.com/rxdbjs
-    twitter: 3039,
-    // @link https://discord.gg/AdqM4ckqVF
-    discord: 1321
-} as const;
+export { SOCIAL_PROOF_VALUES } from './social-proof-values';
 
 
 type TrophyProps = {
@@ -45,6 +38,7 @@ export function Trophy({
             }
             target="_blank"
             rel="noopener noreferrer"
+            className="rxui-trophy"
             style={{ order }}
         >
             <div
@@ -99,6 +93,7 @@ export function PartnerTrophy(props: {
         onClick={() => triggerTrackingEvent(slug + '_trophy_click', 0.20)}
         target="_blank"
         rel="noopener noreferrer"
+        className="rxui-partner-trophy"
         style={{ order: props.order }}
     >
         <div className={'trophy ' + slug} style={{

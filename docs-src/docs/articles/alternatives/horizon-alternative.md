@@ -541,6 +541,11 @@ This works entirely offline. Connect a replication plugin when you need server s
 
 </ComparisonTable>
 
+<MigrationAgentPrompt
+    from="Horizon"
+    task="Migrate this project from Horizon and RethinkDB to RxDB with replication to my own backend. Then show me the difference in read latency and offline support"
+/>
+
 ---
 
 ## FAQ

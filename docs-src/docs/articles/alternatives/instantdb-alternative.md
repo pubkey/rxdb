@@ -189,6 +189,11 @@ Because the RxDB client keeps working offline, users who open the app during the
 
 If your app is small, your team is happy with InstaQL, and you are fine operating a Clojure service and its Postgres database, self-hosting Instant is the path with the fewest code changes. The [self-hosting guide](https://www.instantdb.com/docs/self-hosting/migrate.md) is well written, and the code is Apache 2.0, so nobody can take it away from you.
 
+<MigrationAgentPrompt
+    from="InstantDB"
+    task="Migrate this project from InstantDB to RxDB. Then show me how the sync works with my own backend and the difference in offline support"
+/>
+
 ## FAQ
 
 <Faq>

@@ -7,8 +7,9 @@ image: /headers/mongodb-realm-alternative.jpg
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# RxDB as a MongoDB Realm Alternative After Atlas Device Sync Deprecation
+# <HeadlineWithIcon h1 icon={<img src="/files/icons/mongodb-icon.svg" alt="MongoDB Realm" />}>RxDB as a MongoDB Realm Alternative After Atlas Device Sync Deprecation</HeadlineWithIcon>
 
 Teams that built mobile and web applications on top of [MongoDB Realm](https://www.mongodb.com/docs/realm/) and the Atlas Device SDKs are now in a difficult position. In September 2024, MongoDB announced the deprecation of the Atlas Device SDKs and Atlas Device Sync, with end of life targeted for September 2025. Applications that still rely on Realm for client storage and bidirectional sync need a JavaScript friendly replacement that does not lock the project to a single cloud vendor and that will keep receiving updates well past 2025.
 
@@ -163,6 +164,11 @@ The dedicated [Realm to RxDB migration guide](../realm-to-rxdb-migration.md) cov
 6. **Wire up replication**. Stand up the pull and push HTTP endpoints against MongoDB or any other server. Roll out the new client and disable Atlas Device Sync once devices have synced their final state.
 
 A staged rollout where both databases run side by side for one release is the safest path. RxDB writes the authoritative copy, Realm stays read only, and the next release removes Realm.
+
+<MigrationAgentPrompt
+    from="Realm and Atlas Device Sync"
+    task="Migrate this project from Realm and Atlas Device Sync to RxDB. Then show me how the sync works with my own backend"
+/>
 
 ## FAQ
 

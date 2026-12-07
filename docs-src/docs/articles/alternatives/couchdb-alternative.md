@@ -7,8 +7,9 @@ image: /headers/alternatives/couchdb-alternative.jpg
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# RxDB as a CouchDB Alternative
+# <HeadlineWithIcon h1 icon={<img src="/files/icons/couchdb.svg" alt="CouchDB" />}>RxDB as a CouchDB Alternative</HeadlineWithIcon>
 
 <RxdbLogo alt="JavaScript Database" />
 
@@ -526,6 +527,11 @@ server {
 | **Encryption at rest** | None client-side | Per-field encryption plugin |
 | **Schema migrations** | Manual | Automatic via versioned strategies |
 | **Backend flexibility** | CouchDB protocol only | CouchDB, Supabase, GraphQL, HTTP, WebRTC |
+
+<MigrationAgentPrompt
+    from="CouchDB"
+    task="Replace the direct CouchDB calls in this project with a local RxDB database that syncs with CouchDB over the RxDB CouchDB replication. Then show me the difference in read latency and offline support"
+/>
 
 ---
 

@@ -1,5 +1,5 @@
 export function IconGoogle() {
-    return <svg
+    return <svg className="rxui-icon-google"
         xmlns="http://www.w3.org/2000/svg"
         width={20}
         height={20}

@@ -71,7 +71,7 @@ export default function Page() {
     return Home({
         sem: {
             id: 'gads',
-            metaTitle: 'RxDB: The Offline Sync Alternative Before May 2027',
+            metaTitle: 'The Offline Sync Alternative Before May 2027',
             metaDescription: 'Replace an offline sync layer that ends in May 2027 with RxDB, the open-source local-first database for JavaScript that syncs to any backend.',
             title: variation.title,
             text: variation.text,

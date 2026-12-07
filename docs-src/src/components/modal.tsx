@@ -70,7 +70,7 @@ export function Modal(
     return createPortal(
         <dialog
             ref={dialogRef}
-            className={['my-modal', className].filter(Boolean).join(' ')}
+            className={['my-modal', 'rxui-modal', className].filter(Boolean).join(' ')}
             style={{ width: width === 'auto' ? 'fit-content' : width, ...style }}
             aria-labelledby={titleId}
             tabIndex={-1}
@@ -167,7 +167,7 @@ export function IframeFormModal(props: {
     }, [props.open, focusEventType]);
 
     return <Modal
-        className="modal-consulting-page"
+        className="modal-consulting-page rxui-iframe-form-modal"
         open={props.open}
         width={'auto'}
         onCancel={handleClose}

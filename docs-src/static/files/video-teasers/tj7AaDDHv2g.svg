@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <title>RxDB in 100 Seconds</title>
+  <defs>
+    <symbol id="rxdb-logo" viewBox="0 0 103.33 140">
+      <path fill="#fff" d="M98.33 10c-2.76 0-5-2.24-5-5s-2.24-5-5-5H75c-2.76 0-5 2.24-5 5v16.67c0 2.76-2.24 5-5 5H5c-2.76 0-5 2.24-5 5V125c0 2.76 2.24 5 5 5s5 2.24 5 5 2.24 5 5 5h13.33c2.76 0 5-2.24 5-5v-16.67c0-2.76 2.24-5 5-5h60c2.76 0 5-2.24 5-5V15c0-2.76-2.24-5-5-5"/>
+      <path fill="#b2218b" d="M6.67 60h90v20h-90z" transform="rotate(180 51.665 70)"/>
+      <path fill="#ed168f" d="M96.66 53.34h-90v-20h90z"/>
+      <path fill="#752a8a" d="M96.66 106.66h-90v-20h90zM26.67 113.33v20h-10v-10h-10v-10z"/>
+      <path fill="#ed168f" d="M86.67 6.67v10h10v10h-20v-20z"/>
+    </symbol>
+    <symbol id="rxdb-logo-outline" viewBox="-6 -6 115.33 152">
+      <path fill="#fff" stroke="#c9ccd6" stroke-width="6" stroke-linejoin="round" d="M98.33 10c-2.76 0-5-2.24-5-5s-2.24-5-5-5H75c-2.76 0-5 2.24-5 5v16.67c0 2.76-2.24 5-5 5H5c-2.76 0-5 2.24-5 5V125c0 2.76 2.24 5 5 5s5 2.24 5 5 2.24 5 5 5h13.33c2.76 0 5-2.24 5-5v-16.67c0-2.76 2.24-5 5-5h60c2.76 0 5-2.24 5-5V15c0-2.76-2.24-5-5-5"/>
+    </symbol>
+  </defs>
+
+  <rect width="1280" height="720" fill="#0D1017"/>
+
+  <!-- connection lines -->
+  <g stroke="#fff" stroke-width="8" stroke-linecap="round">
+    <line x1="662" y1="242" x2="794" y2="208"/>
+    <line x1="660" y1="434" x2="792" y2="468"/>
+  </g>
+
+  <!-- cloud with the RxDB logo -->
+  <path transform="translate(197 195) scale(3.4)" fill="#fff" stroke="#fff" stroke-width="4"
+        d="M99.6095 31.2864H92.5913C91.846 31.2864 91.1939 30.799 90.961 30.0949C86.2952 16.3386 73.3224 7.00012 58.6573 7.00012C39.8154 7.00012 24.537 22.211 24.537 40.9885V41.004C24.537 41.9634 23.7684 42.7525 22.8057 42.7525H20.5621C11.7894 42.7525 4.32097 49.5533 4.01043 58.2883C3.68437 67.4566 11.0441 75.0001 20.1739 75.0001H100.067C112.388 75.0001 122.333 64.8802 121.991 52.532C121.65 40.1839 111.565 31.2864 99.6095 31.2864Z"/>
+  <use href="#rxdb-logo-outline" x="341" y="274" width="112" height="148"/>
+  <use href="#rxdb-logo" x="347" y="280" width="100" height="136"/>
+
+  <!-- wifi -->
+  <g transform="translate(688 294) scale(4.15)" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 6.909a15.714 15.714 0 0 1 22 0M7.5 13.869a7.857 7.857 0 0 1 11 0M12.992 18.583h.016"/>
+  </g>
+
+  <!-- tablet -->
+  <g transform="translate(852 92) scale(2.58)">
+    <path fill="#20293C" stroke="#fff" stroke-width="4" stroke-miterlimit="10" stroke-linecap="round"
+          d="M45.7 2H8.7C4.99969 2 2 4.99969 2 8.7V67.3C2 71.0003 4.99969 74 8.7 74H45.7C49.4003 74 52.4 71.0003 52.4 67.3V8.7C52.4 4.99969 49.4003 2 45.7 2Z"/>
+    <circle cx="27.2" cy="62.34" r="4" fill="#fff"/>
+    <use href="#rxdb-logo" x="12.48" y="12" width="29.52" height="40"/>
+  </g>
+
+  <!-- desktop -->
+  <g transform="translate(823 418) scale(2.58)" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#20293C" d="M69.33 4.20001H10.67C6.98626 4.20001 4 7.18627 4 10.87V47.93C4 51.6138 6.98626 54.6 10.67 54.6H69.33C73.0137 54.6 76 51.6138 76 47.93V10.87C76 7.18627 73.0137 4.20001 69.33 4.20001Z"/>
+    <path fill="none" d="M25.6001 69H54.4001"/>
+    <path fill="none" d="M40 54.6V69"/>
+    <use href="#rxdb-logo" x="27.08" y="12.4" width="25.83" height="35" stroke="none"/>
+  </g>
+</svg>

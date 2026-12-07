@@ -28,6 +28,7 @@ export function QuoteBlock({
   };
   return (
     <figure
+      className="rxui-quote-block"
       style={{
         borderLeft: '2px solid var(--color-top)',
         paddingLeft: '1rem',

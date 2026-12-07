@@ -20,7 +20,7 @@ In modern web applications, offline capabilities and fast interactions are cruci
 ## What Is IndexedDB?
 [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) is a low-level JavaScript API for client-side storage of large amounts of structured data. It allows you to create key-value or object store-based data storage right in the user's browser. IndexedDB supports transactions and indexing but lacks a robust query API and can be complex to use due to its callback-based nature.
 
-<CenteredImage src="../files/icons/angular.svg" alt="Angular IndexedDB" width={120} />
+<p align="center"><img src="../files/icons/angular.svg" alt="Angular IndexedDB" width="120" />&nbsp;&nbsp;&nbsp;<img src="../files/icons/indexeddb.svg" alt="IndexedDB Angular" width="105" /></p>
 
 ## Why Use IndexedDB in Angular
 

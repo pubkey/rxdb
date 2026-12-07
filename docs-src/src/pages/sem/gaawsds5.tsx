@@ -71,7 +71,7 @@ export default function Page() {
     return Home({
         sem: {
             id: 'gads',
-            metaTitle: 'RxDB: Offline Database for JavaScript and GraphQL Apps',
+            metaTitle: 'Offline Database for JavaScript and GraphQL Apps',
             metaDescription: 'RxDB is an open-source local-first database for React, React Native and TypeScript apps. Sync over your GraphQL API or self-host the backend.',
             title: variation.title,
             text: variation.text,

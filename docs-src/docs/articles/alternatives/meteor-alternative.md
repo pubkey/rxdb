@@ -8,8 +8,9 @@ image: /files/alternatives/meteor_text.svg
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# RxDB as a Meteor Alternative
+# <HeadlineWithIcon h1 icon={<img src="/files/alternatives/meteor.svg" alt="Meteor" />}>RxDB as a Meteor Alternative</HeadlineWithIcon>
 
 <RxdbLogo alt="JavaScript Database" />
 
@@ -433,6 +434,11 @@ myDatabase.todos.find().sort({ dueAt: 'asc' }).$.subscribe(todos => {
 ```
 
 From here, you can add [replication](../../replication.md) to sync with any backend, connect a frontend framework, and deploy to web, desktop, or mobile using the same codebase.
+
+<MigrationAgentPrompt
+    from="Meteor"
+    task="Replace the Meteor client data layer (Minimongo and DDP) in this project with RxDB and replication to my own backend. Then show me the difference in offline support and initial load time"
+/>
 
 ---
 

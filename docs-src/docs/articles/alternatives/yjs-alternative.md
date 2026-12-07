@@ -185,6 +185,11 @@ The serialized Yjs update (a `Uint8Array`) can be stored as a base64 string insi
 
 For real-time fan-out between peers, RxDB's [WebRTC replication](../../replication-webrtc.md) and the standard [server replication](../../replication.md) cover the structured side, and the existing Yjs providers cover the document side. See also the [realtime database article](../../articles/realtime-database.md) for the broader pattern.
 
+<MigrationAgentPrompt
+    from="Yjs"
+    task="Move the structured app data of this project from Yjs documents to RxDB collections. Then show me the difference in query capabilities and storage size"
+/>
+
 ## FAQ
 
 <Faq>

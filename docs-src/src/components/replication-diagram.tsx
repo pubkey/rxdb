@@ -192,6 +192,7 @@ export function ReplicationDiagram({
   return (
     <div
       ref={containerRef}
+      className="rxui-replication-diagram"
       style={{
         ...styles.container,
         ['--packetColor' as any]: packetColor,

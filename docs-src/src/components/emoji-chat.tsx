@@ -92,7 +92,7 @@ export function EmojiChat({
   const visibleItems = items.slice(-5);
 
   return (
-    <div style={frame} className={className}>
+    <div style={frame} className={'rxui-emoji-chat' + (className ? ' ' + className : '')}>
       <div style={screen} className={'chat-background ' + (dark ? ' dark' : '')}>
         <div style={notchWrap} />
 

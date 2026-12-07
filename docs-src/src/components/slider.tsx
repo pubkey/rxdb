@@ -9,9 +9,10 @@ export type SliderProps = {
   width?: number;
   /** Initial offset in pixels (applied to the base BAND start). */
   initialOffsetPx?: number;
+  className?: string;
 };
 
-export function Slider({ items, width = 300, initialOffsetPx = -30 }: SliderProps) {
+export function Slider({ items, width = 300, initialOffsetPx = -30, className }: SliderProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const drag = useRef({ active: false, startX: 0, startY: 0, scrollStart: 0, distance: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -241,7 +242,7 @@ export function Slider({ items, width = 300, initialOffsetPx = -30 }: SliderProp
   };
 
   return (
-    <div style={styles.root}>
+    <div className={'rxui-slider' + (className ? ' ' + className : '')} style={styles.root}>
       <PrevArrow className='flex hide-mobile' onClick={() => scrollByItems(-1)} style={{ zIndex: 9 }} />
       <div
         ref={viewportRef}

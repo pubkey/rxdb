@@ -288,7 +288,7 @@ Do not reproduce (authentic errors in old pages; write the correct form):
 - Link densely: nearly every first mention of an RxDB concept links to its page. Repeat links to canonical pages (replication, rx-storage, quickstart, offline-first) are fine.
 - Admonitions `:::note` and `:::warning` (optionally titled) sparingly; not part of the default template.
 - When a product discussed on a page has shut down or is deprecated (a hosted service closing, an end-of-life date, an archived repository), state it in a titled `:::note` admonition right after the intro paragraph, with the date and a link to the primary source. Example: `:::note Electric Cloud has been shut down`.
-- Comparison tables may use ✅ / ❌ / ⚠️ cells.
+- Comparison tables may use ✅ / ❌ / ⚠️ cells. In markdown tables the remark plugin `docs-src/src/remark/table-icons.ts` renders them as the `IconCheck`, `IconClose` and `IconWarning` icons.
 - Premium marker: never use the crown emoji character. Use the globally registered `<PremiumIcon />` crown component (no import needed) next to "RxDB Premium" links and premium features. Emoji only where functional: ⭐ for the star CTA, ✅/❌/⚠️ in tables. Never decorative emoji in prose.
 - FAQ answers open with a "Yes." or "No." verdict, then 2 to 5 sentences with a bold internal link like `**[RxDB](./rx-database.md)**`. Questions are phrased as real search queries.
 
@@ -310,6 +310,7 @@ Do not reproduce (authentic errors in old pages; write the correct form):
 ### Terminology and spelling
 - US English ("behavior", "optimize", "synchronize"). The corpus has rare UK slips ("initialisation", "realised", "optimisation"); do not copy them. Oxford comma throughout.
 - Correct casing: JavaScript, TypeScript, Node.js, IndexedDB, NoSQL, RxJS, CouchDB, GraphQL, WebSocket, WebRTC, SQLite, WebAssembly (WASM), SharedWorker, OPFS (expand "Origin Private File System" on first use), localStorage (as the API; the corpus also has "LocalStorage" and "Localstorage" - use "localStorage"). The corpus has lapses ("javascript", "nodejs", "pouchdb" lowercase); write the correct casing in new pages.
+- **Always write "RxDB"**, never "RXDB", "rxdb" or "Rxdb", in docs, UI text, comments, commit messages and pull requests. Lowercase `rxdb` is only allowed where it is a technical identifier: the npm package name (`npm install rxdb`), import paths (`rxdb/plugins/core`), URLs, and file names. Do NOT put text that can contain "RxDB" into an element with `text-transform: uppercase` (or `textTransform: 'uppercase'`), because the browser renders it as "RXDB". Write the text in the wanted case instead.
 - RxDB terms: RxDatabase, RxCollection, RxDocument, RxQuery, RxSchema, RxStorage, RxState, and "Sync Engine" (capitalized, linked to `./replication.md`).
 - "local-first" and "offline-first" are hyphenated and lowercase in prose, capitalized as "Local-First"/"Offline-First" in headings and bullet labels. Prefer "local-first" in new pages and link it to `./articles/local-first-future.md` or `./offline-first.md`.
 - "realtime" is written as one word in prose ("realtime replication", "realtime database"); "Real-Time" appears in titles and subtitles. Do not write "real time" as two unhyphenated words.

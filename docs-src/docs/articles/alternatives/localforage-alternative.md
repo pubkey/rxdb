@@ -150,6 +150,11 @@ localForage and RxDB both end up writing to similar browser primitives, but the 
 
 Because storages are swappable, the same RxDB schemas and queries run unchanged across these backends, including in Node.js or React Native where IndexedDB is not the right fit.
 
+<MigrationAgentPrompt
+    from="localForage"
+    task="Migrate this project from localForage to RxDB. Then show me the difference in query capabilities and reactive updates"
+/>
+
 ## FAQ
 
 <Faq>

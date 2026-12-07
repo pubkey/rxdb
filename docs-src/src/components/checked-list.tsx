@@ -16,7 +16,7 @@ const defaultStyles: Record<string, CSSProperties> = {
     alignItems: 'center',
     gap: '0.75rem',
     marginBottom: 16,
-    height: 52,
+    minHeight: 52,
   },
   icon: {
     color: '#fff',
@@ -40,7 +40,7 @@ export function CheckedList({ children, style, className }: FeatureListProps) {
   const items = Children.toArray(children);
 
   return (
-    <ul className={className} style={{ ...defaultStyles.list, ...style }}>
+    <ul className={'rxui-checked-list' + (className ? ' ' + className : '')} style={{ ...defaultStyles.list, ...style }}>
       {items.map((child, i) => (
         <li key={i} style={defaultStyles.item} className='font-20-16'>
           <IconCheck style={defaultStyles.icon} className='height-26-21' />

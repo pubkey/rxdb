@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { Fragment, ReactNode } from 'react';
 
 export type TimelineEntry = {
     /**
@@ -40,15 +40,15 @@ export function Timeline(props: {
 }) {
     if (!props.items) {
         return (
-            <div className="rxdb-timeline" style={{ marginTop: 20, marginBottom: 20 }}>
+            <div className="rxdb-timeline rxui-timeline" style={{ marginTop: 20, marginBottom: 20 }}>
                 {props.children}
             </div>
         );
     }
     return (
-        <div style={{ marginTop: 20, marginBottom: 20 }}>
+        <div className="rxui-timeline" style={styles.grid}>
             {props.items.map((item, index) => (
-                <div key={index} style={styles.row}>
+                <Fragment key={index}>
                     <div style={styles.left}>
                         <strong style={styles.label}>{item.label}</strong>
                     </div>
@@ -57,22 +57,22 @@ export function Timeline(props: {
                         {index < props.items.length - 1 && <div style={styles.line} />}
                     </div>
                     <div style={styles.content}>{item.content}</div>
-                </div>
+                </Fragment>
             ))}
         </div>
     );
 }
 
 const styles = {
-    row: {
-        display: 'flex',
-        alignItems: 'stretch',
-        minWidth: 0,
+    grid: {
+        display: 'grid',
+        gridTemplateColumns: 'minmax(70px, max-content) 15px minmax(0, 1fr)',
+        marginTop: 20,
+        marginBottom: 20,
     },
     left: {
-        width: 70,
-        flexShrink: 0,
         textAlign: 'right',
+        whiteSpace: 'nowrap',
         paddingRight: 12,
         paddingTop: 0,
     },
@@ -81,8 +81,6 @@ const styles = {
     },
     indicator: {
         position: 'relative',
-        width: 15,
-        flexShrink: 0,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -102,7 +100,6 @@ const styles = {
         opacity: 0.4,
     },
     content: {
-        flex: 1,
         minWidth: 0,
         overflowWrap: 'break-word',
         paddingLeft: 12,

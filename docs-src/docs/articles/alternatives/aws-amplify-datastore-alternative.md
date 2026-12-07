@@ -8,8 +8,9 @@ image: /headers/alternatives/aws-amplify-datastore-alternative.jpg
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# RxDB as an AWS Amplify DataStore Alternative
+# <HeadlineWithIcon h1 icon={<img src="/files/alternatives/aws-amplify.svg" alt="AWS Amplify" />}>RxDB as an AWS Amplify DataStore Alternative</HeadlineWithIcon>
 
 <RxdbLogo alt="JavaScript Database" />
 
@@ -487,6 +488,11 @@ db.todos.find({ selector: { done: false } }).$.subscribe(todos => {
 ```
 
 The backend can remain AppSync during migration. Point the RxDB GraphQL replication plugin at the same AppSync endpoint and the data keeps flowing while you replace the client layer.
+
+<MigrationAgentPrompt
+    from="AWS Amplify DataStore"
+    task="Migrate this project from AWS Amplify DataStore to RxDB. Then show me how the sync works with my own backend and the difference in query capabilities"
+/>
 
 ---
 

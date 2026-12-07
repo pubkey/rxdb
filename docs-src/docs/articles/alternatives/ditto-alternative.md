@@ -178,6 +178,11 @@ Ditto is the better tool when:
 
 If instead your client is a browser or a JavaScript runtime, you want to keep the backend you already have, or you need the source of the database you ship, RxDB fits better.
 
+<MigrationAgentPrompt
+    from="Ditto"
+    task="Migrate this project from Ditto to RxDB. Then show me how the sync works with my own backend and the difference in the JavaScript runtimes it runs in"
+/>
+
 ## FAQ
 
 <Faq>

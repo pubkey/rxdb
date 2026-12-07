@@ -6,6 +6,7 @@ export function IconPremium(props: {
     stroke?: string;
 }) {
     return  <svg
+    className="rxui-icon-premium"
     xmlns="http://www.w3.org/2000/svg"
     width={props.width ?? 25}
     height={props.height ?? 25}
@@ -30,7 +31,7 @@ export function IconPremium(props: {
  */
 export function PremiumIcon() {
     return <span
-        className="premium-icon"
+        className="premium-icon rxui-icon-premium-icon"
         role="img"
         aria-label="RxDB Premium"
         title="RxDB Premium"

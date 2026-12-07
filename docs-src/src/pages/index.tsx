@@ -1,5 +1,6 @@
 import Layout from '@theme/Layout';
 import Head from '@docusaurus/Head';
+import useBrokenLinks from '@docusaurus/useBrokenLinks';
 
 import {
   ensureNotFalsy,
@@ -237,6 +238,7 @@ export default function Home(props: {
 
   // const [starterPackOpen, setStarterPackOpen] = useState(false);
   const reviewsRef = useRef<HTMLDivElement>(null);
+  useBrokenLinks().collectAnchor('reviews');
   const realtimeRef = useRef<HTMLDivElement>(null);
   const replicationRef = useRef<HTMLDivElement>(null);
   const offlineRef = useRef<HTMLDivElement>(null);

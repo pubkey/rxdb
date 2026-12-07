@@ -193,6 +193,11 @@ Use one of the [Replication Plugins](../replication.md) to connect with your pre
 - **Avoid Vendor Lock-In**: If you anticipate needing to move or adapt your backend later, you can do so without rewriting how your client manages its data.
 - **Peer-to-Peer Collaboration**: Whether you need quick demos or real production use, [WebRTC replication](../replication-webrtc.md) can link your users directly without central coordination of data storage.
 
+<MigrationAgentPrompt
+    from="Firebase Realtime Database"
+    task="Migrate this project from the Firebase Realtime Database to RxDB. Then show me the difference in query capabilities, offline support and read latency"
+/>
+
 ## FAQ
 
 <Faq>

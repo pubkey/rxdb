@@ -33,7 +33,7 @@ export function Tag(props: {
                 lineHeight: '100%'
             }}
             className={
-                'margin-right-10-6 ' +
+                'rxui-tag margin-right-10-6 ' +
                 (props.wideMode ? 'font-20-14' : 'font-16-14') +
                 ' ' +
                 (props.wideMode ? 'padding-side-16-12' : 'padding-side-10-12') +

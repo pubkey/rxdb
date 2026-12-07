@@ -174,6 +174,11 @@ A typical Hoodie migration follows these steps:
 
 If you currently use PouchDB directly (with or without Hoodie), the migration is even smaller: replace the PouchDB instance with an RxDB collection, keep the same CouchDB server, and gain schemas, observables, and conflict handling on top.
 
+<MigrationAgentPrompt
+    from="Hoodie"
+    task="Migrate this project from Hoodie to RxDB and keep the CouchDB sync with the RxDB CouchDB replication. Then show me the difference in query speed and reactive queries"
+/>
+
 ## FAQ
 
 <Faq>

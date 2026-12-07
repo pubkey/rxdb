@@ -3,7 +3,7 @@ import { IconProps } from './arrow-right';
 
 export function IconArrowUpRight({ style, className }: IconProps) {
     return (
-        <div style={style} className={className}>
+        <div style={style} className={'rxui-icon-arrow-up-right' + (className ? ' ' + className : '')}>
             <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
