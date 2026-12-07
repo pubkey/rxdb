@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the nested accessors `myDocument.nested['a.b$']` and `myDocument.nested['a.b$$']` observed the path `nested.a.b` instead of the key `a.b`, and reading a missing key like `myDocument.nested['a.b']` returned the value of `nested.a.b`",
+    "links": [],
+    "priority": 3
+}

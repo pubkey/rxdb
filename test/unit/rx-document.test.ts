@@ -1,6 +1,6 @@
 import assert from 'assert';
 import AsyncTestUtil, { wait } from 'async-test-util';
-import { Observable } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 
 import config from './config.ts';
 import {
@@ -241,6 +241,54 @@ describe('rx-document.test.js', () => {
             assert.deepStrictEqual(doc.meta.a.inner, { y: 55 });
             assert.deepStrictEqual(doc.get('meta.a.inner'), { y: 55 });
             assert.strictEqual(doc.get('meta.a.x'), 5);
+            await db.close();
+        });
+        it('nested observables and missing keys must use the key that contains path syntax characters', async () => {
+            type DocType = {
+                id: string;
+                meta: Record<string, any>;
+            };
+            const db = await createRxDatabase<{ docs: RxCollection<DocType>; }>({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            const collections = await db.addCollections({
+                docs: {
+                    schema: {
+                        version: 0,
+                        primaryKey: 'id',
+                        type: 'object',
+                        properties: {
+                            id: {
+                                type: 'string',
+                                maxLength: 100
+                            },
+                            meta: {
+                                type: 'object'
+                            }
+                        }
+                    }
+                }
+            });
+            const doc = await collections.docs.insert({
+                id: 'foobar',
+                meta: {
+                    'a.b': 'dotted',
+                    a: { b: 'nested' },
+                    'x.y': { z: 1 }
+                }
+            });
+            assert.strictEqual(await firstValueFrom(doc.meta['a.b$']), 'dotted');
+            assert.deepStrictEqual(await firstValueFrom(doc.meta['x.y$']), { z: 1 });
+
+            const other = await collections.docs.insert({
+                id: 'other',
+                meta: {
+                    a: { b: 'nested' }
+                }
+            });
+            assert.strictEqual(other.meta['a.b'], undefined);
+            assert.strictEqual(other.meta.a.b, 'nested');
             await db.close();
         });
         it('get undefined on undefined value', async () => {
