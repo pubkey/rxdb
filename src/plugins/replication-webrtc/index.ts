@@ -421,6 +421,8 @@ export class RxWebRTCReplicationPool<RxDocType, PeerType> {
                 .map((peer: PeerType) => this.removePeer(peer))
         );
         await this.connectionHandler.close();
+        this.peerStates$.complete();
+        this.error$.complete();
     }
 }
 

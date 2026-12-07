@@ -745,5 +745,41 @@ describe('replication-webrtc.test.ts', function () {
             await collection.database.close();
         });
     });
+    describe('cancel', () => {
+        it('should complete the observables of the pool when the collection is closed', async () => {
+            type FakePeer = { id: string; };
+            const handler: WebRTCConnectionHandler<FakePeer> = {
+                connect$: new Subject<FakePeer>(),
+                disconnect$: new Subject<FakePeer>(),
+                message$: new Subject<PeerWithMessage<FakePeer>>(),
+                response$: new Subject<PeerWithResponse<FakePeer>>(),
+                error$: new Subject<any>(),
+                send: () => Promise.resolve(),
+                close: () => Promise.resolve()
+            };
+            const collection = await humansCollection.create(0);
+            const pool = await replicateWebRTC<any, FakePeer>({
+                collection,
+                topic: randomToken(10),
+                connectionHandlerCreator: () => Promise.resolve(handler),
+                pull: {},
+                push: {}
+            });
+
+            let errorCompleted = false;
+            let peerStatesCompleted = false;
+            pool.error$.subscribe({ complete: () => errorCompleted = true });
+            pool.peerStates$.subscribe({ complete: () => peerStatesCompleted = true });
+            let firstPeerSettled = false;
+            pool.awaitFirstPeer().then(
+                () => firstPeerSettled = true,
+                () => firstPeerSettled = true
+            );
+
+            await collection.database.close();
+
+            await waitUntil(() => errorCompleted && peerStatesCompleted && firstPeerSettled, 1000);
+        });
+    });
     describe('ISSUES', () => { });
 });
