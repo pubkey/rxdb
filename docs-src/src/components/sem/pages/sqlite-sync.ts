@@ -144,6 +144,7 @@ export const SEM_PAGE_SQLITE_SYNC: SemPageData = {
      * a: control.
      * b: hero copy that leads with offline writes instead of SQLite.
      * c: shorter page, conflict handling moves up and "not for" is skipped.
+     * d: the same hero content, centered instead of split.
      */
     variations: {
         a: {},
@@ -157,6 +158,11 @@ export const SEM_PAGE_SQLITE_SYNC: SemPageData = {
         },
         c: {
             order: ['hero', 'proof', 'problem', 'trophy-github', 'conflicts', 'simulation', 'steps', 'compat', 'trophy-discord', 'faq', 'final']
+        },
+        d: {
+            sections: {
+                hero: { type: 'hero-centered' }
+            }
         }
     }
 };

@@ -32,18 +32,6 @@ function StateStack(props: { active: number; states: ReactNode[]; style?: React.
     </div>;
 }
 
-const smallButton: React.CSSProperties = {
-    border: '2px solid #2c3550',
-    background: '#141826',
-    color: '#fff',
-    fontFamily: 'inherit',
-    fontSize: 15,
-    fontWeight: 700,
-    padding: '12px 18px',
-    cursor: 'pointer',
-    textAlign: 'left',
-};
-
 type PreparedBenchmark = { db: RxDatabase; };
 
 /**
@@ -199,9 +187,9 @@ export function GoalRouter(props: { options: { title: ReactNode; text?: ReactNod
         >
             <span style={{ color: '#fff', fontWeight: 700, fontSize: 17, marginBottom: 6 }}>{option.title}</span>
             {option.text ? <span style={{ color: '#c9cbd6', fontSize: 14, lineHeight: 1.5, marginBottom: 12 }}>{option.text}</span> : null}
-            <span style={{ marginTop: 'auto', lineHeight: 0 }}><SemArrow style={{ marginLeft: 0 }} /></span>
+            <span className="sem-goal-arrow" style={{ marginTop: 'auto', lineHeight: 0, alignSelf: 'flex-start', transition: 'transform 0.2s ease-out' }}><SemArrow style={{ marginLeft: 0 }} /></span>
         </a>)}
-        <style>{'.sem-goal:hover { border-color: var(--color-top) !important; }'}</style>
+        <style>{'.sem-goal:hover { border-color: var(--color-top) !important; } .sem-goal:hover .sem-goal-arrow { transform: translateX(6px); }'}</style>
     </div>;
 }
 
@@ -224,13 +212,13 @@ export function TwoStepCta(props: {
         <div key="open">
             <div style={{ color: '#fff', fontWeight: 700, marginBottom: 12 }}>{props.question}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: justify }}>
-                {props.options.map((option, i) => <a
+                {props.options.map((option, i) => <Button
                     key={i}
-                    href={option.href} {...primaryLinkProps(option.href)}
+                    href={option.href}
+                    target={primaryLinkProps(option.href).target}
                     tabIndex={open ? 0 : -1}
                     onClick={() => triggerTrackingEvent(props.trackingId + '_' + i, 0.5)}
-                    style={{ ...smallButton, textDecoration: 'none', borderColor: 'var(--color-top)' }}
-                >{option.label}<SemArrow /></a>)}
+                >{option.label}<SemArrow /></Button>)}
             </div>
         </div>
     ]} />;

@@ -352,6 +352,11 @@ export type SemSection = SemSectionBase & (
         eyebrow?: SemText;
         title: SemText;
         text: SemText;
+        /**
+         * (optional) Check-marked lines below the text. The list is
+         * centered, the lines are left-aligned.
+         */
+        bullets?: SemText[];
         install?: boolean | string;
         agentPrompt?: SemAgentPrompt;
         ctas?: SemCtaGroup;

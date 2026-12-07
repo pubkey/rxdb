@@ -146,6 +146,7 @@ export const SEM_PAGE_SUPABASE_OFFLINE: SemPageData = {
      * a: control.
      * b: an agent prompt section directly after the proof bar.
      * c: the card style for the footer.
+     * d: the same hero content, centered instead of split.
      */
     variations: {
         a: {},
@@ -165,6 +166,11 @@ export const SEM_PAGE_SUPABASE_OFFLINE: SemPageData = {
         },
         c: {
             finalCtaStyle: 'card'
+        },
+        d: {
+            sections: {
+                hero: { type: 'hero-centered' }
+            }
         }
     }
 };

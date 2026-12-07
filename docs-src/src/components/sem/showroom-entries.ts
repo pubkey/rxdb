@@ -90,6 +90,31 @@ export const SHOWROOM_ENTRIES: ShowroomEntry[] = [
         text: 'Install it from npm or let your coding agent set it up.',
         blocks: [{ type: 'agent-prompt' }, { type: 'github-stars' }]
     }),
+    section('Heroes', 'hero-centered', 'text and buttons only', {
+        type: 'hero-centered',
+        eyebrow: 'Offline-First',
+        title: 'Apps That Work **Without a Connection**',
+        text: 'RxDB stores the data on the device and syncs it with your backend when the connection is back.',
+        ctas: CTAS
+    }),
+    section('Heroes', 'hero-centered', 'bullets, agent prompt, code tabs', {
+        type: 'hero-centered',
+        eyebrow: 'SQLite Sync',
+        title: '**SQLite Sync** With the Backend You Already Run',
+        text: 'RxDB puts a replication layer on top of SQLite that pushes local writes, pulls remote changes and resolves conflicts.',
+        bullets: ['SQLite on mobile, desktop and Node.js', 'Sync with any backend', 'Queries that update the UI on change'],
+        agentPrompt: {},
+        ctas: CTAS,
+        visual: { type: 'code-tabs', tabs: [{ label: 'database.ts', code: SNIPPET_CREATE }, { label: 'todos.ts', code: SNIPPET_QUERY }] }
+    }),
+    section('Heroes', 'hero-centered', 'install box and benchmark race', {
+        type: 'hero-centered',
+        eyebrow: 'IndexedDB Performance',
+        title: 'Fix **IndexedDB Performance** Without Rewriting Your Queries',
+        text: 'Swap the storage under the same query API and measure the difference.',
+        install: true,
+        visual: { type: 'benchmark', chart: { title: 'Find 3000 documents by query', metric: 'find-by-query', storages: ['Dexie.js', 'IndexedDB', 'OPFS (Worker)'], labels: ['Dexie.js storage (free)', 'IndexedDB storage', 'OPFS storage'], highlight: 'fastest', race: true } }
+    }),
     section('Heroes', 'hero-video', 'default video', {
         type: 'hero-video',
         eyebrow: 'Local-First Database',

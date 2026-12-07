@@ -185,28 +185,16 @@ export function InstallCommand(props: { command?: string; }) {
             overflow: 'hidden',
             textOverflow: 'ellipsis',
         }}><span style={{ color: 'var(--color-top)' }}>$</span> {command}</code>
-        <button
-            type="button"
+        <Button
+            primary
             onClick={() => {
                 navigator.clipboard?.writeText(command);
                 setCopied(true);
                 triggerTrackingEvent('sem_install_copy', 0.3);
                 setTimeout(() => setCopied(false), 1500);
             }}
-            style={{
-                border: 'none',
-                borderLeft: '2px solid #2c3550',
-                background: '#141826',
-                color: copied ? '#50FA7B' : '#fff',
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-                fontSize: 13,
-                fontWeight: 700,
-                width: 72,
-                padding: 0,
-                flexShrink: 0,
-            }}
-        >{copied ? 'Copied' : 'Copy'}</button>
+            style={{ height: 'auto', width: 84, padding: 0, fontSize: 14, flexShrink: 0 }}
+        >{copied ? 'Copied' : 'Copy'}</Button>
     </div>;
 }
 
@@ -300,7 +288,7 @@ export function CenteredHero(props: {
             <p style={{ ...semStyles.lead, fontSize: 19, marginBottom: 32 }}>{props.text}</p>
             {props.below}
         </div>
-        {props.visual ? <div style={{ ...semStyles.inner, marginTop: 48 }}>{props.visual}</div> : null}
+        {props.visual ? <div style={{ ...semStyles.inner, maxWidth: 860, marginTop: 48, textAlign: 'left' }}>{props.visual}</div> : null}
     </section>;
 }
 
@@ -597,16 +585,7 @@ export function BenchmarkBars(props: {
             <div style={{ fontSize: 15, color: '#fff', fontWeight: 700 }}>
                 {props.title} <span style={{ color: '#9aa0b4', fontWeight: 400 }}>(lower is better)</span>
             </div>
-            {props.race ? <button type="button" onClick={() => setRun(r => r + 1)} style={{
-                border: '2px solid #2c3550',
-                background: 'transparent',
-                color: '#c9cbd6',
-                fontFamily: 'inherit',
-                fontSize: 12,
-                padding: '3px 10px',
-                cursor: 'pointer',
-                flexShrink: 0,
-            }}>Replay</button> : null}
+            {props.race ? <Button onClick={() => setRun(r => r + 1)} style={{ height: 32, fontSize: 13, flexShrink: 0 }}>Replay</Button> : null}
         </div>
         {props.rows.map(row => {
             const shown = Math.min(elapsed, row.value);

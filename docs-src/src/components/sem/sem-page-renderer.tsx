@@ -474,6 +474,11 @@ function renderSemSectionContent(section: SemSection, page: SemPageData): ReactN
                 title={semInline(section.title)}
                 text={semInline(section.text)}
                 below={section.blocks ? renderBlocks(section.blocks, prefix, true) : <>
+                    {section.bullets ? <div style={{ display: 'flex', justifyContent: 'center', textAlign: 'left', marginBottom: 12 }}>
+                        <CheckedList className="rxui-checked-list" style={{ padding: 0, margin: 0 }}>
+                            {section.bullets.map((bullet, i) => <React.Fragment key={i}>{semInline(bullet)}</React.Fragment>)}
+                        </CheckedList>
+                    </div> : null}
                     {renderInstall(section.install, true)}
                     {renderAgentPrompt(section.agentPrompt, prefix, true)}
                     {renderCtas(section.ctas, prefix, true)}

@@ -225,16 +225,7 @@ export function OfflineToggle(props: {
         }
     }
 
-    const controlStyle: React.CSSProperties = {
-        border: '2px solid #2c3550',
-        background: 'transparent',
-        color: '#fff',
-        fontFamily: 'inherit',
-        fontSize: 14,
-        fontWeight: 700,
-        padding: '8px 14px',
-        cursor: 'pointer',
-    };
+    const controlStyle: React.CSSProperties = { height: 38, fontSize: 14 };
 
     const row = (name: string, tag?: ReactNode) => <div key={name} style={{
         display: 'flex',
@@ -275,11 +266,11 @@ export function OfflineToggle(props: {
 
     return <div className="rxui-offline-toggle" style={{ maxWidth: 860, width: '100%' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-            <button type="button" onClick={toggleNetwork} style={{ ...controlStyle, borderColor: online ? '#50FA7B' : '#ff5c7a' }}>
+            <Button onClick={toggleNetwork} style={{ ...controlStyle, borderColor: online ? '#50FA7B' : '#ff5c7a' }}>
                 <span style={{ color: online ? '#50FA7B' : '#ff5c7a' }}>{'●'}</span> {online ? 'Online: go offline' : 'Offline: go online'}
-            </button>
-            <button type="button" onClick={addTodo} style={controlStyle}>Add a todo</button>
-            <button type="button" onClick={reload} style={controlStyle}>Reload both apps</button>
+            </Button>
+            <Button onClick={addTodo} style={controlStyle}>Add a todo</Button>
+            <Button onClick={reload} style={controlStyle}>Reload both apps</Button>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
             {pane(props.localTitle ?? 'Offline-first with RxDB', 'reads and writes on the device', true, localBody, localMessage, '#50FA7B')}
@@ -416,16 +407,7 @@ export function RequestCounter(props: {
             <div style={{ fontSize: 14, color: '#c9cbd6', minHeight: 22 }}>
                 {step.toLocaleString('en-US')} {step === 1 ? 'click' : 'clicks'}{current ? <>: <b style={{ color: '#fff' }}>{current}</b></> : null}
             </div>
-            <button type="button" onClick={restart} style={{
-                border: '2px solid #2c3550',
-                background: 'transparent',
-                color: '#fff',
-                fontFamily: 'inherit',
-                fontSize: 14,
-                fontWeight: 700,
-                padding: '8px 14px',
-                cursor: 'pointer',
-            }}>Restart</button>
+            <Button onClick={restart} style={{ height: 38, fontSize: 14 }}>Restart</Button>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
             {pane(props.serverTitle ?? 'One request per interaction', serverCount, serverLog, false)}

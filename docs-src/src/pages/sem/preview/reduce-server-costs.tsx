@@ -135,6 +135,7 @@ export const PAGE_DATA: SemPageData = {
      * a: control.
      * b: hero copy that leads with the cost instead of the requests.
      * c: the split style for the footer.
+     * d: the same hero content, centered instead of split.
      */
     variations: {
         a: {},
@@ -148,6 +149,11 @@ export const PAGE_DATA: SemPageData = {
         },
         c: {
             finalCtaStyle: 'split'
+        },
+        d: {
+            sections: {
+                hero: { type: 'hero-centered' }
+            }
         }
     }
 };

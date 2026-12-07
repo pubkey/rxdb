@@ -118,6 +118,7 @@ export const PAGE_DATA: SemPageData = {
      *    ?utm_term=firebase+alternative.
      * c: the comparison article is the primary call to action and the
      *    latency section is removed.
+     * d: the same hero content, centered instead of split.
      */
     keywords: ['Firestore Alternative', 'Firebase Alternative', 'Firestore Offline'],
     variations: {
@@ -139,6 +140,11 @@ export const PAGE_DATA: SemPageData = {
                     }
                 },
                 latency: null
+            }
+        },
+        d: {
+            sections: {
+                hero: { type: 'hero-centered' }
             }
         }
     }

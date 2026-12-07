@@ -134,6 +134,7 @@ export const PAGE_DATA: SemPageData = {
      * b: the offline test is the first thing after the hero, without the
      *    proof bar.
      * c: the hero shows the replication diagram instead of code.
+     * d: the same hero content, centered instead of split.
      */
     variations: {
         a: {},
@@ -143,6 +144,11 @@ export const PAGE_DATA: SemPageData = {
         c: {
             sections: {
                 hero: { visual: { type: 'replication-diagram' } }
+            }
+        },
+        d: {
+            sections: {
+                hero: { type: 'hero-centered' }
             }
         }
     }

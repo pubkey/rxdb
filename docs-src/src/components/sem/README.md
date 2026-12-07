@@ -34,6 +34,8 @@ Each page has the control `a` and two variations that use a different kind of ch
 | Offline-ready apps | offline test right after the hero, proof bar skipped (`order`) | replication diagram instead of code in the hero (nested field in `sections`) |
 | Reduce server costs | hero copy that leads with the cost (`sections`) | footer look (`finalCtaStyle`) |
 
+Every example page also has the variation `d`, which renders the same hero content as `hero-centered` instead of `hero-split` (`sections` with a changed `type`).
+
 ## Page
 
 ```json
@@ -60,7 +62,7 @@ Every section has an `id` (unique on the page), a `type`, and optionally `hidden
 | `type` | Main fields |
 | --- | --- |
 | `hero-split` | `title`, `text`, `bullets`, `notice`, `install`, `ctas`, `visual` |
-| `hero-centered` | `title`, `text`, `install`, `ctas`, `visual` |
+| `hero-centered` | `title`, `text`, `bullets`, `install`, `ctas`, `visual` |
 | `hero-video` | `title`, `text`, `video` (default: the main RxDB video), `install`, `ctas` |
 | `hero-demo` | `title`, `text`, `ctas` (the offline-sync demo with two phones) |
 | `hero-offer` | `title`, `text`, `stats`, `offer` (`title`, `items`, `cta`, `note`) |

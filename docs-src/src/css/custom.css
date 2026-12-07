@@ -897,6 +897,11 @@ body {
     padding: 6px 25px;
 }
 
+/* the pixel arrow is white, so it is inverted on the white hover background of secondary buttons */
+.rxui-button-secondary:hover .rxui-icon-arrow-right-pixel {
+    filter: invert(1);
+}
+
 @media (max-width: 480px) {
     .padding-button {
         padding: 6px 15px;
@@ -1896,7 +1901,31 @@ html #cc-main a {
 /* list area */
 .side-tabs.small .side-tabs__list {
     flex-direction: row !important;
-    flex-wrap: wrap;
+    mask-image: -webkit-gradient(linear,
+            left top,
+            right top,
+            from(rgb(0, 0, 0)),
+            color-stop(70%, rgb(0, 0, 0)),
+            to(rgba(0, 0, 0, 0)));
+    padding-right: 80px;
+
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scroll-snap-type: x mandatory;
+    cursor: grab;
+    scrollbar-width: none;
+}
+
+/* dragging cursor */
+.side-tabs.small .side-tabs__list.is-dragging {
+    cursor: grabbing;
+}
+
+/* prevent selection while dragging */
+.side-tabs.small .side-tabs__list.is-dragging,
+.side-tabs.small .side-tabs__list.is-dragging * {
+    user-select: none;
 }
 
 /* tab styling */
@@ -2610,15 +2639,6 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
 
 .rxui-code-tabs .side-tabs__tab--active {
     background-color: var(--bg-color-code);
-}
-
-/* SEM data flow pipeline: the stage tabs stay in one row and scroll sideways */
-.rxui-data-flow-pipeline .side-tabs.small .side-tabs__list {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding-top: 3px;
-    scrollbar-width: thin;
 }
 
 .rxui-admonition p:last-child,

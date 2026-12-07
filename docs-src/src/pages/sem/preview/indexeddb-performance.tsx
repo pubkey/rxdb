@@ -198,6 +198,7 @@ export const PAGE_DATA: SemPageData = {
      * a: control.
      * b: hero copy that leads with the symptom of the visitor's app.
      * c: the live benchmark directly after the proof bar.
+     * d: the same hero content, centered instead of split.
      */
     variations: {
         a: {},
@@ -211,6 +212,11 @@ export const PAGE_DATA: SemPageData = {
         },
         c: {
             order: ['hero', 'proof', 'try', 'causes', 'fixes', 'trophy-github', 'benchmarks', 'swap', 'trophy-discord', 'quiz', 'not-for', 'faq', 'final']
+        },
+        d: {
+            sections: {
+                hero: { type: 'hero-centered' }
+            }
         }
     }
 };
