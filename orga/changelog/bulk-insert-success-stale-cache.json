@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX reading `success` of a `bulkInsert()` result after another instance or a replication changed the inserted documents made `getLatest()`, `RxDocument.$` and `findOne()` by id return the old document state",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pulls",
+            "linkText": "PR"
+        }
+    ],
+    "priority": 5
+}

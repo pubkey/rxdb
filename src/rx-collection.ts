@@ -546,6 +546,8 @@ export class RxCollectionBase<
          */
         let rxDocuments: RxDocument<RxDocumentType, OrmMethods, Reactivity>[];
         const collection = this;
+        const changeEventBuffer = this._changeEventBuffer;
+        const counterAfterWrite = changeEventBuffer.getCounter();
         const ret = {
             get success() {
                 if (!rxDocuments) {
@@ -555,6 +557,15 @@ export class RxCollectionBase<
                         results
                     );
                     rxDocuments = mapDocumentsDataToCacheDocs<RxDocumentType, OrmMethods>(collection._docCache, success) as any;
+                    /**
+                     * The written states are older than the stored ones
+                     * when the documents have been changed in the meantime.
+                     */
+                    if (changeEventBuffer.getCounter() !== counterAfterWrite) {
+                        collection._docCache.onChangeEvents(
+                            changeEventBuffer.getFrom(counterAfterWrite + 1) || changeEventBuffer.getBuffer()
+                        );
+                    }
                 }
                 return rxDocuments;
             },
