@@ -57,6 +57,7 @@ import { SimpleHumanAgeDocumentType } from '../../src/plugins/test-utils/schema-
 import { RxDBLeaderElectionPlugin } from '../../plugins/leader-election/index.mjs';
 import { RxDBUpdatePlugin } from '../../plugins/update/index.mjs';
 import { RxDBLocalDocumentsPlugin } from '../../plugins/local-documents/index.mjs';
+import { wrappedKeyEncryptionCryptoJsStorage } from '../../plugins/encryption-crypto-js/index.mjs';
 
 
 describe('migration-schema.test.ts', function () {
@@ -1475,6 +1476,80 @@ describe('migration-schema.test.ts', function () {
             const items = await collections2.mycollection.find().exec();
             assert.strictEqual(items.length, 0);
             await db2.close();
+        });
+        [
+            { name: 'adds', encrypted0: [] as string[], encrypted1: ['note'] },
+            { name: 'removes', encrypted0: ['note'], encrypted1: [] as string[] }
+        ].forEach(variant => {
+            it('should continue the replication when the migration ' + variant.name + ' encrypted fields', async () => {
+                const storage = wrappedKeyEncryptionCryptoJsStorage({ storage: config.storage.getStorage() });
+                const password = 'myLongAndStupidPassword';
+                const name = randomToken(10);
+                type TodoDocType = { id: string; name: string; note?: string; };
+                const todoSchema = (version: number, encrypted: string[]): RxJsonSchema<TodoDocType> => ({
+                    version,
+                    primaryKey: 'id',
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string', maxLength: 100 },
+                        name: { type: 'string' },
+                        note: { type: 'string' }
+                    },
+                    required: ['id', 'name'],
+                    encrypted
+                });
+                const assumedMasterStates: any[] = [];
+                const errors: any[] = [];
+                function startReplication(collection: RxCollection<TodoDocType>) {
+                    const state = replicateRxCollection<TodoDocType, any>({
+                        collection,
+                        replicationIdentifier: 'replicate-encrypted-' + name,
+                        live: false,
+                        waitForLeadership: false,
+                        pull: {
+                            handler: () => Promise.resolve({ checkpoint: null, documents: [] })
+                        },
+                        push: {
+                            handler: (rows) => {
+                                rows.forEach(row => assumedMasterStates.push(row.assumedMasterState));
+                                return Promise.resolve([]);
+                            }
+                        }
+                    });
+                    state.error$.subscribe(err => errors.push(err));
+                    return state;
+                }
+
+                const db = await createRxDatabase({ name, storage, password, multiInstance: false });
+                await db.addCollections({ todos: { schema: todoSchema(0, variant.encrypted0) } });
+                await db.todos.insert({ id: 'todo1', name: 'Learn RxDB', note: 'secret' });
+                const replicationState = startReplication(db.todos);
+                await replicationState.awaitInitialReplication();
+                await replicationState.cancel();
+                await db.close();
+
+                const db2 = await createRxDatabase({ name, storage, password, multiInstance: false });
+                await db2.addCollections({
+                    todos: {
+                        schema: todoSchema(1, variant.encrypted1),
+                        migrationStrategies: { 1: (docData: any) => docData }
+                    }
+                });
+                const doc = await db2.todos.findOne('todo1').exec(true);
+                await doc.incrementalPatch({ name: 'changed' });
+                const replicationState2 = startReplication(db2.todos);
+                await Promise.race([
+                    replicationState2.awaitInitialReplication(),
+                    wait(3000)
+                ]);
+                await replicationState2.cancel();
+
+                assert.deepStrictEqual(errors.map(err => err.code), []);
+                assert.strictEqual(assumedMasterStates.length, 2);
+                assert.strictEqual(assumedMasterStates[1].name, 'Learn RxDB');
+                assert.strictEqual(assumedMasterStates[1].note, 'secret');
+                await db2.close();
+            });
         });
     });
 

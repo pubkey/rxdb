@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the replication failed after a schema migration that added or removed encrypted fields, because the migrated replication meta data was stored with the encryption setting of the old schema",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/TODO",
+            "linkText": "#TODO"
+        }
+    ],
+    "priority": 5
+}
