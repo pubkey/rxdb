@@ -27,7 +27,7 @@ import {
 } from '../plugins/test-utils/index.mjs';
 
 import { RxDBDevModePlugin } from '../plugins/dev-mode/index.mjs';
-import { waitUntil } from 'async-test-util';
+import { wait, waitUntil } from 'async-test-util';
 
 import {
     CollectionReference,
@@ -434,6 +434,41 @@ describe('replication-firestore.test.ts', function () {
             const serverDoc: any = ensureNotFalsy(docsOnServer.find(d => d.id === 'server-only-field'));
             assert.strictEqual(serverDoc.age, 2);
             assert.strictEqual(serverDoc.serverOnly, 'keep-me');
+
+            await collection.database.close();
+        });
+        it('should push a local change of a document that has an id field on the server which is not in the schema', async () => {
+            const firestoreState = getFirestoreState();
+            await setDoc(
+                DocRef(firestoreState.collection, 'stray-id'),
+                { ...makeFirestoreHumanDocument(schemaObjects.humanData('stray-id', 35)), _deleted: false }
+            );
+            const collection = await humansCollection.create(0);
+            await syncOnce(collection, firestoreState);
+
+            const doc = await collection.findOne('stray-id').exec(true);
+            await doc.incrementalPatch({ age: 50 });
+
+            const replicationState = replicateFirestore({
+                replicationIdentifier: firestoreState.projectId,
+                collection,
+                firestore: firestoreState,
+                live: false,
+                pull: {},
+                push: {}
+            });
+            const errors: any[] = [];
+            replicationState.error$.subscribe(err => errors.push(err));
+            await Promise.race([
+                replicationState.awaitInitialReplication(),
+                wait(5000)
+            ]);
+            await replicationState.cancel();
+            assert.deepStrictEqual(errors.map(err => err.code), []);
+
+            const docsOnServer = await getAllDocsOfFirestore(firestoreState);
+            const serverDoc: any = ensureNotFalsy(docsOnServer.find(d => d.id === 'stray-id'));
+            assert.strictEqual(serverDoc.age, 50);
 
             await collection.database.close();
         });
