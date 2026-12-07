@@ -12,11 +12,12 @@ SEM landingpages are built from sections. A page is a JSON object that lists its
 
 ## Example Pages
 
-Three complete keyword pages show how the section and block types are combined, and how a/b tests are written. Use them as a reference when you write a new page.
+Four complete keyword pages show how the section and block types are combined, and how a/b tests are written. Use them as a reference when you write a new page.
 
 - **SQLite sync** at `/sem/preview/sqlite-sync`: data in [`pages/sqlite-sync.ts`](./pages/sqlite-sync.ts), route in [`src/pages/sem/preview/sqlite-sync.tsx`](../../pages/sem/preview/sqlite-sync.tsx).
 - **Supabase offline** at `/sem/preview/supabase-offline`: data in [`pages/supabase-offline.ts`](./pages/supabase-offline.ts), route in [`src/pages/sem/preview/supabase-offline.tsx`](../../pages/sem/preview/supabase-offline.tsx).
 - **Firestore alternative** at `/sem/preview/firestore-alternative`: data and route in [`src/pages/sem/preview/firestore-alternative.tsx`](../../pages/sem/preview/firestore-alternative.tsx).
+- **IndexedDB performance** at `/sem/preview/indexeddb-performance`: data and route in [`src/pages/sem/preview/indexeddb-performance.tsx`](../../pages/sem/preview/indexeddb-performance.tsx). For visitors with a slow app: causes first, then the measured fix.
 
 Add `?variation=<letter>` to the URL of a preview or template page to see one variation, for example `/sem/preview/sqlite-sync/?variation=b`. The letter is not stored as the visitor's assignment.
 
@@ -27,6 +28,7 @@ Each page has the control `a` and two variations that use a different kind of ch
 | SQLite sync | changed hero copy (`sections`) | new section order, one section skipped (`order`) |
 | Supabase offline | new agent prompt section (`add`) | footer look (`finalCtaStyle`) |
 | Firestore alternative | search keyword in the hero (`keywords`) | swapped call to action, one section removed (`sections` with `null`) |
+| IndexedDB performance | hero copy that names the symptom (`sections`) | live benchmark directly after the proof bar (`order`) |
 
 ## Page
 
