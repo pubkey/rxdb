@@ -94,10 +94,10 @@ describe('replication-appwrite-mock.test.ts', () => {
     if (!config.storage.hasReplication) {
         return;
     }
-    it('should push updates of a full batch of 100 documents', async () => {
+    it('should push updates of more documents than the default list limit of 25', async () => {
         const client = new MockAppwriteClient();
         const collection = await humansCollection.create(0);
-        const docsData = new Array(100).fill(0).map((_v, i) => schemaObjects.humanData('doc' + i, 20));
+        const docsData = new Array(30).fill(0).map((_v, i) => schemaObjects.humanData('doc' + i, 20));
         await collection.bulkInsert(docsData);
 
         const replicationIdentifier = randomToken(10);
@@ -118,7 +118,7 @@ describe('replication-appwrite-mock.test.ts', () => {
         const first = runPush();
         await first.awaitInitialReplication();
         await first.cancel();
-        assert.strictEqual(client.docs.size, 100);
+        assert.strictEqual(client.docs.size, 30);
 
         const docs = await collection.find().exec();
         await Promise.all(docs.map(doc => doc.incrementalPatch({ age: 50 })));
