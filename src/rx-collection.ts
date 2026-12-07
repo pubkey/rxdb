@@ -1302,7 +1302,7 @@ function _upsertWriteData(
     deleteExisting: boolean
 ) {
     return Object.assign({}, writeData, {
-        _attachments: deleteExisting
+        _attachments: deleteExisting || docWriteData._deleted
             ? newAttachments
             : {
                 ...docWriteData._attachments,

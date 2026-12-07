@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `incrementalUpsert()` of a removed document kept the attachments of the removed document whose data was already deleted, so `getData()` of these attachments threw",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/TODO",
+            "linkText": "#TODO"
+        }
+    ],
+    "priority": 5
+}

@@ -1879,6 +1879,25 @@ describe('attachments.test.ts', () => {
             assert.strictEqual(text, 'reinserted content');
             await col.database.close();
         });
+        it('incrementalUpsert() of a removed document must not keep the attachments of the removed document', async () => {
+            const col = await humansCollection.createAttachments(0);
+            const docData = schemaObjects.humanData('reupserted');
+            const doc = await col.insert(docData);
+            await doc.putAttachment({
+                id: 'removed.txt',
+                type: 'text/plain',
+                data: createBlob('removed content', 'text/plain')
+            });
+            await doc.getLatest().remove();
+
+            const upserted = await col.incrementalUpsert(docData);
+            assert.deepStrictEqual(upserted.allAttachments().map(a => a.id), []);
+            assert.strictEqual(upserted.getAttachment('removed.txt'), null);
+
+            const found = await col.findOne('reupserted').exec(true);
+            assert.deepStrictEqual(found.allAttachments().map(a => a.id), []);
+            await col.database.close();
+        });
     });
     describe('issues', () => {
         it('#455 attachments not working', async () => {
