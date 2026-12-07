@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `replicateWithWebsocketServer()` and `getRxStorageRemoteWebsocket()` accepted the `ws` client options like `origin`, `headers` or `rejectUnauthorized` in their typings but did not pass them to the WebSocket.",
+    "links": [],
+    "priority": 4
+}
