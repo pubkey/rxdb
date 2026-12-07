@@ -8,8 +8,9 @@ image: /headers/alternatives/pouchdb-alternative.jpg
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-# RxDB as a PouchDB Alternative
+# <HeadlineWithIcon h1 icon={<img src="/files/icons/pouchdb.svg" alt="PouchDB" />}>RxDB as a PouchDB Alternative</HeadlineWithIcon>
 
 <RxdbLogo alt="JavaScript Database" />
 
