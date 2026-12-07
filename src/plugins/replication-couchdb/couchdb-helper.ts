@@ -18,7 +18,7 @@ export function mergeUrlQueryParams(
 ): string {
     return Object.entries(params)
         .filter(([_k, value]) => typeof value !== 'undefined')
-        .map(([key, value]) => key + '=' + value)
+        .map(([key, value]) => key + '=' + encodeURIComponent(String(value)))
         .join('&');
 }
 

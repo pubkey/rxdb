@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>RxDB electron unit tests</title>
+</head>
+
+<body>
+    <div id="mocha"></div>
+    <script src="/mocha.js"></script>
+    <script>
+        const env = window.__karma__.config.env;
+
+        /**
+         * The reporter logs printf-like format strings, but the main process
+         * only gets the first argument of a console.log() call.
+         * So the arguments are formatted here before they are logged.
+         */
+        const nativeConsoleLog = console.log.bind(console);
+        Mocha.reporters.Base.consoleLog = (format = '', ...args) => {
+            nativeConsoleLog(
+                String(format)
+                    .replace(/%[sdo]/g, match => args.length > 0 ? String(args.shift()) : match)
+                    .concat(args.map(arg => ' ' + arg).join(''))
+            );
+        };
+        mocha.setup({
+            ui: 'bdd',
+            bail: true,
+            // prints to the console, the main process forwards that to the terminal
+            reporter: 'spec',
+            color: false,
+            timeout: 120000,
+            grep: env.MOCHA_GREP || undefined
+        });
+    </script>
+    <script src="/unit.test.bundle.js"></script>
+    <script>
+        mocha.run(failures => window.rxdbUnitTestDone(failures));
+    </script>
+</body>
+
+</html>

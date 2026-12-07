@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX When a schema migration strategy changed the `data` of an attachment, the migrated attachment kept the digest of the old data. A later `putAttachment()` with the old data was then not stored, because the storage saw an unchanged digest, and `getData()` kept returning the data from the migration. The migration now computes the digest from the new data",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9906",
+            "linkText": "#9906"
+        }
+    ],
+    "priority": 4
+}

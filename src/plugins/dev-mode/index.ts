@@ -27,7 +27,7 @@ import { checkMangoQuery, checkQuery, ensureCountQueryWriteMethodsThrow, isQuery
 import { newRxError } from '../../rx-error.ts';
 import { DeepReadonly } from '../../types/util.ts';
 import { deepFreeze } from '../../plugins/utils/index.ts';
-import { checkWriteRows, ensurePrimaryKeyValid } from './check-document.ts';
+import { checkWriteRows, ensurePathCanBeObserved, ensurePrimaryKeyValid } from './check-document.ts';
 import { addDevModeTrackingIframe } from './dev-mode-tracking.ts';
 import {
     rememberResetCollectionOnSchemaChange,
@@ -94,6 +94,16 @@ export const RxDBDevModePlugin: RxPlugin = {
                     '---------------------------------------------------------------------'
                 ].join('\n')
             );
+        }
+    },
+    prototypes: {
+        RxDocument: (proto: any) => {
+            const getObservable = proto.get$;
+            proto.get$ = function (this: RxDocument, path: string) {
+                const ret = getObservable.call(this, path);
+                ensurePathCanBeObserved(this.collection.schema.jsonSchema, path);
+                return ret;
+            };
         }
     },
     overwritable: {

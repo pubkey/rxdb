@@ -28,10 +28,10 @@
     "@angular/forms": "22.3.0",
     "@angular/platform-browser": "22.3.0",
     "@angular/router": "22.3.0",
-    "@capacitor/android": "8.6.2",
-    "@capacitor/core": "8.6.2",
-    "@capacitor/ios": "8.6.2",
-    "@ionic/angular": "9.0.13",
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3",
+    "@ionic/angular": "9.0.14",
     "ionicons": "8.1.1",
     "rxdb": "file:rxdb-local.tgz",
     "rxjs": "7.8.2",
@@ -42,11 +42,11 @@
     "@angular/build": "22.3.0",
     "@angular/cli": "22.3.0",
     "@angular/compiler-cli": "22.3.0",
-    "@capacitor/cli": "8.6.2",
+    "@capacitor/cli": "8.6.3",
     "async-test-util": "2.5.0",
     "concurrently": "10.0.7",
     "local-web-server": "5.4.2",
-    "testcafe": "3.7.7",
+    "testcafe": "3.7.8",
     "typescript": "6.0.3"
   }
 }

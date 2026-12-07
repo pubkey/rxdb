@@ -805,6 +805,28 @@ describe('attachments.test.ts', () => {
             assert.strictEqual(data, insertData);
             c.database.close();
         });
+        it('should re-insert a removed document with an encrypted inline attachment', async () => {
+            const c = await createEncryptedAttachmentsCollection(0);
+            const docData = schemaObjects.humanData();
+            const doc = await c.insert(docData);
+            await doc.remove();
+
+            const insertData = 'foo bar aaa';
+            await c.insert({
+                ...docData,
+                _attachments: [{
+                    id: 'cat.txt',
+                    type: 'text/plain',
+                    data: createBlob(insertData, 'text/plain')
+                }]
+            });
+
+            const reInserted = await c.findOne(docData.passportId).exec(true);
+            const attachment = ensureNotFalsy(reInserted.getAttachment('cat.txt'));
+            const data = await attachment.getStringData();
+            assert.strictEqual(data, insertData);
+            c.database.close();
+        });
         it('should be able to render an encrypted stored image attachment', async () => {
             if (isNode || isDeno || isBun) {
                 return;
@@ -1281,6 +1303,80 @@ describe('attachments.test.ts', () => {
 
             db2.close();
         });
+        it('should store the data of a later write after the attachment data was changed during migration', async () => {
+            const dbName = randomToken(10);
+            type DocData = {
+                id: string;
+            };
+            const schema0: RxJsonSchema<DocData> = {
+                version: 0,
+                primaryKey: 'id',
+                type: 'object',
+                properties: {
+                    id: {
+                        type: 'string',
+                        maxLength: 100
+                    }
+                },
+                attachments: {},
+                required: ['id']
+            };
+            const schema1: RxJsonSchema<DocData> = clone(schema0);
+            schema1.version = 1;
+
+            const db = await createRxDatabase({
+                name: dbName,
+                storage: config.storage.getStorage(),
+            });
+            const col = await db.addCollections({
+                heroes: {
+                    schema: schema0
+                }
+            });
+            const doc: RxDocument<DocData> = await col.heroes.insert({
+                id: 'alice'
+            });
+            await doc.putAttachment({
+                id: 'foobar',
+                data: createBlob('barfoo1', 'text/plain'),
+                type: 'text/plain'
+            });
+            await db.close();
+
+            const db2 = await createRxDatabase({
+                name: dbName,
+                storage: config.storage.getStorage(),
+            });
+            const migrationStrategies: MigrationStrategies = {
+                1: async (oldDoc: RxDocumentWriteData<DocData>) => {
+                    const attachments = ensureNotFalsy(oldDoc._attachments);
+                    attachments.foobar = {
+                        ...attachments.foobar,
+                        data: await createBlob('barfoo2', attachments.foobar.type)
+                    };
+                    return oldDoc;
+                }
+            };
+            const col2 = await db2.addCollections({
+                heroes: {
+                    schema: schema1,
+                    migrationStrategies
+                }
+            });
+
+            const doc2: RxDocument<DocData> = await col2.heroes.findOne().exec(true);
+            assert.strictEqual(await ensureNotFalsy(doc2.getAttachment('foobar')).getStringData(), 'barfoo2');
+
+            await doc2.putAttachment({
+                id: 'foobar',
+                data: createBlob('barfoo1', 'text/plain'),
+                type: 'text/plain'
+            });
+            const doc3: RxDocument<DocData> = await col2.heroes.findOne().exec(true);
+            assert.strictEqual(await ensureNotFalsy(doc3.getAttachment('foobar')).getStringData(), 'barfoo1');
+
+            await db2.close();
+        });
     });
     describe('orm', () => {
         it('should be able to call the defined function', async () => {
@@ -1564,6 +1660,32 @@ describe('attachments.test.ts', () => {
             assert.strictEqual(text, 'hello inline');
             col.database.close();
         });
+        it('insert of a deleted document must store the data of an attachment that the deleted document had', async () => {
+            const col = await humansCollection.createAttachments(0);
+            const docData = schemaObjects.humanData();
+            const getInsertData = () => ({
+                ...clone(docData),
+                _attachments: [
+                    {
+                        id: 'inline.txt',
+                        type: 'text/plain',
+                        data: createBlob('hello inline', 'text/plain')
+                    }
+                ]
+            });
+            const doc = await col.insert(getInsertData());
+            await doc.remove();
+
+            const reInserted = await col.insert(getInsertData());
+            const attachment = ensureNotFalsy(reInserted.getAttachment('inline.txt'));
+            const text = await blobToString(await attachment.getData());
+            assert.strictEqual(text, 'hello inline');
+
+            const docFromQuery = await col.findOne(docData.passportId).exec(true);
+            const textAfterQuery = await ensureNotFalsy(docFromQuery.getAttachment('inline.txt')).getStringData();
+            assert.strictEqual(textAfterQuery, 'hello inline');
+            col.database.close();
+        });
         it('bulkInsert with inline attachments', async () => {
             const col = await humansCollection.createAttachments(0);
             const doc1Data = schemaObjects.humanData();
@@ -1733,6 +1855,29 @@ describe('attachments.test.ts', () => {
             assert.strictEqual(allAtts.length, 1);
             assert.strictEqual(allAtts[0].id, 'keep.txt');
             col.database.close();
+        });
+        it('insert with inline attachments of a document that was removed before', async () => {
+            const col = await humansCollection.createAttachments(0);
+            const docData = schemaObjects.humanData('reinserted');
+            const doc = await col.insert(docData);
+            await doc.remove();
+
+            await col.insert({
+                ...docData,
+                _attachments: [
+                    {
+                        id: 'inline.txt',
+                        type: 'text/plain',
+                        data: createBlob('reinserted content', 'text/plain')
+                    }
+                ]
+            });
+
+            const found = await col.findOne('reinserted').exec(true);
+            const attachment = ensureNotFalsy(found.getAttachment('inline.txt'));
+            const text = await blobToString(await attachment.getData());
+            assert.strictEqual(text, 'reinserted content');
+            await col.database.close();
         });
     });
     describe('issues', () => {

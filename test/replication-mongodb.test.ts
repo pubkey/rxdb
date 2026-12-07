@@ -26,6 +26,7 @@ import { RxDBDevModePlugin } from '../plugins/dev-mode/index.mjs';
 
 import {
     Collection as MongoCollection,
+    CommandStartedEvent,
     MongoClient,
     WithId
 } from 'mongodb';
@@ -40,7 +41,7 @@ import {
     iterateCheckpoint
 } from '../plugins/replication-mongodb/index.mjs';
 import config from './unit/config.ts';
-import { randomString, waitUntil } from 'async-test-util';
+import { randomString, wait, waitUntil } from 'async-test-util';
 import { MONGO_OPTIONS_DRIVER_INFO } from '../plugins/storage-mongodb/index.mjs';
 import { MongoDBCheckpointIterationState } from '../src/plugins/replication-mongodb/index.ts';
 import { replicateRxCollection } from '../plugins/replication/index.mjs';
@@ -332,6 +333,27 @@ describe('replication-mongodb.test.ts', function () {
 
             await collection.database.remove();
         });
+        it('should remove a field on the server that was removed on the client', async () => {
+            await cleanUpServer();
+            const collection = await humansCollection.create(0);
+            await collection.insert(schemaObjects.humanData('remove-field', 20));
+            await syncCollectionOnce(collection);
+            let serverDoc = await mongoCollection.findOne({ passportId: 'remove-field' });
+            assert.strictEqual(serverDoc.age, 20);
+
+            const doc = await collection.findOne('remove-field').exec(true);
+            await doc.incrementalModify(docData => {
+                delete docData.age;
+                return docData;
+            });
+            await syncCollectionOnce(collection);
+
+            serverDoc = await mongoCollection.findOne({ passportId: 'remove-field' });
+            assert.ok(serverDoc);
+            assert.strictEqual(typeof serverDoc.age, 'undefined', 'must have removed the field on the server');
+
+            await collection.database.remove();
+        });
     });
     describe('live:false pull', () => {
         it('should pull the documents', async () => {
@@ -388,6 +410,148 @@ describe('replication-mongodb.test.ts', function () {
             state = await getServerState();
             assert.strictEqual(state.length, 0, 'must have deleted the doc on the server');
 
+            await collection.database.remove();
+        });
+        it('should push a document that is inserted again after its deletion was pushed', async () => {
+            await cleanUpServer();
+            const collection = await humansCollection.create(0);
+            await collection.insert(schemaObjects.humanData('reinsert-me', 1, 'alice'));
+            await syncCollectionOnce(collection);
+
+            const doc = await collection.findOne('reinsert-me').exec(true);
+            await doc.remove();
+            await syncCollectionOnce(collection);
+            assert.strictEqual((await getServerState()).length, 0, 'must have deleted the doc on the server');
+
+            await collection.insert(schemaObjects.humanData('reinsert-me', 2, 'bob'));
+            await syncCollectionOnce(collection);
+
+            const localDoc = await collection.findOne('reinsert-me').exec();
+            assert.ok(localDoc, 'must not have reverted the local insert');
+            assert.strictEqual(localDoc.firstName, 'bob');
+            const state = await getServerState();
+            assert.strictEqual(state.length, 1, 'must have inserted the doc on the server');
+            assert.strictEqual(state[0].firstName, 'bob');
+
+            await collection.database.remove();
+        });
+    });
+    describe('cancel()', () => {
+        it('should close the MongoClient of the replication', async () => {
+            await cleanUpServer();
+            const collection = await humansCollection.create(1);
+            const replicationState = syncCollection(collection);
+            let clientClosed = false;
+            replicationState.mongoClient.on('topologyClosed', () => {
+                clientClosed = true;
+            });
+            await replicationState.awaitInSync();
+            assert.strictEqual((await getServerState()).length, 1);
+
+            await replicationState.cancel();
+            await waitUntil(() => clientClosed, 2000);
+
+            await collection.database.close();
+        });
+    });
+    describe('connection loss', () => {
+        it('should continue pulling after the connection to the server was lost and is back again', async () => {
+            await cleanUpServer();
+            const net = await import('node:net');
+            let proxyPort = 0;
+            let sockets: any[] = [];
+            function startProxy(): Promise<any> {
+                const server = net.createServer((client: any) => {
+                    const upstream = net.connect(27017, '127.0.0.1');
+                    sockets.push(client, upstream);
+                    client.on('error', () => { });
+                    upstream.on('error', () => { });
+                    client.pipe(upstream);
+                    upstream.pipe(client);
+                });
+                return new Promise(res => server.listen(proxyPort, '127.0.0.1', () => {
+                    proxyPort = (server.address() as { port: number; }).port;
+                    res(server);
+                }));
+            }
+            async function stopProxy(server: any) {
+                const closed = new Promise(res => server.close(res));
+                sockets.forEach(socket => socket.destroy());
+                sockets = [];
+                await closed;
+            }
+
+            let proxy = await startProxy();
+            const collection = await humansCollection.create(0);
+            const replicationState = replicateMongoDB({
+                mongodb: {
+                    collectionName: mongoCollectionName,
+                    connection: 'mongodb://127.0.0.1:' + proxyPort + '/?directConnection=true&serverSelectionTimeoutMS=500',
+                    databaseName: mongoDatabaseName
+                },
+                replicationIdentifier: randomToken(10),
+                collection,
+                retryTime: 100,
+                pull: {
+                    batchSize
+                }
+            });
+            await insertDocument({ passportId: 'before-loss', firstName: 'a', lastName: 'a' });
+            await replicationState.awaitInSync();
+
+            // connection loss
+            await stopProxy(proxy);
+            await insertDocument({ passportId: 'while-offline', firstName: 'a', lastName: 'a' });
+            replicationState.reSync();
+            await wait(1500);
+
+            // connection is back
+            proxy = await startProxy();
+            await insertDocument({ passportId: 'after-loss', firstName: 'a', lastName: 'a' });
+            await waitUntil(async () => {
+                replicationState.reSync();
+                const docs = await collection.find().exec();
+                return docs.length === 3;
+            }, 10000, 200);
+
+            await replicationState.cancel();
+            await collection.database.close();
+            await stopProxy(proxy);
+        });
+    });
+    describe('sessions', () => {
+        it('should not leave a session open for each push', async () => {
+            await cleanUpServer();
+            const collection = await humansCollection.create(0);
+            const replicationState = replicateMongoDB<TestDocType>({
+                mongodb: {
+                    collectionName: mongoCollectionName,
+                    connection: mongoConnectionString + '&monitorCommands=true',
+                    databaseName: mongoDatabaseName
+                },
+                replicationIdentifier: randomToken(10),
+                collection,
+                push: {
+                    batchSize
+                }
+            });
+            ensureReplicationHasNoErrors(replicationState);
+            const commitSessionIds = new Set<string>();
+            replicationState.mongoClient.on('commandStarted', (event: CommandStartedEvent) => {
+                if (event.commandName === 'commitTransaction') {
+                    commitSessionIds.add(event.command.lsid.id.toString('hex'));
+                }
+            });
+
+            const pushAmount = 6;
+            for (let i = 0; i < pushAmount; i++) {
+                await collection.insert(schemaObjects.humanData());
+                await replicationState.awaitInSync();
+            }
+            assert.strictEqual((await getServerState()).length, pushAmount);
+            assert.strictEqual(commitSessionIds.size, 1, 'must reuse the session of the previous push');
+
+            await replicationState.cancel();
             await collection.database.remove();
         });
     });

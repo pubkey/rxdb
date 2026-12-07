@@ -967,6 +967,9 @@ function __ensureEqual<RxDocType>(
                     ret = true; // true because results changed
                     rxQuery._setResultData(newResultData as any);
                 }
+                if (result.counter === -1) {
+                    rxQuery.collection._docCache.onChangeEvents(rxQuery.collection._changeEventBuffer.getBuffer());
+                }
                 return ret;
             });
     }

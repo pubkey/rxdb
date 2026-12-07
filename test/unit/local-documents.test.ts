@@ -184,6 +184,23 @@ describe('local-documents.test.ts', () => {
 
             c.database.close();
         });
+        it('should emit the latest state when subscribed after a write that happened after accessing .$', async () => {
+            const c = await humansCollection.create(0);
+            const doc = await c.insertLocal<TestDocType>('foobar', {
+                foo: 'bar'
+            });
+            const obs = doc.$;
+            await doc.incrementalPatch({ foo: 'bar2' });
+
+            const emitted: string[] = [];
+            const sub = obs.subscribe(d => emitted.push(d.get('foo')));
+            await wait(50);
+
+            assert.deepStrictEqual(emitted, ['bar2']);
+
+            sub.unsubscribe();
+            await c.database.close();
+        });
     });
     describe('incremental mutation functions', () => {
         type LocalDocType = {

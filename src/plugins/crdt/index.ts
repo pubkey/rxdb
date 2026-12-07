@@ -459,6 +459,11 @@ export function getCRDTConflictHandler<RxDocType>(
 
 export const RX_CRDT_CONTEXT = 'rx-crdt';
 
+async function removeCRDTDocument(doc: RxDocument): Promise<RxDocument> {
+    const result = await doc.collection.bulkRemove([doc]);
+    return result.success[0];
+}
+
 export const RxDBcrdtPlugin: RxPlugin = {
     name: 'crdt',
     rxdb: true,
@@ -471,13 +476,7 @@ export const RxDBcrdtPlugin: RxPlugin = {
                 if (!this.collection.schema.jsonSchema.crdt) {
                     return oldRemove.bind(this)();
                 }
-                return this.updateCRDT({
-                    ifMatch: {
-                        $set: {
-                            _deleted: true
-                        }
-                    }
-                });
+                return removeCRDTDocument(this);
             };
 
             const oldincrementalRemove = proto.incrementalRemove;
@@ -485,13 +484,7 @@ export const RxDBcrdtPlugin: RxPlugin = {
                 if (!this.collection.schema.jsonSchema.crdt) {
                     return oldincrementalRemove.call(this);
                 }
-                return this.updateCRDT({
-                    ifMatch: {
-                        $set: {
-                            _deleted: true
-                        }
-                    }
-                });
+                return removeCRDTDocument(this);
             };
 
             const oldModify = proto.modify;
@@ -539,6 +532,16 @@ export const RxDBcrdtPlugin: RxPlugin = {
             proto.update = function (this: RxDocument, updateObj: any) {
                 if (!this.collection.schema.jsonSchema.crdt) {
                     return oldUpdate.call(this, updateObj);
+                }
+                return this.updateCRDT({
+                    ifMatch: updateObj
+                });
+            };
+
+            const oldIncrementalUpdate = proto.incrementalUpdate;
+            proto.incrementalUpdate = function (this: RxDocument, updateObj: any) {
+                if (!this.collection.schema.jsonSchema.crdt) {
+                    return oldIncrementalUpdate.call(this, updateObj);
                 }
                 return this.updateCRDT({
                     ifMatch: updateObj

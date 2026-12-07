@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX MongoDB replication stopped pulling forever when the connection to the server was lost during a pull, instead of emitting the error and retrying",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9938",
+            "linkText": "#9938"
+        }
+    ],
+    "priority": 5
+}

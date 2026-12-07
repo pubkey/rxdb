@@ -284,7 +284,7 @@ export function categorizeBulkWriteRows<RxDocType>(
              * It is possible to insert already deleted documents,
              * this can happen on replication.
              */
-            if (hasAttachments) {
+            if (hasAttachments && !documentDeleted) {
                 const atts = document._attachments;
                 const attKeys = Object.keys(atts);
                 for (let a = 0; a < attKeys.length; a++) {
@@ -399,13 +399,20 @@ export function categorizeBulkWriteRows<RxDocType>(
                             const newDigest = updatedRow.document._attachments[attachmentId].digest;
                             if (
                                 (attachmentData as RxAttachmentWriteData).data &&
-                                /**
-                                 * Performance shortcut,
-                                 * do not update the attachment data if it did not change.
-                                 */
-                                previousAttachmentData.digest !== newDigest
+                                (
+                                    /**
+                                     * The attachment data of a deleted document
+                                     * was removed from the storage.
+                                     */
+                                    previousDeleted ||
+                                    /**
+                                     * Performance shortcut,
+                                     * do not update the attachment data if it did not change.
+                                     */
+                                    previousAttachmentData.digest !== newDigest
+                                )
                             ) {
-                                attachmentsUpdate.push({
+                                (previousDeleted ? attachmentsAdd : attachmentsUpdate).push({
                                     documentId: docId,
                                     attachmentId,
                                     attachmentData: attachmentData as RxAttachmentWriteData,

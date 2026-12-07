@@ -63,6 +63,15 @@ export type SimplePeerSignalMessage = {
      */
     connectionId?: string;
 };
+
+/**
+ * Sent as signal data from the non-initiator to the initiator
+ * when the non-initiator noticed that their connection broke.
+ * Only the initiator creates new connections, and it might not notice
+ * the broken connection by itself until the ICE consent check fails,
+ * which can take 30 seconds or more.
+ */
+export const SIMPLE_PEER_RECONNECT_SIGNAL_TYPE = 'rxdb-reconnect';
 export type SimplePeerPingMessage = {
     type: 'ping';
 };
@@ -266,6 +275,19 @@ export function getConnectionHandlerSimplePeer({
             } catch (err) { }
             if (state.connected && !closed) {
                 disconnect$.next(state.peer);
+                if (!state.initiator && ownPeerId) {
+                    const reconnectMessage: SimplePeerSignalMessage = {
+                        type: 'signal',
+                        senderPeerId: ownPeerId,
+                        receiverPeerId: state.remotePeerId,
+                        room: options.topic,
+                        data: { type: SIMPLE_PEER_RECONNECT_SIGNAL_TYPE }
+                    };
+                    if (state.connectionId) {
+                        reconnectMessage.connectionId = state.connectionId;
+                    }
+                    sendMessage(socket, reconnectMessage);
+                }
             }
             if (state.initiator) {
                 scheduleReconnect(state.remotePeerId);
@@ -438,6 +460,10 @@ export function getConnectionHandlerSimplePeer({
                     state.ended ||
                     (msg.connectionId && msg.connectionId !== state.connectionId)
                 ) {
+                    return;
+                }
+                if (msg.data && msg.data.type === SIMPLE_PEER_RECONNECT_SIGNAL_TYPE) {
+                    endPeer(state);
                     return;
                 }
             } else {

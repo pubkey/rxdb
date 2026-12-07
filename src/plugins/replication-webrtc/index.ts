@@ -1,5 +1,6 @@
 import {
     BehaviorSubject,
+    concatMap,
     filter,
     firstValueFrom,
     map,
@@ -41,6 +42,14 @@ import type {
     SyncOptionsWebRTC
 } from './webrtc-types.ts';
 import { newRxError } from '../../rx-error.ts';
+import {
+    deserializeAttachmentsOfDocs,
+    deserializeAttachmentsOfPullResult,
+    deserializeAttachmentsOfWriteRows,
+    serializeAttachmentsOfDocs,
+    serializeAttachmentsOfPullResult,
+    serializeAttachmentsOfWriteRows
+} from '../replication-websocket/websocket-attachments.ts';
 
 
 /**
@@ -137,7 +146,15 @@ export async function replicateWebRTC<RxDocType, PeerType>(
             }
             let response: WebRTCResponse;
             try {
-                const result = await (masterHandler as any)[message.method](...message.params);
+                let result: any;
+                if (message.method === 'masterWrite') {
+                    const rows = await deserializeAttachmentsOfWriteRows<RxDocType>(message.params[0]);
+                    result = await serializeAttachmentsOfDocs(await masterHandler.masterWrite(rows));
+                } else {
+                    result = await serializeAttachmentsOfPullResult(
+                        await masterHandler.masterChangesSince(message.params[0], message.params[1])
+                    );
+                }
                 response = {
                     id: message.id,
                     result
@@ -198,7 +215,9 @@ export async function replicateWebRTC<RxDocType, PeerType>(
             const subs: Subscription[] = [];
             if (isMaster) {
                 subs.push(
-                    masterHandler.masterChangeStream$.subscribe((ev: any) => {
+                    masterHandler.masterChangeStream$.pipe(
+                        concatMap(ev => serializeAttachmentsOfPullResult(ev))
+                    ).subscribe((ev: any) => {
                         sendToPeer(peer, {
                             id: 'masterChangeStream$',
                             result: ev
@@ -238,12 +257,14 @@ export async function replicateWebRTC<RxDocType, PeerType>(
                                 },
                                 requestTimeout
                             );
+                            await deserializeAttachmentsOfDocs<RxDocType>(answer.result.documents);
                             return answer.result;
                         },
                         stream$: pool.connectionHandler.response$.pipe(
                             filter((m: PeerWithResponse<PeerType>) => m.peer === peer),
                             filter((m: PeerWithResponse<PeerType>) => m.response.id === 'masterChangeStream$'),
-                            map((m: PeerWithResponse<PeerType>) => m.response.result)
+                            map((m: PeerWithResponse<PeerType>) => m.response.result),
+                            concatMap(result => deserializeAttachmentsOfPullResult<RxDocType, WebRTCReplicationCheckpoint>(result))
                         )
 
                     }) : undefined,
@@ -254,12 +275,12 @@ export async function replicateWebRTC<RxDocType, PeerType>(
                                 peer,
                                 {
                                     method: 'masterWrite',
-                                    params: [docs],
+                                    params: [await serializeAttachmentsOfWriteRows(docs)],
                                     id: getRequestId()
                                 },
                                 requestTimeout
                             );
-                            return answer.result;
+                            return deserializeAttachmentsOfDocs<RxDocType>(answer.result);
                         }
                     }) : undefined
                 });

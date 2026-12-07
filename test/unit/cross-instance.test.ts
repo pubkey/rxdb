@@ -165,12 +165,17 @@ describe('cross-instance.test.js', () => {
             let lastEmitted: string[] = [];
             let lastCount = -1;
             const eventsByDocId = new Map<string, number>();
+            const c2EventsByDocId = new Map<string, number>();
             const subs = [
                 query.$.subscribe(docs => lastEmitted = toState(docs)),
                 c1.count().$.subscribe(count => lastCount = count),
                 c1.$.subscribe(event => eventsByDocId.set(
                     event.documentId,
                     (eventsByDocId.get(event.documentId) ?? 0) + 1
+                )),
+                c2.$.subscribe(event => c2EventsByDocId.set(
+                    event.documentId,
+                    (c2EventsByDocId.get(event.documentId) ?? 0) + 1
                 ))
             ];
 
@@ -189,6 +194,13 @@ describe('cross-instance.test.js', () => {
                 await waitUntil(() => eventsByDocId.get(id) === 1);
                 heldEventsStorage.releaseEvents();
                 await waitUntil(() => eventsByDocId.get(id) === 2);
+                /**
+                 * c2 is used to read the correct state.
+                 * The event of the upsert of c1 arrives at c2 asynchronously,
+                 * so c2 must have it before its cached query result
+                 * contains the upsert.
+                 */
+                await waitUntil(() => c2EventsByDocId.get(id) === 2);
 
                 const storageState = toState(await c2.find({ sort: [{ passportId: 'asc' }] }).exec());
                 assert.strictEqual(storageState.length, i + 1);
@@ -275,6 +287,76 @@ describe('cross-instance.test.js', () => {
 
             await c1.database.close();
             await c2.database.close();
+        });
+        it('should not keep an outdated document state when a query runs while another instance writes', async function () {
+            this.timeout(60000);
+            const createCollection = async (name: string) => {
+                const db = await createRxDatabase<{ human: RxCollection<HumanDocumentType>; }>({
+                    name,
+                    storage: config.storage.getStorage(),
+                    multiInstance: true,
+                    ignoreDuplicate: true
+                });
+                const collections = await db.addCollections({
+                    human: {
+                        schema: schemas.human
+                    }
+                });
+                return collections.human;
+            };
+            /**
+             * The random-delay storage delays every storage call by 20-100ms,
+             * so the full test would run for minutes there.
+             */
+            const isRandomDelay = config.storage.name.includes('random-delay');
+            const rounds = isRandomDelay ? 2 : 6;
+            const docsPerInstance = isRandomDelay ? 20 : 100;
+            for (let round = 0; round < rounds; round++) {
+                const name = randomToken(10);
+                const c1 = await createCollection(name);
+                const lastEventAgeById = new Map<string, number>();
+                const eventSub = c1.$.subscribe(event => lastEventAgeById.set(event.documentId, event.documentData.age));
+
+                const ids = new Array(docsPerInstance * 3).fill(0).map((_, i) => 'doc' + i);
+                const otherCollections = [
+                    await createCollection(name),
+                    await createCollection(name),
+                    await createCollection(name)
+                ];
+                let running = true;
+                const otherInstanceWrites = (async () => {
+                    for (let i = 0; i < ids.length; i++) {
+                        const c2 = otherCollections[Math.floor(i / docsPerInstance)];
+                        await c2.insert(schemaObjects.humanData(ids[i], 1, 'first'));
+                        await c2.upsert(schemaObjects.humanData(ids[i], 2, 'first'));
+                    }
+                    running = false;
+                })();
+                let ownWriteCount = 0;
+                const ownWrites = (async () => {
+                    while (running && ownWriteCount < 40) {
+                        await wait(5);
+                        ownWriteCount = ownWriteCount + 1;
+                        await c1.upsert(schemaObjects.humanData('own-' + (ownWriteCount % 5), ownWriteCount % 100));
+                    }
+                })();
+                const querySub = c1.find().$.subscribe();
+                await otherInstanceWrites;
+                querySub.unsubscribe();
+                await ownWrites;
+                await waitUntil(() => lastEventAgeById.get(ids[ids.length - 1]) === 2);
+
+                const docsById = await c1.findByIds(ids).exec();
+                const outdated = ids.filter(id => {
+                    const doc = ensureNotFalsy(docsById.get(id));
+                    return doc.age !== 2 || doc.getLatest().age !== 2;
+                });
+                assert.deepStrictEqual(outdated, [], 'round ' + round);
+
+                eventSub.unsubscribe();
+                await c1.database.close();
+                await Promise.all(otherCollections.map(c => c.database.close()));
+            }
         });
     });
     describe('Document.$', () => {

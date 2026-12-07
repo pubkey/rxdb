@@ -38,6 +38,7 @@ import {
     query,
     doc as DocRef,
     setDoc,
+    updateDoc,
     serverTimestamp,
     where,
     orderBy,
@@ -362,6 +363,78 @@ describe('replication-firestore.test.ts', function () {
             assert.strictEqual(ensureNotFalsy(docSnap.data()).age, 30);
 
             collection.database.close();
+        });
+        it('should replicate the removal of an optional field', async () => {
+            const firestoreState = getFirestoreState();
+            const collection = await humansCollection.createHumanWithTimestamp(0, undefined, false);
+            await collection.insert(schemaObjects.humanWithTimestampData({
+                id: 'removed-field',
+                deletedAt: 1000
+            }));
+            await syncOnce(collection, firestoreState);
+
+            const doc = await collection.findOne('removed-field').exec(true);
+            await doc.incrementalModify(docData => {
+                delete docData.deletedAt;
+                return docData;
+            });
+            await syncOnce(collection, firestoreState);
+
+            const docsOnServer = await getAllDocsOfFirestore(firestoreState);
+            const serverDoc = ensureNotFalsy(docsOnServer.find(d => d.id === 'removed-field'));
+            assert.strictEqual(serverDoc.deletedAt, undefined);
+
+            const collection2 = await humansCollection.createHumanWithTimestamp(0, undefined, false);
+            await syncOnce(collection2, firestoreState);
+            const doc2 = await collection2.findOne('removed-field').exec(true);
+            assert.strictEqual(doc2.deletedAt, undefined);
+
+            await collection.database.close();
+            await collection2.database.close();
+        });
+        it('should keep fields on the server that are not part of the local document', async () => {
+            const firestoreState = getFirestoreState();
+            const collection = await humansCollection.createHumanWithTimestamp(0, undefined, false, undefined, {
+                isEqual(a, b) {
+                    return a.updatedAt === b.updatedAt;
+                },
+                resolve(i) {
+                    return i.realMasterState;
+                }
+            });
+            const syncOptions = {
+                pull: {
+                    modifier: (docData: any) => {
+                        const ret = { ...docData };
+                        delete ret.serverOnly;
+                        return ret;
+                    }
+                },
+                push: {}
+            };
+            await collection.insert(schemaObjects.humanWithTimestampData({
+                id: 'server-only-field',
+                age: 1,
+                updatedAt: 1000
+            }));
+            await syncOnce(collection, firestoreState, syncOptions);
+
+            await updateDoc(DocRef(firestoreState.collection, 'server-only-field'), {
+                serverOnly: 'keep-me',
+                serverTimestamp: serverTimestamp()
+            } as any);
+            await syncOnce(collection, firestoreState, syncOptions);
+
+            const doc = await collection.findOne('server-only-field').exec(true);
+            await doc.incrementalPatch({ age: 2, updatedAt: 2000 });
+            await syncOnce(collection, firestoreState, syncOptions);
+
+            const docsOnServer = await getAllDocsOfFirestore(firestoreState);
+            const serverDoc: any = ensureNotFalsy(docsOnServer.find(d => d.id === 'server-only-field'));
+            assert.strictEqual(serverDoc.age, 2);
+            assert.strictEqual(serverDoc.serverOnly, 'keep-me');
+
+            await collection.database.close();
         });
         it('replicates all docs with identical serverTimestamp from the server', async () => {
             const firestoreState = getFirestoreState();

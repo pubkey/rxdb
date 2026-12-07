@@ -237,6 +237,32 @@ addRxPlugin(RxDBJsonDumpPlugin);
 
                 await state.collection.database.remove();
             });
+            it('a throwing modifier that changed its input must not change the state when multiple writes are batched', async () => {
+                const databaseName = randomToken(10);
+                let state = await getState(databaseName);
+                await state.set('nes', () => ({ ted: 'before' }));
+
+                const results = await Promise.allSettled([
+                    state.set('nes', (nes: { ted?: string; }) => {
+                        nes.ted = 'changed';
+                        throw new Error('bad modifier');
+                    }),
+                    state.set('a', () => 1)
+                ]);
+                assert.deepStrictEqual(
+                    results.map(result => result.status),
+                    ['rejected', 'fulfilled']
+                );
+                assert.strictEqual(state.get('nes.ted'), 'before');
+                assert.strictEqual(state.get('a'), 1);
+                await state.collection.database.close();
+
+                state = await getState(databaseName);
+                assert.strictEqual(state.get('nes.ted'), 'before');
+                assert.strictEqual(state.get('a'), 1);
+
+                await state.collection.database.remove();
+            });
         });
         describe('.get()', () => {
             it('should get root state', async () => {

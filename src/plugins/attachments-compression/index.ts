@@ -127,6 +127,13 @@ export async function decompressBlob(
 const COMPRESSED_DIGEST_PREFIX = 'c-';
 
 /**
+ * Blobs that were created by compressBlob() in modifyToStorage().
+ * RxDB can send the same write row to the storage again, for example
+ * after a conflict, and the data of such a row must not be compressed twice.
+ */
+const COMPRESSED_BLOBS = new WeakSet<Blob>();
+
+/**
  * A RxStorage wrapper that compresses attachment data on writes
  * and decompresses the data on reads.
  *
@@ -165,8 +172,12 @@ export function wrappedAttachmentsCompressionStorage<Internals, InstanceCreation
                                 return;
                             }
                             const attachmentWriteData = attachment as RxAttachmentWriteData;
-                            if (isCompressibleType(attachmentWriteData.type, compressibleTypes)) {
+                            if (
+                                isCompressibleType(attachmentWriteData.type, compressibleTypes) &&
+                                !COMPRESSED_BLOBS.has(attachmentWriteData.data)
+                            ) {
                                 attachmentWriteData.data = await compressBlob(mode, attachmentWriteData.data);
+                                COMPRESSED_BLOBS.add(attachmentWriteData.data);
                                 /**
                                  * Prefix the digest to signal that this attachment is compressed.
                                  * This is intentional: the stored digest is 'c-' + hash(originalData),

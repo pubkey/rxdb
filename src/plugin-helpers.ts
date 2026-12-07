@@ -170,21 +170,19 @@ export function wrapRxStorageInstance<RxDocType>(
         return await modifyFromStorage(docData);
     }
     async function errorFromStorage(
-        error: RxStorageWriteError<any>
+        error: RxStorageWriteError<any>,
+        writeRow: BulkWriteRow<RxDocType>
     ): Promise<RxStorageWriteError<RxDocType>> {
         const ret = flatClone(error);
-        ret.writeRow = flatClone(ret.writeRow);
+        ret.writeRow = writeRow;
         if ((ret as RxStorageWriteErrorConflict<any>).documentInDb) {
             (ret as RxStorageWriteErrorConflict<any>).documentInDb = await fromStorage((ret as RxStorageWriteErrorConflict<any>).documentInDb);
         }
-        if (ret.writeRow.previous) {
-            ret.writeRow.previous = await fromStorage(ret.writeRow.previous);
-        }
-        ret.writeRow.document = await fromStorage(ret.writeRow.document);
         return ret;
     }
 
 
+    const primaryPath = getPrimaryFieldOfPrimaryKey(originalSchema.primaryKey);
     const processingChangesCount$ = new BehaviorSubject(0);
 
     const wrappedInstance: WrappedRxStorageInstance<RxDocType, any, any> = {
@@ -243,11 +241,18 @@ export function wrapRxStorageInstance<RxDocType>(
                 error: []
             };
             const promises: Promise<any>[] = [];
-            writeResult.error.forEach(error => {
-                promises.push(
-                    errorFromStorage(error).then(err => ret.error.push(err))
-                );
-            });
+            if (writeResult.error.length > 0) {
+                const writeRowByDocumentId = new Map<string, BulkWriteRow<RxDocType>>();
+                documentWrites.forEach(row => writeRowByDocumentId.set((row.document as any)[primaryPath], row));
+                writeResult.error.forEach(error => {
+                    promises.push(
+                        errorFromStorage(
+                            error,
+                            writeRowByDocumentId.get(error.documentId) as BulkWriteRow<RxDocType>
+                        ).then(err => ret.error.push(err))
+                    );
+                });
+            }
             await Promise.all(promises);
 
             /**

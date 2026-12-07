@@ -244,6 +244,7 @@ export class RxStateBase<T, Reactivity = unknown> {
                         try {
                             newValue = writeRow.modifier(value);
                         } catch (err) {
+                            newState = mergeOperationsIntoState(clone(this._state), ops);
                             writeRow.reject(err);
                             continue;
                         }

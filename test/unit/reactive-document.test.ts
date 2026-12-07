@@ -211,7 +211,72 @@ describe('reactive-document.test.js', () => {
     });
     describe('.get$()', () => {
         describe('positive', () => {
+            it('should observe a field of an object without defined properties', async () => {
+                const db = await createRxDatabase<{ todos: RxCollection<{ id: string; meta: any; }>; }>({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                });
+                const cols = await db.addCollections({
+                    todos: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                meta: {
+                                    type: 'object'
+                                }
+                            },
+                            required: ['id', 'meta']
+                        }
+                    }
+                });
+                const doc = await cols.todos.insert({
+                    id: 'todo1',
+                    meta: {
+                        author: 'alice',
+                        nested: {
+                            count: 1
+                        },
+                        owner: {
+                            name: {
+                                first: 'Alice'
+                            }
+                        }
+                    }
+                });
 
+                assert.strictEqual(await firstValueFrom(doc.get$('meta.author')), 'alice');
+                assert.strictEqual(await firstValueFrom(doc.meta.author$), 'alice');
+                assert.strictEqual(await firstValueFrom(doc.meta.nested.count$), 1);
+                assert.strictEqual(await firstValueFrom(doc.get$('meta.owner.name.first')), 'Alice');
+                assert.strictEqual(await firstValueFrom(doc.meta.owner.name.first$), 'Alice');
+
+                const emitted: number[] = [];
+                const sub = doc.meta.nested.count$.subscribe((v: number) => emitted.push(v));
+                await doc.incrementalPatch({
+                    meta: {
+                        author: 'alice',
+                        nested: {
+                            count: 2
+                        },
+                        owner: {
+                            name: {
+                                first: 'Alice'
+                            }
+                        }
+                    }
+                });
+                await AsyncTestUtil.waitUntil(() => emitted.length === 2);
+                assert.deepStrictEqual(emitted, [1, 2]);
+
+                sub.unsubscribe();
+                await db.close();
+            });
         });
         describe('negative', () => {
             it('primary cannot be observed', async () => {
@@ -244,6 +309,16 @@ describe('reactive-document.test.js', () => {
                     'final fields'
                 );
                 await db.close();
+            });
+            it('nested fields that are not in the schema cannot be observed', async () => {
+                const c = await humansCollection.createNested(1);
+                const doc = await c.findOne().exec(true);
+                await AsyncTestUtil.assertThrows(
+                    () => doc.get$('mainSkill.nameTypo'),
+                    'RxError',
+                    'DOC4'
+                );
+                await c.database.close();
             });
         });
     });

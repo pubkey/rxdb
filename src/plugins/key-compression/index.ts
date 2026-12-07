@@ -242,8 +242,14 @@ export function decompressDocumentData(
     compressionState: CompressionState,
     docData: RxDocumentData<any>
 ): RxDocumentData<any> {
-    return decompressObject(
+    const attachments = docData._attachments;
+    const withoutAttachments = flatClone(docData);
+    delete withoutAttachments._attachments;
+
+    const ret: RxDocumentData<any> = decompressObject(
         compressionState.table,
-        docData
+        withoutAttachments
     );
+    ret._attachments = attachments;
+    return ret;
 }

@@ -18,7 +18,8 @@ import {
     FetchMethodType
 } from '../../plugins/replication-couchdb/index.mjs';
 import {
-    randomToken
+    randomToken,
+    ensureNotFalsy
 } from '../../plugins/core/index.mjs';
 import { firstValueFrom } from 'rxjs';
 
@@ -342,6 +343,122 @@ describe('replication-couchdb.test.ts (custom fetch, tombstones)', () => {
             const docsAfterDelete = await collection.find().exec();
             assert.deepStrictEqual(docsAfterDelete.map(doc => doc.primary), []);
 
+            await collection.database.close();
+        });
+    });
+});
+
+describe('replication-couchdb.test.ts (custom fetch, push conflicts)', () => {
+    if (!config.storage.hasReplication) {
+        return;
+    }
+
+    type ServerDoc = {
+        _id: string;
+        _rev: string;
+        firstName: string;
+        lastName: string;
+        age?: number;
+    };
+
+    /**
+     * Answers the push requests like a CouchDB server.
+     * Before the first _bulk_docs request is handled,
+     * another client writes the given document,
+     * so that the push gets a conflict from _bulk_docs.
+     */
+    function getPushFetch(concurrentWrite: ServerDoc) {
+        const docs = new Map<string, ServerDoc>();
+        let concurrentWriteDone = false;
+        function jsonResponse(body: unknown, status = 200) {
+            return new Response(
+                JSON.stringify(body),
+                { status, headers: { 'content-type': 'application/json' } }
+            );
+        }
+        function allDocsRows(keys: string[]) {
+            return keys.map(key => {
+                const doc = docs.get(key);
+                if (!doc) {
+                    return { key, error: 'not_found' };
+                }
+                return { id: key, key, value: { rev: doc._rev }, doc };
+            });
+        }
+        const customFetch: FetchMethodType = (input, init) => {
+            const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+            const method = init && init.method ? init.method : 'GET';
+            if (url.pathname.endsWith('/_all_docs') && method === 'POST') {
+                const body = JSON.parse(ensureNotFalsy(init).body as string);
+                return Promise.resolve(jsonResponse({ rows: allDocsRows(body.keys) }));
+            }
+            if (url.pathname.endsWith('/_all_docs') && method === 'GET') {
+                let keys: string[];
+                try {
+                    keys = JSON.parse(url.searchParams.get('keys') as string);
+                } catch (err) {
+                    return Promise.resolve(jsonResponse({ error: 'bad_request', reason: 'invalid UTF-8 JSON' }, 400));
+                }
+                return Promise.resolve(jsonResponse({ rows: allDocsRows(keys) }));
+            }
+            if (url.pathname.endsWith('/_bulk_docs') && method === 'POST') {
+                if (!concurrentWriteDone) {
+                    concurrentWriteDone = true;
+                    docs.set(concurrentWrite._id, concurrentWrite);
+                }
+                const body = JSON.parse(ensureNotFalsy(init).body as string);
+                const results = body.docs.map((doc: ServerDoc) => {
+                    const current = docs.get(doc._id);
+                    if (current && current._rev !== doc._rev) {
+                        return { id: doc._id, error: 'conflict', reason: 'Document update conflict.' };
+                    }
+                    const height = current ? Number(current._rev.split('-')[0]) + 1 : 1;
+                    const rev = height + '-' + randomToken(10);
+                    docs.set(doc._id, Object.assign({}, doc, { _rev: rev }));
+                    return { ok: true, id: doc._id, rev };
+                });
+                return Promise.resolve(jsonResponse(results, 201));
+            }
+            return Promise.resolve(jsonResponse({ error: 'not_found' }, 404));
+        };
+        return customFetch;
+    }
+
+    describe('push', () => {
+        it('should resolve a conflict from _bulk_docs for a document id that contains a & character', async () => {
+            const collection = await humansCollection.create(0);
+            const docId = 'foo&bar';
+            await collection.insert(schemaObjects.humanData(docId, 20, 'local'));
+            const serverHuman = schemaObjects.humanData(docId, 30, 'server');
+
+            const replicationState = replicateCouchDB({
+                replicationIdentifier: randomToken(10),
+                collection,
+                url: 'http://localhost/' + randomToken(10) + '/',
+                fetch: getPushFetch({
+                    _id: docId,
+                    _rev: '1-server',
+                    firstName: serverHuman.firstName,
+                    lastName: serverHuman.lastName,
+                    age: serverHuman.age
+                }),
+                live: false,
+                retryTime: 50,
+                push: {}
+            });
+            const errors: unknown[] = [];
+            const errorSub = replicationState.error$.subscribe(err => errors.push(err));
+            await Promise.race([
+                replicationState.awaitInitialReplication(),
+                waitUntil(() => errors.length > 0, 5000)
+            ]);
+            assert.deepStrictEqual(errors, []);
+
+            const localDoc = await collection.findOne(docId).exec(true);
+            assert.strictEqual(localDoc.firstName, 'server');
+
+            errorSub.unsubscribe();
+            await replicationState.cancel();
             await collection.database.close();
         });
     });

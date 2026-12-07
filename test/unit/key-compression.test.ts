@@ -20,7 +20,11 @@ import {
     toTypedRxJsonSchema,
     ExtractDocumentTypeFromTypedRxJsonSchema,
     MangoQuery,
+    addRxPlugin,
+    clone,
+    createBlob
 } from '../../plugins/core/index.mjs';
+import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
 import {
     wrappedKeyCompressionStorage
 } from '../../plugins/key-compression/index.mjs';
@@ -38,6 +42,7 @@ import type { SimpleHumanDocumentType } from '../../src/plugins/test-utils/schem
 
 
 describe('key-compression.test.js', () => {
+    addRxPlugin(RxDBAttachmentsPlugin);
     async function getCollection() {
         const db = await createRxDatabase<{ human: RxCollection<HumanDocumentType>; }>({
             name: randomToken(10),
@@ -84,6 +89,43 @@ describe('key-compression.test.js', () => {
             assert.strictEqual((storageDoc as any)[c.schema.primaryPath], docData.passportId);
             assert.strictEqual((storageDoc as any)['|a'], docData.firstName);
             c.database.close();
+        });
+        it('should keep the id of an attachment that starts with the compression flag', async () => {
+            if (!config.storage.hasAttachments || !config.storage.hasPersistence) {
+                return;
+            }
+            const dbName = randomToken(10);
+            const schema = clone(enableKeyCompression(human));
+            schema.attachments = {};
+            const createDatabase = async () => {
+                const database = await createRxDatabase<{ human: RxCollection<HumanDocumentType>; }>({
+                    name: dbName,
+                    storage: wrappedKeyCompressionStorage({
+                        storage: config.storage.getStorage()
+                    }),
+                    multiInstance: false
+                });
+                await database.addCollections({ human: { schema } });
+                return database;
+            };
+            const db = await createDatabase();
+            const doc = await db.human.insert(schemaObjects.humanData('foobar'));
+            await doc.putAttachment({
+                id: '|a',
+                data: createBlob('meow', 'text/plain'),
+                type: 'text/plain'
+            });
+
+            const storageDocs = await db.human.storageInstance.findDocumentsById(['foobar'], false);
+            assert.deepStrictEqual(Object.keys(storageDocs[0]._attachments), ['|a']);
+            await db.close();
+
+            const db2 = await createDatabase();
+            const docAfterReopen = await db2.human.findOne('foobar').exec(true);
+            assert.deepStrictEqual(docAfterReopen.allAttachments().map(a => a.id), ['|a']);
+            const attachment = ensureNotFalsy(docAfterReopen.getAttachment('|a'));
+            assert.strictEqual(await attachment.getStringData(), 'meow');
+            await db2.close();
         });
         it('storage.schema should contain non-compressed schema', async () => {
             const c = await getCollection();

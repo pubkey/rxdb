@@ -434,6 +434,32 @@ describe('crdt.test.ts', () => {
 
             collection.database.close();
         });
+        it('should run the preRemove and postRemove hooks on remove() and incrementalRemove()', async () => {
+            const collection = await getCRDTCollection();
+            const calls: string[] = [];
+            collection.preRemove((data) => {
+                calls.push('pre:' + data.passportId);
+            }, false);
+            collection.postRemove((data) => {
+                calls.push('post:' + data.passportId);
+            }, false);
+            const docA = await collection.insert(schemaObjects.humanData('a', 1));
+            const docB = await collection.insert(schemaObjects.humanData('b', 1));
+
+            await docA.remove();
+            await docB.incrementalRemove();
+
+            assert.deepStrictEqual(calls, [
+                'pre:a',
+                'post:a',
+                'pre:b',
+                'post:b'
+            ]);
+            assert.strictEqual(docA.getLatest().deleted, true);
+            assert.strictEqual(docB.getLatest().deleted, true);
+
+            collection.database.close();
+        });
     });
 
     describe('.incrementalPatch()', () => {
@@ -518,6 +544,27 @@ describe('crdt.test.ts', () => {
             const crdts = latest.toJSON().crdts;
             assert.ok(crdts);
             assert.ok(crdts.operations.length > 1);
+
+            collection.database.close();
+        });
+        it('should redirect incrementalUpdate through updateCRDT', async () => {
+            const collection = await getCRDTCollection();
+            const doc = await collection.insert(schemaObjects.humanData('foobar', 1));
+
+            const updatedDoc = await doc.incrementalUpdate({
+                $inc: {
+                    age: 1
+                }
+            });
+            assert.strictEqual(updatedDoc.age, 2);
+
+            const crdts = ensureNotFalsy(updatedDoc.toJSON().crdts);
+            assert.strictEqual(crdts.operations.length, 2);
+            assert.deepStrictEqual(crdts.operations[1][0].body[0].ifMatch, {
+                $inc: {
+                    age: 1
+                }
+            });
 
             collection.database.close();
         });

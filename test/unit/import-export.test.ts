@@ -156,6 +156,22 @@ describe('import-export.test.js', () => {
                     col.database.remove();
                     differentSchemaCol.database.remove();
                 });
+                it('should have the schema hash of the collection in the parameters of the JD2 error', async () => {
+                    const col = await humansCollection.create(1);
+                    const json = await col.exportJSON();
+                    const differentSchemaCol = await humansCollection.createNested();
+                    let error: any;
+                    try {
+                        await differentSchemaCol.importJSON(json as any);
+                    } catch (err) {
+                        error = err;
+                    }
+                    assert.strictEqual(error.code, 'JD2');
+                    assert.strictEqual(error.parameters.schemaHash, json.schemaHash);
+                    assert.strictEqual(error.parameters.own, await differentSchemaCol.schema.hash);
+                    await col.database.close();
+                    await differentSchemaCol.database.close();
+                });
             });
             describe('conflict mode', () => {
                 /**
@@ -696,6 +712,13 @@ describe('import-export.test.js', () => {
                 'RxError',
                 'create the collections'
             );
+
+            // the error must be a rejection of the returned promise
+            let rejected: any;
+            await db2.importJSON(json).catch(err => {
+                rejected = err;
+            });
+            assert.strictEqual(rejected.code, 'JD1');
 
             // should work when the collection exists
             const cols2 = await db2.addCollections({

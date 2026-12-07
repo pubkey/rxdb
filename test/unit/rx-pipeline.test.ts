@@ -2,12 +2,15 @@ import assert from 'assert';
 import config from './config.ts';
 
 import {
+    RxCollection,
     RxDocument,
     addRxPlugin,
+    createRxDatabase,
     promiseWait,
     randomToken
 } from '../../plugins/core/index.mjs';
 import {
+    HumanDocumentType,
     HumanWithTimestampDocumentType,
     getConfig
 } from '../../plugins/test-utils/index.mjs';
@@ -230,6 +233,89 @@ describe('rx-pipeline.test.js', () => {
             await p2.awaitIdle();
             const destinationDocs = await destination2.find().exec();
             assert.strictEqual(destinationDocs.length, 5);
+
+            await c1.database.close();
+            await c2.database.close();
+            await destination1.database.close();
+            await destination2.database.close();
+        });
+        it('should not resolve on a non-leader instance before all documents of a bulk write that is bigger than the batchSize are processed', async () => {
+            if (!config.storage.hasMultiInstance) {
+                return;
+            }
+            const identifier = randomToken(10);
+            const name = randomToken(10);
+            const c1 = await humansCollection.createMultiInstance(name);
+            await c1.database.waitForLeadership();
+            const c2 = await humansCollection.createMultiInstance(name);
+            const destination1 = await humansCollection.createMultiInstance(name + 'dest');
+            const destination2 = await humansCollection.createMultiInstance(name + 'dest');
+            const p2 = await c2.addPipeline({
+                destination: destination2,
+                handler: () => { },
+                batchSize: 2,
+                identifier
+            });
+            const p1 = await c1.addPipeline({
+                destination: destination1,
+                handler: async (docs) => {
+                    await promiseWait(20);
+                    for (const doc of docs) {
+                        await destination1.insert(schemaObjects.humanData(doc.passportId));
+                    }
+                },
+                batchSize: 2,
+                identifier
+            });
+            await p1.awaitIdle();
+            await p2.awaitIdle();
+
+            await c2.bulkInsert(new Array(5).fill(0).map(() => schemaObjects.humanData()));
+            await p2.awaitIdle();
+            const destinationDocs = await destination2.find().exec();
+            assert.strictEqual(destinationDocs.length, 5);
+
+            await c1.database.close();
+            await c2.database.close();
+            await destination1.database.close();
+            await destination2.database.close();
+        });
+        it('should resolve on a non-leader instance when the leader adds its pipeline after a write with a multiple of the batchSize documents', async () => {
+            if (!config.storage.hasMultiInstance) {
+                return;
+            }
+            const identifier = randomToken(10);
+            const name = randomToken(10);
+            const c1 = await humansCollection.createMultiInstance(name);
+            await c1.database.waitForLeadership();
+            const c2 = await humansCollection.createMultiInstance(name);
+            const destination1 = await humansCollection.createMultiInstance(name + 'dest');
+            const destination2 = await humansCollection.createMultiInstance(name + 'dest');
+            const p2 = await c2.addPipeline({
+                destination: destination2,
+                handler: () => { },
+                batchSize: 2,
+                identifier
+            });
+            await c2.bulkInsert(new Array(4).fill(0).map(() => schemaObjects.humanData()));
+            await promiseWait(200);
+            const p1 = await c1.addPipeline({
+                destination: destination1,
+                handler: async (docs) => {
+                    for (const doc of docs) {
+                        await destination1.insert(schemaObjects.humanData(doc.passportId));
+                    }
+                },
+                batchSize: 2,
+                identifier
+            });
+            await p1.awaitIdle();
+            assert.strictEqual((await destination1.find().exec()).length, 4);
+            const result = await Promise.race([
+                p2.awaitIdle().then(() => 'resolved'),
+                promiseWait(3000).then(() => 'timeout')
+            ]);
+            assert.strictEqual(result, 'resolved');
 
             await c1.database.close();
             await c2.database.close();
@@ -890,6 +976,41 @@ describe('rx-pipeline.test.js', () => {
         });
     });
     describe('.remove()', () => {
+        it('should remove the data when the database of the destination collection is removed', async () => {
+            const source = await humansCollection.create(3);
+            const destinationDatabaseName = randomToken(10);
+            const createDestination = async () => {
+                const database = await createRxDatabase<{ human: RxCollection<HumanDocumentType>; }>({
+                    name: destinationDatabaseName,
+                    storage: config.storage.getStorage()
+                });
+                await database.addCollections({
+                    human: { schema: schemas.human }
+                });
+                return database.human;
+            };
+            const destination = await createDestination();
+            const pipeline = await source.addPipeline({
+                destination,
+                waitForLeadership: false,
+                handler: async (docs) => {
+                    for (const doc of docs) {
+                        await destination.upsert(schemaObjects.humanData(doc.passportId));
+                    }
+                },
+                identifier: randomToken(10)
+            });
+            await pipeline.awaitIdle();
+            assert.strictEqual((await destination.find().exec()).length, 3);
+
+            await destination.database.remove();
+
+            const destinationAfter = await createDestination();
+            assert.strictEqual((await destinationAfter.find().exec()).length, 0);
+
+            await destinationAfter.database.remove();
+            await source.database.close();
+        });
         it('should properly clean up checkpoint when remove() is called while pipeline is processing', async () => {
             const c1 = await humansCollection.create(0);
             await c1.database.waitForLeadership();

@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX MongoDB replication never ended the `ClientSession` of a push, so each push left an open session on the client and on the server",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9936",
+            "linkText": "#9936"
+        }
+    ],
+    "priority": 4
+}

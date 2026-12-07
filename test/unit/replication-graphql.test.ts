@@ -1996,6 +1996,55 @@ describe('replication-graphql.test.ts', () => {
                 server.close();
                 c.database.close();
             });
+            it('should process the stream events in order when an async pull.responseModifier takes longer for an earlier event', async () => {
+                const [c, server] = await Promise.all([
+                    humansCollection.createHumanWithTimestamp(0),
+                    SpawnServer.spawn()
+                ]);
+                const replicationState = replicateGraphQL<HumanWithTimestampDocumentType, any>({
+                    replicationIdentifier: randomToken(10),
+                    collection: c,
+                    url: server.url,
+                    pull: {
+                        batchSize,
+                        queryBuilder: pullQueryBuilder,
+                        streamQueryBuilder: pullStreamQueryBuilder,
+                        async responseModifier(originalResponse: ReplicationPullHandlerResult<HumanWithTimestampDocumentType, any>, origin) {
+                            if (
+                                origin === 'stream' &&
+                                originalResponse.documents.some(doc => doc.name === 'first')
+                            ) {
+                                await wait(500);
+                            }
+                            return originalResponse;
+                        }
+                    },
+                    live: true,
+                    deletedField: 'deleted'
+                });
+                ensureReplicationHasNoErrors(replicationState);
+                await replicationState.awaitInSync();
+
+                const docData = getTestData(1)[0];
+                docData.name = 'first';
+                await server.setDocument(docData);
+                const updatedDocData = clone(docData);
+                updatedDocData.name = 'second';
+                updatedDocData.updatedAt = docData.updatedAt + 1;
+                await server.setDocument(updatedDocData);
+
+                await waitUntil(async () => {
+                    const found = await c.findOne(docData.id).exec();
+                    return !!found;
+                });
+                await wait(1000);
+                await replicationState.awaitInSync();
+                const localDoc = await c.findOne(docData.id).exec(true);
+                assert.strictEqual(localDoc.name, 'second');
+
+                server.close();
+                await c.database.close();
+            });
             it('should emit an RC_STREAM error and still pull the documents when the pull.responseModifier throws on a stream event', async () => {
                 const [c, server] = await Promise.all([
                     humansCollection.createHumanWithTimestamp(0),

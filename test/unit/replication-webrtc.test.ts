@@ -5,8 +5,13 @@ import {
     RxCollection,
     defaultHashSha256,
     createRxDatabase,
-    RxError
+    ensureNotFalsy,
+    RxError,
+    addRxPlugin,
+    createBlob
 } from '../../plugins/core/index.mjs';
+import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
+import { nextPort } from '../helper/port-manager.ts';
 
 import {
     replicateWebRTC,
@@ -174,7 +179,8 @@ describe('replication-webrtc.test.ts', function () {
 
     async function syncCollections<RxDocType>(
         topic: string,
-        collections: RxCollection<RxDocType>[]
+        collections: RxCollection<RxDocType>[],
+        peerWrtc: SimplePeerWrtc = wrtc
     ): Promise<RxWebRTCReplicationPool<RxDocType, SimplePeer>[]> {
         const ret = await Promise.all(
             collections.map(async (collection) => {
@@ -185,7 +191,7 @@ describe('replication-webrtc.test.ts', function () {
                     // connectionHandlerCreator: getConnectionHandlerP2PCF(),
                     connectionHandlerCreator: getConnectionHandlerSimplePeer({
                         signalingServerUrl,
-                        wrtc,
+                        wrtc: peerWrtc,
                         webSocketConstructor
                     }),
                     pull: {},
@@ -289,10 +295,136 @@ describe('replication-webrtc.test.ts', function () {
             c3.database.close();
         });
     });
+    describe('attachments', () => {
+        if (isFastMode()) {
+            return;
+        }
+        it('should replicate the attachment data in both directions', async () => {
+            if (!config.storage.hasAttachments || !isNode) {
+                return;
+            }
+            addRxPlugin(RxDBAttachmentsPlugin);
+            const server = await startSignalingServerSimplePeer({ port: await nextPort() });
+            const c1 = await humansCollection.createAttachments(0, undefined, false);
+            const c2 = await humansCollection.createAttachments(0, undefined, false);
+
+            async function insertWithAttachment(collection: RxCollection<any>, text: string) {
+                const doc = await collection.insert(schemaObjects.humanData(text));
+                await doc.putAttachment({
+                    id: text + '.txt',
+                    data: createBlob(text, 'text/plain'),
+                    type: 'text/plain'
+                });
+                return doc.primary;
+            }
+            async function assertAttachmentData(collection: RxCollection<any>, docId: string, text: string) {
+                await waitUntil(async () => {
+                    const found = await collection.findOne(docId).exec();
+                    return !!found && !!found.getAttachment(text + '.txt');
+                }, 1000 * 20);
+                const doc = await collection.findOne(docId).exec(true);
+                const attachment = ensureNotFalsy(doc.getAttachment(text + '.txt'));
+                assert.strictEqual(await attachment.getStringData(), text);
+            }
+
+            const beforeSync1 = await insertWithAttachment(c1, 'before-sync-1');
+            const beforeSync2 = await insertWithAttachment(c2, 'before-sync-2');
+
+            const topic = randomToken(10);
+            const pools = await Promise.all([c1, c2].map(collection => replicateWebRTC<any, SimplePeer>({
+                collection,
+                topic,
+                connectionHandlerCreator: getConnectionHandlerSimplePeer({
+                    signalingServerUrl: server.localUrl,
+                    wrtc,
+                    webSocketConstructor
+                }),
+                pull: {},
+                push: {}
+            })));
+            await Promise.all(pools.map(pool => pool.awaitFirstPeer()));
+
+            await assertAttachmentData(c2, beforeSync1, 'before-sync-1');
+            await assertAttachmentData(c1, beforeSync2, 'before-sync-2');
+
+            const afterSync1 = await insertWithAttachment(c1, 'after-sync-1');
+            const afterSync2 = await insertWithAttachment(c2, 'after-sync-2');
+            await assertAttachmentData(c2, afterSync1, 'after-sync-1');
+            await assertAttachmentData(c1, afterSync2, 'after-sync-2');
+
+            await Promise.all(pools.map(pool => pool.cancel()));
+            await c1.database.close();
+            await c2.database.close();
+            server.server.clients.forEach(client => client.terminate());
+            await new Promise<void>(res => server.server.close(() => res()));
+        });
+    });
     describe('reliability', () => {
         if (isFastMode()) {
             return;
         }
+        it('should reconnect when the remote side does not notice that a connection was closed', async () => {
+            /**
+             * Simulates a network that loses the packets which tell
+             * the remote side that a connection was closed.
+             */
+            const baseWrtc = wrtc ? wrtc : {
+                RTCPeerConnection,
+                RTCSessionDescription,
+                RTCIceCandidate
+            };
+            const closeLostConnections: { reallyClose(): void; }[] = [];
+            class RTCPeerConnectionWithLostClose extends baseWrtc.RTCPeerConnection {
+                constructor(configuration?: RTCConfiguration) {
+                    super(configuration);
+                    closeLostConnections.push(this);
+                    this.addEventListener('datachannel', (ev: RTCDataChannelEvent) => {
+                        ev.channel.close = () => { };
+                    });
+                }
+                createDataChannel(label: string, dataChannelDict?: RTCDataChannelInit): RTCDataChannel {
+                    const channel = super.createDataChannel(label, dataChannelDict);
+                    channel.close = () => { };
+                    return channel;
+                }
+                close() { }
+                reallyClose() {
+                    super.close();
+                }
+            }
+            const wrtcWithLostClose: SimplePeerWrtc = {
+                RTCPeerConnection: RTCPeerConnectionWithLostClose,
+                RTCSessionDescription: baseWrtc.RTCSessionDescription,
+                RTCIceCandidate: baseWrtc.RTCIceCandidate
+            };
+
+            const c1 = await humansCollection.create(1, 'aaa');
+            const c2 = await humansCollection.create(1, 'bbb');
+            const pools = await syncCollections(randomToken(10), [c1, c2], wrtcWithLostClose);
+            await awaitCollectionsInSync([c1, c2]);
+
+            /**
+             * Only one side of a connection is the initiator,
+             * so the connection is closed once on each side.
+             */
+            const closedPeers = new Set<SimplePeer>();
+            for (const pool of pools) {
+                let peer: SimplePeer | undefined;
+                await waitUntil(() => {
+                    peer = Array.from(pool.peerStates$.getValue().keys()).find(p => !closedPeers.has(p));
+                    return !!peer;
+                });
+                closedPeers.add(ensureNotFalsy(peer));
+                ensureNotFalsy(peer).destroy();
+
+                await c1.insert(schemaObjects.humanData());
+                await awaitCollectionsInSync([c1, c2]);
+            }
+
+            await c1.database.close();
+            await c2.database.close();
+            closeLostConnections.forEach(connection => connection.reallyClose());
+        });
         it('should not spin or crash when the signaling server is not reachable', async () => {
             if (!isNode) {
                 return;

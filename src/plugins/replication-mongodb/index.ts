@@ -109,127 +109,137 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
             ) {
                 const conflicts: WithDeleted<RxDocType>[] = [];
                 const session: ClientSession = mongoClient.startSession();
-                session.startTransaction(options.mongodb.pushTransactionOptions);
-                const ids = rows.map(row => (row.newDocumentState as any)[primaryPath]);
-                const currentDocsArray = await mongoCollection.find(
-                    { [primaryPath]: { $in: ids } },
-                    { session }
-                ).toArray();
-                const currentDocsMap = new Map<any, any>();
-                currentDocsArray.forEach((doc: any) => {
-                    currentDocsMap.set(doc[primaryPath], doc);
-                });
-                let promises: Promise<any>[] = [];
-                rows.forEach(row => {
-                    const toMongoDoc = rxdbDocToMongo(row.newDocumentState as any);
-                    const docId = (row.newDocumentState as any)[primaryPath];
-                    const current = currentDocsMap.get(docId);
-                    const remoteDocState: WithDeleted<RxDocType> | undefined = current ? mongodbDocToRxDB(primaryPath, current) : undefined;
+                try {
+                    session.startTransaction(options.mongodb.pushTransactionOptions);
+                    const ids = rows.map(row => (row.newDocumentState as any)[primaryPath]);
+                    const currentDocsArray = await mongoCollection.find(
+                        { [primaryPath]: { $in: ids } },
+                        { session }
+                    ).toArray();
+                    const currentDocsMap = new Map<any, any>();
+                    currentDocsArray.forEach((doc: any) => {
+                        currentDocsMap.set(doc[primaryPath], doc);
+                    });
+                    let promises: Promise<any>[] = [];
+                    rows.forEach(row => {
+                        const toMongoDoc = rxdbDocToMongo(row.newDocumentState as any);
+                        const docId = (row.newDocumentState as any)[primaryPath];
+                        const current = currentDocsMap.get(docId);
+                        const remoteDocState: WithDeleted<RxDocType> | undefined = current ? mongodbDocToRxDB(primaryPath, current) : undefined;
 
-                    /**
-                     * We do not want to require a deleted-flag or any RxDB specific stuff on the RxDB side.
-                     * So for deletes we have to hack around this.
-                     */
-                    let assumedMaster = row.assumedMasterState;
-                    if (row.newDocumentState._deleted) {
-                        if (remoteDocState) {
-                            if (!assumedMaster) {
-                                // remote exists but not assumed -> conflict
-                                conflicts.push(remoteDocState);
-                            } else if (assumedMaster._deleted) {
-                                // remote exists but assumed as deleted -> conflict
-                                conflicts.push(remoteDocState);
-                            } else {
-                                // remote exists and assumed to exist -> check for normal conflict or do the deletion-write
-                                if (options.collection.conflictHandler.isEqual(remoteDocState, assumedMaster, 'mongodb-pull-equal-check-deleted') === false) {
-                                    // conflict
+                        /**
+                         * We do not want to require a deleted-flag or any RxDB specific stuff on the RxDB side.
+                         * So for deletes we have to hack around this.
+                         */
+                        let assumedMaster = row.assumedMasterState;
+                        if (row.newDocumentState._deleted) {
+                            if (remoteDocState) {
+                                if (!assumedMaster) {
+                                    // remote exists but not assumed -> conflict
+                                    conflicts.push(remoteDocState);
+                                } else if (assumedMaster._deleted) {
+                                    // remote exists but assumed as deleted -> conflict
                                     conflicts.push(remoteDocState);
                                 } else {
-                                    promises.push(
-                                        mongoCollection.deleteOne(
-                                            {
-                                                [primaryPath]: docId
-                                            },
-                                            {
-                                                session
-                                            }
-                                        )
-                                    );
-                                }
-
-                            }
-                        } else {
-                            if (!assumedMaster) {
-                                // no remote and no assumed master -> insertion of deleted -> do nothing
-                            } else if (assumedMaster._deleted) {
-                                // no remote and assumed master also deleted -> insertion of deleted -> do nothing
-                            }
-                        }
-                    } else {
-                        /**
-                         * Non-deleted are handled normally like in every other
-                         * of the replication plugins.
-                         */
-                        if (
-                            remoteDocState &&
-                            (
-                                !row.assumedMasterState ||
-                                options.collection.conflictHandler.isEqual(remoteDocState, row.assumedMasterState, 'mongodb-pull-equal-check') === false
-                            )
-                        ) {
-                            // conflict
-                            conflicts.push(remoteDocState);
-                        } else {
-                            if (current) {
-                                if (row.newDocumentState._deleted) {
-                                    promises.push(
-                                        mongoCollection.deleteOne(
-                                            {
-                                                [primaryPath]: docId
-                                            },
-                                            {
-                                                session
-                                            }
-                                        )
-                                    );
-                                } else {
-                                    promises.push(
-                                        mongoCollection.updateOne(
-                                            { [primaryPath]: docId },
-                                            { $set: toMongoDoc },
-                                            {
-                                                upsert: true,
-                                                session
-                                            }
-                                        )
-                                    );
-                                }
-                            } else {
-                                /**
-                                 * No current but has assumed.
-                                 * This means the server state was deleted
-                                 * and we have a conflict.
-                                 */
-                                if (row.assumedMasterState) {
-                                    const conflicting = flatClone(row.assumedMasterState);
-                                    conflicting._deleted = true;
-                                    conflicts.push(conflicting);
-                                } else {
-                                    if (row.newDocumentState._deleted) {
-                                        // inserting deleted -> do nothing
+                                    // remote exists and assumed to exist -> check for normal conflict or do the deletion-write
+                                    if (options.collection.conflictHandler.isEqual(remoteDocState, assumedMaster, 'mongodb-pull-equal-check-deleted') === false) {
+                                        // conflict
+                                        conflicts.push(remoteDocState);
                                     } else {
                                         promises.push(
-                                            mongoCollection.insertOne(toMongoDoc, { session })
+                                            mongoCollection.deleteOne(
+                                                {
+                                                    [primaryPath]: docId
+                                                },
+                                                {
+                                                    session
+                                                }
+                                            )
                                         );
+                                    }
+
+                                }
+                            } else {
+                                if (!assumedMaster) {
+                                    // no remote and no assumed master -> insertion of deleted -> do nothing
+                                } else if (assumedMaster._deleted) {
+                                    // no remote and assumed master also deleted -> insertion of deleted -> do nothing
+                                }
+                            }
+                        } else {
+                            /**
+                             * Non-deleted are handled normally like in every other
+                             * of the replication plugins.
+                             */
+                            if (
+                                remoteDocState &&
+                                (
+                                    !row.assumedMasterState ||
+                                    options.collection.conflictHandler.isEqual(remoteDocState, row.assumedMasterState, 'mongodb-pull-equal-check') === false
+                                )
+                            ) {
+                                // conflict
+                                conflicts.push(remoteDocState);
+                            } else {
+                                if (current) {
+                                    if (row.newDocumentState._deleted) {
+                                        promises.push(
+                                            mongoCollection.deleteOne(
+                                                {
+                                                    [primaryPath]: docId
+                                                },
+                                                {
+                                                    session
+                                                }
+                                            )
+                                        );
+                                    } else {
+                                        const update: any = { $set: toMongoDoc };
+                                        const removedFields = Object.keys(rxdbDocToMongo(row.assumedMasterState as any) as any)
+                                            .filter(key => !Object.prototype.hasOwnProperty.call(toMongoDoc, key));
+                                        if (removedFields.length > 0) {
+                                            update.$unset = Object.fromEntries(removedFields.map(key => [key, '']));
+                                        }
+                                        promises.push(
+                                            mongoCollection.updateOne(
+                                                { [primaryPath]: docId },
+                                                update,
+                                                {
+                                                    upsert: true,
+                                                    session
+                                                }
+                                            )
+                                        );
+                                    }
+                                } else {
+                                    /**
+                                     * No current but has a non-deleted assumed.
+                                     * This means the server state was deleted
+                                     * and we have a conflict.
+                                     */
+                                    if (row.assumedMasterState && !row.assumedMasterState._deleted) {
+                                        const conflicting = flatClone(row.assumedMasterState);
+                                        conflicting._deleted = true;
+                                        conflicts.push(conflicting);
+                                    } else {
+                                        if (row.newDocumentState._deleted) {
+                                            // inserting deleted -> do nothing
+                                        } else {
+                                            promises.push(
+                                                mongoCollection.insertOne(toMongoDoc, { session })
+                                            );
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                });
-                await Promise.all(promises);
-                await session.commitTransaction();
-                return conflicts;
+                    });
+                    await Promise.all(promises);
+                    await session.commitTransaction();
+                    return conflicts;
+                } finally {
+                    await session.endSession();
+                }
             },
             batchSize: options.push.batchSize,
             modifier: options.push.modifier
@@ -264,6 +274,8 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
             return () => changestream.close();
         });
     }
+
+    replicationState.onCancel.push(() => mongoClient.close());
 
     startReplicationOnLeaderShip(options.waitForLeadership, replicationState);
     return replicationState;

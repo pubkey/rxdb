@@ -7,13 +7,16 @@ import type {
 } from '../../types/index.d.ts';
 import { Subject } from 'rxjs';
 import {
-    IPC_RENDERER_KEY_PREFIX
+    IPC_RENDERER_KEY_PREFIX,
+    arrayBuffersToBlobsFromIpc,
+    blobsToArrayBuffersForIpc
 } from './electron-helper.ts';
 import {
     exposeRxStorageRemote,
     RxStorageRemoteExposeSettings,
     MessageToRemote
 } from '../storage-remote/index.ts';
+import { isPromise } from '../utils/index.ts';
 export function exposeIpcMainRxStorage<T, D>(
     args: {
         key: string;
@@ -32,7 +35,7 @@ export function exposeIpcMainRxStorage<T, D>(
         (event: any, message: any) => {
             addOpenRenderer(event.sender);
             if (message) {
-                messages$.next(message);
+                messages$.next(arrayBuffersToBlobsFromIpc(message));
             }
         }
     );
@@ -46,9 +49,17 @@ export function exposeIpcMainRxStorage<T, D>(
          * TODO we could improve performance
          * by only sending the message to the 'correct' sender.
          */
-        openRenderers.forEach(sender => {
-            sender.send(channelId, msg);
-        });
+        const sendToRenderers = (message: any) => {
+            openRenderers.forEach(sender => {
+                sender.send(channelId, message);
+            });
+        };
+        const serialized = blobsToArrayBuffersForIpc(msg);
+        if (isPromise(serialized)) {
+            (serialized as Promise<any>).then(sendToRenderers);
+        } else {
+            sendToRenderers(serialized);
+        }
     };
     exposeRxStorageRemote({
         storage: args.storage,

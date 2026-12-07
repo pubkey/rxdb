@@ -408,6 +408,79 @@ describe('replication.test.ts', () => {
 
             await localCollection.database.close();
         });
+        it('should give the conflict handler the local document states and not the ones of the push modifier', async () => {
+            const conflictInputs: { newName: string; assumedName?: string; }[] = [];
+            const forkWinsConflictHandler: RxConflictHandler<HumanWithTimestampDocumentType> = {
+                isEqual: defaultConflictHandler.isEqual,
+                resolve(i) {
+                    conflictInputs.push({
+                        newName: i.newDocumentState.name,
+                        assumedName: i.assumedMasterState ? i.assumedMasterState.name : undefined
+                    });
+                    return Promise.resolve(i.newDocumentState);
+                }
+            };
+            const localCollection = await humansCollection.createHumanWithTimestamp(
+                0,
+                randomToken(10),
+                false,
+                config.storage.getStorage(),
+                forkWinsConflictHandler
+            );
+            await localCollection.insert(schemaObjects.humanWithTimestampData({
+                id: 'conflict-doc',
+                name: 'local'
+            }));
+
+            const SERVER_PREFIX = 'server:';
+            let pushCalls = 0;
+            const replicationState = replicateRxCollection<HumanWithTimestampDocumentType, any>({
+                collection: localCollection,
+                replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                live: false,
+                pull: {
+                    handler: (lastPulledCheckpoint: CheckpointType) => Promise.resolve({
+                        documents: [],
+                        checkpoint: lastPulledCheckpoint
+                    }),
+                    modifier: (doc) => {
+                        doc = clone(doc);
+                        doc.name = doc.name.slice(SERVER_PREFIX.length);
+                        return doc;
+                    }
+                },
+                push: {
+                    handler: (rows) => {
+                        pushCalls++;
+                        if (pushCalls > 1) {
+                            return Promise.resolve([]);
+                        }
+                        return Promise.resolve(
+                            rows.map(row => ({
+                                ...row.newDocumentState,
+                                name: SERVER_PREFIX + 'master'
+                            }))
+                        );
+                    },
+                    modifier: (doc) => {
+                        doc = clone(doc);
+                        doc.name = SERVER_PREFIX + doc.name;
+                        return doc;
+                    }
+                }
+            });
+            ensureReplicationHasNoErrors(replicationState);
+            await replicationState.awaitInitialReplication();
+
+            assert.deepStrictEqual(conflictInputs, [{
+                newName: 'local',
+                assumedName: undefined
+            }]);
+            const localDoc = await localCollection.findOne('conflict-doc').exec(true);
+            assert.strictEqual(localDoc.name, 'local');
+
+            await localCollection.database.close();
+        });
         it('should skip the document when the push-modifier returns null', async () => {
             const { localCollection, remoteCollection } = await getTestCollections({
                 local: 0,
@@ -2160,6 +2233,97 @@ describe('replication.test.ts', () => {
             assert.deepStrictEqual(errors.map(err => err.code), []);
             const localDocAfter = await localCollection.findOne('push-conflict-deleted-doc').exec();
             assert.strictEqual(localDocAfter, null);
+
+            await localCollection.database.close();
+            await remoteCollection.database.close();
+        });
+        it('should pull the deletion of a document with attachments', async () => {
+            const localCollection = await humansCollection.createAttachments(0);
+            const remoteCollection = await humansCollection.createAttachments(0);
+
+            const remoteDoc = await remoteCollection.insert(schemaObjects.humanData('pull-deleted-doc'));
+            await remoteDoc.putAttachment({
+                id: 'master.txt',
+                data: createBlob('master data', 'text/plain'),
+                type: 'text/plain'
+            });
+
+            const replicationState = replicateRxCollection({
+                collection: localCollection,
+                replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                live: true,
+                pull: {
+                    handler: getPullHandler(remoteCollection),
+                    stream$: getPullStream(remoteCollection)
+                }
+            });
+            const errors: (RxError | RxTypeError)[] = [];
+            replicationState.error$.subscribe(err => errors.push(err));
+            await replicationState.awaitInSync();
+            const localDoc = await localCollection.findOne('pull-deleted-doc').exec(true);
+            assert.strictEqual(await ensureNotFalsy(localDoc.getAttachment('master.txt')).getStringData(), 'master data');
+
+            await remoteDoc.getLatest().remove();
+            await waitUntil(async () => {
+                const doc = await localCollection.findOne('pull-deleted-doc').exec();
+                return !doc || errors.length > 0;
+            });
+            assert.deepStrictEqual(errors.map(err => err.message), []);
+
+            await replicationState.cancel();
+            const replicationState2 = replicateRxCollection({
+                collection: await humansCollection.createAttachments(0),
+                replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                live: false,
+                pull: {
+                    handler: getPullHandler(remoteCollection)
+                }
+            });
+            const errors2: (RxError | RxTypeError)[] = [];
+            replicationState2.error$.subscribe(err => errors2.push(err));
+            await replicationState2.awaitInitialReplication();
+            assert.deepStrictEqual(errors2.map(err => err.message), []);
+
+            await replicationState2.collection.database.close();
+            await localCollection.database.close();
+            await remoteCollection.database.close();
+        });
+        it('should push the attachment data of a document that was deleted and inserted again', async () => {
+            const localCollection = await humansCollection.createAttachments(0);
+            const remoteCollection = await humansCollection.createAttachments(0);
+
+            const replicationState = replicateRxCollection({
+                collection: localCollection,
+                replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                live: true,
+                push: {
+                    handler: getPushHandler(remoteCollection),
+                }
+            });
+            const errors: (RxError | RxTypeError)[] = [];
+            replicationState.error$.subscribe(err => errors.push(err));
+
+            const docData = schemaObjects.humanData('push-reinsert-doc');
+            const attachment = () => ({
+                id: 'fork.txt',
+                data: createBlob('fork data', 'text/plain'),
+                type: 'text/plain'
+            });
+            const localDoc = await localCollection.insert(docData);
+            await localDoc.putAttachment(attachment());
+            await replicationState.awaitInSync();
+            await localDoc.getLatest().remove();
+            await replicationState.awaitInSync();
+
+            await replicationState.pause();
+            const localDoc2 = await localCollection.insert(docData);
+            await localDoc2.putAttachment(attachment());
+            await replicationState.start();
+            await replicationState.awaitInSync();
+
+            assert.deepStrictEqual(errors.map(err => err.message), []);
+            const remoteDoc = await remoteCollection.findOne('push-reinsert-doc').exec(true);
+            assert.strictEqual(await ensureNotFalsy(remoteDoc.getAttachment('fork.txt')).getStringData(), 'fork data');
 
             await localCollection.database.close();
             await remoteCollection.database.close();
