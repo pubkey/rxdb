@@ -25,6 +25,7 @@ import {
     RxPlugin,
     addRxPlugin,
     createBlob,
+    removeRxDatabase,
     ReactivityLambda,
     Reactified,
     CouchdbChangesResult,
@@ -112,6 +113,24 @@ describe('typings.test.ts', function () {
                 });
                 const col: RxCollection = db.hero;
                 await db.close();
+            });
+            it('should allow a non-string password in removeRxDatabase()', () => {
+                const password = {
+                    algorithm: 'AES-CTR',
+                    password: 'myLongAndStupidPassword'
+                };
+                const databaseCreator: RxDatabaseCreator = {
+                    name: 'mydb',
+                    storage: getRxStorageMemory(),
+                    password
+                };
+                const remove = () => removeRxDatabase(
+                    databaseCreator.name,
+                    databaseCreator.storage,
+                    false,
+                    password
+                );
+                assert.ok(remove);
             });
             it('should know the launchDbViewer() method of the dbviewer plugin', () => {
                 const db: RxDatabase = {} as RxDatabase;

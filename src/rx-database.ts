@@ -832,7 +832,7 @@ export async function createRxDatabaseStorageInstance<Internals, InstanceCreatio
     databaseName: string,
     options: InstanceCreationOptions,
     multiInstance: boolean,
-    password?: string
+    password?: string | any
 ): Promise<RxStorageInstance<InternalStoreDocType, Internals, InstanceCreationOptions>> {
     const internalStore = await storage.createStorageInstance<InternalStoreDocType>(
         {
@@ -1047,7 +1047,7 @@ export async function removeRxDatabase(
     databaseName: string,
     storage: RxStorage<any, any>,
     multiInstance: boolean = true,
-    password?: string,
+    password?: string | any,
     /**
      * If a hash function is provided,
      * the meta documents of the collections are deleted
