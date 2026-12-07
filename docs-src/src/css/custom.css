@@ -2611,3 +2611,9 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
 .rxui-code-tabs .side-tabs__tab--active {
     background-color: var(--bg-color-code);
 }
+
+.rxui-admonition p:last-child,
+.rxui-admonition ul:last-child,
+.rxui-admonition ol:last-child {
+    margin-bottom: 0;
+}
