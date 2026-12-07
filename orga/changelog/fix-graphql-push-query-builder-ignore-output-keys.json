@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `pushQueryBuilderFromRxSchema()` of the GraphQL replication requested the fields of `ignoreOutputKeys` in the returned documents of the push mutation. These fields are not in the GraphQL type that `graphQLSchemaFromRxSchema()` generates, so the server rejected each push with a validation error",
+    "links": [],
+    "priority": 5
+}
