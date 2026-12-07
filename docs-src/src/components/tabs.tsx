@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import useBrokenLinks from '@docusaurus/useBrokenLinks';
 
 export interface SideTabItem {
     key: string;
@@ -87,6 +88,16 @@ export const Tabs: React.FC<SideTabsProps> = ({
     // Prefer explicit items prop; otherwise use auto-parsed markdown items:
     const finalItems: SideTabItem[] = items ?? parsedItems ?? [];
 
+    /**
+     * Tabs made from markdown headings keep the id of the heading on the
+     * tab label, so the links of the table of contents have a target.
+     */
+    const fromHeadings = !items && !!parsedItems;
+    const brokenLinks = useBrokenLinks();
+    if (fromHeadings) {
+        finalItems.forEach(item => brokenLinks.collectAnchor(item.key));
+    }
+
     // -------------------------------------------------------------
     // Your existing component logic (unchanged)
     // -------------------------------------------------------------
@@ -118,6 +129,22 @@ export const Tabs: React.FC<SideTabsProps> = ({
 
     const mergedActiveKey = activeKey ?? innerActiveKey;
 
+    const itemKeys = finalItems.map(item => item.key).join(',');
+    useEffect(() => {
+        if (!fromHeadings || activeKey !== undefined) {
+            return;
+        }
+        const selectFromHash = () => {
+            const hash = decodeURIComponent(window.location.hash.slice(1));
+            if (itemKeys.split(',').includes(hash)) {
+                setInnerActiveKey(hash);
+            }
+        };
+        selectFromHash();
+        window.addEventListener('hashchange', selectFromHash);
+        return () => window.removeEventListener('hashchange', selectFromHash);
+    }, [fromHeadings, activeKey, itemKeys]);
+
     const handleSelect = (key: string, disabled?: boolean) => {
         if (disabled || key === mergedActiveKey) return;
         if (activeKey === undefined) setInnerActiveKey(key);
@@ -147,7 +174,7 @@ export const Tabs: React.FC<SideTabsProps> = ({
                 {finalItems.map((item) => {
                     const isActive = item.key === mergedActiveKey;
                     const isDisabled = item.disabled;
-                    const tabId = `tabs-new-tab-${item.key}`;
+                    const tabId = tabElementId(item.key, fromHeadings);
                     return (
                         <div
                             key={item.key}
@@ -185,7 +212,7 @@ export const Tabs: React.FC<SideTabsProps> = ({
                 ].filter(Boolean).join(' ')}
                 role="tabpanel"
                 aria-labelledby={
-                    activeItem ? `tabs-new-tab-${activeItem.key}` : undefined
+                    activeItem ? tabElementId(activeItem.key, fromHeadings) : undefined
                 }
             >
                 {activeItem?.children}
@@ -193,3 +220,7 @@ export const Tabs: React.FC<SideTabsProps> = ({
         </div>
     );
 };
+
+function tabElementId(key: string, fromHeadings: boolean): string {
+    return fromHeadings ? key : 'tabs-new-tab-' + key;
+}
