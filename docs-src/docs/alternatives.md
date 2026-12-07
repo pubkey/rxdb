@@ -83,7 +83,7 @@ Compared to RxDB, Minimongo has no concept of revisions or conflict handling, wh
 ### WatermelonDB
 
 <p align="center">
-  <img src="./files/alternatives/watermelondb.png" alt="WatermelonDB alternative" height="60" />
+  <img src="./files/alternatives/watermelondb.svg" alt="WatermelonDB alternative" height="60" />
 </p>
 
 WatermelonDB is a reactive & asynchronous JavaScript database. While originally made for [React](./articles/react-database.md) and [React Native](./react-native-database.md), it can also be used with other JavaScript frameworks. The main goal of WatermelonDB is **performance** within an application with lots of data.
