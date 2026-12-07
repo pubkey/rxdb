@@ -17,6 +17,12 @@ export type ReconnectingWebSocketOptions = {
      */
     WebSocket?: any;
     /**
+     * Options that are passed as third parameter
+     * to the constructor of the WebSocket implementation.
+     * (optional)
+     */
+    clientOptions?: any;
+    /**
      * Time in milliseconds to wait before the first reconnect attempt.
      * (optional, [default=1000])
      */
@@ -157,7 +163,7 @@ export class ReconnectingWebSocket {
             const WebSocketCtor = this.options.WebSocket
                 ? this.options.WebSocket
                 : (typeof WebSocket !== 'undefined' ? WebSocket : undefined);
-            const socket = new WebSocketCtor(this.url, this.protocols);
+            const socket = new WebSocketCtor(this.url, this.protocols, this.options.clientOptions);
             this.socket = socket;
             this.isConnecting = false;
 

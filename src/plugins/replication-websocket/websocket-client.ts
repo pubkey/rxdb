@@ -10,7 +10,7 @@ import {
 
 import { ReconnectingWebSocket } from './reconnecting-websocket.ts';
 
-import { WebSocket } from 'ws';
+import { WebSocket, type ClientOptions } from 'ws';
 import {
     errorToPlainJson,
     randomToken,
@@ -48,11 +48,14 @@ export type WebsocketClient = {
  * Does not wait for the connection. The socket connects in the
  * background and retries until the server is reachable.
  */
-function createWebSocketClientInstance<RxDocType>(options: WebsocketClientOptions<RxDocType>): WebsocketClient {
+function createWebSocketClientInstance<RxDocType>(
+    options: WebsocketClientOptions<RxDocType>,
+    clientOptions?: ClientOptions
+): WebsocketClient {
     const wsClient = new ReconnectingWebSocket(
         options.url,
         [],
-        { WebSocket }
+        { WebSocket, clientOptions }
     );
     const connected$ = new BehaviorSubject<boolean>(false);
     const message$ = new Subject<any>();
@@ -94,8 +97,11 @@ function createWebSocketClientInstance<RxDocType>(options: WebsocketClientOption
     };
 }
 
-export async function createWebSocketClient<RxDocType>(options: WebsocketClientOptions<RxDocType>): Promise<WebsocketClient> {
-    const websocketClient = createWebSocketClientInstance(options);
+export async function createWebSocketClient<RxDocType>(
+    options: WebsocketClientOptions<RxDocType>,
+    clientOptions?: ClientOptions
+): Promise<WebsocketClient> {
+    const websocketClient = createWebSocketClientInstance(options, clientOptions);
     await firstValueFrom(websocketClient.connected$.pipe(filter(isConnected => isConnected)));
     return websocketClient;
 }
@@ -103,7 +109,16 @@ export async function createWebSocketClient<RxDocType>(options: WebsocketClientO
 export async function replicateWithWebsocketServer<RxDocType, CheckpointType>(
     options: WebsocketClientOptions<RxDocType>
 ): Promise<RxReplicationState<RxDocType, CheckpointType>> {
-    const websocketClient = createWebSocketClientInstance(options);
+    const {
+        replicationIdentifier: _replicationIdentifier,
+        collection: _collection,
+        url: _url,
+        batchSize: _batchSize,
+        live: _live,
+        headers: _headers,
+        ...clientOptions
+    } = options;
+    const websocketClient = createWebSocketClientInstance(options, clientOptions);
     const wsClient = websocketClient.socket;
     const messages$ = websocketClient.message$;
 

@@ -222,6 +222,35 @@ describe('replication-websocket.test.ts', () => {
         await localCollection.database.close();
         await remoteCollection.database.close();
     });
+    it('should pass the ws ClientOptions to the WebSocket of the client', async () => {
+        const { localCollection, remoteCollection } = await getTestCollections({
+            local: 0,
+            remote: 1
+        });
+        const portAndUrl = await nextPortAndUrl();
+        const origin = 'https://example.com';
+        await startWebsocketServer({
+            database: remoteCollection.database,
+            port: portAndUrl.port,
+            verifyClient: (info: { origin: string; }) => info.origin === origin
+        });
+        const replicationState = await replicateWithWebsocketServer({
+            replicationIdentifier: randomToken(10),
+            collection: localCollection,
+            url: portAndUrl.url,
+            origin
+        });
+        const inSync = await Promise.race([
+            replicationState.awaitInSync().then(() => true),
+            wait(3000).then(() => false)
+        ]);
+        assert.ok(inSync, 'the client must connect with the given origin');
+        const docs = await localCollection.find().exec();
+        assert.strictEqual(docs.length, 1);
+
+        await localCollection.database.close();
+        await remoteCollection.database.close();
+    });
     it('should continue the replication when the connection is broken and established again', async () => {
         if (isFastMode()) {
             return;
