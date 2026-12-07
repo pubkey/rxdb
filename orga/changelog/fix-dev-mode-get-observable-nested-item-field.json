@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX dev-mode threw `DOC1` on `get$()` of a field inside of a nested object field named `item`. `DOC1` is now only thrown when the path points into an array item.",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/TODO",
+            "linkText": "#TODO"
+        }
+    ],
+    "priority": 3
+}

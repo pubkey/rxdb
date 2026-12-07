@@ -228,11 +228,35 @@ function getPatternPropertiesSchema(schema: JsonSchema, key: string): JsonSchema
     return pattern ? patternProperties[pattern] : undefined;
 }
 
+function isPathInsideOfArray(jsonSchema: JsonSchema, path: string): boolean {
+    const parentParts = path.split('.').slice(0, -1);
+    let current: JsonSchema | undefined = jsonSchema;
+    for (const part of parentParts) {
+        current = current.properties && Object.prototype.hasOwnProperty.call(current.properties, part)
+            ? current.properties[part]
+            : getPatternPropertiesSchema(current, part);
+        if (!current) {
+            return false;
+        }
+        const type = current.type;
+        if (type === 'array' || (Array.isArray(type) && type.includes('array'))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /**
  * Throws when RxDocument.get$() is called with a path
- * that can never exist in documents of the given schema.
+ * that can never exist in documents of the given schema
+ * or that points into an array item.
  */
 export function ensurePathCanBeObserved(jsonSchema: RxJsonSchema<any>, path: string) {
+    if (isPathInsideOfArray(jsonSchema as JsonSchema, path)) {
+        throw newRxError('DOC1', {
+            path
+        });
+    }
     if (
         !getSchemaByObjectPath(jsonSchema, path) &&
         !isInFreeFormObject(jsonSchema as JsonSchema, path)

@@ -345,6 +345,54 @@ describe('reactive-document.test.js', () => {
 
                 await db.close();
             });
+            it('should observe a field inside of a nested object field named item', async () => {
+                const db = await createRxDatabase<{ orders: RxCollection<{ id: string; order: { item: { name: string; }; }; }>; }>({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                });
+                const cols = await db.addCollections({
+                    orders: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                order: {
+                                    type: 'object',
+                                    properties: {
+                                        item: {
+                                            type: 'object',
+                                            properties: {
+                                                name: {
+                                                    type: 'string'
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            required: ['id', 'order']
+                        }
+                    }
+                });
+                const doc = await cols.orders.insert({
+                    id: 'order1',
+                    order: {
+                        item: {
+                            name: 'book'
+                        }
+                    }
+                });
+
+                assert.strictEqual(await firstValueFrom(doc.get$('order.item.name')), 'book');
+                assert.strictEqual(await firstValueFrom((doc.order.item as any).name$), 'book');
+
+                await db.close();
+            });
         });
         describe('negative', () => {
             it('primary cannot be observed', async () => {
@@ -387,6 +435,54 @@ describe('reactive-document.test.js', () => {
                     'DOC4'
                 );
                 await c.database.close();
+            });
+            it('fields inside of array items cannot be observed', async () => {
+                const db = await createRxDatabase<{ todos: RxCollection<{ id: string; subtasks: { name: string; }[]; }>; }>({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                });
+                const cols = await db.addCollections({
+                    todos: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                subtasks: {
+                                    type: 'array',
+                                    items: {
+                                        type: 'object',
+                                        properties: {
+                                            name: {
+                                                type: 'string'
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            required: ['id', 'subtasks']
+                        }
+                    }
+                });
+                const doc = await cols.todos.insert({
+                    id: 'todo1',
+                    subtasks: [{ name: 'a' }]
+                });
+                await AsyncTestUtil.assertThrows(
+                    () => doc.get$('subtasks.item.name'),
+                    'RxError',
+                    'DOC1'
+                );
+                await AsyncTestUtil.assertThrows(
+                    () => doc.get$('subtasks.0.name'),
+                    'RxError',
+                    'DOC1'
+                );
+                await db.close();
             });
         });
     });
