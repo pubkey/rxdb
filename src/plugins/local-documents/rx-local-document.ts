@@ -110,11 +110,6 @@ const RxLocalDocumentPrototype: any = {
             filter((event: RxStorageChangeEvent<any> | undefined) => !!event),
             map((changeEvent: any) => ensureNotFalsy(changeEvent).documentData),
             startWith(state.docCache.getLatestDocumentData(id)),
-            /**
-             * In multiInstance mode the event of an older document state
-             * that was written by another instance can arrive
-             * after the event of a newer own write.
-             */
             distinctUntilChanged((prev: any, curr: any) => prev._rev === curr._rev || !isNewerDocumentState(curr, prev)),
             map((docData: any) => state.docCache.getCachedRxDocument(docData))
         )).pipe(
