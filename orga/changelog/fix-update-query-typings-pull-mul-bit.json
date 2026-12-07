@@ -3,8 +3,8 @@
     "text": "FIX The `UpdateQuery` typings of `RxDocument.update()`, `incrementalUpdate()` and `RxQuery.update()` did not allow the `$pull`, `$mul` and `$bit` operators even though they work at runtime",
     "links": [
         {
-            "url": "https://github.com/pubkey/rxdb/pull/TODO",
-            "linkText": "#TODO"
+            "url": "https://github.com/pubkey/rxdb/pull/10005",
+            "linkText": "#10005"
         }
     ],
     "priority": 2
