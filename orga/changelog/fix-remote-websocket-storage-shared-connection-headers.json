@@ -3,8 +3,8 @@
     "text": "FIX Remote WebSocket storages with the same url shared one connection, so a storage with other `headers` or WebSocket client options connected with the options of the first storage",
     "links": [
         {
-            "url": "https://github.com/pubkey/rxdb/pull/TODO",
-            "linkText": "#TODO"
+            "url": "https://github.com/pubkey/rxdb/pull/10009",
+            "linkText": "#10009"
         }
     ],
     "priority": 5
