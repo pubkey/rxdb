@@ -210,7 +210,7 @@ export function replicateSupabase<RxDocType>(
                  */
                 Object.keys(collection.schema.jsonSchema.properties).forEach(key => {
                     if (
-                        !Object.hasOwn(toRow, key) &&
+                        toRow[key] === undefined &&
                         key !== modifiedField &&
                         key !== deletedField &&
                         key !== '_deleted' &&
