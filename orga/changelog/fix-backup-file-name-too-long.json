@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX backup plugin failed with `ENAMETOOLONG` on every run when the file name of a document id or attachment id was longer than 255 bytes. Such names are now shortened and get a hash of the full name appended",
+    "links": [],
+    "priority": 4
+}

@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { createHash } from 'node:crypto';
 import type {
     BackupMetaFileContent,
     BackupOptions,
@@ -150,7 +151,32 @@ export function toFileName(id: string): string {
     ) {
         ret = escapeFileNameChar(ret[0]) + ret.slice(1);
     }
+    if (Buffer.byteLength(ret) > MAX_FILE_NAME_BYTES) {
+        ret = shortenFileName(ret);
+    }
     return ret;
+}
+
+const MAX_FILE_NAME_BYTES = 255;
+
+/**
+ * Most file systems do not allow file names with more than 255 bytes.
+ * Longer names are cut and get the hash of the full name appended.
+ * The separator '%h' never occurs in a percent-encoded name
+ * so a shortened name cannot be equal to a name that fits.
+ */
+function shortenFileName(fileName: string): string {
+    const suffix = '%h' + createHash('sha256').update(fileName).digest('hex');
+    let prefix = '';
+    let prefixBytes = 0;
+    for (const char of fileName) {
+        prefixBytes = prefixBytes + Buffer.byteLength(char);
+        if (prefixBytes + suffix.length > MAX_FILE_NAME_BYTES) {
+            break;
+        }
+        prefix = prefix + char;
+    }
+    return prefix + suffix;
 }
 
 export function documentFolder(
