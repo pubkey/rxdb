@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxLocalDocument.$` emitted an older state when the event of another instance arrived after a later own write",
+    "links": [],
+    "priority": 3
+}
