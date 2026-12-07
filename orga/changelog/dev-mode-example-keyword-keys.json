@@ -1,11 +1,11 @@
 {
     "$schema": "./schema.json",
-    "text": "FIX dev-mode checked the keys inside an `example` value of a schema field as field names and threw `SC1` or `SC40` for valid schemas",
+    "text": "FIX The dev-mode schema check treated the keys inside of an `example` value as field names and threw `SC1` or `SC40` for valid schemas, like `example: { 'dark-mode': { enabled: true } }` on an object field",
     "links": [
         {
-            "url": "https://github.com/pubkey/rxdb/pull/TODO",
-            "linkText": "#TODO"
+            "url": "https://github.com/pubkey/rxdb/pull/10006",
+            "linkText": "#10006"
         }
     ],
-    "priority": 2
+    "priority": 4
 }
