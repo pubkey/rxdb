@@ -1,6 +1,6 @@
 {
     "$schema": "./schema.json",
-    "text": "FIX writes hung forever on a storage with key-compression or encryption when a subscriber of the change stream unsubscribed while a change event was processed, for example when the live backup was canceled inside of a change event handler",
+    "text": "FIX writes hung forever on a wrapped storage like key-compression, encryption or attachments-compression when a subscriber of the change stream unsubscribed while a change event was processed, for example when the live backup was canceled inside of a change event handler",
     "links": [
         {
             "url": "https://github.com/pubkey/rxdb/pull/TODO",
