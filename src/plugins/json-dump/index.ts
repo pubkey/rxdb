@@ -242,14 +242,6 @@ async function importDumpRxCollection<RxDocType>(
     exportedJSON: any,
     conflictMode: RxDumpImportConflictMode = 'skip'
 ): Promise<any> {
-    const ownSchemaHash = await this.schema.hash;
-    if (exportedJSON.schemaHash !== ownSchemaHash) {
-        throw newRxError('JD2', {
-            schemaHash: exportedJSON.schemaHash,
-            own: ownSchemaHash
-        });
-    }
-
     const primaryPath = this.schema.primaryPath;
     const existingDocs = await getExistingDocumentsOfDump<RxDocType>(this as any, exportedJSON.docs);
     if (conflictMode === 'abort') {

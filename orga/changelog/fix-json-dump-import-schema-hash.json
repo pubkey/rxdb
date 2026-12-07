@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `importJSON()` threw `JD2` for a dump of the same schema when the importing database used a different `hashFunction`. `importJSON()` no longer compares the schema hash of the dump with the schema of the collection. Use a schema validator to reject documents that do not match the schema",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9977",
+            "linkText": "#9977"
+        }
+    ],
+    "priority": 4
+}
