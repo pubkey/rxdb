@@ -63,7 +63,7 @@ Compared to RxDB, Minimongo has no concept of revisions or conflict handling, wh
 
 ### WatermelonDB
 
-  ![WatermelonDB alternative](./files/alternatives/watermelondb.png)
+  ![WatermelonDB alternative](./files/alternatives/watermelondb.svg)
 
 WatermelonDB is a reactive & asynchronous JavaScript database. While originally made for [React](./articles/react-database.md) and [React Native](./react-native-database.md), it can also be used with other JavaScript frameworks. The main goal of WatermelonDB is **performance** within an application with lots of data.
 In React Native, WatermelonDB uses the provided SQLite database. Also there is an Expo plugin for WatermelonDB. In a browser, WatermelonDB uses the LokiJS in-memory database to store and query data. WatermelonDB is one of the rare projects that support both Flow and Typescript at the same time.

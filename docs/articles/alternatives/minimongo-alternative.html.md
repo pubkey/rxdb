@@ -5,6 +5,7 @@
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {Timeline} from '@site/src/components/timeline';
 import {ComparisonTable} from '@site/src/components/comparison-table';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 # RxDB as a Minimongo Alternative
 

@@ -75,6 +75,39 @@ myDocument.name$
 
 ```
 
+The path can point to a nested field. Use the dot notation with `get$()` or append `$` to the nested property:
+
+```js
+myDocument.get$('assignee.name').subscribe(name => console.log(name));
+// > 'Alice'
+
+// Same as above
+myDocument.assignee.name$.subscribe(name => console.log(name));
+// > 'Alice'
+```
+
+This also works for fields inside of an object that has no `properties` in the schema (or that allows `additionalProperties`). Let's say your schema has a field `meta: { type: 'object' }` that stores free-form data. Then you can observe any key inside of it, at any depth:
+
+```js
+await myDatabase.todos.insert({
+    id: 'todo5',
+    name: 'Write the docs',
+    done: false,
+    dueAt: '2026-01-05T08:00:00.000Z',
+    priority: 5,
+    tags: [],
+    meta: { source: { app: 'mobile' } }
+});
+const todo5 = await myDatabase.todos.findOne('todo5').exec(true);
+
+todo5.get$('meta.source.app').subscribe(app => console.log(app));
+// > 'mobile'
+todo5.meta.source.app$.subscribe(app => console.log(app));
+// > 'mobile'
+```
+
+With the [dev-mode plugin](./dev-mode.md), `get$()` throws the error [`DOC4`](./errors.md#DOC4) when the path cannot exist in documents of the schema, for example a typo in a declared field like `get$('assignee.nmae')`. Paths inside free-form objects are allowed because the schema does not define their keys. Without dev-mode, this check does not run.
+
 ### proxy-get
 All properties of an `RxDocument` are assigned as getters so you can also directly access values instead of using the get()-function.
 
@@ -89,6 +122,10 @@ All properties of an `RxDocument` are assigned as getters so you can also direct
   // > 'name is: Learn RxDB'
   await myDocument.incrementalPatch({name: 'Learn RxDB queries'});
   // > 'name is: Learn RxDB queries'
+
+  // Observables also work on nested values.
+  myDocument.assignee.name$.subscribe(name => console.log(name));
+  // > 'Alice'
 ```
 
 ### update()

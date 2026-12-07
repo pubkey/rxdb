@@ -10,7 +10,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 RxDB works in **Svelte** without an additional plugin. Each [RxQuery](./rx-query.md) and each [RxDocument](./rx-document.md) exposes an RxJS observable, and Svelte accepts an observable wherever it accepts a store. This means you can prefix an RxDB observable with `$` in a component and Svelte subscribes, re-renders, and unsubscribes for you.
 
-This page shows how to create the [RxDatabase](./rx-database.md), provide it to your components, and read and write data with the store syntax and with Svelte 5 runes. The same code runs in the browser, in [Capacitor](./capacitor-database.md), and in Tauri apps. Only the [storage](./rx-storage.md) differs between these platforms.
+This page shows how to create the [RxDatabase](./rx-database.md), provide it to your components, and read and write data with the store syntax and with Svelte 5 runes. The same code runs in the browser, in [Capacitor](./capacitor-database.md), and in [Tauri apps](./tauri-database.md). Only the [storage](./rx-storage.md) differs between these platforms.
 
 ## General Concept
 

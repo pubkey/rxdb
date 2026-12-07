@@ -157,7 +157,7 @@ OPFS is a new high-performance file system API for the web.
 
 ## Comparison
 
-| Feature | Raw IndexedDB | ![RxDB](../files/logo/logo.svg) **RxDB** |
+| Feature | ![IndexedDB](../files/icons/indexeddb.svg) Raw IndexedDB | ![RxDB](../files/logo/logo.svg) **RxDB** |
 | :--- | :--- | :--- |
 | **Api Style** | Event-based / Callback | Promise / Observable |
 | **Reactivity** | ❌ None | ✅ [Observables](../rx-query.md) / [Signals](../reactivity.md) |

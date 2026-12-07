@@ -1612,7 +1612,7 @@ console.log(doc.done, doc.tags);
 ```
 
 ### final
-By setting a field to `final`, you make sure it cannot be modified later. Final fields are always required.
+By setting a field to `final`, you make sure it cannot be modified later. A final field does not have to be required. When a final field is not set on insert, setting it later counts as a change of a final field, which the [dev-mode](./dev-mode.md) plugin rejects with [`DOC9`](./errors.md#DOC9).
 Final fields cannot be observed because they will not change.
 
 Advantages:
@@ -2350,6 +2350,39 @@ myDocument.name$
 
 ```
 
+The path can point to a nested field. Use the dot notation with `get$()` or append `$` to the nested property:
+
+```js
+myDocument.get$('assignee.name').subscribe(name => console.log(name));
+// > 'Alice'
+
+// Same as above
+myDocument.assignee.name$.subscribe(name => console.log(name));
+// > 'Alice'
+```
+
+This also works for fields inside of an object that has no `properties` in the schema (or that allows `additionalProperties`). Let's say your schema has a field `meta: { type: 'object' }` that stores free-form data. Then you can observe any key inside of it, at any depth:
+
+```js
+await myDatabase.todos.insert({
+    id: 'todo5',
+    name: 'Write the docs',
+    done: false,
+    dueAt: '2026-01-05T08:00:00.000Z',
+    priority: 5,
+    tags: [],
+    meta: { source: { app: 'mobile' } }
+});
+const todo5 = await myDatabase.todos.findOne('todo5').exec(true);
+
+todo5.get$('meta.source.app').subscribe(app => console.log(app));
+// > 'mobile'
+todo5.meta.source.app$.subscribe(app => console.log(app));
+// > 'mobile'
+```
+
+With the [dev-mode plugin](./dev-mode.md), `get$()` throws the error [`DOC4`](./errors.md#DOC4) when the path cannot exist in documents of the schema, for example a typo in a declared field like `get$('assignee.nmae')`. Paths inside free-form objects are allowed because the schema does not define their keys. Without dev-mode, this check does not run.
+
 #### proxy-get
 All properties of an `RxDocument` are assigned as getters so you can also directly access values instead of using the get()-function.
 
@@ -2364,6 +2397,10 @@ All properties of an `RxDocument` are assigned as getters so you can also direct
   // > 'name is: Learn RxDB'
   await myDocument.incrementalPatch({name: 'Learn RxDB queries'});
   // > 'name is: Learn RxDB queries'
+
+  // Observables also work on nested values.
+  myDocument.assignee.name$.subscribe(name => console.log(name));
+  // > 'Alice'
 ```
 
 #### update()
@@ -3475,6 +3512,7 @@ const myDatabase = await createRxDatabase({
 import { PerformanceChart } from '@site/src/components/performance-chart';
 import { PERFORMANCE_DATA_BROWSER, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
 import {PremiumBlock} from '@site/src/components/premium-block';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 ## IndexedDB RxStorage
 
@@ -4324,7 +4362,7 @@ const myRxDatabase = await createRxDatabase({
 #### Usage with Tauri SQLite
 
 ##### 1. Add the Tauri SQL plugin
-Add the [Tauri SQL plugin](https://tauri.app/plugin/sql/#setup) to your Tauri project.
+Add the [Tauri SQL plugin](https://tauri.app/plugin/sql/#setup) to your Tauri project. The [Tauri database guide](./tauri-database.md) explains the full setup, including the required permissions.
 
 ##### 2. Add sqlite as your database engine
 Make sure to add `sqlite` as your database engine by running `cargo add tauri-plugin-sql --features sqlite` inside `src-tauri`.
@@ -6481,6 +6519,262 @@ You securely create an offline-first Electron application by maintaining strict 
 ### Related
 
 - [Comparison of Electron Databases](./electron-database.md)
+
+---
+
+## Tauri Database - RxDB with SQLite, IndexedDB and Sync for Tauri Apps
+
+import {Steps} from '@site/src/components/steps';
+
+## Tauri Database - RxDB with SQLite, IndexedDB and Sync
+
+[Tauri](https://tauri.app/) is a framework to build desktop and mobile apps with a web frontend and a Rust core. A **Tauri database** has to run on the user's device, work without an internet connection, and update the UI when data changes. [RxDB](https://rxdb.info/) is a [local-first](./articles/local-first-future.md), NoSQL database for JavaScript applications that runs inside the Tauri webview and stores its data in SQLite through the official Tauri SQL plugin. This page explains how data storage works in Tauri, which [RxStorage](./rx-storage.md) to pick, and how to set up RxDB with Tauri SQLite, [reactive queries](./rx-query.md), and [replication](./replication.md).
+
+### A Minimal RxDB Example in Tauri
+
+The frontend of a Tauri app is a normal web app. This means that RxDB runs there without any change to your Rust code. Install RxDB with `npm install rxdb rxjs` and create a database with the [localStorage RxStorage](./rx-storage-localstorage.md):
+
+```ts
+import { createRxDatabase } from 'rxdb/plugins/core';
+import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
+
+const myDatabase = await createRxDatabase({
+    name: 'mydatabase',
+    storage: getRxStorageLocalstorage()
+});
+await myDatabase.addCollections({
+    todos: { schema: todoSchema }
+});
+
+// Reactive query: emits a new array whenever a matching todo changes.
+myDatabase.todos.find({ selector: { done: false } }).$.subscribe(todos => {
+    console.log('open todos: ' + todos.length);
+});
+```
+
+The `todoSchema` is the [example schema](./rx-schema.md#example-schema) that is used on all pages of these docs. The `.$` returns an [RxJS Observable](./reactivity.md) so that your UI is updated whenever the query result changes.
+
+This is enough for a prototype. For production data you should store the documents in SQLite, which is shown below.
+
+### How Data Storage Works in Tauri
+
+A Tauri app consists of two parts:
+
+- The **webview** which renders your HTML, CSS, and JavaScript. Tauri does not ship its own browser engine. It uses the webview of the operating system: [WebView2 on Windows and WebKit on macOS and Linux](https://tauri.app/reference/webview-versions/).
+- The **Rust core** which has access to the filesystem and to native libraries like SQLite.
+
+Because Tauri does not bundle a browser engine, the [Tauri docs](https://tauri.app/start/) state that "a minimal Tauri app can be less than 600KB in size". Since the [2.0 release on October 2, 2024](https://tauri.app/blog/tauri-20/) Tauri also builds apps for iOS and Android.
+
+Both parts talk to each other with [asynchronous message passing](https://tauri.app/concept/inter-process-communication/). The frontend invokes a Rust command and gets a response back, and all arguments and return data must be serializable to JSON.
+
+This is important to understand because you have to decide in which of the two parts your data lives. RxDB always runs in the webview, next to your UI code. The storage below RxDB can be either a browser API of the webview or a SQLite database in the Rust core.
+
+### Storage Options for RxDB in Tauri
+
+RxDB has a swappable storage layer. Switching storages is a configuration change, not a rewrite. In a Tauri app you can use:
+
+- **[SQLite RxStorage](./rx-storage-sqlite.md)**: stores the documents in a SQLite file through the [Tauri SQL plugin](https://tauri.app/plugin/sql/). This is the recommended storage for production.
+- **[IndexedDB RxStorage](./rx-storage-indexeddb.md)**: stores the documents in the IndexedDB of the webview. It is part of [RxDB Premium ](/premium/).
+- **[localStorage RxStorage](./rx-storage-localstorage.md)**: free and has no setup. Use it for prototypes and small datasets.
+- **[Memory RxStorage](./rx-storage-memory.md)**: keeps the documents in the JavaScript memory without persistence. Use it in [unit tests](./testing.md).
+
+The browser storages save their data inside the data folder of the webview. With SQLite you get one database file at a known location that you can back up, inspect with any SQLite tool, and that does not depend on which webview engine the operating system provides.
+
+### Using RxDB with Tauri SQLite
+
+In the following steps you add the Tauri SQL plugin to your app and use it as storage for RxDB. A complete project with these steps is in the [RxDB Tauri example](https://github.com/pubkey/rxdb/tree/master/examples/tauri).
+
+#### Add the Tauri SQL plugin
+
+Add the [SQL plugin](https://tauri.app/plugin/sql/#setup) with `sqlite` as the database engine. Run the first command inside the `src-tauri` folder:
+
+```bash
+cargo add tauri-plugin-sql --features sqlite
+npm install @tauri-apps/plugin-sql
+```
+
+Then register the plugin in `src-tauri/src/lib.rs`:
+
+```rust
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_sql::Builder::new().build())
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
+```
+
+#### Allow the SQL commands
+
+Tauri blocks plugin commands that are not listed in your capabilities. The `sql:default` permission only allows you to open a connection and to read. RxDB also writes, so you have to add `sql:allow-execute` in `src-tauri/capabilities/default.json`:
+
+```json
+{
+    "identifier": "default",
+    "windows": ["main"],
+    "permissions": [
+        "core:default",
+        "sql:default",
+        "sql:allow-execute"
+    ]
+}
+```
+
+#### Install RxDB
+
+```bash
+npm install rxdb rxjs
+```
+
+#### Create the database
+
+Import the SQL plugin and pass it to `getSQLiteBasicsTauri()`. This function wraps the plugin so that the SQLite RxStorage can use it.
+
+```ts
+import { createRxDatabase } from 'rxdb/plugins/core';
+import {
+    getRxStorageSQLiteTrial,
+    getSQLiteBasicsTauri
+} from 'rxdb/plugins/storage-sqlite';
+import sqlite3 from '@tauri-apps/plugin-sql';
+
+const myDatabase = await createRxDatabase({
+    name: 'mydatabase',
+    storage: getRxStorageSQLiteTrial({
+        sqliteBasics: getSQLiteBasicsTauri(sqlite3)
+    })
+});
+
+await myDatabase.addCollections({
+    todos: { schema: todoSchema }
+});
+```
+
+#### Write and query data
+
+From here on the API is the same as on every other platform.
+
+```ts
+await myDatabase.todos.insert({
+    id: 'todo1',
+    name: 'Learn RxDB',
+    done: false,
+    dueAt: '2026-01-01T10:00:00.000Z',
+    priority: 8,
+    tags: ['learning', 'rxdb']
+});
+
+const openTodos = await myDatabase.todos.find({
+    selector: { done: false },
+    sort: [{ dueAt: 'asc' }]
+}).exec();
+// > [ RxDocument<todo1> ]
+```
+
+#### Switch to the Premium SQLite Storage for Production
+
+The example above uses the trial version of the SQLite RxStorage that ships with RxDB Core. The trial version is made for evaluation. It does not use indexes, has no [attachment support](./rx-attachment.md), stores at most `500` non-deleted documents, and runs queries in memory.
+
+For production, use the SQLite RxStorage from [RxDB Premium ](/premium/). It [translates the query operators into SQL](./rx-storage-sqlite.md#query-operators) so that SQLite uses its indexes and only returns the matching rows. Only the import changes:
+
+```ts
+import {
+    getRxStorageSQLite,
+    getSQLiteBasicsTauri
+} from 'rxdb-premium/plugins/storage-sqlite';
+import sqlite3 from '@tauri-apps/plugin-sql';
+
+const storage = getRxStorageSQLite({
+    sqliteBasics: getSQLiteBasicsTauri(sqlite3)
+});
+```
+
+### Where the SQLite File is Stored
+
+The SQL plugin opens database files [relative to the app config directory](https://tauri.app/plugin/sql/) of your Tauri app (`BaseDirectory::AppConfig`). RxDB creates files that end with `.db` in that folder.
+
+This means that your documents are not stored inside the data folder of the webview. You can copy the file for a backup and open it with any SQLite tool.
+
+### Sync a Tauri Database with a Server
+
+A desktop app that only stores data locally is easy to build. The trouble starts when the same user opens the app on a second device, or when multiple users work on the same data while some of them are offline.
+
+RxDB solves this with its [Sync Engine](./replication.md). Each client writes to its local database first and the replication runs in the background. When the device is offline, the app keeps working and the changes are pushed when the connection is back. Conflicts are resolved with a [conflict handler](./transactions-conflicts-revisions.md) that you can customize.
+
+The replication protocol runs over plain [HTTP](./replication-http.md), so the backend does not have to be written in JavaScript. A server written in Rust can implement the pull and push endpoints. There are also ready-made plugins for [GraphQL](./replication-graphql.md), [CouchDB](./replication-couchdb.md), [Firestore](./replication-firestore.md), [Supabase](./replication-supabase.md), and [WebRTC](./replication-webrtc.md).
+
+```ts
+import { replicateRxCollection } from 'rxdb/plugins/replication';
+
+const replicationState = replicateRxCollection({
+    collection: myDatabase.todos,
+    replicationIdentifier: 'todos-http-replication',
+    pull: {
+        async handler(checkpoint, batchSize) {
+            /* ... fetch changed documents from your server ... */
+        }
+    },
+    push: {
+        async handler(changedRows) {
+            /* ... send local changes to your server ... */
+        }
+    }
+});
+```
+
+The full handlers are explained in the [HTTP replication tutorial](./replication-http.md).
+
+### Limitations
+
+- **RxDB runs in the webview, not in Rust**: RxDB is a JavaScript library. There is no Rust API. When a Rust command needs data from the database, pass that data as an argument when you invoke the command.
+- **Do not write to the RxDB tables from Rust**: RxDB emits its change events in JavaScript. A row that is changed directly in the SQLite file is not noticed by RxDB, so reactive queries and the replication do not see it.
+- **Each storage call crosses the IPC**: With the SQLite RxStorage every read and write is sent from the webview to the Rust core and the result comes back as JSON. Prefer [bulk operations](./rx-collection.md#bulkinsert) like `bulkInsert()` over many single writes.
+- **The trial storage is not made for production**: It is limited to `500` documents and runs queries in memory.
+
+### FAQ
+
+<details>
+<summary>What database should I use for a Tauri app?</summary>
+
+Use SQLite as the storage engine and put a database layer on top that fits your UI. When you only need to save and load rows, the [Tauri SQL plugin](https://tauri.app/plugin/sql/) alone is enough. When your app needs reactive queries, a schema with migrations, or sync with a server, use **[RxDB](./rx-database.md)** on top of the SQL plugin with the [SQLite RxStorage](./rx-storage-sqlite.md).
+
+</details>
+
+<details>
+<summary>Can I use IndexedDB or localStorage in a Tauri app?</summary>
+
+Yes. The Tauri frontend runs in the webview of the operating system, which provides the same storage APIs as a browser. **[RxDB](./rx-database.md)** can use them with the [localStorage RxStorage](./rx-storage-localstorage.md) or the [IndexedDB RxStorage](./rx-storage-indexeddb.md). For production data SQLite is recommended, because the data is stored in one file in the app config directory instead of in the data folder of the webview.
+
+</details>
+
+<details>
+<summary>Can I use RxDB from Rust code in Tauri?</summary>
+
+No. **[RxDB](./rx-database.md)** is a JavaScript library and runs in the webview of your Tauri app. Your Rust code can still take part in the data flow: a Rust server can implement the endpoints of the [HTTP replication](./replication-http.md), and Rust commands can receive documents as JSON arguments.
+
+</details>
+
+<details>
+<summary>Is the Tauri SQLite storage of RxDB free?</summary>
+
+Yes, for evaluation. The trial version of the [SQLite RxStorage](./rx-storage-sqlite.md) is part of the open source **[RxDB](./rx-database.md)** Core and includes `getSQLiteBasicsTauri()`. It is limited to `500` documents and does not use indexes. The production version is part of [RxDB Premium ](/premium/).
+
+</details>
+
+<details>
+<summary>Does a Tauri app with RxDB work offline?</summary>
+
+Yes. All reads and writes go to the local database on the device, so the app does not need a connection to work. When you use the [Sync Engine](./replication.md), the changes that were made offline are replicated as soon as the device is online again. Read more about this in the [offline-first](./offline-first.md) guide.
+
+</details>
+
+### Follow Up
+
+- Learn the basics of RxDB with the [Quickstart Tutorial](./quickstart.md).
+- Run the [RxDB Tauri example](https://github.com/pubkey/rxdb/tree/master/examples/tauri) and read its source code.
+- Read all options of the [SQLite RxStorage](./rx-storage-sqlite.md).
+- Building with web technology on other platforms: see the [Electron database](./electron-database.md) and the [Capacitor database](./capacitor-database.md) guides.
+- Check out the [RxDB GitHub repository](/code/) and leave a star ⭐.
 
 ---
 
@@ -13525,7 +13819,7 @@ const bestIndexes = await findBestIndex({
 
 - It is very important that you use **production like** `testData`. Finding the best index heavily depends on data distribution and amount of stored/queried documents. For example if you store and query users with an `age` field, it makes no sense to just use a random number for the age because in production the `age` of your users is not equally distributed.
 
-- The higher you set `runs`, the more test cycles will be performed and the more **significant** will be the time measurements which leads to a better index selection.
+- The higher you set `runs` (default: `20`), the more test cycles will be performed and the more **significant** will be the time measurements which leads to a better index selection.
 
 ---
 
@@ -14451,7 +14745,7 @@ Compared to RxDB, Minimongo has no concept of revisions or conflict handling, wh
 
 #### WatermelonDB
 
-  ![WatermelonDB alternative](./files/alternatives/watermelondb.png)
+  ![WatermelonDB alternative](./files/alternatives/watermelondb.svg)
 
 WatermelonDB is a reactive & asynchronous JavaScript database. While originally made for [React](./articles/react-database.md) and [React Native](./react-native-database.md), it can also be used with other JavaScript frameworks. The main goal of WatermelonDB is **performance** within an application with lots of data.
 In React Native, WatermelonDB uses the provided SQLite database. Also there is an Expo plugin for WatermelonDB. In a browser, WatermelonDB uses the LokiJS in-memory database to store and query data. WatermelonDB is one of the rare projects that support both Flow and Typescript at the same time.
@@ -15480,6 +15774,7 @@ More resources:
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 ## RxDB as an AWS Amplify DataStore Alternative
 
@@ -17103,6 +17398,7 @@ Couchbase has a Community Edition (open source) and an Enterprise Edition (comme
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 ## RxDB as a CouchDB Alternative
 
@@ -17639,6 +17935,7 @@ Yes. Your application code reads and writes against the local RxDB collection. T
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 
 
@@ -20102,6 +20399,7 @@ For a deeper look at the building blocks, see the [RxCollection guide](../../rx-
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 ## RxDB as a Meteor Alternative
 
@@ -20540,6 +20838,7 @@ Yes. RxDB uses indexed storage engines rather than in-memory arrays, which means
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {Timeline} from '@site/src/components/timeline';
 import {ComparisonTable} from '@site/src/components/comparison-table';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 ## RxDB as a Minimongo Alternative
 
@@ -21036,6 +21335,7 @@ Yes. RxDB runs on React Native using the [SQLite storage plugin](../../rx-storag
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 
 
@@ -21416,6 +21716,7 @@ More resources:
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 ## RxDB as a PouchDB Alternative
 
@@ -23339,6 +23640,7 @@ More resources:
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 ## RxDB as a Supabase Alternative
 
@@ -24162,6 +24464,7 @@ More resources:
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 import {Timeline} from '@site/src/components/timeline';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 ## RxDB as a WatermelonDB Alternative
 
@@ -25150,6 +25453,8 @@ In modern web applications, offline capabilities and fast interactions are cruci
 ### What Is IndexedDB?
 [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) is a low-level JavaScript API for client-side storage of large amounts of structured data. It allows you to create key-value or object store-based data storage right in the user's browser. IndexedDB supports transactions and indexing but lacks a robust query API and can be complex to use due to its callback-based nature.
 
+![Angular IndexedDB](../files/icons/angular.svg)&nbsp;&nbsp;&nbsp;![IndexedDB Angular](../files/icons/indexeddb.svg)
+
 ### Why Use IndexedDB in Angular
 
 - [Offline-First](../offline-first.md)/[Local-First](./local-first-future.md): If your app needs to function with limited or no internet connectivity, IndexedDB provides a reliable local storage layer. Users can continue using the application offline, and data can sync when the connection is restored.
@@ -26082,7 +26387,7 @@ import {CenteredImage} from '@site/src/components/centered-image';
 
 But plain SQLite alone is not enough for a modern desktop application. It has no way to observe queries, no sync to a backend, no encryption and it can only run in the Electron **main** process, not in the **renderer** where your UI lives. This article shows how to combine SQLite with [RxDB](https://rxdb.info/) to get the reliability of SQLite together with reactive queries, [replication](../replication.md) and [encryption](../encryption.md), while keeping all heavy database work out of the UI process.
 
-![Electron SQLite](../files/icons/electron.svg)&nbsp;&nbsp;&nbsp;![SQLite Electron](../files/icons/sqlite.svg)
+![Electron SQLite](../files/icons/electron.svg)&nbsp;&nbsp;&nbsp;![SQLite Electron](../files/icons/sqlite_text.svg)
 
 ### Why SQLite is a good fit for Electron
 
@@ -29830,7 +30135,7 @@ OPFS is a new high-performance file system API for the web.
 
 ### Comparison
 
-| Feature | Raw IndexedDB | ![RxDB](../files/logo/logo.svg) **RxDB** |
+| Feature | ![IndexedDB](../files/icons/indexeddb.svg) Raw IndexedDB | ![RxDB](../files/logo/logo.svg) **RxDB** |
 | :--- | :--- | :--- |
 | **Api Style** | Event-based / Callback | Promise / Observable |
 | **Reactivity** | ❌ None | ✅ [Observables](../rx-query.md) / [Signals](../reactivity.md) |
@@ -31180,7 +31485,7 @@ INSERT INTO products (name, details) VALUES
 Although this approach merges the best of both worlds (SQL queries + flexible JSON fields), it can also create a “split personality” in your schema. You might store stable data in normal columns, while unpredictable or nested details live inside a JSONB field. Some projects flourish with this hybrid design, others find it a bit unwieldy.
 
 <center>
-        ![WASM SQLite](../files/icons/sqlite.svg)
+        ![WASM SQLite](../files/icons/sqlite_text.svg)
 </center>
 
 ### Storing JSON in SQLite
@@ -31436,7 +31741,7 @@ JavaScript runtimes ship several storage APIs, and each has a different tradeoff
 - **[localStorage](./localstorage.md)**: a synchronous key-value store with a limit of about 5 MB per origin. It blocks the main thread and has no indexes, but it is fast for small datasets and available everywhere.
 - **[IndexedDB](../rx-storage-indexeddb.md)**: the standard browser database. It is asynchronous, transactional, supports secondary indexes, and stores [much more data](./indexeddb-max-storage-limit.md) than localStorage. The raw API is [low level and slow](../slow-indexeddb.md) for bulk operations.
 - **[OPFS](../rx-storage-opfs.md)**: the Origin Private File System gives you file handles inside the browser sandbox. It is the fastest browser persistence option, and it needs a [Web Worker](../rx-storage-worker.md) for the synchronous access handles.
-- **[SQLite](../rx-storage-sqlite.md)**: the default local database on mobile and desktop. It is used in [React Native](../react-native-database.md), [Capacitor](../capacitor-database.md), and [Electron](../electron-database.md), and it also runs in the browser compiled to WebAssembly.
+- **[SQLite](../rx-storage-sqlite.md)**: the default local database on mobile and desktop. It is used in [React Native](../react-native-database.md), [Capacitor](../capacitor-database.md), [Electron](../electron-database.md), and [Tauri](../tauri-database.md), and it also runs in the browser compiled to WebAssembly.
 - **[Filesystem](../rx-storage-filesystem-node.md)**: in Node.js, Deno, and Bun a local database can simply write to disk in the same process. See the [Node.js database](../nodejs-database.md) page.
 - **[Memory](../rx-storage-memory.md)**: a non-persistent [in-memory database](./in-memory-nosql-database.md) for tests, short sessions, and caching layers.
 - **[RxDB](../rx-database.md)**: a local-first NoSQL database for JavaScript. It is not another storage engine. It runs on top of the engines above and adds [Mango queries](../rx-query.md), observable results, [schema migrations](../migration-schema.md), [encryption](../encryption.md), and [replication](../replication.md).
@@ -31934,6 +32239,10 @@ The API is not asynchronous which means if fully blocks your JavaScript process 
 
 #### What is IndexedDB
 
+<center>
+        ![IndexedDB](../files/icons/indexeddb.svg)
+</center>
+
 IndexedDB was first introduced as "Indexed Database API" [in 2015](https://www.w3.org/TR/IndexedDB/#sotd).
 
 [IndexedDB](../rx-storage-indexeddb.md) is a low-level API for storing large amounts of structured JSON data. While the API is a bit hard to use, IndexedDB can utilize indexes and asynchronous operations. It lacks support for complex queries and only allows to iterate over the indexes which makes it more like a base layer for other libraries then a fully fledged database.
@@ -31955,7 +32264,7 @@ Because only binary data can be processed, OPFS is made to be a base filesystem 
 #### What is WASM SQLite
 
 <center>
-        ![WASM SQLite](../files/icons/sqlite.svg)
+        ![WASM SQLite](../files/icons/sqlite_text.svg)
 </center>
 
 [WebAssembly](https://webassembly.org/) (Wasm) is a binary format that allows high-performance code execution on the web.
@@ -35171,7 +35480,7 @@ The tools that call themselves SQLite sync solve different problems. Some replic
 
 #### 1. SQLite or Any Other Storage on the Device
 
-On mobile and desktop the [SQLite RxStorage](../rx-storage-sqlite.md) runs on top of the SQLite library that your platform already has: `expo-sqlite` or `react-native-nitro-sqlite` in [React Native](../react-native-database.md), the Capacitor SQLite plugin in [Capacitor](../capacitor-database.md), `node:sqlite` in Node.js and Electron, and Tauri SQLite. RxDB Core ships a trial version that is limited to 500 documents. The production version is part of [RxDB Premium ](/premium/). In a browser you would usually pick [IndexedDB](../rx-storage-indexeddb.md) or [OPFS](../rx-storage-opfs.md) instead, because they need no WebAssembly download. Switching storages is a configuration change, not a rewrite.
+On mobile and desktop the [SQLite RxStorage](../rx-storage-sqlite.md) runs on top of the SQLite library that your platform already has: `expo-sqlite` or `react-native-nitro-sqlite` in [React Native](../react-native-database.md), the Capacitor SQLite plugin in [Capacitor](../capacitor-database.md), `node:sqlite` in Node.js and Electron, and the Tauri SQL plugin in a [Tauri app](../tauri-database.md). RxDB Core ships a trial version that is limited to 500 documents. The production version is part of [RxDB Premium ](/premium/). In a browser you would usually pick [IndexedDB](../rx-storage-indexeddb.md) or [OPFS](../rx-storage-opfs.md) instead, because they need no WebAssembly download. Switching storages is a configuration change, not a rewrite.
 
 #### 2. A Sync Engine With Checkpoints
 
@@ -35510,6 +35819,7 @@ No. TanStack DB talks to the RxCollection, and the RxCollection talks to whateve
 
 import {Steps} from '@site/src/components/steps';
 import {Faq, FaqItem} from '@site/src/components/faq';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 
 
@@ -38761,7 +39071,7 @@ Different SQLite libraries have different APIs to open a database and run statem
 - `getSQLiteBasicsExpoSQLiteAsync()` for `expo-sqlite` in current Expo SDK versions, and `getSQLiteBasicsExpoSQLite()` for the non-async API of older Expo SDKs.
 - `getSQLiteBasicsWebSQL()` for `react-native-sqlite-2`.
 - `getSQLiteBasicsCapacitor()` for `@capacitor-community/sqlite` in Capacitor apps.
-- `getSQLiteBasicsTauri()` for the Tauri SQL plugin.
+- `getSQLiteBasicsTauri()` for the Tauri SQL plugin, as shown in the [Tauri database guide](../../tauri-database.md).
 
 Notice that the storage requires SQLite version `3.38.0` or newer because it uses the SQLite JSON functions like `JSON_EXTRACT` to query document fields. The full code samples for every adapter are on the [SQLite RxStorage](../../rx-storage-sqlite.md) page.
 
@@ -39822,6 +40132,8 @@ Building robust, [offline-capable](../offline-first.md) Vue applications often i
 ### What is IndexedDB?
 
 [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) is a low-level API for storing significant amounts of structured data in the browser. It provides a transactional database system that can store key-value pairs, complex objects, and more. This storage engine is asynchronous and supports advanced data types, making it suitable for offline storage and complex web applications.
+
+![Vue IndexedDB](/files/icons/vuejs.svg)&nbsp;&nbsp;&nbsp;![IndexedDB Vue](/files/icons/indexeddb.svg)
 
 ### Why Use IndexedDB in Vue
 
@@ -41413,6 +41725,7 @@ import {CenteredImage} from '@site/src/components/centered-image';
 [Electron](https://www.electronjs.org/) (aka Electron.js) is a framework developed by github that is designed to create desktop applications with the Web technology stack consisting of HTML, CSS and JavaScript.
 Because the desktop application runs on the client's device, it is suitable to use a database that can store and query data locally. This allows you to create so-called [local first](./offline-first.md) apps that store data locally and even work when the user has no internet connection.
 While there are many options to store data in Electron, for complex realtime apps using [RxDB](https://rxdb.info/) is recommended because it is a database made for UI-based client-side application, not a server-side database.
+When you build your desktop app with a Rust core and the webview of the operating system instead of a bundled Chromium, read the [Tauri database guide](./tauri-database.md).
 
 ### Databases for Electron
 
@@ -41652,7 +41965,7 @@ console.dir(json);
  */
 ```
 
-The `schemaHash` is written into the dump so that `importJSON()` can refuse a dump that was created from a different schema. The revision `_rev` is not part of the dump, because the importing database creates its own revisions.
+The `schemaHash` is the hash of the [schema](./rx-schema.md) the dump was created from. It tells you which schema version the documents belong to, but `importJSON()` does not compare it with the schema of the target collection. The revision `_rev` is not part of the dump, because the importing database creates its own revisions.
 
 ### Import into a collection
 
@@ -41662,7 +41975,7 @@ The `schemaHash` is written into the dump so that `importJSON()` can refuse a du
 await myCollection.importJSON(json);
 ```
 
-The collection has to exist and its schema has to be the same one the dump was created from. When the hashes do not match, RxDB throws the error [`JD2`](./errors.md#JD2).
+The collection has to exist and its schema has to fit the documents of the dump. `importJSON()` does not compare the schema of the dump with the schema of the collection. Use a [schema validator](./schema-validation.md) so that documents which do not match the schema are rejected.
 
 Notice that importing fires a change event for each written document, so open [queries](./rx-query.md) and their subscriptions update on their own.
 
@@ -41760,7 +42073,7 @@ const json = await myDatabase.exportJSON({ attachments: true });
 const partialJson = await myDatabase.exportJSON(['heroes'], { attachments: true });
 ```
 
-`importJSON()` turns the base64 strings back into `Blob`s and writes them together with the documents, so no extra option is needed on the import side. The attachment digest is calculated again with the hash function of the importing database, which means a dump can be imported into a database that uses a different `hashFunction`.
+`importJSON()` turns the base64 strings back into `Blob`s and writes them together with the documents, so no extra option is needed on the import side. The attachment digest is calculated again with the hash function of the importing database, so a dump can be imported into a database that uses a different `hashFunction`.
 
 Base64 needs about **33%** more space than the raw bytes. When your documents carry big images or videos, the dump grows accordingly and you might want to keep `attachments: false` and move the files with something else.
 
@@ -41772,7 +42085,7 @@ Keep these in mind before you use a dump as your backup strategy:
 - **Deleted documents are not part of the dump.** The export runs a normal query, and queries skip deleted documents. Because of that, a dump cannot be used to replicate deletions to another database.
 - **Revisions are not part of the dump.** On import, every document is written with a new revision and a new `_meta.lwt`. A dump is a snapshot of the current state, not a history.
 - **The whole dump is built in memory.** For a few thousand documents this is fine. For a large dataset, use the [backup plugin](./backup.md) or one of the [replication](./replication.md) plugins instead.
-- **The schema hash must match.** A dump cannot be imported into a collection with a changed schema. To move data across a schema change, import it into a collection with the old schema version and let the [schema migration](./migration-schema.md) run.
+- **The schema is not compared.** The dump contains the `schemaHash` of the exported collection, but `importJSON()` does not check it. To move data across a schema change, import it into a collection with the old schema version and let the [schema migration](./migration-schema.md) run.
 
 ### FAQ
 
@@ -41780,7 +42093,7 @@ Call `exportJSON()` on the [RxDatabase](./rx-database.md) and write the result w
 
 Only when you ask for it. The `attachments` option defaults to `false` so that dumps stay small. Call `exportJSON({ attachments: true })` to get the [attachments](./rx-attachment.md) data as base64 strings, which `importJSON()` writes back together with the documents.
 
-The dump stores the hash of the [schema](./rx-schema.md) it was created from, and the import compares it with the hash of the target collection. Any change to the schema changes the hash, even one that looks harmless like a new optional field. Create the target collection with the exact schema the dump came from, then run a [schema migration](./migration-schema.md) to reach the new version.
+Yes, but RxDB does not convert the documents for you. `importJSON()` writes the documents of the dump as they are and does not compare the schema of the dump with the [schema](./rx-schema.md) of the collection. With a [schema validator](./schema-validation.md), documents that do not match the schema are rejected. To move data to a new schema version, import the dump into a collection with the old schema and let the [schema migration](./migration-schema.md) run.
 
 Use the json-dump plugin when you need one JSON object that you can move around, for example to seed a database or to hand a user their data. Use the [backup plugin](./backup.md) when you run on the server and want the state written to disk continuously. The backup plugin writes each document as its own file and continues from the last checkpoint, so it also works for datasets that do not fit into memory.
 
@@ -45847,7 +46160,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 RxDB works in **Svelte** without an additional plugin. Each [RxQuery](./rx-query.md) and each [RxDocument](./rx-document.md) exposes an RxJS observable, and Svelte accepts an observable wherever it accepts a store. This means you can prefix an RxDB observable with `$` in a component and Svelte subscribes, re-renders, and unsubscribes for you.
 
-This page shows how to create the [RxDatabase](./rx-database.md), provide it to your components, and read and write data with the store syntax and with Svelte 5 runes. The same code runs in the browser, in [Capacitor](./capacitor-database.md), and in Tauri apps. Only the [storage](./rx-storage.md) differs between these platforms.
+This page shows how to create the [RxDatabase](./rx-database.md), provide it to your components, and read and write data with the store syntax and with Svelte 5 runes. The same code runs in the browser, in [Capacitor](./capacitor-database.md), and in [Tauri apps](./tauri-database.md). Only the [storage](./rx-storage.md) differs between these platforms.
 
 ### General Concept
 

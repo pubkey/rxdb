@@ -4,6 +4,7 @@
 
 import {Steps} from '@site/src/components/steps';
 import {Faq, FaqItem} from '@site/src/components/faq';
+import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 
 

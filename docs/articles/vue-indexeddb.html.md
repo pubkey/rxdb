@@ -14,6 +14,8 @@ Building robust, [offline-capable](../offline-first.md) Vue applications often i
 
 [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) is a low-level API for storing significant amounts of structured data in the browser. It provides a transactional database system that can store key-value pairs, complex objects, and more. This storage engine is asynchronous and supports advanced data types, making it suitable for offline storage and complex web applications.
 
+![Vue IndexedDB](/files/icons/vuejs.svg)&nbsp;&nbsp;&nbsp;![IndexedDB Vue](/files/icons/indexeddb.svg)
+
 ## Why Use IndexedDB in Vue
 
 When building Vue applications, IndexedDB can play a crucial role in enhancing both performance and user experience. Here are some reasons to consider using IndexedDB:
