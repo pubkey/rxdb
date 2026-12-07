@@ -1,19 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <title>IndexedDB</title>
-  <defs>
-    <mask id="indexeddb-rings" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
-      <path fill="#fff" d="M146 140a110 34 0 0 1 220 0v210a110 34 0 0 1-220 0z"/>
-      <g fill="none" stroke="#000" stroke-width="16">
-        <path d="M146 140a110 34 0 0 0 220 0"/>
-        <path d="M146 210a110 34 0 0 0 220 0"/>
-        <path d="M146 280a110 34 0 0 0 220 0"/>
-      </g>
-    </mask>
-  </defs>
   <path fill="#E34F26" d="M71 460 30 0h451l-41 460-185 52z"/>
   <path fill="#EF652A" d="m256 472 149-41 35-394H256z"/>
-  <g mask="url(#indexeddb-rings)">
-    <path fill="#EBEBEB" d="M136 96h120v300H136z"/>
-    <path fill="#FFF" d="M256 96h120v300H256z"/>
-  </g>
+  <path fill="#EBEBEB" d="M146 130h110v60H146zM146 210h110v60H146zM146 290h110v60H146z"/>
+  <path fill="#FFF" d="M256 130h110v60H256zM256 210h110v60H256zM256 290h110v60H256z"/>
 </svg>
