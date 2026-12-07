@@ -224,7 +224,7 @@ function getPatternPropertiesSchema(schema: JsonSchema, key: string): JsonSchema
     if (!patternProperties) {
         return undefined;
     }
-    const pattern = Object.keys(patternProperties).find(p => new RegExp(p).test(key));
+    const pattern = Object.keys(patternProperties).find(p => new RegExp(p, 'u').test(key));
     return pattern ? patternProperties[pattern] : undefined;
 }
 
