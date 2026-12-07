@@ -605,6 +605,57 @@ describe('key-compression.test.js', () => {
             assert.deepStrictEqual(result.map(d => d.passportId), ['1', '2']);
             db.close();
         });
+        it('should decompress all fields after a reopen when the primary key name is a single letter', async () => {
+            if (!config.storage.hasPersistence) {
+                return;
+            }
+            const schema: RxJsonSchema<any> = {
+                version: 0,
+                keyCompression: true,
+                primaryKey: 'c',
+                type: 'object',
+                properties: {
+                    c: {
+                        type: 'string',
+                        maxLength: 100
+                    },
+                    name: {
+                        type: 'string'
+                    },
+                    note: {
+                        type: 'string'
+                    },
+                    priority: {
+                        type: 'number'
+                    }
+                },
+                required: ['c', 'name']
+            };
+            const dbName = randomToken(10);
+            async function createDatabase() {
+                const db = await createRxDatabase({
+                    name: dbName,
+                    storage: wrappedKeyCompressionStorage({
+                        storage: config.storage.getStorage()
+                    }),
+                    multiInstance: false
+                });
+                await db.addCollections({
+                    todos: {
+                        schema
+                    }
+                });
+                return db;
+            }
+            const db1 = await createDatabase();
+            await db1.todos.insert({ c: 'todo1', name: 'Learn RxDB', note: 'foo', priority: 8 });
+            await db1.close();
+
+            const db2 = await createDatabase();
+            const doc = await db2.todos.findOne('todo1').exec(true);
+            assert.deepStrictEqual(doc.toJSON(), { c: 'todo1', name: 'Learn RxDB', note: 'foo', priority: 8 });
+            await db2.remove();
+        });
         it('should forward the query index hint through key compression', async () => {
             /**
              * The compressQuery() function from jsonschema-key-compression
