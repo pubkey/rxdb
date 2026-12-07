@@ -533,6 +533,7 @@ export class RxQueryBase<
             const stringObj = sortObject({
                 op: this.op,
                 query: this.normalizedQuery,
+                sort: this.mangoQuery.sort,
                 other: this.other
             }, true);
             value = JSON.stringify(stringObj);
