@@ -277,6 +277,74 @@ describe('reactive-document.test.js', () => {
                 sub.unsubscribe();
                 await db.close();
             });
+            it('should observe a field of an object that matches its patternProperties', async () => {
+                const db = await createRxDatabase<{ todos: RxCollection<{ id: string; meta: any; }>; }>({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                });
+                const cols = await db.addCollections({
+                    todos: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                meta: {
+                                    type: 'object',
+                                    properties: {
+                                        author: {
+                                            type: 'string'
+                                        }
+                                    },
+                                    patternProperties: {
+                                        '^x[a-z]+$': {
+                                            type: 'object',
+                                            properties: {
+                                                count: {
+                                                    type: 'number'
+                                                }
+                                            }
+                                        }
+                                    },
+                                    additionalProperties: false
+                                }
+                            },
+                            required: ['id', 'meta']
+                        }
+                    }
+                });
+                const doc = await cols.todos.insert({
+                    id: 'todo1',
+                    meta: {
+                        author: 'alice',
+                        xfoo: {
+                            count: 1
+                        }
+                    }
+                });
+
+                assert.strictEqual(await firstValueFrom(doc.get$('meta.author')), 'alice');
+                assert.deepStrictEqual(await firstValueFrom(doc.get$('meta.xfoo')), { count: 1 });
+                assert.strictEqual(await firstValueFrom(doc.get$('meta.xfoo.count')), 1);
+                assert.strictEqual(await firstValueFrom(doc.meta.xfoo.count$), 1);
+
+                await AsyncTestUtil.assertThrows(
+                    () => doc.get$('meta.xfoo.cuont'),
+                    'RxError',
+                    'DOC4'
+                );
+                await AsyncTestUtil.assertThrows(
+                    () => doc.get$('meta.yfoo'),
+                    'RxError',
+                    'DOC4'
+                );
+
+                await db.close();
+            });
         });
         describe('negative', () => {
             it('primary cannot be observed', async () => {
