@@ -52,7 +52,7 @@ console.dir(json);
  */
 ```
 
-The `schemaHash` is written into the dump so that `importJSON()` can refuse a dump that was created from a different schema. The revision `_rev` is not part of the dump, because the importing database creates its own revisions.
+The `schemaHash` is the hash of the [schema](./rx-schema.md) the dump was created from. It tells you which schema version the documents belong to, but `importJSON()` does not compare it with the schema of the target collection. The revision `_rev` is not part of the dump, because the importing database creates its own revisions.
 
 ## Import into a collection
 
@@ -187,9 +187,9 @@ Call `exportJSON()` on the [RxDatabase](./rx-database.md) and write the result w
 Only when you ask for it. The `attachments` option defaults to `false` so that dumps stay small. Call `exportJSON({ attachments: true })` to get the [attachments](./rx-attachment.md) data as base64 strings, which `importJSON()` writes back together with the documents.
 
 </FaqItem>
-<FaqItem question="Why does importJSON() throw that the schema is different?">
+<FaqItem question="Can I import a dump into a collection with a different schema?">
 
-The dump stores the hash of the [schema](./rx-schema.md) it was created from, and the import compares it with the hash of the target collection. Any change to the schema changes the hash, even one that looks harmless like a new optional field. Create the target collection with the exact schema the dump came from, then run a [schema migration](./migration-schema.md) to reach the new version.
+Yes, but RxDB does not convert the documents for you. `importJSON()` writes the documents of the dump as they are and does not compare the schema of the dump with the [schema](./rx-schema.md) of the collection. With a [schema validator](./schema-validation.md), documents that do not match the schema are rejected. To move data to a new schema version, import the dump into a collection with the old schema and let the [schema migration](./migration-schema.md) run.
 
 </FaqItem>
 <FaqItem question="Should I use the json-dump plugin or the backup plugin?">
