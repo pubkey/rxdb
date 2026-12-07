@@ -233,6 +233,8 @@ Agents create and a/b test pages by writing JSON, never by editing components. R
 5. `npm run sem -- url page.json b 3000` prints a localhost URL that renders variation `b` on the dev server (`npm run start`), for screenshots. The `preview` parameter only works on localhost.
 6. Publish the JSON to the events worker under a slug. The page is live at `/sem/t/?id=<slug>`.
 
+The JSON of a runtime page is stored in the Cloudflare KV store of the events worker, not in this repository. Do not add page data files or preview routes for single landing pages to `src/`. Only the templates in `pages/` live in the repository.
+
 Rules:
 
 - Use only the section and block types listed above. New types need a code change in `sem-page-types.ts`, `sem-page-renderer.tsx` and the type maps in `sem-page-validate.ts` (TypeScript fails until all three are updated).
