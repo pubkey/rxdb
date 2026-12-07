@@ -497,7 +497,7 @@ export const DEFAULT_MIGRATE_FROM: MigrateFromItem[] = [
     { label: 'Dexie.js', href: '/articles/alternatives/dexie-alternative.html', icon: '/files/icons/dexie.svg', text: 'Keep IndexedDB, add queries and sync.' },
     { label: 'Firestore', href: '/articles/firestore-alternative.html', icon: '/files/icons/firebase.svg', text: 'Keep Firestore as the backend.' },
     { label: 'Realm', href: '/articles/realm-to-rxdb-migration.html', icon: '/files/icons/mongodb-icon.svg', text: 'Move off the deprecated Realm sync.' },
-    { label: 'WatermelonDB', href: '/articles/alternatives/watermelondb-alternative.html', text: 'Use the same data layer on web and mobile.' },
+    { label: 'WatermelonDB', href: '/articles/alternatives/watermelondb-alternative.html', icon: '/files/alternatives/watermelondb.svg', text: 'Use the same data layer on web and mobile.' },
 ];
 
 /**
