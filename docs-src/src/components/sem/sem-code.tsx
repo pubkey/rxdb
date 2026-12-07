@@ -67,10 +67,7 @@ function SemCodeTabs(props: { tabs: { label: string; code: string; }[]; }) {
         }
     });
     const maxLines = Math.max(...props.tabs.map(tab => tab.code.split('\n').length));
-    return <div className="rxui-code rxui-code-tabs" style={{
-        width: '100%',
-        boxShadow: '0 30px 80px rgba(0, 0, 0, 0.45)',
-    }}>
+    return <div className="rxui-code rxui-code-tabs" style={{ width: '100%' }}>
         <Tabs
             small
             dark={false}
