@@ -557,6 +557,22 @@ describe('local-documents.test.ts', () => {
                     await db2.close();
                 });
             }
+            it('should un-delete the document when a remove of the same id was queued before', async () => {
+                const db = await createRxDatabase({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                    localDocuments: true
+                });
+                const doc = await db.insertLocal('a', { foo: 1 });
+                const removePromise = doc.incrementalRemove();
+                const upserted = await db.upsertLocal('a', { foo: 2 });
+                await removePromise;
+                assert.strictEqual(upserted.deleted, false);
+                const found = await db.getLocal<{ foo: number; }>('a');
+                assert.ok(found);
+                assert.strictEqual(found.get('foo'), 2);
+                await db.close();
+            });
             it('should upsert after remove and create a non-deleted document', async () => {
                 const c = await humansCollection.create(0);
 
