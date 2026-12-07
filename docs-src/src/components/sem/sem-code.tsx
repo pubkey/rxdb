@@ -165,7 +165,6 @@ function SemCodeSingle(props: { code: string; title?: ReactNode; compact?: boole
     return <div className="rxui-code" style={{
         border: '2px solid #2c3550',
         background: 'var(--bg-color-code)',
-        boxShadow: props.compact ? 'none' : '0 30px 80px rgba(0, 0, 0, 0.45)',
         width: '100%',
         boxSizing: 'border-box',
         ...props.style,
