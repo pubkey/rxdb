@@ -270,6 +270,12 @@ export type SemBlock =
      */
     | { type: 'offline-toggle'; localTitle?: SemText; serverTitle?: SemText; }
     /**
+     * A small todo app with counters: the requests of a server-first app
+     * (one per interaction) against the requests of the same app with
+     * RxDB sync (local reads, batched pushes).
+     */
+    | { type: 'request-counter'; localTitle?: SemText; serverTitle?: SemText; }
+    /**
      * Sliders for users, reads and changes per day. Compares the monthly
      * cost of document reads, cloud-first against local-first.
      * Default price: Firestore reads in us-central1.

@@ -12,13 +12,14 @@ SEM landingpages are built from sections. A page is a JSON object that lists its
 
 ## Example Pages
 
-Five complete keyword pages show how the section and block types are combined, and how a/b tests are written. Use them as a reference when you write a new page.
+Six complete keyword pages show how the section and block types are combined, and how a/b tests are written. Use them as a reference when you write a new page.
 
 - **SQLite sync** at `/sem/preview/sqlite-sync`: data in [`pages/sqlite-sync.ts`](./pages/sqlite-sync.ts), route in [`src/pages/sem/preview/sqlite-sync.tsx`](../../pages/sem/preview/sqlite-sync.tsx).
 - **Supabase offline** at `/sem/preview/supabase-offline`: data in [`pages/supabase-offline.ts`](./pages/supabase-offline.ts), route in [`src/pages/sem/preview/supabase-offline.tsx`](../../pages/sem/preview/supabase-offline.tsx).
 - **Firestore alternative** at `/sem/preview/firestore-alternative`: data and route in [`src/pages/sem/preview/firestore-alternative.tsx`](../../pages/sem/preview/firestore-alternative.tsx).
 - **IndexedDB performance** at `/sem/preview/indexeddb-performance`: data and route in [`src/pages/sem/preview/indexeddb-performance.tsx`](../../pages/sem/preview/indexeddb-performance.tsx). For visitors with a slow app: causes first, then the measured fix.
 - **Offline-ready apps** at `/sem/preview/offline-ready-apps`: data and route in [`src/pages/sem/preview/offline-ready-apps.tsx`](../../pages/sem/preview/offline-ready-apps.tsx). The visitor turns off the network in the `offline-toggle` block first, the explanation follows.
+- **Reduce server costs** at `/sem/preview/reduce-server-costs`: data and route in [`src/pages/sem/preview/reduce-server-costs.tsx`](../../pages/sem/preview/reduce-server-costs.tsx). For visitors who pay for one API request per interaction: the `request-counter` block counts the requests first.
 
 Add `?variation=<letter>` to the URL of a preview or template page to see one variation, for example `/sem/preview/sqlite-sync/?variation=b`. The letter is not stored as the visitor's assignment.
 
@@ -31,6 +32,7 @@ Each page has the control `a` and two variations that use a different kind of ch
 | Firestore alternative | search keyword in the hero (`keywords`) | swapped call to action, one section removed (`sections` with `null`) |
 | IndexedDB performance | hero copy that names the symptom (`sections`) | live benchmark directly after the proof bar (`order`) |
 | Offline-ready apps | offline test right after the hero, proof bar skipped (`order`) | replication diagram instead of code in the hero (nested field in `sections`) |
+| Reduce server costs | hero copy that leads with the cost (`sections`) | footer look (`finalCtaStyle`) |
 
 ## Page
 
@@ -120,6 +122,7 @@ Blocks are the components inside a section. A section of type `blocks` renders a
 | `sync-simulation` | none. Two clients and a server, one goes offline and catches up, labeled as a simulation |
 | `latency-compare` | `latencyMs` (50 to 3000, default 300), `localTitle`, `serverTitle`. The same todo list twice, a click updates the local list at once and the other one after a simulated round trip, both show the measured time |
 | `offline-toggle` | `localTitle`, `serverTitle`. A network switch for two simulated apps: going offline, adding todos and reloading shows the server-first app fail while the local-first app queues the writes and syncs them when online |
+| `request-counter` | `localTitle`, `serverTitle`. A small todo app with two counters: the requests of a server-first app (one per read, a write plus a refetch per change) and of the same app with RxDB sync (local reads, one push per second). Has a button that plays a session of 30 clicks |
 | `cost-calculator` | `pricePerMillionReads` (needs `priceHref`), `priceLabel`, `priceHref`. Sliders for users, reads and changes, compares the monthly read cost of cloud-first and local-first. Default price: Firestore reads in us-central1 |
 | `data-flow-pipeline` | `stages` (`label`, `text`, `code`, `output`). One tab per stage of a document: insert, store, query, observe, render, replicate |
 | `compat-grid` | `groups` (`title`, `items` with `label`, `href`, `icon`). Default: runtimes, frameworks, storages, sync backends |

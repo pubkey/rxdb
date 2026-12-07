@@ -65,7 +65,8 @@ const BLOCK_TYPE_MAP: Record<SemBlockType, true> = {
     'not-for': true, 'testimonial-wall': true, 'agent-setup': true, 'sync-simulation': true,
     'latency-compare': true, 'cost-calculator': true, 'data-flow-pipeline': true, 'compat-grid': true,
     'metric-story-cards': true, 'inline-proof': true, 'security-trust': true, 'book-a-call': true,
-    'migrate-from': true, 'offline-toggle': true
+    'migrate-from': true, 'offline-toggle': true,
+    'request-counter': true
 };
 const BLOCK_TYPES = Object.keys(BLOCK_TYPE_MAP) as SemBlockType[];
 

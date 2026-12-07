@@ -288,6 +288,142 @@ export function OfflineToggle(props: {
     </div>;
 }
 
+type RequestAction = {
+    label: string;
+    serverRequests: string[];
+    localText: string;
+    write?: boolean;
+};
+
+const REQUEST_ACTIONS: RequestAction[] = [
+    { label: 'Open the list', serverRequests: ['GET /todos'], localText: 'local query' },
+    { label: 'Show open todos', serverRequests: ['GET /todos?done=false'], localText: 'local query' },
+    { label: 'Sort by priority', serverRequests: ['GET /todos?sort=priority'], localText: 'local query' },
+    { label: 'Toggle a todo', serverRequests: ['PATCH /todos/todo1', 'GET /todos'], localText: 'local write, queued', write: true },
+];
+const REQUEST_PUSH_DELAY_MS = 1000;
+const REQUEST_LOG_LENGTH = 5;
+const REQUEST_SESSION_LENGTH = 30;
+
+/**
+ * The visitor clicks through a small todo app. Each click is counted
+ * twice: as the requests a server-first app sends (one per read, a write
+ * plus a refetch per change) and as the requests of the same app with
+ * RxDB sync (reads are local, writes are pushed in batches). Everything
+ * is simulated in the browser, no request is sent.
+ */
+export function RequestCounter(props: {
+    serverTitle?: ReactNode;
+    localTitle?: ReactNode;
+    trackingId: string;
+}) {
+    const [serverCount, setServerCount] = useState(1);
+    const [localCount, setLocalCount] = useState(1);
+    const [interactions, setInteractions] = useState(0);
+    const [serverLog, setServerLog] = useState<string[]>(['GET /todos']);
+    const [localLog, setLocalLog] = useState<string[]>(['initial pull, 1 request']);
+    const [playing, setPlaying] = useState(false);
+    const pendingWrites = useRef(0);
+    const pushTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const sessionTimer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+    const tracked = useRef(false);
+
+    useEffect(() => () => {
+        clearTimeout(pushTimer.current);
+        clearInterval(sessionTimer.current);
+    }, []);
+
+    const addLog = (set: React.Dispatch<React.SetStateAction<string[]>>, lines: string[]) => set(prev => [...lines.slice().reverse(), ...prev].slice(0, REQUEST_LOG_LENGTH));
+
+    function run(action: RequestAction) {
+        if (!tracked.current) {
+            tracked.current = true;
+            triggerTrackingEvent(props.trackingId, 0.3);
+        }
+        setInteractions(prev => prev + 1);
+        setServerCount(prev => prev + action.serverRequests.length);
+        addLog(setServerLog, action.serverRequests);
+        addLog(setLocalLog, [action.localText + ', 0 requests']);
+        if (action.write) {
+            pendingWrites.current++;
+            if (!pushTimer.current) {
+                pushTimer.current = setTimeout(() => {
+                    const count = pendingWrites.current;
+                    pendingWrites.current = 0;
+                    pushTimer.current = undefined;
+                    setLocalCount(prev => prev + 1);
+                    addLog(setLocalLog, ['push ' + count + ' ' + (count === 1 ? 'change' : 'changes') + ', 1 request']);
+                }, REQUEST_PUSH_DELAY_MS);
+            }
+        }
+    }
+
+    function playSession() {
+        if (playing) {
+            return;
+        }
+        setPlaying(true);
+        let done = 0;
+        sessionTimer.current = setInterval(() => {
+            run(REQUEST_ACTIONS[Math.floor(Math.random() * REQUEST_ACTIONS.length)]);
+            done++;
+            if (done >= REQUEST_SESSION_LENGTH) {
+                clearInterval(sessionTimer.current);
+                setPlaying(false);
+            }
+        }, 120);
+    }
+
+    const buttonStyle: React.CSSProperties = {
+        border: '2px solid #2c3550',
+        background: 'transparent',
+        color: '#fff',
+        fontFamily: 'inherit',
+        fontSize: 14,
+        fontWeight: 700,
+        padding: '8px 14px',
+        cursor: 'pointer',
+    };
+
+    const pane = (title: ReactNode, count: number, log: string[], highlight: boolean) => <div style={{
+        flex: '1 1 260px',
+        minWidth: 0,
+        border: '2px solid ' + (highlight ? 'var(--color-top)' : '#2c3550'),
+        background: '#0a0c14',
+        padding: 16,
+    }}>
+        <b style={{ color: '#fff' }}>{title}</b>
+        <div style={{ margin: '8px 0 12px', color: '#fff', fontSize: 34, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
+            {count.toLocaleString('en-US')}<span style={{ fontSize: 14, color: '#9aa0b4', fontWeight: 400 }}> {count === 1 ? 'request' : 'requests'}</span>
+        </div>
+        <div style={{ fontFamily: 'var(--ifm-font-family-monospace)', fontSize: 12, color: '#9aa0b4', minHeight: REQUEST_LOG_LENGTH * 20 }}>
+            {log.map((line, i) => <div key={i + line} style={{ color: i === 0 ? '#dfe1ea' : '#9aa0b4', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: '20px' }}>{line}</div>)}
+        </div>
+    </div>;
+
+    const ratio = localCount > 0 ? serverCount / localCount : 0;
+
+    return <div className="rxui-request-counter" style={{ maxWidth: 860, width: '100%' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
+            {REQUEST_ACTIONS.map(action => <button key={action.label} type="button" onClick={() => run(action)} style={buttonStyle}>{action.label}</button>)}
+            <button type="button" onClick={playSession} disabled={playing} style={{ ...buttonStyle, borderColor: 'var(--color-top)', opacity: playing ? 0.6 : 1 }}>
+                {playing ? 'Playing' : 'Play a session of ' + REQUEST_SESSION_LENGTH + ' clicks'}
+            </button>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+            {pane(props.serverTitle ?? 'One request per interaction', serverCount, serverLog, false)}
+            {pane(props.localTitle ?? 'Sync with RxDB', localCount, localLog, true)}
+        </div>
+        <div style={{ marginTop: 12, fontSize: 14, color: '#c9cbd6' }}>
+            {interactions.toLocaleString('en-US')} {interactions === 1 ? 'interaction' : 'interactions'}
+            {ratio >= 1.5 ? <>, <b style={{ color: '#50FA7B' }}>{ratio.toFixed(1)}x fewer requests</b> with sync</> : null}
+        </div>
+        <div style={{ marginTop: 6, fontSize: 12, color: '#9aa0b4' }}>
+            Simulated in this browser tab. The sync side counts the initial pull and one push per second with all changes of that second. Changes of other users arrive over the pull stream.
+        </div>
+    </div>;
+}
+
 const USER_STEPS = [1000, 5000, 10000, 50000, 100000, 500000, 1000000];
 
 function formatUsd(value: number): string {

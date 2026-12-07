@@ -15,6 +15,7 @@ import {
     InlineProof,
     LatencyCompare,
     OfflineToggle,
+    RequestCounter,
     MetricStoryCards,
     MigrateFrom,
     SecurityTrust
@@ -358,6 +359,14 @@ function renderBlock(block: SemBlock, prefix: string, centered?: boolean): React
                     localTitle={semInline(block.localTitle) ?? undefined}
                     serverTitle={semInline(block.serverTitle) ?? undefined}
                     trackingId={prefix + '_offline_toggle'}
+                />
+            </div>;
+        case 'request-counter':
+            return <div style={{ display: 'flex', justifyContent: align }}>
+                <RequestCounter
+                    localTitle={semInline(block.localTitle) ?? undefined}
+                    serverTitle={semInline(block.serverTitle) ?? undefined}
+                    trackingId={prefix + '_request_counter'}
                 />
             </div>;
         case 'cost-calculator':
