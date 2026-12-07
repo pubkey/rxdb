@@ -165,7 +165,7 @@ export async function removeCollectionStorages(
     databaseName: string,
     collectionName: string,
     multiInstance: boolean,
-    password?: string,
+    password?: string | any,
     /**
      * If no hash function is provided,
      * we assume that the whole internal store is removed anyway
