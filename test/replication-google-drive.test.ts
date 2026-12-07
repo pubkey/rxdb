@@ -1347,6 +1347,37 @@ describe('replication-google-drive.test.ts', function () {
             collectionA.database.close();
             collectionB.database.close();
         });
+        it('should sync a write that happens while the WebRTC connection is dropped', async () => {
+            const collectionA = await humansCollection.createHumanWithTimestamp(0, 'aa' + randomToken(10), false);
+            const collectionB = await humansCollection.createHumanWithTimestamp(0, 'bb' + randomToken(10), false);
+
+            const replicationStateA = await sync(collectionA, options, options.signalingOptions);
+            const replicationStateB = await sync(collectionB, options, options.signalingOptions);
+            const signalingA = ensureNotFalsy(replicationStateA.signalingState);
+            const signalingB = ensureNotFalsy(replicationStateB.signalingState);
+            await waitUntil(() => {
+                const peerA = signalingA.peerBySenderId.get(signalingB.sessionId);
+                const peerB = signalingB.peerBySenderId.get(signalingA.sessionId);
+                return !!peerA && peerA.connected && !!peerB && peerB.connected;
+            }, 20 * 1000);
+
+            // drop the WebRTC connection
+            ensureNotFalsy(signalingA.peerBySenderId.get(signalingB.sessionId)).destroy();
+            await waitUntil(() => signalingA.peerBySenderId.size === 0 && signalingB.peerBySenderId.size === 0, 10 * 1000);
+            await replicationStateB.awaitInSync();
+            await wait(500);
+
+            await collectionA.insert(schemaObjects.humanWithTimestampData({ id: 'while-dropped', name: 'x' }));
+            await replicationStateA.awaitInSync();
+
+            await waitUntil(async () => {
+                const doc = await collectionB.findOne('while-dropped').exec();
+                return !!doc;
+            }, 20 * 1000, 200);
+
+            collectionA.database.close();
+            collectionB.database.close();
+        });
         it('pause() directly after the creation should pause the started replication', async () => {
             const collection = await humansCollection.createHumanWithTimestamp(0, 'aa' + randomToken(10), false);
             const replicationState = await replicateGoogleDrive<any>({
