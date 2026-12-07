@@ -126,6 +126,8 @@ export const SHOWROOM_ENTRIES: ShowroomEntry[] = [
     // Bars and proof
     section('Proof', 'announcement', 'with link', { type: 'announcement', text: 'RxDB 17 is out with the WebMCP plugin and the Expo Filesystem storage.', href: '/releases/17.0.0.html', linkText: 'Read the release notes' }),
     section('Proof', 'proof-bar', 'default numbers', { type: 'proof-bar' }),
+    section('Proof', 'trophy', 'github', { type: 'trophy', name: 'github' }),
+    section('Proof', 'trophy', 'supabase', { type: 'trophy', name: 'supabase' }),
     section('Proof', 'proof-bar', 'custom numbers', { type: 'proof-bar', items: [{ value: '10 storages', label: 'one API' }, { value: '7 runtimes', label: 'same code' }, { value: 'Apache 2.0', label: 'open-source core' }] }),
     section('Proof', 'logo-wall', 'default', { type: 'logo-wall' }),
     section('Proof', 'testimonial', 'one large quote', { type: 'testimonial', label: 'Readwise' }),
@@ -187,6 +189,7 @@ export const SHOWROOM_ENTRIES: ShowroomEntry[] = [
     block('sync-simulation', 'animated', { type: 'sync-simulation' }),
     block('benchmark-live', 'runs in the browser', { type: 'benchmark-live' }),
     block('latency-compare', 'local write vs server round trip', { type: 'latency-compare' }),
+    block('offline-toggle', 'go offline, add, reload', { type: 'offline-toggle' }),
     block('cost-calculator', 'Firestore read pricing', { type: 'cost-calculator' }),
     block('data-flow-pipeline', 'default stages', { type: 'data-flow-pipeline' }),
     block('compat-grid', 'default groups', { type: 'compat-grid' }),

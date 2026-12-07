@@ -5,6 +5,7 @@ import { applySemChanges } from './sem-page-changes';
 import { isSemAnimationName } from './sem-animation-names';
 import { findPlaceholdersWithoutDefault } from './sem-keyword';
 import { isSafeHref } from './sem-inline';
+import { isSemTrophyName, SEM_TROPHY_NAMES } from './sem-trophy-names';
 
 /**
  * Checks SemPageData that comes from outside the code base, for example
@@ -21,7 +22,7 @@ const SECTION_TYPE_MAP: Record<SemSectionType, true> = {
     'proof-bar': true, 'logo-wall': true, 'features': true, 'steps': true, 'before-after': true,
     'decision': true, 'comparison': true, 'mapping': true, 'code': true, 'benchmark': true,
     'benchmark-full': true, 'testimonial': true, 'testimonials': true, 'blocks': true, 'announcement': true,
-    'agent-prompt': true, 'faq': true, 'final-cta': true
+    'trophy': true, 'agent-prompt': true, 'faq': true, 'final-cta': true
 };
 const SECTION_TYPES = Object.keys(SECTION_TYPE_MAP) as SemSectionType[];
 
@@ -64,7 +65,7 @@ const BLOCK_TYPE_MAP: Record<SemBlockType, true> = {
     'not-for': true, 'testimonial-wall': true, 'agent-setup': true, 'sync-simulation': true,
     'latency-compare': true, 'cost-calculator': true, 'data-flow-pipeline': true, 'compat-grid': true,
     'metric-story-cards': true, 'inline-proof': true, 'security-trust': true, 'book-a-call': true,
-    'migrate-from': true
+    'migrate-from': true, 'offline-toggle': true
 };
 const BLOCK_TYPES = Object.keys(BLOCK_TYPE_MAP) as SemBlockType[];
 
@@ -123,6 +124,9 @@ function checkSections(sections: SemSection[], path: string, errors: string[]) {
         }
         if (!SECTION_TYPES.includes(section.type)) {
             errors.push(at + '.type: unknown "' + String(section.type) + '"');
+        }
+        if (section.type === 'trophy' && !isSemTrophyName(section.name)) {
+            errors.push(at + '.name: unknown trophy "' + String(section.name) + '", use one of ' + SEM_TROPHY_NAMES.join(', '));
         }
         if (section.type === 'final-cta') {
             checkFinalCtaStyle(section.style, at + '.style', errors);

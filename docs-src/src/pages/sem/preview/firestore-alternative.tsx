@@ -59,6 +59,7 @@ const PAGE_DATA: SemPageData = {
             title: 'Local Reads Versus **Server Round Trips**',
             blocks: [{ type: 'latency-compare', localTitle: 'RxDB', serverTitle: 'Cloud database' }]
         },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'migration',
             type: 'code',
@@ -78,6 +79,7 @@ const PAGE_DATA: SemPageData = {
             title: 'Teams That Moved Their Data to the **Device**',
             labels: ['Readwise', 'Venice.ai', 'myAgro']
         },
+        { id: 'trophy-mongodb', type: 'trophy', name: 'mongodb' },
         {
             id: 'decision',
             type: 'decision',

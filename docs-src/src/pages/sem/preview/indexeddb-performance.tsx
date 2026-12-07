@@ -105,6 +105,7 @@ const PAGE_DATA: SemPageData = {
                 ]
             }
         },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'benchmarks',
             type: 'benchmark',
@@ -149,6 +150,7 @@ const PAGE_DATA: SemPageData = {
             ],
             aside: [{ type: 'animation', name: 'StorageSwap' }]
         },
+        { id: 'trophy-discord', type: 'trophy', name: 'discord' },
         {
             id: 'quiz',
             type: 'blocks',
@@ -208,7 +210,7 @@ const PAGE_DATA: SemPageData = {
             }
         },
         c: {
-            order: ['hero', 'proof', 'try', 'causes', 'fixes', 'benchmarks', 'swap', 'quiz', 'not-for', 'faq', 'final']
+            order: ['hero', 'proof', 'try', 'causes', 'fixes', 'trophy-github', 'benchmarks', 'swap', 'trophy-discord', 'quiz', 'not-for', 'faq', 'final']
         }
     }
 };

@@ -63,6 +63,7 @@ export const SEM_PAGE_SQLITE_SYNC: SemPageData = {
                 ]
             }
         },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'simulation',
             type: 'blocks',
@@ -103,6 +104,7 @@ export const SEM_PAGE_SQLITE_SYNC: SemPageData = {
             title: 'Runs Where **SQLite** Runs',
             blocks: [{ type: 'compat-grid' }]
         },
+        { id: 'trophy-discord', type: 'trophy', name: 'discord' },
         {
             id: 'not-for',
             type: 'blocks',
@@ -154,7 +156,7 @@ export const SEM_PAGE_SQLITE_SYNC: SemPageData = {
             }
         },
         c: {
-            order: ['hero', 'proof', 'problem', 'conflicts', 'simulation', 'steps', 'compat', 'faq', 'final']
+            order: ['hero', 'proof', 'problem', 'trophy-github', 'conflicts', 'simulation', 'steps', 'compat', 'trophy-discord', 'faq', 'final']
         }
     }
 };

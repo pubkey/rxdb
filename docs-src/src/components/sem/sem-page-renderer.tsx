@@ -14,6 +14,7 @@ import {
     DataFlowPipeline,
     InlineProof,
     LatencyCompare,
+    OfflineToggle,
     MetricStoryCards,
     MigrateFrom,
     SecurityTrust
@@ -45,6 +46,8 @@ import { triggerTrackingEvent } from '../trigger-event';
 import { YOUTUBE_VIDEO_MAIN } from '../video-section';
 import { getSemVariation } from '../a-b-tests';
 import { CheckedList } from '../checked-list';
+import { PartnerTrophy, SOCIAL_PROOF_VALUES, Trophy } from '../trophy';
+import type { SemTrophyName } from './sem-trophy-names';
 
 /**
  * Renders a SemPageData object. The data decides which sections are shown,
@@ -349,6 +352,14 @@ function renderBlock(block: SemBlock, prefix: string, centered?: boolean): React
                     trackingId={prefix + '_latency_compare'}
                 />
             </div>;
+        case 'offline-toggle':
+            return <div style={{ display: 'flex', justifyContent: align }}>
+                <OfflineToggle
+                    localTitle={semInline(block.localTitle) ?? undefined}
+                    serverTitle={semInline(block.serverTitle) ?? undefined}
+                    trackingId={prefix + '_offline_toggle'}
+                />
+            </div>;
         case 'cost-calculator':
             return <div style={{ display: 'flex', justifyContent: align }}>
                 <CostCalculator
@@ -504,6 +515,8 @@ function renderSemSectionContent(section: SemSection, page: SemPageData): ReactN
                     </div>
                 </div>
             </section>;
+        case 'trophy':
+            return <SemTrophy key={section.id} name={section.name} />;
         case 'announcement':
             return <AnnouncementBar
                 key={section.id}
@@ -665,6 +678,25 @@ export function SemPage(props: { data: SemPageData; variation?: string; }) {
         {data.sections.filter(s => !s.hidden).map(section => renderSemSection(section, data))}
         {sticky ? <StickyMobileCta cta={toCta(sticky, 'sem_' + data.id + '_sticky')} /> : null}
     </SemLayout>;
+}
+
+const SEM_TROPHIES: Record<SemTrophyName, ReactNode> = {
+    github: <Trophy href="/code/" title="GitHub" subTitle="Open Source" value={SOCIAL_PROOF_VALUES.github} icon="/files/icons/github-star-with-logo.svg" valueTitle="stars" />,
+    discord: <Trophy href="/chat/" title="Discord" subTitle="Chat on" value={SOCIAL_PROOF_VALUES.discord} icon="/files/icons/discord.svg" valueTitle="members" black={true} />,
+    twitter: <Trophy href="https://twitter.com/intent/user?screen_name=rxdbjs" title="Twitter" subTitle="Follow on" value={SOCIAL_PROOF_VALUES.twitter} icon="/files/icons/twitter-blue.svg" valueTitle="followers" />,
+    mongodb: <PartnerTrophy href="https://www.mongodb.com/company/blog/innovation/from-local-global-scalable-edge-apps-rxdb" title="MongoDB" imgUrl="/files/icons/mongodb-icon.svg" />,
+    supabase: <PartnerTrophy href="https://supabase.com/partners/integrations/rxdb" title="Supabase" imgUrl="/files/icons/supabase.svg" />,
+    tanstack: <PartnerTrophy href="https://tanstack.com/db/latest/docs/collections/rxdb-collection" title="TanStack DB" slug="tanstack" subTitle="Integrates with" imgUrl="/files/icons/tanstack.svg" />,
+};
+
+/**
+ * A trophy of the homepage. The wrapper has no height, so the trophy
+ * sits on the border between the section before and the one after it.
+ */
+function SemTrophy(props: { name: SemTrophyName; }) {
+    return <div className="rxui-sem-trophy" style={{ position: 'relative', height: 0, zIndex: 9 }}>
+        {SEM_TROPHIES[props.name]}
+    </div>;
 }
 
 /**

@@ -60,6 +60,7 @@ Every section has an `id` (unique on the page), a `type`, and optionally `hidden
 | `hero-video` | `title`, `text`, `video` (default: the main RxDB video), `install`, `ctas` |
 | `hero-demo` | `title`, `text`, `ctas` (the offline-sync demo with two phones) |
 | `hero-offer` | `title`, `text`, `stats`, `offer` (`title`, `items`, `cta`, `note`) |
+| `trophy` | `name`: `github`, `discord`, `twitter`, `mongodb`, `supabase` or `tanstack`. The trophy of the homepage, placed on the border between the sections before and after it |
 | `proof-bar` | `items` (default: GitHub stars, Discord members, since 2016, license) |
 | `logo-wall` | `title` |
 | `features` | `items` (`title`, `text`, `href`), `columns` |
@@ -116,6 +117,7 @@ Blocks are the components inside a section. A section of type `blocks` renders a
 | `agent-setup` | `title`, `intro`, `steps`: multi-line setup prompt for coding agents |
 | `sync-simulation` | none. Two clients and a server, one goes offline and catches up, labeled as a simulation |
 | `latency-compare` | `latencyMs` (50 to 3000, default 300), `localTitle`, `serverTitle`. The same todo list twice, a click updates the local list at once and the other one after a simulated round trip, both show the measured time |
+| `offline-toggle` | `localTitle`, `serverTitle`. A network switch for two simulated apps: going offline, adding todos and reloading shows the server-first app fail while the local-first app queues the writes and syncs them when online |
 | `cost-calculator` | `pricePerMillionReads` (needs `priceHref`), `priceLabel`, `priceHref`. Sliders for users, reads and changes, compares the monthly read cost of cloud-first and local-first. Default price: Firestore reads in us-central1 |
 | `data-flow-pipeline` | `stages` (`label`, `text`, `code`, `output`). One tab per stage of a document: insert, store, query, observe, render, replicate |
 | `compat-grid` | `groups` (`title`, `items` with `label`, `href`, `icon`). Default: runtimes, frameworks, storages, sync backends |

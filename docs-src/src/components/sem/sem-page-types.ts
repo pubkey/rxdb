@@ -1,3 +1,4 @@
+import type { SemTrophyName } from './sem-trophy-names';
 import type { PricingTierId } from '../pricing-tiers';
 
 /**
@@ -263,6 +264,12 @@ export type SemBlock =
      */
     | { type: 'latency-compare'; latencyMs?: number; localTitle?: SemText; serverTitle?: SemText; }
     /**
+     * A network switch for two simulated apps. The visitor goes offline,
+     * adds todos and reloads: the server-first app fails, the local-first
+     * app keeps working, queues the writes and syncs them when online.
+     */
+    | { type: 'offline-toggle'; localTitle?: SemText; serverTitle?: SemText; }
+    /**
      * Sliders for users, reads and changes per day. Compares the monthly
      * cost of document reads, cloud-first against local-first.
      * Default price: Firestore reads in us-central1.
@@ -392,6 +399,15 @@ export type SemSection = SemSectionBase & (
         text: SemText;
         href?: SemHref;
         linkText?: SemText;
+    }
+    | {
+        /**
+         * One trophy of the homepage (GitHub stars, Discord members,
+         * partner badges) on the border between the sections before
+         * and after it.
+         */
+        type: 'trophy';
+        name: SemTrophyName;
     }
     | {
         type: 'proof-bar';

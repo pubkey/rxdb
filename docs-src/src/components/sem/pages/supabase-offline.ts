@@ -83,6 +83,7 @@ export const SEM_PAGE_SUPABASE_OFFLINE: SemPageData = {
             ],
             aside: [{ type: 'animation', name: 'ReplicationPushPull' }]
         },
+        { id: 'trophy-supabase', type: 'trophy', name: 'supabase' },
         {
             id: 'offline',
             type: 'blocks',
@@ -105,6 +106,7 @@ export const SEM_PAGE_SUPABASE_OFFLINE: SemPageData = {
                 ['`supabase.from(\'todos\').update(row).eq(\'id\', id)`', '`doc.patch(changes)`'],
             ]
         },
+        { id: 'trophy-github', type: 'trophy', name: 'github' },
         {
             id: 'not-for',
             type: 'blocks',

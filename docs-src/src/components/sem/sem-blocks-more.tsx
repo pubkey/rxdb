@@ -127,6 +127,167 @@ export function LatencyCompare(props: {
     </div>;
 }
 
+const OFFLINE_START_TODOS = ['Learn RxDB', 'Buy groceries'];
+const OFFLINE_NEW_TODOS = ['Set up replication', 'Clean the kitchen', 'Pay the bills', 'Call the dentist', 'Water the plants', 'Book the train'];
+const OFFLINE_SERVER_DELAY_MS = 300;
+
+type OfflineLocalTodo = { name: string; synced: boolean; };
+
+/**
+ * One network switch for two apps. The visitor goes offline, adds todos
+ * and reloads both apps. The server-first app fails without a connection.
+ * The local-first app keeps working on the device, queues the writes and
+ * syncs them when the visitor goes online again. Everything is simulated
+ * in the browser, no request is sent.
+ */
+export function OfflineToggle(props: {
+    localTitle?: ReactNode;
+    serverTitle?: ReactNode;
+    trackingId: string;
+}) {
+    const [online, setOnline] = useState(true);
+    const [added, setAdded] = useState(0);
+    const [local, setLocal] = useState<OfflineLocalTodo[]>(OFFLINE_START_TODOS.map(name => ({ name, synced: true })));
+    const [serverStore, setServerStore] = useState<string[]>(OFFLINE_START_TODOS);
+    const [serverView, setServerView] = useState<string[] | undefined>(OFFLINE_START_TODOS);
+    const [serverMessage, setServerMessage] = useState<string | undefined>(undefined);
+    const [serverSaving, setServerSaving] = useState(false);
+    const [localMessage, setLocalMessage] = useState<string | undefined>(undefined);
+    const tracked = useRef(false);
+    const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+    useEffect(() => () => timers.current.forEach(t => clearTimeout(t)), []);
+
+    function later(fn: () => void, ms: number) {
+        timers.current.push(setTimeout(fn, ms));
+    }
+    function track() {
+        if (!tracked.current) {
+            tracked.current = true;
+            triggerTrackingEvent(props.trackingId, 0.3);
+        }
+    }
+
+    function toggleNetwork() {
+        track();
+        const next = !online;
+        setOnline(next);
+        setServerMessage(undefined);
+        setLocalMessage(undefined);
+        if (next) {
+            const queued = local.filter(t => !t.synced).map(t => t.name);
+            if (queued.length > 0) {
+                setLocalMessage('Syncing ' + queued.length + ' queued ' + (queued.length === 1 ? 'change' : 'changes'));
+                later(() => {
+                    setLocal(prev => prev.map(t => ({ ...t, synced: true })));
+                    setLocalMessage('All changes synced');
+                }, OFFLINE_SERVER_DELAY_MS);
+            }
+            if (serverView === undefined) {
+                setServerView(serverStore);
+            }
+        }
+    }
+
+    function addTodo() {
+        track();
+        const name = OFFLINE_NEW_TODOS[added % OFFLINE_NEW_TODOS.length];
+        setAdded(added + 1);
+        setLocal(prev => [...prev, { name, synced: online }]);
+        setLocalMessage(online ? undefined : 'Saved on the device, queued for sync');
+        if (online) {
+            setServerStore(prev => [...prev, name]);
+            setServerSaving(true);
+            setServerMessage(undefined);
+            later(() => {
+                setServerView(prev => [...(prev ?? []), name]);
+                setServerSaving(false);
+            }, OFFLINE_SERVER_DELAY_MS);
+        } else {
+            setServerMessage('Failed to fetch. "' + name + '" was not saved.');
+        }
+    }
+
+    function reload() {
+        track();
+        if (online) {
+            setServerView(undefined);
+            setServerMessage('Loading');
+            later(() => {
+                setServerView(serverStore);
+                setServerMessage(undefined);
+            }, OFFLINE_SERVER_DELAY_MS);
+            setLocalMessage('Loaded from the local database');
+        } else {
+            setServerView(undefined);
+            setServerMessage('Could not load the data. There is no connection.');
+            setLocalMessage('Loaded from the local database');
+        }
+    }
+
+    const controlStyle: React.CSSProperties = {
+        border: '2px solid #2c3550',
+        background: 'transparent',
+        color: '#fff',
+        fontFamily: 'inherit',
+        fontSize: 14,
+        fontWeight: 700,
+        padding: '8px 14px',
+        cursor: 'pointer',
+    };
+
+    const row = (name: string, tag?: ReactNode) => <div key={name} style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        gap: 8,
+        padding: '8px 10px',
+        marginBottom: 6,
+        border: '2px solid #2c3550',
+        color: '#dfe1ea',
+        fontSize: 14,
+    }}>
+        <span>{name}</span>
+        {tag}
+    </div>;
+
+    const pane = (title: ReactNode, tag: string, highlight: boolean, body: ReactNode, message: string | undefined, messageColor: string) => <div style={{
+        flex: '1 1 260px',
+        minWidth: 0,
+        border: '2px solid ' + (highlight ? 'var(--color-top)' : '#2c3550'),
+        background: '#0a0c14',
+        padding: 16,
+    }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, marginBottom: 12 }}>
+            <b style={{ color: '#fff' }}>{title}</b>
+            <span style={{ color: '#9aa0b4', fontSize: 12 }}>{tag}</span>
+        </div>
+        {body}
+        <div style={{ minHeight: 20, marginTop: 10, fontSize: 13, color: messageColor }}>{message ?? ''}</div>
+    </div>;
+
+    const localBody = local.map(t => row(t.name, <span style={{ color: t.synced ? '#50FA7B' : '#febc2e', fontSize: 11, fontWeight: 700 }}>{t.synced ? 'synced' : 'queued'}</span>));
+    const serverBody = serverView === undefined
+        ? null
+        : [
+            ...serverView.map(name => row(name)),
+            serverSaving ? <div key="saving" style={{ color: '#febc2e', fontSize: 12 }}>saving</div> : null
+        ];
+
+    return <div className="rxui-offline-toggle" style={{ maxWidth: 860, width: '100%' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+            <button type="button" onClick={toggleNetwork} style={{ ...controlStyle, borderColor: online ? '#50FA7B' : '#ff5c7a' }}>
+                <span style={{ color: online ? '#50FA7B' : '#ff5c7a' }}>{'●'}</span> {online ? 'Online: go offline' : 'Offline: go online'}
+            </button>
+            <button type="button" onClick={addTodo} style={controlStyle}>Add a todo</button>
+            <button type="button" onClick={reload} style={controlStyle}>Reload both apps</button>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+            {pane(props.localTitle ?? 'Offline-first with RxDB', 'reads and writes on the device', true, localBody, localMessage, '#50FA7B')}
+            {pane(props.serverTitle ?? 'Server-first app', 'every read and write is a request', false, serverBody, serverMessage, serverMessage === 'Loading' ? '#9aa0b4' : '#ff5c7a')}
+        </div>
+    </div>;
+}
+
 const USER_STEPS = [1000, 5000, 10000, 50000, 100000, 500000, 1000000];
 
 function formatUsd(value: number): string {
