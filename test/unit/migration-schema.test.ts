@@ -52,12 +52,15 @@ import {
 import { RxDBMigrationPlugin } from '../../plugins/migration-schema/index.mjs';
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
 import { replicateRxCollection } from '../../plugins/replication/index.mjs';
-import { ensureReplicationHasNoErrors } from '../../plugins/test-utils/index.mjs';
+import {
+    ensureReplicationHasNoErrors,
+    getEncryptedStorage,
+    getPassword
+} from '../../plugins/test-utils/index.mjs';
 import { SimpleHumanAgeDocumentType } from '../../src/plugins/test-utils/schema-objects.ts';
 import { RxDBLeaderElectionPlugin } from '../../plugins/leader-election/index.mjs';
 import { RxDBUpdatePlugin } from '../../plugins/update/index.mjs';
 import { RxDBLocalDocumentsPlugin } from '../../plugins/local-documents/index.mjs';
-import { wrappedKeyEncryptionCryptoJsStorage } from '../../plugins/encryption-crypto-js/index.mjs';
 
 
 describe('migration-schema.test.ts', function () {
@@ -1482,8 +1485,8 @@ describe('migration-schema.test.ts', function () {
             { name: 'removes', encrypted0: ['note'], encrypted1: [] as string[] }
         ].forEach(variant => {
             it('should continue the replication when the migration ' + variant.name + ' encrypted fields', async () => {
-                const storage = wrappedKeyEncryptionCryptoJsStorage({ storage: config.storage.getStorage() });
-                const password = 'myLongAndStupidPassword';
+                const storage = getEncryptedStorage();
+                const password = await getPassword();
                 const name = randomToken(10);
                 type TodoDocType = { id: string; name: string; note?: string; };
                 const todoSchema = (version: number, encrypted: string[]): RxJsonSchema<TodoDocType> => ({
