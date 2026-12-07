@@ -98,7 +98,7 @@ export const REVIEW_ITEMS: {
         this kind of apps.`,
             href: 'https://atroo.de/',
             target: '_blank',
-            logo: '/files/companies/atroo.png',
+            logo: '/files/companies/atroo.svg',
             logoStyle: 'slider-logo-black ',
         },
         {

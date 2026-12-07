@@ -16,7 +16,7 @@ const defaultStyles: Record<string, CSSProperties> = {
     alignItems: 'center',
     gap: '0.75rem',
     marginBottom: 16,
-    height: 52,
+    minHeight: 52,
   },
   icon: {
     color: '#fff',

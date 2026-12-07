@@ -572,12 +572,23 @@ function renderSemSectionContent(section: SemSection, page: SemPageData): ReactN
         case 'testimonials':
             return wrap(<TestimonialGrid labels={section.labels} />);
         case 'blocks': {
+            const heroHeader = section.hero ? <>
+                {section.eyebrow ? <div style={semStyles.eyebrow}>{semInline(section.eyebrow)}</div> : null}
+                {section.title ? <h1 className="sem-h1" style={{ fontSize: 44, lineHeight: 1.15, margin: section.centered ? '0 auto 20px auto' : '0 0 20px 0', maxWidth: 760, color: '#fff' }}>{semInline(section.title)}</h1> : null}
+                {section.lead ? <p style={{ ...semStyles.lead, marginBottom: 28, maxWidth: 680, marginLeft: section.centered ? 'auto' : undefined, marginRight: section.centered ? 'auto' : undefined }}>{semInline(section.lead)}</p> : null}
+            </> : null;
             const columns = section.aside
                 ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'center' }}>
-                    <div style={{ flex: '1 1 420px', minWidth: 0 }}>{renderBlocks(section.blocks, prefix, section.centered)}</div>
+                    <div style={{ flex: '1 1 420px', minWidth: 0 }}>
+                        {heroHeader}
+                        {renderBlocks(section.blocks, prefix, section.centered)}
+                    </div>
                     <div style={{ flex: '1 1 420px', minWidth: 0 }}>{renderBlocks(section.aside, prefix + '_aside', section.centered)}</div>
                 </div>
-                : renderBlocks(section.blocks, prefix, section.centered);
+                : <>
+                    {heroHeader}
+                    {renderBlocks(section.blocks, prefix, section.centered)}
+                </>;
             if (!section.hero) {
                 return wrap(columns);
             }
@@ -587,9 +598,6 @@ function renderSemSectionContent(section: SemSection, page: SemPageData): ReactN
                 background: 'radial-gradient(ellipse at 85% 0%, rgba(178, 33, 139, 0.28), transparent 55%), linear-gradient(to bottom, #0f1424, #0D0F18)',
             }}>
                 <div style={{ ...semStyles.inner, maxWidth: section.centered && !section.aside ? 900 : undefined }}>
-                    {section.eyebrow ? <div style={semStyles.eyebrow}>{semInline(section.eyebrow)}</div> : null}
-                    {section.title ? <h1 className="sem-h1" style={{ fontSize: 44, lineHeight: 1.15, margin: '0 0 20px 0', color: '#fff' }}>{semInline(section.title)}</h1> : null}
-                    {section.lead ? <p style={{ ...semStyles.lead, marginBottom: 28 }}>{semInline(section.lead)}</p> : null}
                     {columns}
                 </div>
             </section>;

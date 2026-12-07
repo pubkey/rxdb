@@ -60,7 +60,7 @@ Every section has an `id` (unique on the page), a `type`, and optionally `hidden
 | `faq` | `items` (`question`, `answer`) |
 | `final-cta` | `title`, `text`, `install`, `agentPrompt`, `primary`, `secondary`, `blocks`, `style` (`dark` default, `gradient`, `card`, `split`, `minimal`) |
 
-The heroes and `final-cta` also accept `agentPrompt`: a box "Build with your agent" with a prompt the visitor copies into a coding agent. `{}` uses the default prompt "Set up RxDB and show me the performance difference: https://rxdb.info/llms.txt", `{ "prompt": "..." }` replaces it.
+The heroes and `final-cta` also accept `agentPrompt`: a box "Build with your agent" with a prompt the visitor copies into a coding agent. `{}` uses the default prompt "Set up RxDB and show me the performance difference: https://rxdb.info/llms.txt", `{ "prompt": "..." }` replaces it and `{ "title": "..." }` replaces the "Build with your agent" text.
 
 ## Blocks
 
