@@ -127,7 +127,12 @@ export function getQueryParams<RxDocType>(
                 limit: normalizedMangoQuery.limit,
                 sortFields: getSortFieldsOfQuery(primaryKey, normalizedMangoQuery) as string[],
                 sortComparator: useSortComparator,
-                queryMatcher: useQueryMatcher
+                /**
+                 * A write to an already deleted document emits a DELETE event
+                 * whose previous document is also deleted.
+                 * Deleted documents are never part of a query result.
+                 */
+                queryMatcher: (docData: RxDocumentData<RxDocType>) => !docData._deleted && useQueryMatcher(docData)
             };
             return ret;
         }
