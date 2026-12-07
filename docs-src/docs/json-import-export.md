@@ -62,7 +62,7 @@ The `schemaHash` is written into the dump so that `importJSON()` can refuse a du
 await myCollection.importJSON(json);
 ```
 
-The collection has to exist and its schema has to be the same one the dump was created from. When the hashes do not match, RxDB throws the error [`JD2`](./errors.md#JD2).
+The collection has to exist and its schema has to fit the documents of the dump. `importJSON()` does not compare the schema of the dump with the schema of the collection. Use a [schema validator](./schema-validation.md) so that documents which do not match the schema are rejected.
 
 Notice that importing fires a change event for each written document, so open [queries](./rx-query.md) and their subscriptions update on their own.
 
@@ -160,7 +160,7 @@ const json = await myDatabase.exportJSON({ attachments: true });
 const partialJson = await myDatabase.exportJSON(['heroes'], { attachments: true });
 ```
 
-`importJSON()` turns the base64 strings back into `Blob`s and writes them together with the documents, so no extra option is needed on the import side. Notice that the schema hash in the dump is calculated with the `hashFunction` of the exporting database, so the importing database has to use the same `hashFunction`. Otherwise the hashes do not match and `importJSON()` throws [`JD2`](./errors.md#JD2).
+`importJSON()` turns the base64 strings back into `Blob`s and writes them together with the documents, so no extra option is needed on the import side. The attachment digest is calculated again with the hash function of the importing database, so a dump can be imported into a database that uses a different `hashFunction`.
 
 Base64 needs about **33%** more space than the raw bytes. When your documents carry big images or videos, the dump grows accordingly and you might want to keep `attachments: false` and move the files with something else.
 
@@ -172,7 +172,7 @@ Keep these in mind before you use a dump as your backup strategy:
 - **Deleted documents are not part of the dump.** The export runs a normal query, and queries skip deleted documents. Because of that, a dump cannot be used to replicate deletions to another database.
 - **Revisions are not part of the dump.** On import, every document is written with a new revision and a new `_meta.lwt`. A dump is a snapshot of the current state, not a history.
 - **The whole dump is built in memory.** For a few thousand documents this is fine. For a large dataset, use the [backup plugin](./backup.md) or one of the [replication](./replication.md) plugins instead.
-- **The schema hash must match.** A dump cannot be imported into a collection with a changed schema or into a database with a different `hashFunction`. To move data across a schema change, import it into a collection with the old schema version and let the [schema migration](./migration-schema.md) run.
+- **The schema is not compared.** The dump contains the `schemaHash` of the exported collection, but `importJSON()` does not check it. To move data across a schema change, import it into a collection with the old schema version and let the [schema migration](./migration-schema.md) run.
 
 ## FAQ
 
