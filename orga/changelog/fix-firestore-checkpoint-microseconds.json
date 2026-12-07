@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX Firestore replication pull ran in an endless loop and never pulled the remaining documents when more documents than the pull `batchSize` had the same server timestamp, because the checkpoint dropped the microseconds of the Firestore timestamp",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9988",
+            "linkText": "#9988"
+        }
+    ],
+    "priority": 5
+}

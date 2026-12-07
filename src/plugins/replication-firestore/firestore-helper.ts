@@ -25,14 +25,16 @@ export function stripServerTimestampField<RxDocType>(
 
 
 export function serverTimestampToIsoString(serverTimestampField: string, docData: any): string {
-    const timestamp = (docData as any)[serverTimestampField];
-    const date: Date = timestamp.toDate();
-    return date.toISOString();
+    const timestamp: Timestamp = (docData as any)[serverTimestampField];
+    const secondsIsoString = new Date(timestamp.seconds * 1000).toISOString().slice(0, 19);
+    return secondsIsoString + '.' + timestamp.nanoseconds.toString().padStart(9, '0') + 'Z';
 }
 
 export function isoStringToServerTimestamp(isoString: string): Timestamp {
     const date = new Date(isoString);
-    return Timestamp.fromDate(date);
+    const fraction = /\.(\d+)/.exec(isoString);
+    const nanoseconds = fraction ? parseInt(fraction[1].padEnd(9, '0').slice(0, 9), 10) : 0;
+    return new Timestamp(Math.floor(date.getTime() / 1000), nanoseconds);
 }
 
 export function firestoreRowToDocData<RxDocType>(
