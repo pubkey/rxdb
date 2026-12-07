@@ -459,5 +459,24 @@ describe('query-builder.test.js', () => {
             assert.strictEqual(typeof (createQueryBuilder() as any).all, 'undefined');
             c.database.close();
         });
+        it('should keep a nested object shorthand value when an operator is chained on the same field', async () => {
+            const c = await humansCollection.createBySchema(schemas.nestedHuman);
+            await c.bulkInsert([
+                { passportId: 'a', firstName: 'A', mainSkill: { name: 'x', level: 1 } },
+                { passportId: 'b', firstName: 'B', mainSkill: { name: 'y', level: 2 } }
+            ]);
+            const selector = { mainSkill: { name: 'x', level: 1 } };
+
+            const plainResult = await c.find({ selector }).exec();
+            assert.deepStrictEqual(plainResult.map(d => d.primary), ['a']);
+
+            const chainedResult = await c.find({ selector }).where('mainSkill').exists(true).exec();
+            assert.deepStrictEqual(chainedResult.map(d => d.primary), ['a']);
+
+            const mergedResult = await c.find({ selector }).where({ mainSkill: { $exists: true } }).exec();
+            assert.deepStrictEqual(mergedResult.map(d => d.primary), ['a']);
+
+            c.database.close();
+        });
     });
 });
