@@ -457,7 +457,8 @@ describe('backup.test.ts', () => {
                 'con.txt',
                 'äöü😊',
                 'a?b<c>d|e"f',
-                'a\u0001b'
+                'a\u0001b',
+                'backup_meta.json'
             ];
             const fileNames = ids.map(id => toFileName(id));
             assert.strictEqual(new Set(fileNames).size, ids.length);
@@ -466,6 +467,7 @@ describe('backup.test.ts', () => {
                 assert.ok(Array.from(fileName).every(char => char.charCodeAt(0) >= 32), fileName);
                 assert.ok(!fileName.endsWith('.') && !fileName.endsWith(' '), fileName);
                 assert.ok(!/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(fileName), fileName);
+                assert.notStrictEqual(fileName, 'backup_meta.json');
             });
             assert.strictEqual(toFileName('foobar'), 'foobar');
             assert.strictEqual(toFileName('äöü😊'), 'äöü😊');
@@ -491,6 +493,30 @@ describe('backup.test.ts', () => {
                 );
                 assert.strictEqual(content.passportId, id);
             });
+
+            await collection.database.close();
+        });
+        it('should backup a document whose id is the name of the meta file', async () => {
+            const collection = await humansCollection.create(0);
+            const ids = ['backup_meta.json', 'foobar'];
+            const insertResult = await collection.bulkInsert(ids.map(id => schemaObjects.humanData(id)));
+            assert.deepStrictEqual(insertResult.error, []);
+            const options = {
+                live: false,
+                directory: getBackupDir(),
+                attachments: false
+            };
+            const backupState = collection.database.backup(options);
+            await backupState.awaitInitialBackup();
+
+            ids.forEach(id => {
+                const content = JSON.parse(
+                    fs.readFileSync(path.join(options.directory, toFileName(id), 'document.json'), 'utf-8')
+                );
+                assert.strictEqual(content.passportId, id);
+            });
+            const meta = await getMeta(options);
+            assert.ok(meta.collectionStates.human.checkpoint);
 
             await collection.database.close();
         });

@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX backup plugin failed on every run when a document had the primary key `backup_meta.json` because its folder had the same path as the meta file of the backup",
+    "links": [],
+    "priority": 4
+}
