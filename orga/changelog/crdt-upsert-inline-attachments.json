@@ -3,6 +3,10 @@
     "text": "FIX With the CRDT plugin, `upsert()`, `bulkUpsert()`, and `incrementalUpsert()` on an existing document ignored the inline `_attachments` and the `deleteExistingAttachments` option",
     "links": [
         {
+            "url": "https://github.com/pubkey/rxdb/pull/9996",
+            "linkText": "#9996"
+        },
+        {
             "url": "https://rxdb.info/rx-attachment.html#inline-attachments-on-insert-and-upsert",
             "linkText": "Inline attachments"
         }
