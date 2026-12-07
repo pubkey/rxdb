@@ -211,6 +211,52 @@ describe('reactive-document.test.js', () => {
     });
     describe('.get$()', () => {
         describe('positive', () => {
+            it('should emit undefined for a missing free-form key that ends with $ or _', async () => {
+                const db = await createRxDatabase<{ todos: RxCollection<{ id: string; meta: any; }>; }>({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                });
+                const cols = await db.addCollections({
+                    todos: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                meta: {
+                                    type: 'object'
+                                }
+                            },
+                            required: ['id', 'meta']
+                        }
+                    }
+                });
+                const doc = await cols.todos.insert({
+                    id: 'todo1',
+                    meta: {}
+                });
+                const emitted: any[] = [];
+                const errors: any[] = [];
+                const sub1 = doc.get$('meta.price$').subscribe(v => emitted.push(v));
+                const sub2 = doc.get$('meta.user_').subscribe({
+                    next: () => { },
+                    error: err => errors.push(err)
+                });
+                await doc.incrementalPatch({ meta: { price$: 3 } });
+                await doc.incrementalPatch({ meta: {} });
+                await AsyncTestUtil.waitUntil(() => emitted.length === 3);
+
+                assert.deepStrictEqual(emitted, [undefined, 3, undefined]);
+                assert.deepStrictEqual(errors, []);
+
+                sub1.unsubscribe();
+                sub2.unsubscribe();
+                await db.close();
+            });
             it('should observe a field of an object without defined properties', async () => {
                 const db = await createRxDatabase<{ todos: RxCollection<{ id: string; meta: any; }>; }>({
                     name: randomToken(10),
