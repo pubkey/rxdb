@@ -208,10 +208,6 @@ export class RxQueryBase<
                     if (!prev) {
                         return false;
                     }
-                    /**
-                     * exec() can replace the result between two emits,
-                     * so a newer result object can have the same value as the emitted one.
-                     */
                     const current = ensureNotFalsy(curr);
                     return prev.time === current.time || (
                         prev.count === current.count &&
