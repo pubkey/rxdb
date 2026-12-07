@@ -20,14 +20,14 @@ import {
     humansCollection
 } from '../../plugins/test-utils/index.mjs';
 import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
-import { RxDBPipelinePlugin } from '../../plugins/pipeline/index.mjs';
+import { RxDBPipelinePlugin, stackKeepsFlaggedFunctionAfterAwait } from '../../plugins/pipeline/index.mjs';
 import { RxDBLocalDocumentsPlugin } from '../../plugins/local-documents/index.mjs';
 addRxPlugin(RxDBPipelinePlugin);
 addRxPlugin(RxDBLocalDocumentsPlugin);
 import { RxDBCleanupPlugin } from '../../plugins/cleanup/index.mjs';
 addRxPlugin(RxDBCleanupPlugin);
 import { RxDBLeaderElectionPlugin } from '../../plugins/leader-election/index.mjs';
-import { assertThrows } from 'async-test-util';
+import { assertThrows, waitUntil } from 'async-test-util';
 addRxPlugin(RxDBLeaderElectionPlugin);
 
 describe('rx-pipeline.test.js', () => {
@@ -728,6 +728,45 @@ describe('rx-pipeline.test.js', () => {
             await c1.insert(schemaObjects.humanData('foobar'));
             await pipeline.awaitIdle();
 
+            await c1.database.close();
+            await c2.database.close();
+        });
+        it('should not emit partially processed data to an observed query on the destination', async () => {
+            if (!(await stackKeepsFlaggedFunctionAfterAwait())) {
+                return;
+            }
+            const c1 = await humansCollection.create(0);
+            await c1.database.waitForLeadership();
+            const c2 = await humansCollection.create(0);
+            const pipeline = await c1.addPipeline({
+                destination: c2,
+                handler: async (docs) => {
+                    for (const doc of docs) {
+                        await c2.insert(schemaObjects.humanData(doc.passportId + '-a'));
+                        await promiseWait(20);
+                        await c2.insert(schemaObjects.humanData(doc.passportId + '-b'));
+                    }
+                },
+                identifier: randomToken(10)
+            });
+            await pipeline.awaitIdle();
+
+            const emitted: string[][] = [];
+            const sub = c2.find({ sort: [{ passportId: 'asc' }] }).$.subscribe(docs => {
+                emitted.push(docs.map(d => d.passportId));
+            });
+            await waitUntil(() => emitted.length === 1);
+
+            await c1.insert(schemaObjects.humanData('foobar'));
+            await pipeline.awaitIdle();
+            await waitUntil(() => emitted[emitted.length - 1].length === 2);
+
+            assert.deepStrictEqual(emitted, [
+                [],
+                ['foobar-a', 'foobar-b']
+            ]);
+
+            sub.unsubscribe();
             await c1.database.close();
             await c2.database.close();
         });

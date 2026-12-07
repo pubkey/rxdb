@@ -7,6 +7,7 @@ import { RxDBLeaderElectionPlugin } from '../leader-election/index.ts';
 
 export type * from './types.ts';
 export * from './flagged-functions.ts';
+export * from './handler-detection.ts';
 export * from './rx-pipeline.ts';
 
 export const RxDBPipelinePlugin: RxPlugin = {
