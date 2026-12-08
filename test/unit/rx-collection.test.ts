@@ -918,6 +918,45 @@ describe('rx-collection.test.ts', () => {
 
                     await db.close();
                 });
+                it('reading the success documents after a write of another instance must not make the cache return the old state', async () => {
+                    if (!config.storage.hasMultiInstance) {
+                        return;
+                    }
+                    const dbName = randomToken(10);
+                    const createDb = async () => {
+                        const db = await createRxDatabase({
+                            name: dbName,
+                            storage: config.storage.getStorage(),
+                            ignoreDuplicate: true
+                        });
+                        await db.addCollections({
+                            human: { schema: schemas.primaryHuman }
+                        });
+                        return db;
+                    };
+                    const db1 = await createDb();
+                    const db2 = await createDb();
+                    const col1 = db1.human;
+                    const col2 = db2.human;
+
+                    let updateEvents = 0;
+                    const sub = col1.update$.subscribe(() => updateEvents++);
+
+                    const result = await col1.bulkInsert([schemaObjects.humanData('foobar', 10)]);
+                    const docOther = await col2.findOne('foobar').exec(true);
+                    await docOther.incrementalPatch({ age: 20 });
+                    await waitUntil(() => updateEvents === 1);
+
+                    const doc = result.success[0];
+                    assert.strictEqual(doc.age, 10);
+                    assert.strictEqual(doc.getLatest().age, 20);
+                    const found = await col1.findOne('foobar').exec(true);
+                    assert.strictEqual(found.age, 20);
+
+                    sub.unsubscribe();
+                    await db1.close();
+                    await db2.close();
+                });
             });
             describe('negative', () => {
                 it('should throw if one already exists', async () => {
