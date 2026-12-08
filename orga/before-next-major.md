@@ -849,3 +849,12 @@ Todo:
 - Only allow `'asc'` and `'desc'` in the object form of the query builder `sort()`. Throw `MQ7` for `1`, `-1`, `'ascending'` and `'descending'` in the `push()` helper of `sort()`, and update the JSDoc of `sort()`. The string form (`'-priority name'`) and the internal `1`/`-1` format that `mQuerySortToRxDBSort()` converts stay.
 - Update `docs-src/docs/query-builder.md`, which says that `sort()` takes `'asc'`, `'desc'`, `1` or `-1`.
 - Breaking: query builder code that sorts with `1`, `-1`, `'ascending'` or `'descending'` has to use `'asc'` or `'desc'`.
+
+## Fulltext Search: append documents collide when the primary key has a small maxLength
+
+The premium [Fulltext Search](https://rxdb.info/fulltext-search.html) plugin stores the changes of each pipeline batch as an `append` document in the `*_flexsearch` collection. The `id` of that collection has a `maxLength` of `5 + maxLength of the source primary key`, and the `name` of an append document is the hash of the batch, cut to `maxLength - 7` characters. With a source primary key of `maxLength: 3`, the name has only 1 hex character, so there are only 16 possible names. A later batch with the same name upserts over an earlier append document, and those index changes are lost. The live index is still correct, but after a reopen (or a `cleanup()` that exports the index) `find()` no longer returns the overwritten documents. With 30 inserts into a collection with `maxLength: 3`, a reopen found only a part of the documents.
+
+In the next major:
+- Give the `id` and `name` of the `*_flexsearch` schema a fixed length that does not depend on the source primary key, for example `name` as a full hash, and bump the schema `version` or use a new collection name.
+- Because the schema of the `*_flexsearch` collection changes, existing index collections must be removed and the index rebuilt from the source collection on the first start (same as for the FlexSearch `0.8` update above, so both can ship together).
+- Add the test `should find all documents after reopen when the primary key has a small maxLength` to `test/flexsearch.test.ts` of RxDB Premium (30 inserts with `maxLength: 3`, reopen, expect all 30 ids).
