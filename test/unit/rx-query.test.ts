@@ -1312,6 +1312,11 @@ describe('rx-query.test.ts', () => {
             queryObj.limit = 0;
             assert.strictEqual((await query.exec()).length, 2);
 
+            // the result is updated by the event-reduce algorithm
+            await c.insert(schemaObjects.humanData('!!!!-first'));
+            const result = await query.exec();
+            assert.strictEqual(result.length, 2);
+            assert.strictEqual(result[0].passportId, '!!!!-first');
 
             c.database.close();
         });
