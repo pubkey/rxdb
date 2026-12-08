@@ -18,8 +18,8 @@ import {
     RxMigrationState
 } from './rx-migration-state.ts';
 import {
+    DATA_MIGRATION_STATE_SUBJECT_BY_DATABASE,
     getMigrationStateByDatabase,
-    removeMigrationStateFromDatabase,
     mustMigrate,
     onDatabaseClose
 } from './migration-helpers.ts';
@@ -41,8 +41,9 @@ export const RxDBMigrationPlugin: RxPlugin = {
         postCloseRxCollection: {
             after: (collection: RxCollection) => {
                 const migrationState = DATA_MIGRATOR_BY_COLLECTION.get(collection);
-                if (migrationState) {
-                    removeMigrationStateFromDatabase(migrationState);
+                const allSubject = DATA_MIGRATION_STATE_SUBJECT_BY_DATABASE.get(collection.database);
+                if (migrationState && allSubject && !allSubject.isStopped) {
+                    allSubject.next(allSubject.getValue().filter(state => state !== migrationState));
                 }
             }
         },

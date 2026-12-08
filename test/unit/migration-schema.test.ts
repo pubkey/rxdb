@@ -1,4 +1,5 @@
 import assert from 'assert';
+import { firstValueFrom } from 'rxjs';
 import config from './config.ts';
 import AsyncTestUtil, { assertThrows, wait, waitUntil } from 'async-test-util';
 
@@ -1099,6 +1100,7 @@ describe('migration-schema.test.ts', function () {
                 weakRefs.push(await addAndRemoveCollection());
             }
             assert.strictEqual(db.onClose.length, databaseOnCloseBefore);
+            assert.deepStrictEqual(await firstValueFrom(db.migrationStates()), []);
 
             const gc = global.gc;
             if (gc && !config.storage.name.includes('random-delay')) {
