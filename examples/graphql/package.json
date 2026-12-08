@@ -40,13 +40,13 @@
     "ws": "8.23.1"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
+    "@eslint/js": "10.0.1",
     "async-test-util": "2.5.0",
     "css-loader": "7.1.5",
     "eslint": "10.15.0",
     "esm": "3.2.25",
     "file-loader": "6.2.0",
-    "globals": "^17.3.0",
+    "globals": "17.15.0",
     "html-webpack-plugin": "5.6.8",
     "mini-css-extract-plugin": "2.10.2",
     "ncp": "2.0.0",
