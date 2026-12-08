@@ -40,6 +40,8 @@ import type {
     UpsertOptions
 } from '../../index.ts';
 import { mingoUpdater } from '../update/mingo-updater.ts';
+import { RxDBUpdatePlugin } from '../update/index.ts';
+import { addRxPlugin } from '../../plugin.ts';
 import { isRxDocument } from '../../rx-document.ts';
 import { fillObjectWithDefaults, fillPrimaryKey } from '../../rx-schema-helper.ts';
 
@@ -467,6 +469,9 @@ async function removeCRDTDocument(doc: RxDocument): Promise<RxDocument> {
 export const RxDBcrdtPlugin: RxPlugin = {
     name: 'crdt',
     rxdb: true,
+    init() {
+        addRxPlugin(RxDBUpdatePlugin);
+    },
     prototypes: {
         RxDocument: (proto: any) => {
             proto.updateCRDT = updateCRDT;
