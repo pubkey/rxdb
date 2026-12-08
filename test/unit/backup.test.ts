@@ -19,8 +19,10 @@ import {
     schemas,
     isNode,
     createAttachments,
-    humansCollection
+    humansCollection,
+    enableKeyCompression
 } from '../../plugins/test-utils/index.mjs';
+import { wrappedKeyCompressionStorage } from '../../plugins/key-compression/index.mjs';
 import {
     backupSingleDocument,
     clearFolder,
@@ -249,6 +251,29 @@ describe('backup.test.ts', () => {
         });
     });
     describe('issues', () => {
+        it('writes must not hang after the live backup was canceled inside of a change event handler', async () => {
+            const collection = await humansCollection.createBySchema(
+                enableKeyCompression(schemas.human),
+                'human',
+                wrappedKeyCompressionStorage({ storage: config.storage.getStorage() })
+            );
+            const backupState = collection.database.backup({
+                live: true,
+                directory: getBackupDir()
+            });
+            await backupState.awaitInitialBackup();
+            const sub = collection.insert$.subscribe(() => {
+                backupState.cancel();
+            });
+
+            let resolved = false;
+            const insertPromise = collection.insert(schemaObjects.humanData()).then(() => resolved = true);
+            await waitUntil(() => resolved, 2000).catch(() => { });
+            assert.strictEqual(resolved, true, 'insert() did not resolve');
+            await insertPromise;
+            sub.unsubscribe();
+            await collection.database.close();
+        });
         /**
          * When a batch of changes contains only deleted documents,
          * the deletion handler was skipped because findByIds() returned

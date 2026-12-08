@@ -1,4 +1,4 @@
-import { filter, mergeMap, tap } from 'rxjs/operators';
+import { filter, finalize, mergeMap, tap } from 'rxjs/operators';
 import { getPrimaryFieldOfPrimaryKey } from './rx-schema-helper.ts';
 import { WrappedRxStorageInstance } from './rx-storage-helper.ts';
 import type {
@@ -25,7 +25,7 @@ import {
     requestIdleCallbackIfAvailable
 } from './plugins/utils/index.ts';
 import { newRxError } from './rx-error.ts';
-import { BehaviorSubject, firstValueFrom } from 'rxjs';
+import { BehaviorSubject, defer, firstValueFrom } from 'rxjs';
 
 
 type WrappedStorageFunction = <Internals, InstanceCreationOptions>(
@@ -317,9 +317,19 @@ export function wrapRxStorageInstance<RxDocType>(
                     };
                 });
         },
-        changeStream: () => {
+        changeStream: () => defer(() => {
+            /**
+             * Count the pending events of this subscription
+             * so that they can be removed from processingChangesCount$
+             * when it is unsubscribed while an event is processed.
+             */
+            let processingCount = 0;
+            const changeProcessingCount = (diff: number) => {
+                processingCount = processingCount + diff;
+                processingChangesCount$.next(processingChangesCount$.getValue() + diff);
+            };
             return instance.changeStream().pipe(
-                tap(() => processingChangesCount$.next(processingChangesCount$.getValue() + 1)),
+                tap(() => changeProcessingCount(1)),
                 mergeMap(async (eventBulk: EventBulk<RxStorageChangeEvent<RxDocType>, any>) => {
                     const useEvents = await Promise.all(
                         eventBulk.events.map(async (event: RxStorageChangeEvent<RxDocType>) => {
@@ -348,9 +358,14 @@ export function wrapRxStorageInstance<RxDocType>(
                     };
                     return ret;
                 }),
-                tap(() => processingChangesCount$.next(processingChangesCount$.getValue() - 1))
+                tap(() => changeProcessingCount(-1)),
+                finalize(() => {
+                    if (processingCount > 0) {
+                        changeProcessingCount(-processingCount);
+                    }
+                })
             );
-        },
+        }),
     };
 
     return wrappedInstance;
