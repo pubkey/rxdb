@@ -831,6 +831,59 @@ describe('replication-websocket.test.ts', () => {
         remoteDatabase.close();
     });
 
+    it('should release the collection of the server when its database is closed', async function () {
+        const gc = global.gc;
+        if (
+            !gc ||
+            config.storage.name.includes('random-delay')
+        ) {
+            return;
+        }
+        this.timeout(60 * 1000);
+
+        /**
+         * The databases are created and closed in their own function scope
+         * so that only the WeakRef points to the server collection afterwards.
+         */
+        async function replicateAndClose(): Promise<WeakRef<RxCollection<TestDocType>>> {
+            const { localCollection, remoteCollection } = await getTestCollections({
+                local: 1,
+                remote: 1
+            });
+            const portAndUrl = await nextPortAndUrl();
+            const serverState = await startWebsocketServer({
+                database: remoteCollection.database,
+                port: portAndUrl.port
+            });
+            const replicationState = await replicateWithWebsocketServer({
+                replicationIdentifier: randomToken(10),
+                collection: localCollection,
+                url: portAndUrl.url
+            });
+            await replicationState.awaitInSync();
+            const serverDocs = await remoteCollection.find().exec();
+            assert.strictEqual(serverDocs.length, 2);
+
+            const ref = new WeakRef(remoteCollection);
+            await replicationState.cancel();
+            await serverState.close();
+            await localCollection.database.close();
+            await remoteCollection.database.close();
+            return ref;
+        }
+        const weakRef = await replicateAndClose();
+
+        const intervalId = setInterval(() => gc(), 100);
+        try {
+            await waitUntil(
+                () => !weakRef.deref(),
+                10 * 1000,
+                100
+            );
+        } finally {
+            clearInterval(intervalId);
+        }
+    });
     it('should be able to replicate multiple clients at once', async () => {
         const portAndUrl = await nextPortAndUrl();
         const [
