@@ -102,7 +102,8 @@ jobs:
             ${{ runner.os }}-npm-root-v1-
 
       - name: install npm dependencies
-        run: npm install
+        shell: bash
+        run: npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
 
       - run: npm run build
 
