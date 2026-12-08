@@ -1,0 +1,15 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX With the CRDT plugin, `upsert()`, `bulkUpsert()`, and `incrementalUpsert()` on an existing document did not run in call order with the incremental writes of the RxDocument, so a following `incrementalPatch()` was overwritten by the earlier upsert",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9995",
+            "linkText": "#9995"
+        },
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9699",
+            "linkText": "#9699"
+        }
+    ],
+    "priority": 4
+}

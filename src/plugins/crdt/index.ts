@@ -745,8 +745,10 @@ export const RxDBcrdtPlugin: RxPlugin = {
                     if (Object.keys(unsetMe).length > 0) {
                         ifMatch.$unset = unsetMe;
                     }
-                    const newAttachments = writeData._attachments;
                     return doc.incrementalModify(async (docData: any) => {
+                        const newAttachments = collection.schema.jsonSchema.attachments
+                            ? await normalizeInlineAttachments(collection.database.hashFunction, writeData._attachments)
+                            : writeData._attachments;
                         const crdtDocField: CRDTDocumentField<any> = clone(getCrdt(docData));
                         const operation: CRDTOperation<any> = {
                             body: [{ ifMatch }],
@@ -772,7 +774,7 @@ export const RxDBcrdtPlugin: RxPlugin = {
                 collection.bulkUpsert = async function (docsData: any[], options?: UpsertOptions) {
                     const primaryPath = collection.schema.primaryPath;
                     const writeDataById = new Map<string, any>();
-                    const insertData = docsData.map(docData => {
+                    const preparedDocs = docsData.map(docData => {
                         const useJson: any = fillObjectDataBeforeInsert(collection.schema, docData);
                         const primary: string = useJson[primaryPath];
                         if (!primary) {
@@ -783,12 +785,30 @@ export const RxDBcrdtPlugin: RxPlugin = {
                             });
                         }
                         writeDataById.set(primary, useJson);
-                        // bulkInsert() mutates its input, so it gets its own copy.
-                        return Object.assign({}, useJson);
+                        return useJson;
+                    });
+
+                    const updateKnown = !collection.hasHooks('pre', 'insert') && writeDataById.size === preparedDocs.length;
+                    const updates: Promise<RxDocument<any>>[] = [];
+                    const insertData: any[] = [];
+                    preparedDocs.forEach(useJson => {
+                        const docDataFromCache = updateKnown && collection._docCache.getLatestDocumentDataIfExists(useJson[primaryPath]);
+                        if (docDataFromCache && !docDataFromCache._deleted) {
+                            const update = upsertExistingDocument(
+                                collection._docCache.getCachedRxDocument(docDataFromCache),
+                                useJson,
+                                options
+                            );
+                            update.catch(() => { });
+                            updates.push(update);
+                        } else {
+                            // bulkInsert() mutates its input, so it gets its own copy.
+                            insertData.push(Object.assign({}, useJson));
+                        }
                     });
 
                     const insertResult = await collection.bulkInsert(insertData);
-                    const success = insertResult.success.slice(0);
+                    const success = insertResult.success.concat(await Promise.all(updates));
                     const error: RxStorageWriteError<any>[] = [];
                     await Promise.all(
                         insertResult.error.map(async (err) => {
@@ -802,12 +822,6 @@ export const RxDBcrdtPlugin: RxPlugin = {
                                 return;
                             }
                             const writeData = writeDataById.get(err.documentId);
-                            if (collection.schema.jsonSchema.attachments) {
-                                writeData._attachments = await normalizeInlineAttachments(
-                                    collection.database.hashFunction,
-                                    writeData._attachments
-                                );
-                            }
                             success.push(await upsertExistingDocument(doc, writeData, options));
                         })
                     );

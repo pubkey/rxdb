@@ -731,6 +731,29 @@ describe('crdt.test.ts', () => {
 
             collection.database.close();
         });
+        it('incrementalUpsert() and upsert() should run in call order with the incremental writes of the RxDocument', async () => {
+            const collection = await getCRDTCollection();
+            const docData = schemaObjects.humanData('foobar', 1);
+            const doc = await collection.insert(docData);
+
+            await Promise.all([
+                collection.incrementalUpsert(Object.assign({}, docData, { firstName: 'upsert', lastName: 'upsert' })),
+                doc.incrementalPatch({ lastName: 'patch' })
+            ]);
+            let latest = await collection.findOne('foobar').exec(true);
+            assert.strictEqual(latest.firstName, 'upsert');
+            assert.strictEqual(latest.lastName, 'patch');
+
+            await Promise.all([
+                collection.upsert(Object.assign({}, docData, { firstName: 'upsert2', lastName: 'upsert2' })),
+                latest.incrementalPatch({ lastName: 'patch2' })
+            ]);
+            latest = await collection.findOne('foobar').exec(true);
+            assert.strictEqual(latest.firstName, 'upsert2');
+            assert.strictEqual(latest.lastName, 'patch2');
+
+            collection.database.close();
+        });
     });
     describe('.updateCRDT()', () => {
         return; // TODO
