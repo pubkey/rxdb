@@ -77,7 +77,10 @@ export function closeStateByParent(parent: LocalDocumentParent) {
     const statePromise = LOCAL_DOC_STATE_BY_PARENT.get(parent);
     if (statePromise) {
         LOCAL_DOC_STATE_BY_PARENT.delete(parent);
-        return statePromise.then(state => state.storageInstance.close());
+        return statePromise.then(state => {
+            state.docCache.changesSub.unsubscribe();
+            return state.storageInstance.close();
+        });
     }
 }
 
