@@ -1015,7 +1015,7 @@ export class RxMigrationState {
 
                         const newSchema = getRxReplicationMetaInstanceSchema(
                             clone(this.collection.schema.jsonSchema),
-                            hasEncryption(connectedStorage.schema)
+                            hasEncryption(this.collection.schema.jsonSchema)
                         );
                         newSchema.version = this.collection.schema.version;
                         const [oldStorage, newStorage] = await Promise.all([
