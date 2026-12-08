@@ -74,6 +74,7 @@ import type { HumanWithCompositePrimary, HumanWithTimestampDocumentType } from '
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
 import { RxDBMigrationSchemaPlugin } from '../../plugins/migration-schema/index.mjs';
 import { RxDBCleanupPlugin } from '../../plugins/cleanup/index.mjs';
+import { replicateAppwrite } from '../../plugins/replication-appwrite/index.mjs';
 
 type CheckpointType = any;
 type TestDocType = HumanWithTimestampDocumentType;
@@ -4209,6 +4210,96 @@ describe('replication.test.ts', () => {
         });
     });
     describe('push-only', () => {
+        it('replicateAppwrite() must push updates of more than 25 documents in one batch', async () => {
+            const docsAmount = 30;
+            const { localCollection } = await getTestCollections({ local: docsAmount, remote: 0 });
+
+            /**
+             * Fake Appwrite server.
+             * Like the real one, listDocuments() returns
+             * at most 25 documents when no limit query is given.
+             * @link https://appwrite.io/docs/products/databases/pagination
+             */
+            const serverDocs = new Map<string, any>();
+            let updatedAt = 0;
+            function getEqualIds(query: any): string[] {
+                if (query.method === 'equal' && query.attribute === '$id') {
+                    return query.values;
+                }
+                if (query.method === 'or') {
+                    return query.values.flatMap((q: any) => getEqualIds(q));
+                }
+                return [];
+            }
+            const client: any = {
+                config: {
+                    endpoint: 'http://localhost/v1',
+                    project: 'test-project'
+                },
+                call(method: string, uri: URL, _headers: any, payload: any) {
+                    const now = new Date(updatedAt++).toISOString();
+                    if (method === 'post') {
+                        const doc = Object.assign({}, payload.data, { $id: payload.documentId, $updatedAt: now });
+                        serverDocs.set(payload.documentId, doc);
+                        return Promise.resolve(doc);
+                    }
+                    if (method === 'patch') {
+                        const id = decodeURIComponent(lastOfArray(uri.pathname.split('/')) as string);
+                        const doc = Object.assign({}, payload.data, { $id: id, $updatedAt: now });
+                        serverDocs.set(id, doc);
+                        return Promise.resolve(doc);
+                    }
+                    if (method === 'get') {
+                        const queries = payload.queries.map((q: string) => JSON.parse(q));
+                        const limitQuery = queries.find((q: any) => q.method === 'limit');
+                        const limit = limitQuery ? limitQuery.values[0] : 25;
+                        const ids: string[] = queries.flatMap((q: any) => getEqualIds(q));
+                        const documents = ids
+                            .filter(id => serverDocs.has(id))
+                            .map(id => serverDocs.get(id))
+                            .slice(0, limit);
+                        return Promise.resolve({ total: documents.length, documents });
+                    }
+                    throw new Error('unexpected request ' + method);
+                }
+            };
+
+            const replicationIdentifier = randomToken(10);
+            function runReplication() {
+                return replicateAppwrite<TestDocType>({
+                    replicationIdentifier,
+                    collection: localCollection,
+                    client,
+                    databaseId: 'test-database',
+                    collectionId: 'test-collection',
+                    deletedField: 'deleted',
+                    live: false,
+                    retryTime: 50,
+                    waitForLeadership: false,
+                    push: {}
+                });
+            }
+
+            const replicationState = runReplication();
+            ensureReplicationHasNoErrors(replicationState);
+            await replicationState.awaitInitialReplication();
+            await replicationState.cancel();
+            assert.strictEqual(serverDocs.size, docsAmount);
+
+            const localDocs = await localCollection.find().exec();
+            await Promise.all(localDocs.map(doc => doc.incrementalPatch({ age: 99 })));
+
+            const replicationState2 = runReplication();
+            ensureReplicationHasNoErrors(replicationState2);
+            await replicationState2.awaitInitialReplication();
+            await replicationState2.cancel();
+
+            const serverDocsArray = Array.from(serverDocs.values());
+            assert.strictEqual(serverDocsArray.length, docsAmount);
+            assert.ok(serverDocsArray.every(doc => doc.age === 99));
+
+            await localCollection.database.close();
+        });
         it('should stop the replication when the push modifier throws', async () => {
             const { localCollection, remoteCollection } = await getTestCollections({ local: 2, remote: 0 });
 
