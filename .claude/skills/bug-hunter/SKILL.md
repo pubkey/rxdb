@@ -20,6 +20,8 @@ A bug is behavior of RxDB that is wrong for an app that uses RxDB correctly, in 
 5. **It is not intended behavior.** Check the docs, the existing tests, and the history (`git log`, GitHub issues and pull requests).
 6. **It is not fixed already.** Check `master`, the open pull requests, and `orga/before-next-major.md`.
 
+When a newer version of a dependency already fixes the bug, the fix is to update that dependency to the fixed version. Such a pull request needs no test case in this repository. A reproduction is still needed to find out that the dependency is the cause and that the newer version fixes it.
+
 User-supplied code is part of the normal API. A reproduction may use replication `pull` and `push` handlers that reject, a dropped network connection, hooks, conflict handlers, and migration strategies. An in-process message channel for the remote storage is allowed too.
 
 ### Examples of bugs
@@ -118,7 +120,7 @@ The main session makes sure that no bug gets more than one pull request:
 
 ## How to reproduce a bug
 
-A finding only counts with a test that fails because of the bug. Write the test first, see it fail, then fix.
+A finding only counts with a test that fails because of the bug. Write the test first, see it fail, then fix. The only exception is a bug that is fixed by updating a dependency: then update the dependency and add no test.
 
 - Put it into the matching existing file under `test/unit/`, inside a fitting `describe` block next to related tests. A new test file has to be imported in `test/unit.test.ts`.
 - Use `config.storage.getStorage()`. Never a hardcoded storage, unless the feature needs one. Do not skip by storage name. Use the capability flags that neighboring tests use (`config.storage.hasPersistence`, `hasMultiInstance`, `hasAttachments`).
@@ -153,7 +155,7 @@ The remote storage rethrows a server error as a plain error with the serialized 
 - When an input or a combination can be made to work, make it work instead of throwing a new error.
 - Checks for wrong usage belong into the dev-mode plugin, not into production code.
 - Use `newRxError()` with a code from `src/plugins/dev-mode/error-messages.ts`. Check the open pull requests for codes that are reserved already.
-- Do not reimplement a function of a dependency. Follow the "Bugs in dependencies" rule of `CLAUDE.md`.
+- Do not reimplement a function of a dependency. When a newer version of the dependency fixes the bug, update the dependency to that exact version and add no test. Otherwise follow the "Bugs in dependencies" rule of `CLAUDE.md`.
 - Avoid breaking changes. Keep a type or an export and mark it as `@deprecated` instead of removing it, add a changelog entry with the `CHANGE` prefix, and note the removal in `orga/before-next-major.md`.
 - A fix that changes the behavior of existing apps, or that needs a fallback to not be breaking, goes to `orga/before-next-major.md` instead of into a pull request for now. The entry has the problem, a `Todo:` list with a "Breaking: ..." line, and a link to the pull request that has an implementation.
 - Add a changelog entry under `orga/changelog/` with a link to the pull request.
