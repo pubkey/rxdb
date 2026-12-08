@@ -167,7 +167,7 @@ export const basePrototype = {
 
         return this.$
             .pipe(
-                map((data: any) => getProperty(data, path)),
+                map((doc: RxDocument) => doc.get(path)),
                 distinctUntilChanged((prev: any, curr: any) => {
                     /**
                      * Use deepEqual for non-primitive values (objects/arrays)
