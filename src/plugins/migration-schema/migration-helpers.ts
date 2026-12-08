@@ -206,6 +206,16 @@ export function addMigrationStateToDatabase(
     allList.push(migrationState);
     allSubject.next(allList);
 }
+export function removeMigrationStateFromDatabase(
+    migrationState: RxMigrationState
+) {
+    const allSubject = DATA_MIGRATION_STATE_SUBJECT_BY_DATABASE.get(migrationState.database);
+    if (!allSubject || allSubject.isStopped) {
+        return;
+    }
+    const allList = allSubject.getValue().filter(state => state !== migrationState);
+    allSubject.next(allList);
+}
 export function getMigrationStateByDatabase(database: RxDatabase): BehaviorSubject<RxMigrationState[]> {
     return getFromMapOrCreate(
         DATA_MIGRATION_STATE_SUBJECT_BY_DATABASE,

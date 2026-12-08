@@ -1065,6 +1065,58 @@ describe('migration-schema.test.ts', function () {
             });
         });
     });
+    describe('collections that are removed while the database stays open', () => {
+        it('should not keep the migration state of a removed collection', async function () {
+            this.timeout(60 * 1000);
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            const databaseOnCloseBefore = db.onClose.length;
+
+            /**
+             * The collection is created and removed in its own function scope
+             * so that only the WeakRef points to it afterwards.
+             */
+            async function addAndRemoveCollection(): Promise<WeakRef<RxCollection>> {
+                const collections = await db.addCollections({
+                    foobar: {
+                        schema: schemas.simpleHumanV3,
+                        migrationStrategies: {
+                            1: (doc: any) => doc,
+                            2: (doc: any) => doc,
+                            3: (doc: any) => doc
+                        }
+                    }
+                });
+                await collections.foobar.insert(schemaObjects.simpleHumanV3Data());
+                const ref = new WeakRef(collections.foobar);
+                await collections.foobar.remove();
+                return ref;
+            }
+            const weakRefs: WeakRef<RxCollection>[] = [];
+            for (let i = 0; i < 3; i++) {
+                weakRefs.push(await addAndRemoveCollection());
+            }
+            assert.strictEqual(db.onClose.length, databaseOnCloseBefore);
+
+            const gc = global.gc;
+            if (gc && !config.storage.name.includes('random-delay')) {
+                const intervalId = setInterval(() => gc(), 100);
+                try {
+                    await waitUntil(
+                        () => weakRefs.every(ref => !ref.deref()),
+                        10 * 1000,
+                        100
+                    );
+                } finally {
+                    clearInterval(intervalId);
+                }
+            }
+
+            await db.close();
+        });
+    });
     describe('RxDatabase.migrationStates()', () => {
         it('should emit the ongoing migration state', async () => {
             const db = await createRxDatabase({

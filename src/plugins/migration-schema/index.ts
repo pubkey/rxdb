@@ -19,6 +19,7 @@ import {
 } from './rx-migration-state.ts';
 import {
     getMigrationStateByDatabase,
+    removeMigrationStateFromDatabase,
     mustMigrate,
     onDatabaseClose
 } from './migration-helpers.ts';
@@ -36,6 +37,14 @@ export const RxDBMigrationPlugin: RxPlugin = {
     hooks: {
         preCloseRxDatabase: {
             after: onDatabaseClose
+        },
+        postCloseRxCollection: {
+            after: (collection: RxCollection) => {
+                const migrationState = DATA_MIGRATOR_BY_COLLECTION.get(collection);
+                if (migrationState) {
+                    removeMigrationStateFromDatabase(migrationState);
+                }
+            }
         },
         /**
          * Block writes to the new collection while a migration is pending.

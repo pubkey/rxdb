@@ -140,6 +140,7 @@ export class RxMigrationState {
     });
     public broadcastChannel?: BroadcastChannel;
     public heartbeatInterval?: ReturnType<typeof setInterval>;
+    private readonly cancelOnClose = () => this.cancel();
     constructor(
         public readonly collection: RxCollection,
         public readonly migrationStrategies: NumberFunctionMap,
@@ -244,8 +245,8 @@ export class RxMigrationState {
          * This must be done before the first await, because close() only
          * calls the handlers that are registered at the time it is called.
          */
-        this.collection.onClose.push(() => this.cancel());
-        this.database.onClose.push(() => this.cancel());
+        this.collection.onClose.push(this.cancelOnClose);
+        this.database.onClose.push(this.cancelOnClose);
 
         const must = await this.mustMigrate;
         if (!must) {
@@ -953,6 +954,12 @@ export class RxMigrationState {
                 })
         );
         await this.replicationsStopped;
+        [this.collection.onClose, this.database.onClose].forEach(onClose => {
+            const index = onClose.indexOf(this.cancelOnClose);
+            if (index !== -1) {
+                onClose.splice(index, 1);
+            }
+        });
         await this.updateStatusQueue.catch(() => { });
 
         /**
