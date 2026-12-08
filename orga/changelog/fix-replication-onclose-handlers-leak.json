@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the websocket replication client, the websocket replication server and the WebRTC replication pool kept their `onClose` handler on the collection or database after `cancel()` or `close()`, so each canceled replication stayed in memory until the collection was closed",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/TODO",
+            "linkText": "#TODO"
+        }
+    ],
+    "priority": 5
+}

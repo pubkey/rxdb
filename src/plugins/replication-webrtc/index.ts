@@ -305,13 +305,14 @@ export class RxWebRTCReplicationPool<RxDocType, PeerType> {
     connectedPeers = new Set<PeerType>();
 
     public error$ = new Subject<RxError | RxTypeError>();
+    private cancelOnCollectionClose = () => this.cancel();
 
     constructor(
         public readonly collection: RxCollection<RxDocType, any, any, any>,
         public readonly options: SyncOptionsWebRTC<RxDocType, PeerType>,
         public readonly connectionHandler: WebRTCConnectionHandler<PeerType>
     ) {
-        this.collection.onClose.push(() => this.cancel());
+        this.collection.onClose.push(this.cancelOnCollectionClose);
         this.masterReplicationHandler = rxStorageInstanceToReplicationHandler(
             collection.storageInstance,
             collection.conflictHandler,
@@ -420,6 +421,14 @@ export class RxWebRTCReplicationPool<RxDocType, PeerType> {
             (Array.from(this.peerStates$.getValue().keys()) as PeerType[])
                 .map((peer: PeerType) => this.removePeer(peer))
         );
+        /**
+         * Runs after the first await because the collection
+         * iterates over onClose while it is closed.
+         */
+        const onCloseIndex = this.collection.onClose.indexOf(this.cancelOnCollectionClose);
+        if (onCloseIndex !== -1) {
+            this.collection.onClose.splice(onCloseIndex, 1);
+        }
         await this.connectionHandler.close();
         this.peerStates$.complete();
         this.error$.complete();

@@ -410,6 +410,49 @@ describe('replication-websocket.test.ts', () => {
         await localCollection.database.close();
         await remoteCollection.database.close();
     });
+    it('should not keep canceled replications in the onClose handlers of the collection', async () => {
+        const { localCollection, remoteCollection } = await getTestCollections({
+            local: 1,
+            remote: 1
+        });
+        const portAndUrl = await nextPortAndUrl();
+        startWebsocketServer({
+            database: remoteCollection.database,
+            port: portAndUrl.port
+        });
+        const onCloseAmountBefore = localCollection.onClose.length;
+
+        for (let i = 0; i < 3; i++) {
+            const replicationState = await replicateWithWebsocketServer<TestDocType, any>({
+                replicationIdentifier: randomToken(10),
+                collection: localCollection,
+                url: portAndUrl.url
+            });
+            await replicationState.awaitInSync();
+            await replicationState.cancel();
+        }
+        assert.strictEqual(localCollection.onClose.length, onCloseAmountBefore);
+
+        await localCollection.database.close();
+        await remoteCollection.database.close();
+    });
+    it('should not keep closed servers in the onClose handlers of the database', async () => {
+        const remoteCollection = await humansCollection.createHumanWithTimestamp(1, undefined, false);
+        const database = remoteCollection.database;
+        const onCloseAmountBefore = database.onClose.length;
+
+        for (let i = 0; i < 3; i++) {
+            const portAndUrl = await nextPortAndUrl();
+            const serverState = startWebsocketServer({
+                database,
+                port: portAndUrl.port
+            });
+            await serverState.close();
+        }
+        assert.strictEqual(database.onClose.length, onCloseAmountBefore);
+
+        await database.close();
+    });
     describe('server not reachable when the replication is started', () => {
         /**
          * Resolves with the RxReplicationState when replicateWithWebsocketServer()

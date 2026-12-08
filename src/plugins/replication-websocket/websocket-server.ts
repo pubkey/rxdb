@@ -104,7 +104,15 @@ export function startWebsocketServer(options: WebsocketServerOptions): Websocket
     const serverState = startSocketServer(wsOptions as any);
 
     // auto close when the database gets closed
-    database.onClose.push(() => serverState.close());
+    const closeServer = serverState.close;
+    database.onClose.push(closeServer);
+    serverState.close = () => {
+        const index = database.onClose.indexOf(closeServer);
+        if (index !== -1) {
+            database.onClose.splice(index, 1);
+        }
+        return closeServer();
+    };
 
     serverState.onConnection$.subscribe((ws: WebSocket) => {
         const onCloseHandlers: Function[] = [];
