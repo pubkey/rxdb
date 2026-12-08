@@ -1139,7 +1139,7 @@ describe('replication-microsoft-onedrive.test.ts', function () {
                 }
             }
         });
-        it('should not create peers from a read that was running when close() was called', async () => {
+        it('should not create peers from a read that was queued when close() was called', async () => {
             const otherState = new SignalingState(
                 options,
                 options.initData,
@@ -1153,7 +1153,7 @@ describe('replication-microsoft-onedrive.test.ts', function () {
                 { wrtc }
             );
             state.close();
-            // resolves after the read that the constructor has started
+            // resolves after the reads that were queued before close()
             await state.processNewMessages();
             assert.strictEqual(state.peerBySenderId.size, 0);
 
