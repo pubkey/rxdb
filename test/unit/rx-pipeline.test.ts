@@ -20,7 +20,7 @@ import {
     humansCollection
 } from '../../plugins/test-utils/index.mjs';
 import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
-import { RxDBPipelinePlugin, stackKeepsFlaggedFunctionAfterAwait } from '../../plugins/pipeline/index.mjs';
+import { RxDBPipelinePlugin, getCheckpointDoc, stackKeepsFlaggedFunctionAfterAwait } from '../../plugins/pipeline/index.mjs';
 import { RxDBLocalDocumentsPlugin } from '../../plugins/local-documents/index.mjs';
 addRxPlugin(RxDBPipelinePlugin);
 addRxPlugin(RxDBLocalDocumentsPlugin);
@@ -63,6 +63,7 @@ describe('rx-pipeline.test.js', () => {
             const sourceOnCloseBefore = c1.onClose.length;
             const destinationOnCloseBefore = c2.onClose.length;
             const destinationOnRemoveBefore = c2.onRemove.length;
+            const identifier = randomToken(10);
             for (let i = 0; i < 3; i++) {
                 const pipeline = await c1.addPipeline({
                     destination: c2,
@@ -71,7 +72,7 @@ describe('rx-pipeline.test.js', () => {
                             await c2.upsert(schemaObjects.humanData(doc.passportId));
                         }
                     },
-                    identifier: randomToken(10)
+                    identifier
                 });
                 await c1.insert(schemaObjects.humanData());
                 await pipeline.awaitIdle();
@@ -79,7 +80,11 @@ describe('rx-pipeline.test.js', () => {
             }
             assert.strictEqual(c1.onClose.length, sourceOnCloseBefore);
             assert.strictEqual(c2.onClose.length, destinationOnCloseBefore);
-            assert.strictEqual(c2.onRemove.length, destinationOnRemoveBefore);
+            /**
+             * The checkpoint of the identifier must be removed with the destination,
+             * so one onRemove handler per identifier is kept.
+             */
+            assert.strictEqual(c2.onRemove.length, destinationOnRemoveBefore + 1);
             await c1.database.close();
             await c2.database.close();
         });
@@ -622,6 +627,54 @@ describe('rx-pipeline.test.js', () => {
 
             await destinationDatabase.close();
             await source.database.close();
+        });
+        it('should start from the beginning when the destination collection was removed after the pipeline was closed', async () => {
+            const identifier = randomToken(10);
+            const source = await humansCollection.create(3);
+            const destinationDatabase = (await humansCollection.create(0)).database;
+            const runPipeline = async () => {
+                const destination = destinationDatabase.collections.human;
+                const pipeline = await source.addPipeline({
+                    destination,
+                    waitForLeadership: false,
+                    handler: async (docs) => {
+                        for (const doc of docs) {
+                            await destination.upsert(schemaObjects.humanData(doc.passportId));
+                        }
+                    },
+                    identifier
+                });
+                await pipeline.awaitIdle();
+                return { destination, pipeline };
+            };
+
+            const before = await runPipeline();
+            assert.strictEqual((await before.destination.find().exec()).length, 3);
+            await before.pipeline.close();
+            await before.destination.remove();
+
+            await destinationDatabase.addCollections({
+                human: { schema: schemas.human }
+            });
+            const after = await runPipeline();
+            assert.strictEqual((await after.destination.find().exec()).length, 3);
+
+            await destinationDatabase.close();
+            await source.database.close();
+        });
+        it('should remove the checkpoint when the collection that is source and destination is removed', async () => {
+            const collection = await humansCollection.create(3);
+            const pipeline = await collection.addPipeline({
+                destination: collection,
+                waitForLeadership: false,
+                handler: () => { },
+                identifier: randomToken(10)
+            });
+            await pipeline.awaitIdle();
+            assert.ok(await getCheckpointDoc(pipeline));
+            await collection.remove();
+            assert.strictEqual(await getCheckpointDoc(pipeline), undefined);
+            await collection.database.close();
         });
     });
     describe('multiInstance', () => {
