@@ -3004,6 +3004,13 @@ describe('replication.test.ts', () => {
 
             let offline = false;
             let pausePromise: Promise<any> | undefined;
+            /**
+             * The replication is paused only after both local writes are done,
+             * so that the upstream has got the change events of both documents
+             * before it is paused, on every storage.
+             */
+            let localWritesDone: () => void = () => { };
+            const localWritesDonePromise = new Promise<void>(res => localWritesDone = res);
             const replicationState = replicateRxCollection<TestDocType, ServerCheckpoint>({
                 collection,
                 replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
@@ -3027,10 +3034,12 @@ describe('replication.test.ts', () => {
                     batchSize: 1,
                     handler: (rows) => {
                         if (offline) {
-                            if (!pausePromise) {
-                                pausePromise = replicationState.pause();
-                            }
-                            return Promise.reject(new Error('offline'));
+                            return localWritesDonePromise.then(() => {
+                                if (!pausePromise) {
+                                    pausePromise = replicationState.pause();
+                                }
+                                return Promise.reject(new Error('offline'));
+                            });
                         }
                         const conflicts: WithDeleted<TestDocType>[] = [];
                         rows.forEach(row => {
@@ -3058,6 +3067,7 @@ describe('replication.test.ts', () => {
             const docB = await collection.findOne('bbb').exec(true);
             await docB.incrementalPatch({ name: 'local' });
             await docA.incrementalPatch({ name: 'local' });
+            localWritesDone();
             await waitUntil(() => !!pausePromise);
             await pausePromise;
             await wait(isFastMode() ? 100 : 300);
