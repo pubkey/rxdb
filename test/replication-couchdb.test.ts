@@ -375,6 +375,50 @@ describe('replication-couchdb.test.ts', () => {
         });
     });
     describe('ISSUES', () => {
+        it('should pull all documents when a pull batch contains tombstones of documents that the client does not know', async () => {
+            const server = await SpawnServer.spawn();
+            for (const id of ['a', 'b', 'c']) {
+                const putResponse = await fetchWithCouchDBAuth(server.url + id, {
+                    method: 'PUT',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify({ firstName: 'Alice', lastName: 'Kelso', age: 30 })
+                });
+                const putJson = await putResponse.json();
+                const deleteResponse = await fetchWithCouchDBAuth(server.url + id + '?rev=' + putJson.rev, {
+                    method: 'DELETE'
+                });
+                assert.strictEqual(deleteResponse.status, 200);
+            }
+            const writeResponse = await fetchWithCouchDBAuth(server.url + 'd', {
+                method: 'PUT',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ firstName: 'Bob', lastName: 'Kelso', age: 31 })
+            });
+            assert.strictEqual(writeResponse.status, 201);
+
+            const collection = await humansCollection.create(0);
+            const replicationState = replicateCouchDB({
+                replicationIdentifier: randomToken(10),
+                url: server.url,
+                collection,
+                fetch: fetchWithCouchDBAuth,
+                live: false,
+                pull: {
+                    batchSize: 3
+                }
+            });
+            const errors: any[] = [];
+            replicationState.error$.subscribe(err => errors.push(err));
+            await replicationState.awaitInitialReplication();
+            assert.deepStrictEqual(errors, []);
+
+            const doc = await collection.findOne('d').exec();
+            assert.ok(doc, 'document d must be pulled');
+            assert.strictEqual(doc.firstName, 'Bob');
+
+            await collection.database.close();
+            await server.close();
+        });
         it('#4299 CouchDB push is throwing error because of missing revision', async () => {
             const server = await SpawnServer.spawn();
 

@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX CouchDB replication stopped pulling when a batch of changes contained tombstones of documents that the client never had, so documents after them were not pulled",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10036",
+            "linkText": "#10036"
+        }
+    ],
+    "priority": 7
+}
