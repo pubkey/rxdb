@@ -1231,6 +1231,12 @@ export const ERROR_MESSAGES = {
         fix: 'Remove the field from the indexes or from the encrypted fields of the schema.',
         docs: 'https://rxdb.info/encryption.html?console=errors&code=SC46'
     },
+    SC47: {
+        message: 'SchemaCheck: an encrypted field cannot be part of the composite primary key',
+        cause: 'The fields of the composite primary key contain a field which is listed in "encrypted" or a path below such a field. The primary key is stored in plain text, so the value of that field would not be encrypted.',
+        fix: 'Remove the field from the primary key fields or from the encrypted fields of the schema.',
+        docs: 'https://rxdb.info/encryption.html?console=errors&code=SC47'
+    },
 
 
     // plugins/dev-mode

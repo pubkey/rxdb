@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX dev-mode allowed an encrypted field in the fields of a composite primary key, which stored its value in plain text in the primary key. It now throws `SC47`",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/TODO",
+            "linkText": "#TODO"
+        }
+    ],
+    "priority": 4
+}
