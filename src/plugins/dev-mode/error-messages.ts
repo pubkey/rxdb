@@ -997,7 +997,7 @@ export const ERROR_MESSAGES = {
     SC1: {
         message: 'fieldnames do not match the regex',
         cause: 'A field name in the schema contains invalid characters.',
-        fix: 'Use only allowed characters (a-z, A-Z, 0-9, _, -).',
+        fix: 'Use only the characters a-z, A-Z, 0-9 and _. The field name must start with a letter and must not end with _.',
         docs: 'https://rxdb.info/rx-schema.html?console=errors&code=SC1'
     },
     SC2: {
