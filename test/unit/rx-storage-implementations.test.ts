@@ -1583,6 +1583,77 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
             });
         });
         describe('.query()', () => {
+            it('should find the documents by the primary key when the primary key is _id', async () => {
+                type IdDocType = { _id: string; value: string; };
+                const schema = fillWithDefaultSettings<IdDocType>({
+                    version: 0,
+                    type: 'object',
+                    primaryKey: '_id',
+                    properties: {
+                        _id: {
+                            type: 'string',
+                            maxLength: 100
+                        },
+                        value: {
+                            type: 'string'
+                        }
+                    },
+                    required: ['_id', 'value']
+                });
+                const storageInstance = await config.storage.getStorage().createStorageInstance<IdDocType>({
+                    databaseInstanceToken: randomToken(10),
+                    databaseName: randomToken(12),
+                    collectionName: randomToken(12),
+                    schema,
+                    options: {},
+                    multiInstance: false,
+                    devMode: true
+                });
+                const lwt = now();
+                const insertResult = await storageInstance.bulkWrite(
+                    ['a', 'b', 'c'].map(id => ({
+                        document: {
+                            _id: id,
+                            value: id,
+                            _deleted: false,
+                            _attachments: {},
+                            _rev: EXAMPLE_REVISION_1,
+                            _meta: { lwt }
+                        }
+                    })),
+                    testContext
+                );
+                assert.deepStrictEqual(insertResult.error, []);
+
+                const gtResult = await storageInstance.query(prepareQuery(schema, {
+                    selector: { _id: { $gt: 'a' }, _deleted: false },
+                    sort: [{ _id: 'asc' }],
+                    skip: 0
+                }));
+                assert.deepStrictEqual(gtResult.documents.map(d => d._id), ['b', 'c']);
+
+                const orResult = await storageInstance.query(prepareQuery(schema, {
+                    selector: { $or: [{ _id: 'a' }, { _id: 'c' }], _deleted: false },
+                    sort: [{ _id: 'asc' }],
+                    skip: 0
+                }));
+                assert.deepStrictEqual(orResult.documents.map(d => d._id), ['a', 'c']);
+
+                // all documents have the same lwt, so the checkpoint iteration depends on the _id
+                const seen: string[] = [];
+                let checkpoint: any;
+                while (true) {
+                    const changes = await getChangedDocumentsSince(storageInstance, 1, checkpoint);
+                    if (changes.documents.length === 0) {
+                        break;
+                    }
+                    seen.push(...changes.documents.map(d => d._id));
+                    checkpoint = changes.checkpoint;
+                }
+                assert.deepStrictEqual(seen, ['a', 'b', 'c']);
+
+                await storageInstance.remove();
+            });
             it('should find all documents', async () => {
                 const storageInstance = await config.storage
                     .getStorage()

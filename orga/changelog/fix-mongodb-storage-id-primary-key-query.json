@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX MongoDB storage: queries and `getChangedDocumentsSince()` returned wrong results or threw on collections with `_id` as primary key",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10040",
+            "linkText": "#10040"
+        }
+    ],
+    "priority": 3
+}
