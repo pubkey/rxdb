@@ -116,12 +116,19 @@ export function replicateNats<RxDocType>(
 
                 /**
                  * The consumer starts at the already pulled message of the checkpoint.
+                 * Only the pending messages are fetched, so that the fetch ends
+                 * as soon as all of them are delivered instead of waiting for the expiry.
                  */
+                const pending = (await consumer.info()).num_pending;
+                if (pending === 0) {
+                    return {
+                        documents: [],
+                        checkpoint: newCheckpoint
+                    };
+                }
                 const fetchedMessages = await consumer.fetch({
-                    max_messages: lastPulledCheckpoint ? batchSize + 1 : batchSize
+                    max_messages: Math.min(pending, lastPulledCheckpoint ? batchSize + 1 : batchSize)
                 });
-                await (fetchedMessages as any).signal;
-                await fetchedMessages.close();
 
                 /**
                  * Multiple messages of the same document are all returned in sequence order,
