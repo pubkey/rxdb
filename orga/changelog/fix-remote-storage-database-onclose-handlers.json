@@ -1,6 +1,6 @@
 {
     "$schema": "./schema.json",
-    "text": "FIX `exposeRxStorageRemote()` with a `database` added one `onClose` handler per client connection to the exposed collection and never removed it, so every closed client connection stayed in memory while the exposed database was open",
+    "text": "FIX `exposeRxStorageRemote()` with a `database` added one `onClose` handler per client connection to the exposed collection or database and never removed it, so every closed client connection stayed in memory while the exposed database was open",
     "links": [
         {
             "url": "https://github.com/pubkey/rxdb/pull/TODO",
