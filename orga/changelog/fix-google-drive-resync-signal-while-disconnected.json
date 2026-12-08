@@ -3,8 +3,8 @@
     "text": "FIX Google Drive live replication did not sync a write to other clients when the WebRTC connection to them was down, because the resync signal was only sent over WebRTC",
     "links": [
         {
-            "url": "https://github.com/pubkey/rxdb/pull/TODO",
-            "linkText": "#TODO"
+            "url": "https://github.com/pubkey/rxdb/pull/10037",
+            "linkText": "#10037"
         }
     ],
     "priority": 6
