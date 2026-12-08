@@ -24,7 +24,8 @@ import {
     rxStorageInstanceToReplicationHandler,
     RxReplicationWriteToMasterRow,
     defaultConflictHandler,
-    RxConflictHandler
+    RxConflictHandler,
+    createBlob
 } from '../../plugins/core/index.mjs';
 
 
@@ -753,6 +754,83 @@ describe('crdt.test.ts', () => {
             assert.strictEqual(latest.lastName, 'patch2');
 
             collection.database.close();
+        });
+        (['upsert', 'incrementalUpsert', 'bulkUpsert'] as const).forEach(method => {
+            it(method + '() should add the inline attachments to an existing document', async () => {
+                if (!config.storage.hasAttachments) {
+                    return;
+                }
+                const schema: RxJsonSchema<HumanDocumentType> = clone(schemas.human);
+                schema.attachments = {};
+                const collection = await getCRDTCollection(schema);
+                const docData = schemaObjects.humanData();
+                await collection.insert(Object.assign({}, docData, {
+                    _attachments: [{
+                        id: 'first.txt',
+                        type: 'text/plain',
+                        data: createBlob('first', 'text/plain')
+                    }]
+                }));
+
+                const upsertData = Object.assign({}, docData, {
+                    age: 99,
+                    _attachments: [{
+                        id: 'second.txt',
+                        type: 'text/plain',
+                        data: createBlob('second', 'text/plain')
+                    }]
+                });
+                let doc: RxDocument<WithCRDTs<HumanDocumentType>>;
+                if (method === 'bulkUpsert') {
+                    const result = await collection.bulkUpsert([upsertData]);
+                    assert.deepStrictEqual(result.error, []);
+                    doc = result.success[0];
+                } else {
+                    doc = await collection[method](upsertData);
+                }
+                assert.strictEqual(doc.age, 99);
+                assert.deepStrictEqual(doc.allAttachments().map(a => a.id).sort(), ['first.txt', 'second.txt']);
+                const text = await ensureNotFalsy(doc.getAttachment('second.txt')).getStringData();
+                assert.strictEqual(text, 'second');
+
+                const docFromQuery = await collection.findOne(docData.passportId).exec(true);
+                assert.deepStrictEqual(docFromQuery.allAttachments().map(a => a.id).sort(), ['first.txt', 'second.txt']);
+
+                collection.database.close();
+            });
+            it(method + '() should remove the other attachments with deleteExistingAttachments', async () => {
+                if (!config.storage.hasAttachments) {
+                    return;
+                }
+                const schema: RxJsonSchema<HumanDocumentType> = clone(schemas.human);
+                schema.attachments = {};
+                const collection = await getCRDTCollection(schema);
+                const docData = schemaObjects.humanData();
+                await collection.insert(Object.assign({}, docData, {
+                    _attachments: [{
+                        id: 'first.txt',
+                        type: 'text/plain',
+                        data: createBlob('first', 'text/plain')
+                    }]
+                }));
+
+                const upsertData = Object.assign({}, docData, {
+                    _attachments: [{
+                        id: 'second.txt',
+                        type: 'text/plain',
+                        data: createBlob('second', 'text/plain')
+                    }]
+                });
+                const options = { deleteExistingAttachments: true };
+                let doc: RxDocument<WithCRDTs<HumanDocumentType>>;
+                if (method === 'bulkUpsert') {
+                    doc = (await collection.bulkUpsert([upsertData], options)).success[0];
+                } else {
+                    doc = await collection[method](upsertData, options);
+                }
+                assert.deepStrictEqual(doc.allAttachments().map(a => a.id), ['second.txt']);
+                collection.database.close();
+            });
         });
     });
     describe('.updateCRDT()', () => {

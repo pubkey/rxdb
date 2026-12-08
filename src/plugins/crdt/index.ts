@@ -43,6 +43,8 @@ import { mingoUpdater } from '../update/mingo-updater.ts';
 import { RxDBUpdatePlugin } from '../update/index.ts';
 import { addRxPlugin } from '../../plugin.ts';
 import { isRxDocument } from '../../rx-document.ts';
+import { isWriteAllowed } from '../../rx-collection-helper.ts';
+import { modifierFromPublicToInternal } from '../../incremental-write.ts';
 import { fillObjectWithDefaults, fillPrimaryKey } from '../../rx-schema-helper.ts';
 
 
@@ -784,10 +786,7 @@ export const RxDBcrdtPlugin: RxPlugin = {
                     if (Object.keys(unsetMe).length > 0) {
                         ifMatch.$unset = unsetMe;
                     }
-                    return doc.incrementalModify(async (docData: any) => {
-                        const newAttachments = collection.schema.jsonSchema.attachments
-                            ? await normalizeInlineAttachments(collection.database.hashFunction, writeData._attachments)
-                            : writeData._attachments;
+                    const modifier = modifierFromPublicToInternal(async (docData: any) => {
                         const crdtDocField: CRDTDocumentField<any> = clone(getCrdt(docData));
                         const operation: CRDTOperation<any> = {
                             body: [{ ifMatch }],
@@ -796,18 +795,29 @@ export const RxDBcrdtPlugin: RxPlugin = {
                         };
                         crdtDocField.operations.push([operation]);
                         crdtDocField.hash = await hashCRDTOperations(collection.database.hashFunction, crdtDocField);
-                        const previousAttachments = docData._attachments;
                         docData = runOperationOnDocument(
                             collection.schema.jsonSchema,
                             docData,
                             operation
                         );
                         setProperty(docData, crdtField, crdtDocField);
-                        docData._attachments = options?.deleteExistingAttachments === true
-                            ? newAttachments
-                            : Object.assign({}, previousAttachments, newAttachments);
                         return docData;
-                    }, RX_CRDT_CONTEXT);
+                    });
+                    isWriteAllowed(collection);
+                    const result = await collection.incrementalWriteQueue.addWrite(
+                        doc._data,
+                        async (docData: any) => {
+                            const newAttachments = collection.schema.jsonSchema.attachments
+                                ? await normalizeInlineAttachments(collection.database.hashFunction, writeData._attachments)
+                                : writeData._attachments;
+                            const modified = await modifier(docData);
+                            modified._attachments = options?.deleteExistingAttachments === true
+                                ? newAttachments
+                                : Object.assign({}, docData._attachments, newAttachments);
+                            return modified;
+                        }
+                    );
+                    return collection._docCache.getCachedRxDocument(result);
                 };
 
                 collection.bulkUpsert = async function (docsData: any[], options?: UpsertOptions) {
