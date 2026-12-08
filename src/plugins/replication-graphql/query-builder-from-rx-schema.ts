@@ -174,7 +174,7 @@ function generateGQLOutputFields(options: GenerateGQLOutputFieldsOptions) {
          * so arrays are unwrapped down to their item schema.
          */
         let value = properties[key];
-        while (value.type === "array" && value.items) {
+        while (hasType(value, "array") && value.items) {
             value = value.items as any;
         }
         /**
@@ -182,7 +182,7 @@ function generateGQLOutputFields(options: GenerateGQLOutputFieldsOptions) {
          * so an object without known properties
          * is selected as a leaf field like a scalar.
          */
-        if (value.type === "object" && value.properties && Object.keys(value.properties).length > 0) {
+        if (hasType(value, "object") && value.properties && Object.keys(value.properties).length > 0) {
             outputFields.push(
                 LINE_SPACING + NESTED_SPACING + key + " {",
                 generateGQLOutputFields({ schema: value, spaceCount, depth: depth + 1 }),
@@ -196,5 +196,6 @@ function generateGQLOutputFields(options: GenerateGQLOutputFieldsOptions) {
     return outputFields.join('\n');
 }
 
-
-
+function hasType(schemaPart: any, type: string): boolean {
+    return Array.isArray(schemaPart.type) ? schemaPart.type.includes(type) : schemaPart.type === type;
+}

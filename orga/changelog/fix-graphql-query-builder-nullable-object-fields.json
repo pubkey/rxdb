@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX GraphQL replication: the query builders created invalid pull, stream and push queries for nullable object fields and nullable arrays of objects like `type: ['object', 'null']`",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10041",
+            "linkText": "#10041"
+        }
+    ],
+    "priority": 3
+}
