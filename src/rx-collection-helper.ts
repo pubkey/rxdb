@@ -23,7 +23,11 @@ import {
 } from './rx-schema-helper.ts';
 import type { RxSchema } from './rx-schema.ts';
 import { runAsyncPluginHooks } from './hooks.ts';
-import { getAllCollectionDocuments } from './rx-database-internal-store.ts';
+import {
+    INTERNAL_CONTEXT_MIGRATION_STATUS,
+    getAllCollectionDocuments
+} from './rx-database-internal-store.ts';
+import { prepareQuery } from './rx-query-helper.ts';
 import { flatCloneDocWithMeta } from './rx-storage-helper.ts';
 import { overwritable } from './overwritable.ts';
 import type { RxCollectionBase } from './rx-collection.ts';
@@ -248,7 +252,26 @@ export async function removeCollectionStorages(
 
     // remove the meta documents
     if (hashFunction) {
-        const writeRows = relevantCollectionMetaDocs.map(doc => {
+        const migrationStatusDocs = await databaseInternalStorage.query(
+            prepareQuery<InternalStoreDocType<any>>(
+                databaseInternalStorage.schema,
+                {
+                    selector: {
+                        context: INTERNAL_CONTEXT_MIGRATION_STATUS,
+                        'data.collectionName': collectionName,
+                        _deleted: {
+                            $eq: false
+                        }
+                    },
+                    sort: [{ id: 'asc' }],
+                    skip: 0
+                }
+            )
+        );
+        const writeRows = [
+            ...relevantCollectionMetaDocs,
+            ...migrationStatusDocs.documents
+        ].map(doc => {
             const writeDoc = flatCloneDocWithMeta(doc);
             writeDoc._deleted = true;
             writeDoc._meta.lwt = now();
