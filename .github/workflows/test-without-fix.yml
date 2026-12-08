@@ -126,7 +126,7 @@ jobs:
 
       - name: Install dependencies
         if: steps.check-changes.outputs.should_run == 'true'
-        run: npm install
+        run: npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
 
       - name: Build
         if: steps.check-changes.outputs.should_run == 'true'
