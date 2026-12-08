@@ -41,7 +41,8 @@ import {
     parseRevision,
     getChangedDocumentsSince,
     hasPremiumFlag,
-    NON_PREMIUM_COLLECTION_LIMIT
+    NON_PREMIUM_COLLECTION_LIMIT,
+    RxChangeEvent
 } from '../../plugins/core/index.mjs';
 
 import { RxDBUpdatePlugin } from '../../plugins/update/index.mjs';
@@ -2900,6 +2901,49 @@ describe('rx-collection.test.ts', () => {
                     }
 
                     await db.close();
+                });
+                it('should release the change events that were emitted by collection.$', async function () {
+                    const gc = global.gc;
+                    if (
+                        !gc ||
+                        config.storage.name.includes('random-delay')
+                    ) {
+                        return;
+                    }
+                    this.timeout(60 * 1000);
+                    const c = await humansCollection.create(0);
+
+                    const weakRefs: WeakRef<RxChangeEvent<HumanDocumentType>>[] = [];
+                    const sub = c.$.subscribe(ev => {
+                        weakRefs.push(new WeakRef(ev));
+                    });
+                    for (let i = 0; i < 5; i++) {
+                        await c.insert(schemaObjects.humanData());
+                    }
+                    await waitUntil(() => weakRefs.length === 5);
+
+                    /**
+                     * Later writes ensure that the first events
+                     * are no longer the latest emitted ones.
+                     */
+                    for (let i = 0; i < 5; i++) {
+                        await c.insert(schemaObjects.humanData());
+                    }
+                    await waitUntil(() => weakRefs.length === 10);
+
+                    const intervalId = setInterval(() => gc(), 100);
+                    try {
+                        await waitUntil(
+                            () => weakRefs.slice(0, 5).every(ref => !ref.deref()),
+                            10 * 1000,
+                            100
+                        );
+                    } finally {
+                        clearInterval(intervalId);
+                    }
+
+                    sub.unsubscribe();
+                    await c.database.close();
                 });
             });
             describe('negative', () => {

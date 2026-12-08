@@ -106,7 +106,7 @@ export function flattenEvents<EventType>(
     return nonDuplicate;
 }
 
-const EVENT_BULK_CACHE = new Map<RxChangeEventBulk<any>, RxChangeEvent<any>[]>();
+const EVENT_BULK_CACHE = new WeakMap<RxChangeEventBulk<any>, RxChangeEvent<any>[]>();
 export function rxChangeEventBulkToRxChangeEvents(
     eventBulk: RxChangeEventBulk<any>
 ) {
