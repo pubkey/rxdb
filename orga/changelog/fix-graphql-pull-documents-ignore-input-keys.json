@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `graphQLSchemaFromRxSchema()` built the `documents` of the pull result from the input schema, so with `ignoreInputKeys` the generated pull and stream queries requested a field that was not in the schema",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9984",
+            "linkText": "#9984"
+        }
+    ],
+    "priority": 4
+}
