@@ -76,6 +76,7 @@ import type { HumanWithCompositePrimary, HumanWithTimestampDocumentType } from '
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
 import { RxDBMigrationSchemaPlugin } from '../../plugins/migration-schema/index.mjs';
 import { RxDBCleanupPlugin } from '../../plugins/cleanup/index.mjs';
+import { replicateAppwrite } from '../../plugins/replication-appwrite/index.mjs';
 
 type CheckpointType = any;
 type TestDocType = HumanWithTimestampDocumentType;
@@ -4852,6 +4853,60 @@ describe('replication.test.ts', () => {
         });
     });
     describe('push-only', () => {
+        it('replicateAppwrite() must use the push.batchSize and push.modifier options', async () => {
+            const { localCollection } = await getTestCollections({ local: 3, remote: 0 });
+
+            const createdDocs: any[] = [];
+            const client: any = {
+                config: {
+                    endpoint: 'http://localhost/v1',
+                    project: 'test-project'
+                },
+                call(method: string, _uri: URL, _headers: any, payload: any) {
+                    if (method !== 'post') {
+                        throw new Error('unexpected request ' + method);
+                    }
+                    createdDocs.push(payload.data);
+                    return Promise.resolve(Object.assign({ $id: payload.documentId }, payload.data));
+                }
+            };
+
+            const replicationState = replicateAppwrite<TestDocType>({
+                replicationIdentifier: randomToken(10),
+                collection: localCollection,
+                client,
+                databaseId: 'test-database',
+                collectionId: 'test-collection',
+                deletedField: 'deleted',
+                live: false,
+                autoStart: false,
+                waitForLeadership: false,
+                push: {
+                    batchSize: 1,
+                    modifier: (doc: any) => {
+                        doc.modified = true;
+                        return doc;
+                    }
+                }
+            });
+            const push = ensureNotFalsy(replicationState.push);
+            const handler = push.handler;
+            const handlerRowAmounts: number[] = [];
+            push.handler = (rows) => {
+                handlerRowAmounts.push(rows.length);
+                return handler(rows);
+            };
+            ensureReplicationHasNoErrors(replicationState);
+            await replicationState.start();
+            await replicationState.awaitInitialReplication();
+
+            assert.strictEqual(createdDocs.length, 3);
+            assert.ok(createdDocs.every(doc => doc.modified === true));
+            assert.deepStrictEqual(handlerRowAmounts, [1, 1, 1]);
+
+            await replicationState.cancel();
+            await localCollection.database.close();
+        });
         it('should stop the replication when the push modifier throws', async () => {
             const { localCollection, remoteCollection } = await getTestCollections({ local: 2, remote: 0 });
 
