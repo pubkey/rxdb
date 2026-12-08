@@ -18,6 +18,7 @@ import { defaultHashSha256 } from '../utils/index.ts';
 import { INTERNAL_STORE_SCHEMA_TITLE } from '../../rx-database-internal-store.ts';
 import { META_INSTANCE_SCHEMA_TITLE } from '../../replication-protocol/meta-instance.ts';
 import { RX_LOCAL_DOCUMENT_SCHEMA_TITLE } from '../local-documents/local-documents-helper.ts';
+import { RX_STATE_SCHEMA_TITLE } from '../state/helpers.ts';
 
 /**
  * Re-exported so that the build-time compilation can import everything
@@ -47,7 +48,8 @@ export type ValidatorBySchemaHash = {
 const INTERNAL_SCHEMA_TITLES = new Set([
     INTERNAL_STORE_SCHEMA_TITLE,
     META_INSTANCE_SCHEMA_TITLE,
-    RX_LOCAL_DOCUMENT_SCHEMA_TITLE
+    RX_LOCAL_DOCUMENT_SCHEMA_TITLE,
+    RX_STATE_SCHEMA_TITLE
 ]);
 
 export function getSchemaHashForStandaloneValidation(

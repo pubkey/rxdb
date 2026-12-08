@@ -108,7 +108,7 @@ const db = await createRxDatabase({
 Keep in mind that:
 - You have to rerun the build script whenever a schema changes, because any change also changes the hash.
 - During a [schema migration](./migration-schema.md), RxDB opens the storage instance of the previous schema version. So you have to include the validators of previous schema versions as long as clients can still have data stored with them.
-- The storage instances that RxDB creates for its own data (the internal store, [local documents](./rx-local-document.md) and replication meta data) are not validated and need no validator.
+- The storage instances that RxDB creates for its own data (the internal store, [local documents](./rx-local-document.md), [RxState](./rx-state.md) and replication meta data) are not validated and need no validator.
 - The hash is equal to `await myCollection.schema.hash` when the database uses the default `hashFunction`.
 
 The validation itself runs at the same speed as with `validate-ajv`, because ajv generates the same validation code in both cases. The difference is the startup time: `validate-ajv` compiles each schema when the first document is written, while `validate-ajv-standalone` only looks up the precompiled validator. The following results were measured with the [Memory RxStorage](./rx-storage-memory.md) on Node.js 22 (lower is better). Each test run takes the median of 40 runs, and the chart shows the best of 5 test runs. Each run uses a new schema, so that `validate-ajv` cannot reuse a compiled validator. You can reproduce them with `npm run test:performance:validation`.
