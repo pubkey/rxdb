@@ -324,6 +324,55 @@ describe('reactive-query.test.js', () => {
                 db.close();
             }
         });
+        it('must not emit the same result again when exec() ran inside of the throttle window', async () => {
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage(),
+                multiInstance: false,
+                liveQueryUpdateThrottleTime: 30,
+                allowSlowCount: true
+            });
+            const collections = await db.addCollections({
+                humans: {
+                    schema: schemas.human
+                }
+            });
+            const c = collections.humans;
+            const findQuery = c.find({ selector: { passportId: 'new-doc' } });
+            const countQuery = c.count({ selector: { passportId: 'new-doc' } });
+
+            const emitted: { [queryName: string]: string[]; } = {
+                find: [],
+                count: []
+            };
+            const subs = [
+                findQuery.$.subscribe(docs => emitted.find.push(docs.map(d => d.primary + '|' + d.revision).join(','))),
+                countQuery.$.subscribe(count => emitted.count.push(String(count)))
+            ];
+            try {
+                await waitUntil(() => Object.values(emitted).every(list => list.length === 1));
+
+                const doc = await c.insert(schemaObjects.humanData('new-doc'));
+                await findQuery.exec();
+                await countQuery.exec();
+                await doc.remove();
+                await findQuery.exec();
+                await countQuery.exec();
+                await wait(isFastMode() ? 150 : 300);
+
+                Object.entries(emitted).forEach(([queryName, list]) => {
+                    list.forEach((result, index) => {
+                        assert.ok(
+                            index === 0 || result !== list[index - 1],
+                            queryName + ' emitted the same result twice: ' + JSON.stringify(list)
+                        );
+                    });
+                });
+            } finally {
+                subs.forEach(sub => sub.unsubscribe());
+                db.close();
+            }
+        });
         it('doing insert after subscribe should end with the correct results', async () => {
 
             const c = await humansCollection.create(1);

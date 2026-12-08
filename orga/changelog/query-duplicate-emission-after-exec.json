@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxQuery.$` emitted the same result twice when `exec()` of the same query ran inside of the `liveQueryUpdateThrottleTime` window",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9994",
+            "linkText": "#9994"
+        }
+    ],
+    "priority": 4
+}
