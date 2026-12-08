@@ -273,9 +273,10 @@ export function getConnectionHandlerSimplePeer({
             try {
                 state.peer.destroy();
             } catch (err) { }
+            const isCurrentInitiator = ownPeerId ? isInitiator(state.remotePeerId) : state.initiator;
             if (state.connected && !closed) {
                 disconnect$.next(state.peer);
-                if (!state.initiator && ownPeerId) {
+                if (!isCurrentInitiator && ownPeerId) {
                     const reconnectMessage: SimplePeerSignalMessage = {
                         type: 'signal',
                         senderPeerId: ownPeerId,
@@ -289,7 +290,7 @@ export function getConnectionHandlerSimplePeer({
                     sendMessage(socket, reconnectMessage);
                 }
             }
-            if (state.initiator) {
+            if (isCurrentInitiator) {
                 scheduleReconnect(state.remotePeerId);
             }
         }

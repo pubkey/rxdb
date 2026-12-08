@@ -511,6 +511,85 @@ describe('replication-webrtc.test.ts', function () {
             await new Promise<void>(res => server.server.close(() => res()));
             await Promise.all([c1, c2, c3].map(c => c.database.close()));
         });
+        it('should reconnect a broken connection after the peer id changed on a signaling reconnect', async () => {
+            if (!isNode) {
+                return;
+            }
+            /**
+             * A signaling server that gives out predictable peer ids
+             * so that the initiator role of the peers is known.
+             */
+            const { WebSocketServer } = await import('ws');
+            const port = await nextPort();
+            const wss = new WebSocketServer({ port });
+            const peerIds = ['mmmmmmmmmmmm', 'pppppppppppp', 'cccccccccccc'];
+            const sockets = new Map<string, any>();
+            const room = new Set<string>();
+            function sendRoomState() {
+                room.forEach(id => sockets.get(id).send(JSON.stringify({ type: 'joined', otherPeerIds: Array.from(room) })));
+            }
+            wss.on('connection', (ws: any) => {
+                const peerId = ensureNotFalsy(peerIds.shift());
+                sockets.set(peerId, ws);
+                ws.send(JSON.stringify({ type: 'init', yourPeerId: peerId }));
+                ws.on('message', (raw: any) => {
+                    const msg = JSON.parse(raw.toString());
+                    if (msg.type === 'join') {
+                        room.add(peerId);
+                        sendRoomState();
+                    } else if (msg.type === 'signal' && sockets.has(msg.receiverPeerId)) {
+                        sockets.get(msg.receiverPeerId).send(JSON.stringify(msg));
+                    }
+                });
+                ws.on('close', () => {
+                    sockets.delete(peerId);
+                    room.delete(peerId);
+                    sendRoomState();
+                });
+            });
+
+            const topic = randomToken(10);
+            function startSync(collection: RxCollection<any>) {
+                return replicateWebRTC<any, SimplePeer>({
+                    collection,
+                    topic,
+                    connectionHandlerCreator: getConnectionHandlerSimplePeer({
+                        signalingServerUrl: 'ws://localhost:' + port,
+                        wrtc,
+                        webSocketConstructor
+                    }),
+                    pull: {},
+                    push: {}
+                });
+            }
+            const c1 = await humansCollection.create(1, 'idchange1');
+            const c2 = await humansCollection.create(1, 'idchange2');
+            // c1 gets the id mmm and initiates the connection to c2 with the id ppp
+            const pool1 = await startSync(c1);
+            await waitUntil(() => room.size === 1);
+            const pool2 = await startSync(c2);
+            await Promise.all([pool1.awaitFirstPeer(), pool2.awaitFirstPeer()]);
+            await awaitCollectionsInSync([c1, c2]);
+
+            // c2 loses the connection to the signaling server and gets the new id ccc
+            sockets.get('pppppppppppp').terminate();
+            await waitUntil(() => room.has('cccccccccccc'));
+            await wait(500);
+            await c1.insert(schemaObjects.humanData('inserted-after-signaling-reconnect'));
+            await awaitCollectionsInSync([c1, c2]);
+
+            // the WebRTC connection breaks
+            const peer = Array.from(pool2.peerStates$.getValue().keys())[0];
+            peer.destroy();
+            await wait(100);
+            await c1.insert(schemaObjects.humanData('inserted-after-connection-broke'));
+            await awaitCollectionsInSync([c1, c2]);
+
+            await Promise.all([pool1, pool2].map(pool => pool.cancel()));
+            wss.clients.forEach((client: any) => client.terminate());
+            await new Promise<void>(res => wss.close(() => res()));
+            await Promise.all([c1, c2].map(c => c.database.close()));
+        });
         it('should sync three peers with big documents', async () => {
             async function createCollection() {
                 const db = await createRxDatabase<any>({
