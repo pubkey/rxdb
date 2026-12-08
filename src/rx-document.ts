@@ -153,12 +153,6 @@ export const basePrototype = {
      */
     get$(this: RxDocument, path: string): Observable<any> {
         if (overwritable.isDevMode()) {
-            if (path.includes('.item.')) {
-                throw newRxError('DOC1', {
-                    path
-                });
-            }
-
             if (path === this.primaryPath) {
                 throw newRxError('DOC2');
             }
