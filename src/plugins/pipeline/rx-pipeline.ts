@@ -36,6 +36,13 @@ import { INTERNAL_CONTEXT_PIPELINE_CHECKPOINT, getPrimaryKeyOfInternalDocument }
 import { FLAGGED_FUNCTIONS, PIPELINE_FN_PREFIX, blockFlaggedFunctionKey, releaseFlaggedFunctionKey } from './flagged-functions.ts';
 import { getFullStack, stackKeepsFlaggedFunctionAfterAwait } from './handler-detection.ts';
 
+function removeFromArray<T>(ar: T[], item: T) {
+    const index = ar.indexOf(item);
+    if (index !== -1) {
+        ar.splice(index, 1);
+    }
+}
+
 export class RxPipeline<RxDocType> {
     processQueue = PROMISE_RESOLVE_VOID;
     subs: Subscription[] = [];
@@ -99,6 +106,17 @@ export class RxPipeline<RxDocType> {
      */
     error: any;
 
+    private readonly closeFn = () => this.close();
+    /**
+     * Must not unregister removeFn because
+     * RxCollection.remove() runs the onRemove handlers after its close().
+     */
+    private readonly destinationCloseFn = async () => {
+        await this.stop();
+        removeFromArray(this.source.onClose, this.closeFn);
+    };
+    private readonly removeFn = () => this.destination.database.closed ? this.stop() : this.remove();
+
     constructor(
         public readonly identifier: string,
         public readonly source: RxCollection<RxDocType>,
@@ -110,15 +128,15 @@ export class RxPipeline<RxDocType> {
         this.subs.push(
             this.somethingChanged.subscribe(() => this.changeCount = this.changeCount + 1)
         );
-        this.source.onClose.push(() => this.close());
+        this.source.onClose.push(this.closeFn);
         /**
          * The checkpoint belongs to the derived data in the destination.
          * When that data is removed, a pipeline with the same identifier
          * must process all source documents again.
          * On database.remove() the checkpoint is removed together with the closed internal store.
          */
-        this.destination.onRemove.push(() => this.destination.database.closed ? this.close() : this.remove());
-        this.destination.onClose.push(() => this.close());
+        this.destination.onRemove.push(this.removeFn);
+        this.destination.onClose.push(this.destinationCloseFn);
         this.destination.awaitBeforeReads.add(this.waitBeforeWriteFn);
         this.subs.push(
             this.source.eventBulks$.pipe(
@@ -276,6 +294,13 @@ export class RxPipeline<RxDocType> {
     }
 
     async close() {
+        await this.stop();
+        removeFromArray(this.source.onClose, this.closeFn);
+        removeFromArray(this.destination.onClose, this.destinationCloseFn);
+        removeFromArray(this.destination.onRemove, this.removeFn);
+    }
+
+    private async stop() {
         await this.processQueue;
         this.stopped = true;
         this.destination.awaitBeforeReads.delete(this.waitBeforeWriteFn);

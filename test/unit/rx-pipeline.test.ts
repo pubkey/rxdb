@@ -56,6 +56,33 @@ describe('rx-pipeline.test.js', () => {
             c1.database.close();
             c2.database.close();
         });
+        it('should no longer be referenced by the collections after close()', async () => {
+            const c1 = await humansCollection.create(0);
+            await c1.database.waitForLeadership();
+            const c2 = await humansCollection.create(0);
+            const sourceOnCloseBefore = c1.onClose.length;
+            const destinationOnCloseBefore = c2.onClose.length;
+            const destinationOnRemoveBefore = c2.onRemove.length;
+            for (let i = 0; i < 3; i++) {
+                const pipeline = await c1.addPipeline({
+                    destination: c2,
+                    handler: async (docs) => {
+                        for (const doc of docs) {
+                            await c2.upsert(schemaObjects.humanData(doc.passportId));
+                        }
+                    },
+                    identifier: randomToken(10)
+                });
+                await c1.insert(schemaObjects.humanData());
+                await pipeline.awaitIdle();
+                await pipeline.close();
+            }
+            assert.strictEqual(c1.onClose.length, sourceOnCloseBefore);
+            assert.strictEqual(c2.onClose.length, destinationOnCloseBefore);
+            assert.strictEqual(c2.onRemove.length, destinationOnRemoveBefore);
+            await c1.database.close();
+            await c2.database.close();
+        });
         it('write some document depending on another', async () => {
             const c1 = await humansCollection.create(0);
             const c2 = await humansCollection.create(0);
