@@ -103,7 +103,7 @@ import { DEFAULT_EVENT_REDUCE_OPTIONS, getEventReduceOptions } from './event-red
  * so we can throw when the same database is created more than once.
  */
 const USED_DATABASE_NAMES: Map<string, number> = new Map();
-const DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP = new Map<string, Set<Promise<RxDatabase>>>();
+export const DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP = new Map<string, Set<Promise<RxDatabase>>>();
 
 let DB_COUNT = 0;
 
@@ -933,6 +933,12 @@ export function createRxDatabase<
     let hasRegisteredName = false;
     const onInstanceClosed = () => {
         databaseNameKeyUnclosedInstancesSet.delete(instancePromiseWithResolvers.promise as any as Promise<RxDatabase>);
+        if (
+            databaseNameKeyUnclosedInstancesSet.size === 0 &&
+            DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP.get(databaseNameKey) === databaseNameKeyUnclosedInstancesSet
+        ) {
+            DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP.delete(databaseNameKey);
+        }
         if (hasRegisteredName) {
             hasRegisteredName = false;
             const count = ensureNotFalsy(USED_DATABASE_NAMES.get(databaseNameKey)) - 1;

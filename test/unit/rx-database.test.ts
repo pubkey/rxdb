@@ -15,7 +15,8 @@ import {
     RxCollectionEvent,
     dbCount,
     DEFAULT_EVENT_REDUCE_OPTIONS,
-    ensureNotFalsy
+    ensureNotFalsy,
+    DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP
 } from '../../plugins/core/index.mjs';
 
 import AsyncTestUtil, { waitUntil } from 'async-test-util';
@@ -898,6 +899,29 @@ describe('rx-database.test.ts', () => {
                     'onClose error'
                 );
                 assert.strictEqual(db.closed, true);
+            });
+            it('should not keep an entry per database name after close() and remove()', async () => {
+                const names: string[] = [];
+                for (let i = 0; i < 4; i++) {
+                    const name = randomToken(10);
+                    names.push(name);
+                    const db = await createRxDatabase({
+                        name,
+                        storage: config.storage.getStorage()
+                    });
+                    await db.addCollections({
+                        foobar: {
+                            schema: schemas.human
+                        }
+                    });
+                    if (i % 2 === 0) {
+                        await db.close();
+                    } else {
+                        await db.remove();
+                    }
+                }
+                const keptNames = names.filter(name => Array.from(DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP.keys()).some(key => key.endsWith('|' + name)));
+                assert.deepStrictEqual(keptNames, []);
             });
         });
     });
