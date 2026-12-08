@@ -184,6 +184,51 @@ describe('rx-schema.test.ts', () => {
                         required: ['id']
                     });
                 });
+                it('validate example values that contain keys which are not valid field names', () => {
+                    checkSchema({
+                        version: 0,
+                        primaryKey: 'id',
+                        type: 'object',
+                        properties: {
+                            id: {
+                                type: 'string',
+                                maxLength: 100
+                            },
+                            settings: {
+                                type: 'object',
+                                example: {
+                                    'dark-mode': {
+                                        enabled: true
+                                    }
+                                },
+                                additionalProperties: true
+                            }
+                        },
+                        required: ['id']
+                    });
+                });
+                it('validate a field named example with an invalid nested field name', () => {
+                    assert.throws(() => checkSchema({
+                        version: 0,
+                        primaryKey: 'id',
+                        type: 'object',
+                        properties: {
+                            id: {
+                                type: 'string',
+                                maxLength: 100
+                            },
+                            example: {
+                                type: 'object',
+                                properties: {
+                                    'bad-name': {
+                                        type: 'string'
+                                    }
+                                }
+                            }
+                        },
+                        required: ['id']
+                    }), 'RxError');
+                });
                 it('validate point', () => {
                     checkSchema(schemas.point);
                 });

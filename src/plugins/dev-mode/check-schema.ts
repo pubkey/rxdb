@@ -64,7 +64,7 @@ export function checkFieldNameRegex(fieldName: string) {
  * The values of these schema keywords are document data,
  * so their keys are not field names and must not be checked.
  */
-const dataKeywords = ['default', 'enum', 'const', 'examples'];
+const dataKeywords = ['default', 'enum', 'const', 'example', 'examples'];
 
 function isPathInsideDataKeyword(path: string): boolean {
     let isFieldMap = false;
