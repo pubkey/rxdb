@@ -1484,6 +1484,44 @@ describe('replication.test.ts', () => {
                 await localCollection.database.close();
                 await remoteCollection.database.close();
             });
+            it('should resolve when the push modifier renames the primary key', async () => {
+                const localCollection = await humansCollection.createHumanWithTimestamp(0, randomToken(10), false);
+                const masterDocs = new Map<string, unknown>();
+                const replicationState = replicateRxCollection<TestDocType, CheckpointType>({
+                    collection: localCollection,
+                    replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                    live: true,
+                    push: {
+                        modifier: (docData) => {
+                            const { id, ...rest } = docData;
+                            return { _id: id, ...rest };
+                        },
+                        handler: (rows) => {
+                            rows.forEach(row => {
+                                masterDocs.set(Reflect.get(row.newDocumentState, '_id'), row.newDocumentState);
+                            });
+                            return Promise.resolve([]);
+                        }
+                    }
+                });
+                ensureReplicationHasNoErrors(replicationState);
+                const sentDocs: WithDeleted<TestDocType>[] = [];
+                replicationState.sent$.subscribe(d => sentDocs.push(d));
+                await replicationState.awaitInitialReplication();
+
+                await replicationState.pause();
+                const doc = await localCollection.insert(schemaObjects.humanWithTimestampData({
+                    id: 'foobar-local'
+                }));
+                const pushedPromise = replicationState.awaitDocumentPushed(doc);
+                await replicationState.start();
+
+                await pushedPromise;
+                assert.ok(masterDocs.has('foobar-local'));
+                assert.deepStrictEqual(sentDocs.map(d => d.id), ['foobar-local']);
+
+                await localCollection.database.close();
+            });
             it('should resolve after a push conflict was resolved', async () => {
                 /**
                  * Use a conflict handler that keeps the local state

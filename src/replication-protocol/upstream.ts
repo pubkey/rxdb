@@ -404,9 +404,8 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
             const conflictIds: Set<string> = new Set();
             const conflictsById: ById<WithDeleted<RxDocType>> = Object.create(null);
             /**
-             * The replicationHandler.masterWrite() of the replication plugin
-             * replaces the document states of the rows with the output of the push modifier.
-             * The conflict handler must get the states of the fork instead.
+             * The replicationHandler.masterWrite() can change the rows.
+             * The conflict handler must get the states of the fork.
              */
             const writeRowsBeforeMasterWrite: ById<RxReplicationWriteToMasterRow<RxDocType>> = Object.create(null);
 

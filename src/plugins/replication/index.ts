@@ -425,31 +425,27 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                      */
                     const useRowsOrNull = await Promise.all(
                         rows.map(async (row) => {
-                            row.newDocumentState = await pushModifier(row.newDocumentState);
-                            if (row.newDocumentState === null) {
+                            const newDocumentState = await pushModifier(row.newDocumentState);
+                            if (newDocumentState === null) {
+                                row.newDocumentState = null as any;
                                 return null;
                             }
-                            if (row.assumedMasterState) {
-                                row.assumedMasterState = await pushModifier(row.assumedMasterState);
-                            }
+                            const assumedMasterState = row.assumedMasterState ? await pushModifier(row.assumedMasterState) : undefined;
                             /**
-                             * The deletedField swap must not mutate the original row,
+                             * The original row must not be mutated,
                              * because that row is later forwarded to processed.up
                              * which feeds sent$. sent$ is typed as
                              * Observable<WithDeleted<RxDocType>> and must always emit
-                             * documents in the WithDeleted format with `_deleted: boolean`,
-                             * never the master-format `deletedField`.
+                             * documents in the format of the collection,
+                             * never the master format of the push modifier or the `deletedField`.
                              */
-                            if (this.deletedField !== '_deleted') {
-                                return {
-                                    ...row,
-                                    newDocumentState: swapDefaultDeletedTodeletedField(this.deletedField, row.newDocumentState) as any,
-                                    assumedMasterState: row.assumedMasterState
-                                        ? swapDefaultDeletedTodeletedField(this.deletedField, row.assumedMasterState) as any
-                                        : undefined
-                                };
-                            }
-                            return row;
+                            return {
+                                ...row,
+                                newDocumentState: swapDefaultDeletedTodeletedField(this.deletedField, newDocumentState) as any,
+                                assumedMasterState: assumedMasterState
+                                    ? swapDefaultDeletedTodeletedField(this.deletedField, assumedMasterState) as any
+                                    : undefined
+                            };
                         })
                     ).catch((err: any | Error | Error[]) => {
                         this.cancelOnModifierError(newRxError('RC_PUSH', {
