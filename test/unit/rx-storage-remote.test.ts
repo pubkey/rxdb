@@ -420,6 +420,48 @@ describe('rx-storage-remote.test.ts', () => {
             await database.close();
             await server.serverState.close();
         });
+        it('should connect with the headers of each storage when two storages use the same url', async () => {
+            const port = await nextPort();
+            const seenAuthHeaders: string[] = [];
+            const server = startRxStorageRemoteWebsocketServer({
+                port,
+                storage: config.storage.getStorage(),
+                verifyClient: (info: { req: { headers: { [k: string]: string | string[] | undefined; }; }; }) => {
+                    seenAuthHeaders.push(info.req.headers.authorization as string);
+                    return true;
+                }
+            });
+            function getParams() {
+                return {
+                    databaseInstanceToken: randomToken(10),
+                    databaseName: randomToken(10),
+                    collectionName: randomToken(10),
+                    devMode: true,
+                    multiInstance: false,
+                    options: {},
+                    schema: fillWithDefaultSettings(schemas.human)
+                };
+            }
+            const storageAlice = getRxStorageRemoteWebsocket({
+                url: 'ws://localhost:' + port,
+                mode: 'one',
+                headers: { authorization: 'Bearer alice' }
+            });
+            const storageBob = getRxStorageRemoteWebsocket({
+                url: 'ws://localhost:' + port,
+                mode: 'one',
+                headers: { authorization: 'Bearer bob' }
+            });
+            const instanceAlice = await storageAlice.createStorageInstance(getParams());
+            const instanceBob = await storageBob.createStorageInstance(getParams());
+            assert.ok(
+                seenAuthHeaders.includes('Bearer bob'),
+                'storage of bob must connect with its own headers, seen: ' + JSON.stringify(seenAuthHeaders)
+            );
+            await instanceAlice.close();
+            await instanceBob.close();
+            await server.serverState.close();
+        });
         it('should pass the websocket client options to the WebSocket', async () => {
             const port = await nextPort();
             const server = startRxStorageRemoteWebsocketServer({
