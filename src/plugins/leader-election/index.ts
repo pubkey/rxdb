@@ -24,6 +24,14 @@ const LEADER_ELECTOR_BY_BROADCAST_CHANNEL: WeakMap<BroadcastChannel, LeaderElect
 
 export const OPEN_LEADER_ELECTORS: Set<LeaderElector> = new Set();
 
+/**
+ * Databases on which close() was called.
+ * The closed flag of the database is only set at the end of close(),
+ * but an elector that is created after the preCloseRxDatabase hook
+ * would never be cleaned up.
+ */
+const CLOSING_DATABASES: WeakSet<RxDatabase> = new WeakSet();
+
 
 /**
  * Returns the leader elector of a broadcast channel.
@@ -45,7 +53,7 @@ export function getForDatabase(this: RxDatabase): LeaderElector {
      * A closed database must not create a broadcast channel reference
      * or an elector because nothing would clean them up again.
      */
-    if (this.closed) {
+    if (this.closed || CLOSING_DATABASES.has(this)) {
         throw newRxError('LE1', {
             database: this.name
         });
@@ -96,7 +104,7 @@ export function isLeader(this: RxDatabase): boolean {
     if (!this.multiInstance) {
         return true;
     }
-    if (this.closed) {
+    if (this.closed || CLOSING_DATABASES.has(this)) {
         return false;
     }
     return this.leaderElector().isLeader;
@@ -105,7 +113,7 @@ export function isLeader(this: RxDatabase): boolean {
 export function waitForLeadership(this: RxDatabase): Promise<boolean> {
     if (!this.multiInstance) {
         return PROMISE_RESOLVE_TRUE;
-    } else if (this.closed) {
+    } else if (this.closed || CLOSING_DATABASES.has(this)) {
         /**
          * A closed database never becomes leader,
          * so the promise stays pending like the one of
@@ -147,6 +155,9 @@ export const RxDBLeaderElectionPlugin: RxPlugin = {
     prototypes,
     hooks: {
         preCloseRxDatabase: {
+            before: (db: RxDatabase) => {
+                CLOSING_DATABASES.add(db);
+            },
             after: onClose
         }
     }
