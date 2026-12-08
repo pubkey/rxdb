@@ -614,6 +614,73 @@ describe('rx-document.test.js', () => {
                 assert.deepStrictEqual(reopened.toJSON().list, expectedList);
                 await db2.remove();
             });
+            it('should accept the $pull, $mul and $bit operators in the typings', async () => {
+                type DocType = {
+                    id: string;
+                    priority: number;
+                    flags: number;
+                    tags: string[];
+                };
+                const db = await createRxDatabase<{ docs: RxCollection<DocType>; }>({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage()
+                });
+                await db.addCollections({
+                    docs: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                priority: {
+                                    type: 'number'
+                                },
+                                flags: {
+                                    type: 'number'
+                                },
+                                tags: {
+                                    type: 'array',
+                                    items: {
+                                        type: 'string'
+                                    }
+                                }
+                            },
+                            required: ['id', 'priority', 'flags', 'tags']
+                        }
+                    }
+                });
+                const doc = await db.docs.insert({
+                    id: 'todo1',
+                    priority: 4,
+                    flags: 1,
+                    tags: ['learning', 'rxdb', 'home']
+                });
+                const updatedDoc = await doc.update({
+                    $pull: {
+                        tags: 'home'
+                    },
+                    $mul: {
+                        priority: 2
+                    },
+                    $bit: {
+                        flags: { or: 2 }
+                    }
+                });
+                await updatedDoc.incrementalUpdate({
+                    $pull: {
+                        tags: { $in: ['learning'] }
+                    }
+                });
+                const latest = doc.getLatest();
+                assert.deepStrictEqual(latest.toJSON().tags, ['rxdb']);
+                assert.strictEqual(latest.priority, 8);
+                assert.strictEqual(latest.flags, 3);
+                await db.close();
+            });
         });
         describe('negative', () => {
             it('should throw on conflict', async () => {

@@ -62,7 +62,10 @@ The following operators can be used at this point in time:
 - `$push`
 - `$addToSet`
 - `$pop`
+- `$pull`
 - `$pullAll`
+- `$mul`
+- `$bit`
 - `$rename`
 
 For the exact definition on how each operator behaves, check out the [MongoDB documentation on update operators](https://www.mongodb.com/docs/manual/reference/operator/update/).
