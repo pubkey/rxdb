@@ -16,7 +16,7 @@ import {
     RxStorageRemoteExposeSettings,
     MessageToRemote
 } from '../storage-remote/index.ts';
-import { isPromise } from '../utils/index.ts';
+import { RXDB_VERSION, isPromise } from '../utils/index.ts';
 export function exposeIpcMainRxStorage<T, D>(
     args: {
         key: string;
@@ -29,20 +29,43 @@ export function exposeIpcMainRxStorage<T, D>(
         args.key,
     ].join('|');
     const messages$ = new Subject<MessageToRemote>();
-    const openRenderers: Set<any> = new Set();
+    const connectionIdsByRenderer: Map<any, Set<string>> = new Map();
     args.ipcMain.on(
         channelId,
         (event: any, message: any) => {
-            addOpenRenderer(event.sender);
+            const connectionIds = addOpenRenderer(event.sender);
             if (message) {
+                if (message.method === 'create') {
+                    connectionIds.add(message.connectionId);
+                } else if (message.method === 'close' || message.method === 'remove') {
+                    connectionIds.delete(message.connectionId);
+                }
                 messages$.next(arrayBuffersToBlobsFromIpc(message));
             }
         }
     );
-    const addOpenRenderer = (renderer: any) => {
-        if (openRenderers.has(renderer)) return;
-        openRenderers.add(renderer);
-        renderer.on('destroyed', () => openRenderers.delete(renderer));
+    const addOpenRenderer = (renderer: any): Set<string> => {
+        let connectionIds = connectionIdsByRenderer.get(renderer);
+        if (!connectionIds) {
+            const newConnectionIds = new Set<string>();
+            connectionIds = newConnectionIds;
+            connectionIdsByRenderer.set(renderer, newConnectionIds);
+            renderer.on('destroyed', () => {
+                connectionIdsByRenderer.delete(renderer);
+                /**
+                 * A destroyed renderer never sends the close() calls
+                 * of its storage instances.
+                 */
+                newConnectionIds.forEach(connectionId => messages$.next({
+                    connectionId,
+                    requestId: 'renderer-destroyed|' + connectionId,
+                    method: 'close',
+                    version: RXDB_VERSION,
+                    params: []
+                }));
+            });
+        }
+        return connectionIds;
     };
     const send: RxStorageRemoteExposeSettings['send'] = (msg) => {
         /**
@@ -50,7 +73,7 @@ export function exposeIpcMainRxStorage<T, D>(
          * by only sending the message to the 'correct' sender.
          */
         const sendToRenderers = (message: any) => {
-            openRenderers.forEach(sender => {
+            connectionIdsByRenderer.forEach((_connectionIds, sender) => {
                 sender.send(channelId, message);
             });
         };
