@@ -45,7 +45,7 @@
   "dependencies": {
     "expo-crypto": "57.0.4",
     "expo-sqlite": "57.0.7",
-    "install": "^0.13.0",
+    "install": "0.13.0",
     "rxdb": "file:rxdb-local.tgz"
   }
 }
