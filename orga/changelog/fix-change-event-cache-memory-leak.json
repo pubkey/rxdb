@@ -2,8 +2,8 @@
     "text": "FIX memory leak: every change event that was emitted by `RxCollection.$`, `insert$`, `update$`, `remove$` or `RxDatabase.$` was kept in memory forever, including the full document data",
     "links": [
         {
-            "url": "https://github.com/pubkey/rxdb/pull/TODO",
-            "linkText": "#TODO"
+            "url": "https://github.com/pubkey/rxdb/pull/10029",
+            "linkText": "#10029"
         }
     ],
     "priority": 7
