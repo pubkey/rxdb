@@ -4211,13 +4211,14 @@ describe('replication.test.ts', () => {
     });
     describe('push-only', () => {
         it('replicateAppwrite() must push updates of more than 25 documents in one batch', async () => {
-            const docsAmount = 30;
+            const docsAmount = 80;
             const { localCollection } = await getTestCollections({ local: docsAmount, remote: 0 });
 
             /**
              * Fake Appwrite server.
              * Like the real one, listDocuments() returns
-             * at most 25 documents when no limit query is given.
+             * at most 25 documents when no limit query is given
+             * and rejects queries that are longer than 4096 characters.
              * @link https://appwrite.io/docs/products/databases/pagination
              */
             const serverDocs = new Map<string, any>();
@@ -4250,6 +4251,9 @@ describe('replication.test.ts', () => {
                         return Promise.resolve(doc);
                     }
                     if (method === 'get') {
+                        if (payload.queries.some((q: string) => q.length > 4096)) {
+                            return Promise.reject(new Error('query too long'));
+                        }
                         const queries = payload.queries.map((q: string) => JSON.parse(q));
                         const limitQuery = queries.find((q: any) => q.method === 'limit');
                         const limit = limitQuery ? limitQuery.values[0] : 25;

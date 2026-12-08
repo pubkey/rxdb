@@ -1,6 +1,6 @@
 {
     "$schema": "./schema.json",
-    "text": "FIX `replicateAppwrite()` failed to push updates when a push batch contained more than 25 updated documents, because the documents were fetched from the server without a limit and Appwrite only returns 25 by default",
+    "text": "FIX `replicateAppwrite()` failed to push a batch with more than 25 updated documents, because the server state was fetched without a limit (Appwrite returns 25 documents by default) and with one `OR` query per document that exceeded Appwrite's query length limit",
     "links": [
         {
             "url": "https://github.com/pubkey/rxdb/pull/TODO",
