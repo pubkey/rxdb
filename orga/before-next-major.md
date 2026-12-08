@@ -399,6 +399,16 @@ Todo:
 
 An implementation with tests is in the closed pull request [#9531](https://github.com/pubkey/rxdb/pull/9531).
 
+The sort order on an optional index field is also not the same on every code path. The storage sorts by the index string, where a missing number is `0` and a missing string is `''`. Event-reduce and the primary key fast path of `queryCollection()` sort with the mingo comparator, which puts a missing value first, as MongoDB does. With `indexes: ['priority']` and the documents `{ id: 'todo1', priority: -5 }`, `{ id: 'todo2', priority: 5 }` and `{ id: 'todo3' }`, the query `find({ sort: [{ priority: 'asc' }] })` returns:
+- `todo1, todo3, todo2` from `exec()`.
+- `todo3, todo1, todo2` from `.$` after `todo3` was inserted while the query was subscribed.
+- `todo3, todo1, todo2` from `exec()` with the selector `{ id: { $in: ['todo1', 'todo2', 'todo3'] } }`.
+
+With a `limit`, the returned set of documents differs too. Dexie is not affected because it does not allow optional index fields (`DXE1`).
+
+Todo:
+- Sort a missing value first on every path. This changes the stored index strings or the query planner ranges on persistent storages, so it needs a migration of the indexes.
+
 ## `preSave` hook must get the RxDocument as second parameter
 
 The `preSave` hook gets the plain previous document data as second parameter and not the RxDocument instance as typed and documented, so `rxDocument.toJSON()` or `rxDocument.get()` inside the hook throws a `TypeError`.
