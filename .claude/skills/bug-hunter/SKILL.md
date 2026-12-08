@@ -129,6 +129,7 @@ A finding only counts with a test that fails because of the bug. Write the test 
 - When the bug only shows on some storages, say so in the pull request with the result per storage, and do not pin the test to that storage.
 - Do not wait for an event that may have been emitted before the subscription, and wait for every condition you assert. Tests that pass on memory can still time out on Deno KV or Windows.
 - Close every database you create.
+- Keep the test fast. A test that runs longer than about 1 second must only run when `isFastMode()` is false, or run a smaller version in fast mode (fewer documents, rounds, or iterations), like the neighboring tests do. Measure the time of the new test and name it in the pull request.
 
 Run one file like this, and repeat with `DEFAULT_STORAGE=dexie` and `DEFAULT_STORAGE=remote` when the change touches storages, attachments, or write paths:
 
