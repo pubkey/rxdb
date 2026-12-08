@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX key-compression did not decompress a field after a reopen when the name of the primary key was equal to a generated compressed key like `c`, by updating `jsonschema-key-compression` to `2.1.0`",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10020",
+            "linkText": "#10020"
+        }
+    ],
+    "priority": 4
+}
