@@ -191,6 +191,17 @@ export function wrappedAttachmentsCompressionStorage<Internals, InstanceCreation
                                 if (!attachmentWriteData.digest.startsWith(COMPRESSED_DIGEST_PREFIX)) {
                                     attachmentWriteData.digest = COMPRESSED_DIGEST_PREFIX + attachmentWriteData.digest;
                                 }
+                            } else if (
+                                !COMPRESSED_BLOBS.has(attachmentWriteData.data) &&
+                                attachmentWriteData.digest.startsWith(COMPRESSED_DIGEST_PREFIX)
+                            ) {
+                                /**
+                                 * The data is stored uncompressed, so the digest must not
+                                 * have the prefix, otherwise getAttachmentData() would decompress it.
+                                 * This happens when a schema migration writes an attachment
+                                 * that was compressed in the old schema but is not in the new one.
+                                 */
+                                attachmentWriteData.digest = attachmentWriteData.digest.substring(COMPRESSED_DIGEST_PREFIX.length);
                             }
                         })
                     );

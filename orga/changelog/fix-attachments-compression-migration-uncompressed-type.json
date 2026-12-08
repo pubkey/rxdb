@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX attachments-compression: a compressed attachment could not be read after a schema migration when the new schema no longer compresses its type",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9974",
+            "linkText": "#9974"
+        }
+    ],
+    "priority": 5
+}
