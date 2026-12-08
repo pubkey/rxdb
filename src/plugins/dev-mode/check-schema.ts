@@ -159,7 +159,7 @@ export function validateFieldsDeep(rxJsonSchema: RxJsonSchema<any>): true {
 
         // nested only
         if (isNested) {
-            if ((schemaObj as any).default) {
+            if (Object.prototype.hasOwnProperty.call(schemaObj, 'default')) {
                 throw newRxError('SC7', {
                     path
                 });

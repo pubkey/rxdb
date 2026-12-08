@@ -757,6 +757,35 @@ describe('rx-schema.test.ts', () => {
                         }
                     }));
                 });
+                it('throw SC7 when a falsy default is set on a non-first-level field', () => {
+                    [false, 0, '', null].forEach(defaultValue => {
+                        assert.throws(
+                            () => checkSchema({
+                                version: 0,
+                                primaryKey: 'id',
+                                type: 'object',
+                                properties: {
+                                    id: {
+                                        type: 'string',
+                                        maxLength: 100
+                                    },
+                                    nested: {
+                                        type: 'object',
+                                        properties: {
+                                            done: {
+                                                type: ['boolean', 'number', 'string', 'null'],
+                                                default: defaultValue
+                                            } as any
+                                        }
+                                    }
+                                },
+                                required: ['id']
+                            }),
+                            (err: any) => err.code === 'SC7',
+                            'default: ' + JSON.stringify(defaultValue)
+                        );
+                    });
+                });
                 it('throw when _id is not primary', () => {
                     assert.throws(() => checkSchema({
                         title: 'schema',
