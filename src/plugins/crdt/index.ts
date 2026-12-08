@@ -41,6 +41,7 @@ import type {
 } from '../../index.ts';
 import { mingoUpdater } from '../update/mingo-updater.ts';
 import { isRxDocument } from '../../rx-document.ts';
+import { isWriteAllowed } from '../../rx-collection-helper.ts';
 import { modifierFromPublicToInternal } from '../../incremental-write.ts';
 import { fillObjectWithDefaults, fillPrimaryKey } from '../../rx-schema-helper.ts';
 
@@ -797,6 +798,7 @@ export const RxDBcrdtPlugin: RxPlugin = {
                         setProperty(docData, crdtField, crdtDocField);
                         return docData;
                     });
+                    isWriteAllowed(collection);
                     const result = await collection.incrementalWriteQueue.addWrite(
                         doc._data,
                         async (docData: any) => {
