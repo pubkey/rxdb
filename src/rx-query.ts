@@ -383,7 +383,7 @@ export class RxQueryBase<
                     counter: this.collection._changeEventBuffer.getCounter()
                 };
             }
-        } else if (this.mangoQuery.limit !== 0) {
+        } else if (this.normalizedQuery.limit !== 0) {
             const resultWindowBuffer = getResultWindowBuffer<RxDocType>(this as any);
             if (resultWindowBuffer) {
                 /**
@@ -894,7 +894,7 @@ function __ensureEqual<RxDocType>(
                     ret = true; // true because results changed
                     rxQuery._setResultData(newCount as any);
                 }
-            } else if (rxQuery.mangoQuery.limit !== 0) {
+            } else if (rxQuery.normalizedQuery.limit !== 0) {
                 // 'find' or 'findOne' query, with limit 0 no event can change the empty result
                 const resultWindowBuffer = getResultWindowBuffer<RxDocType>(rxQuery as any);
                 const eventReduceResult = resultWindowBuffer ? calculateNewResultsWithResultWindowBuffer(

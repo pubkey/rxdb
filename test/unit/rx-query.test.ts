@@ -1301,6 +1301,25 @@ describe('rx-query.test.ts', () => {
 
             c.database.close();
         });
+        it('must use the limit of the query when the given query object gets another limit afterwards', async () => {
+            const c = await humansCollection.create(5);
+            const queryObj: MangoQuery<HumanDocumentType> = {
+                selector: {},
+                sort: [{ passportId: 'asc' }],
+                limit: 2
+            };
+            const query = c.find(queryObj);
+            queryObj.limit = 0;
+            assert.strictEqual((await query.exec()).length, 2);
+
+            // the result is updated by the event-reduce algorithm
+            await c.insert(schemaObjects.humanData('!!!!-first'));
+            const result = await query.exec();
+            assert.strictEqual(result.length, 2);
+            assert.strictEqual(result[0].passportId, '!!!!-first');
+
+            c.database.close();
+        });
         it('limit: 0 must return zero documents together with selector, sort, skip and index', async () => {
             const c = await humansCollection.create(5);
             const queries: MangoQuery<HumanDocumentType>[] = [

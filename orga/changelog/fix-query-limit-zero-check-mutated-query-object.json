@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX a query returned no documents when the `limit` of the object that was passed to `find()` was set to `0` after `find()` was called",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10042",
+            "linkText": "#10042"
+        }
+    ],
+    "priority": 3
+}
