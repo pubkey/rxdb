@@ -1263,6 +1263,26 @@ describe('replication-google-drive.test.ts', function () {
                 }
             }
         });
+        it('should not create peers from a read that was running when close() was called', async () => {
+            const otherState = new SignalingState(
+                options,
+                options.initData,
+                { wrtc }
+            );
+            await otherState.sendMessage({ i: 'exist' });
+
+            const state = new SignalingState(
+                options,
+                options.initData,
+                { wrtc }
+            );
+            state.close();
+            // resolves after the read that the constructor has started
+            await state.processNewMessages();
+            assert.strictEqual(state.peerBySenderId.size, 0);
+
+            otherState.close();
+        });
         it('should not skip a message that was sent in the same millisecond as an already read one', async () => {
             const processedMessageIds = new Set<string>();
             const signalingFolderId = options.initData.signalingFolderId;
