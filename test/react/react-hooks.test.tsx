@@ -171,6 +171,22 @@ describe('react-hooks.test.tsx', () => {
 
             await db.close();
         });
+        it('should return null after the database of the collection is closed', async () => {
+            const db = await createDatabase();
+            const { result } = renderHook(
+                () => useRxCollection<SimpleHumanDocumentType>('humans'),
+                { wrapper: createWrapper(db) }
+            );
+            await waitFor(() => {
+                assert.strictEqual(result.current, db.collections.humans);
+            });
+            const col = db.collections.humans;
+            await act(async () => {
+                await db.close();
+            });
+            assert.strictEqual(col.closed, true);
+            assert.strictEqual(result.current, null, 'closed collection must not be returned');
+        });
     });
 
     describe('useRxQuery', () => {
