@@ -205,7 +205,11 @@ const RxLocalDocumentPrototype: any = {
             Object
                 .entries(patch)
                 .forEach(([k, v]) => {
-                    docData[k] = v;
+                    if (typeof v === 'undefined') {
+                        delete docData[k];
+                    } else {
+                        docData[k] = v;
+                    }
                 });
             return docData;
         });
@@ -223,7 +227,11 @@ const RxLocalDocumentPrototype: any = {
             Object
                 .entries(patch)
                 .forEach(([k, v]) => {
-                    docData[k] = v;
+                    if (typeof v === 'undefined') {
+                        delete docData[k];
+                    } else {
+                        docData[k] = v;
+                    }
                 });
             return docData;
         });
