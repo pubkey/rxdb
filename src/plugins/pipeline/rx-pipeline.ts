@@ -110,10 +110,6 @@ export class RxPipeline<RxDocType> {
     error: any;
 
     private readonly closeFn = () => this.close();
-    private readonly destinationCloseFn = async () => {
-        await this.stop();
-        removeFromArray(this.source.onClose, this.closeFn);
-    };
 
     constructor(
         public readonly identifier: string,
@@ -143,7 +139,7 @@ export class RxPipeline<RxDocType> {
             const checkpointId = this.checkpointId;
             destination.onRemove.push(() => destination.database.closed ? undefined : removeCheckpointDoc(destination, checkpointId));
         }
-        this.destination.onClose.push(this.destinationCloseFn);
+        this.destination.onClose.push(this.closeFn);
         this.destination.awaitBeforeReads.add(this.waitBeforeWriteFn);
         this.subs.push(
             this.source.eventBulks$.pipe(
@@ -301,12 +297,6 @@ export class RxPipeline<RxDocType> {
     }
 
     async close() {
-        await this.stop();
-        removeFromArray(this.source.onClose, this.closeFn);
-        removeFromArray(this.destination.onClose, this.destinationCloseFn);
-    }
-
-    private async stop() {
         await this.processQueue;
         this.stopped = true;
         this.destination.awaitBeforeReads.delete(this.waitBeforeWriteFn);
@@ -320,6 +310,8 @@ export class RxPipeline<RxDocType> {
         this.somethingChanged.next({});
         this.subs.forEach(s => s.unsubscribe());
         await this.processQueue;
+        removeFromArray(this.source.onClose, this.closeFn);
+        removeFromArray(this.destination.onClose, this.closeFn);
     }
 
     /**
