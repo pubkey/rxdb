@@ -1,0 +1,10 @@
+{
+    "text": "FIX Google Drive and Microsoft OneDrive replication kept reading signaling messages and creating WebRTC peers on `visibilitychange` after the replication was canceled",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10031",
+            "linkText": "#10031"
+        }
+    ],
+    "priority": 4
+}

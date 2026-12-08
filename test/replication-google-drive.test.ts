@@ -1221,6 +1221,48 @@ describe('replication-google-drive.test.ts', function () {
             );
             await state.close();
         });
+        it('should not read new messages on visibilitychange after close()', async () => {
+            const g: any = globalThis;
+            const hadWindow = Object.prototype.hasOwnProperty.call(g, 'window');
+            const hadDocument = Object.prototype.hasOwnProperty.call(g, 'document');
+            const previousWindow = g.window;
+            const previousDocument = g.document;
+            if (!hadWindow) {
+                g.window = new EventTarget();
+            }
+            if (!hadDocument) {
+                g.document = new EventTarget();
+            }
+            try {
+                const state = new SignalingState(
+                    options,
+                    options.initData,
+                    { wrtc }
+                );
+                await state.processNewMessages();
+                state.close();
+
+                let resetCalls = 0;
+                state.resetReadLoop = () => {
+                    resetCalls++;
+                    return Promise.resolve();
+                };
+                g.window.dispatchEvent(new Event('online'));
+                g.document.dispatchEvent(new Event('visibilitychange'));
+                assert.strictEqual(resetCalls, 0);
+            } finally {
+                if (!hadWindow) {
+                    delete g.window;
+                } else {
+                    g.window = previousWindow;
+                }
+                if (!hadDocument) {
+                    delete g.document;
+                } else {
+                    g.document = previousDocument;
+                }
+            }
+        });
         it('should not skip a message that was sent in the same millisecond as an already read one', async () => {
             const processedMessageIds = new Set<string>();
             const signalingFolderId = options.initData.signalingFolderId;
