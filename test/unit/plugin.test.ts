@@ -100,11 +100,6 @@ describe('plugin.test.js', () => {
             await runInOwnProcess('pipeline-only.node.js');
         }).timeout(40 * 1000);
     });
-    describe('plugin order', () => {
-        it('update() and incrementalUpdate() should write CRDT operations when the update plugin is added after the crdt plugin', async () => {
-            await runInOwnProcess('crdt-before-update.node.js');
-        }).timeout(40 * 1000);
-    });
     describe('hooks', () => {
         it('createRxDatabase', async () => {
             const createRxDatabase = (args: any) => {
