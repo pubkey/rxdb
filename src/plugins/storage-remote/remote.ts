@@ -199,11 +199,15 @@ export function exposeRxStorageRemote(settings: RxStorageRemoteExposeSettings): 
         );
 
         let connectionClosed = false;
-        function closeThisConnection() {
+        let removeOnCloseHandler = () => { };
+        function closeThisConnection(removeHandler = true) {
             if (connectionClosed) {
                 return;
             }
             connectionClosed = true;
+            if (removeHandler) {
+                removeOnCloseHandler();
+            }
             subs.forEach(sub => sub.unsubscribe());
             ensureNotFalsy(state).connectionIds.delete(connectionId);
             instanceByFullName.delete(fullName);
@@ -222,7 +226,11 @@ export function exposeRxStorageRemote(settings: RxStorageRemoteExposeSettings): 
             if (connectionClosed) {
                 return;
             }
-            closeThisConnection();
+            /**
+             * Runs while the onClose handlers are iterated,
+             * so the handler must not be removed from that array here.
+             */
+            closeThisConnection(false);
             const closedSub = settings.messages$.pipe(
                 filter((subMsg: MessageToRemote) => subMsg.connectionId === connectionId)
             ).subscribe((message: MessageToRemote) => {
@@ -242,11 +250,15 @@ export function exposeRxStorageRemote(settings: RxStorageRemoteExposeSettings): 
         if ((settings as RxStorageRemoteExposeSettingsRxDatabase).database) {
             const database = (settings as RxStorageRemoteExposeSettingsRxDatabase).database;
             const collection = database.collections[collectionName];
-            if (collection) {
-                collection.onClose.push(() => closeThisConnectionOnInstanceClose());
-            } else {
-                database.onClose.push(() => closeThisConnectionOnInstanceClose());
-            }
+            const onCloseHandlers = collection ? collection.onClose : database.onClose;
+            const onCloseHandler = () => closeThisConnectionOnInstanceClose();
+            onCloseHandlers.push(onCloseHandler);
+            removeOnCloseHandler = () => {
+                const index = onCloseHandlers.indexOf(onCloseHandler);
+                if (index !== -1) {
+                    onCloseHandlers.splice(index, 1);
+                }
+            };
         }
 
         subs.push(
