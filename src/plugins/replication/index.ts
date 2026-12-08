@@ -25,6 +25,7 @@ import type {
     RxCollection,
     RxDocumentData,
     RxError,
+    RxDatabase,
     RxDocument,
     RxJsonSchema,
     RxReplicationConflict,
@@ -1050,6 +1051,22 @@ export function replicateRxCollection<RxDocType, CheckpointType>(
 }
 
 
+const WAITING_FOR_LEADERSHIP_BY_DATABASE: WeakMap<RxDatabase, Set<() => void>> = new WeakMap();
+function getWaitingForLeadership(database: RxDatabase): Set<() => void> {
+    return getFromMapOrCreate(
+        WAITING_FOR_LEADERSHIP_BY_DATABASE,
+        database,
+        () => {
+            const callbacks = new Set<() => void>();
+            database.waitForLeadership().then(() => {
+                WAITING_FOR_LEADERSHIP_BY_DATABASE.delete(database);
+                callbacks.forEach(fn => fn());
+            });
+            return callbacks;
+        }
+    );
+}
+
 export function startReplicationOnLeaderShip(
     waitForLeadership: boolean,
     replicationState: RxReplicationState<any, any>
@@ -1058,8 +1075,17 @@ export function startReplicationOnLeaderShip(
      * Always await this Promise to ensure that the current instance
      * is leader when waitForLeadership=true
      */
-    const mustWaitForLeadership = waitForLeadership && replicationState.collection.database.multiInstance;
-    const waitTillRun: Promise<any> = mustWaitForLeadership ? replicationState.collection.database.waitForLeadership() : PROMISE_RESOLVE_TRUE;
+    const database = replicationState.collection.database;
+    const mustWaitForLeadership = waitForLeadership && database.multiInstance;
+    const waitTillRun: Promise<any> = mustWaitForLeadership ? new Promise<void>(res => {
+        /**
+         * The leadership promise of a non-leader can stay pending forever,
+         * so the callback must be removable on cancel.
+         */
+        const waiting = getWaitingForLeadership(database);
+        waiting.add(res);
+        replicationState.onCancel.push(() => waiting.delete(res));
+    }) : PROMISE_RESOLVE_TRUE;
     return waitTillRun.then(() => {
         if (replicationState.isStopped()) {
             return;

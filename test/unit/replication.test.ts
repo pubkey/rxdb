@@ -1306,6 +1306,63 @@ describe('replication.test.ts', () => {
                 remoteCollection.database.close();
             });
         });
+        describe('waitForLeadership', () => {
+            it('should release canceled replications of an instance that is not the leader', async function () {
+                const gc = global.gc;
+                if (
+                    !gc ||
+                    !config.storage.hasMultiInstance ||
+                    config.storage.name.includes('random-delay')
+                ) {
+                    return;
+                }
+                this.timeout(60 * 1000);
+                const name = randomToken(10);
+                const leaderCollection = await humansCollection.createMultiInstance(name);
+                await leaderCollection.database.waitForLeadership();
+                const otherCollection = await humansCollection.createMultiInstance(name);
+                assert.strictEqual(otherCollection.database.isLeader(), false);
+
+                /**
+                 * The replication state is created and canceled in its own function scope
+                 * so that only the WeakRef points to it afterwards.
+                 */
+                async function startAndCancelReplication(): Promise<WeakRef<object>> {
+                    const replicationState = replicateRxCollection({
+                        collection: otherCollection,
+                        replicationIdentifier: randomToken(10),
+                        live: true,
+                        waitForLeadership: true,
+                        pull: {
+                            handler() {
+                                return Promise.resolve({ checkpoint: null, documents: [] });
+                            }
+                        }
+                    });
+                    const ref = new WeakRef(replicationState);
+                    await replicationState.cancel();
+                    return ref;
+                }
+                const weakRefs: WeakRef<object>[] = [];
+                for (let i = 0; i < 3; i++) {
+                    weakRefs.push(await startAndCancelReplication());
+                }
+
+                const intervalId = setInterval(() => gc(), 100);
+                try {
+                    await waitUntil(
+                        () => weakRefs.every(ref => !ref.deref()),
+                        10 * 1000,
+                        100
+                    );
+                } finally {
+                    clearInterval(intervalId);
+                }
+
+                await leaderCollection.database.close();
+                await otherCollection.database.close();
+            });
+        });
         describe('.awaitInSync()', () => {
             it('should resolve after some time', async () => {
                 const { localCollection, remoteCollection } = await getTestCollections({ local: isFastMode() ? 2 : 5, remote: isFastMode() ? 2 : 5 });

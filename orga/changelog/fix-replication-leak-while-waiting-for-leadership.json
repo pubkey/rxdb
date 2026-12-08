@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX canceled replications stayed in memory when the database instance was not the leader and `waitForLeadership` was `true`",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/TODO",
+            "linkText": "#TODO"
+        }
+    ],
+    "priority": 5
+}
