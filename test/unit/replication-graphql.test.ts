@@ -1797,7 +1797,7 @@ describe('replication-graphql.test.ts', () => {
 
                 await replicationStateA.cancel();
                 await replicationStateB.cancel();
-                await server.close();
+                await server.close(true);
                 await collectionA.database.close();
                 await collectionB.database.close();
             });
