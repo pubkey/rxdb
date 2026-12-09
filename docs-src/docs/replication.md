@@ -169,6 +169,28 @@ The returned [RxReplicationState](./rx-replication-state.md) lets you observe er
 
 Instead of writing the handlers yourself, you can also use one of the replication plugins that already implement them, like the [HTTP replication](./replication-http.md), the [GraphQL replication](./replication-graphql.md), or the [WebSocket replication](./replication-websocket.md).
 
+## Push Context
+
+A collection can declare a `pushContext` schema for metadata tied to a local write. For example, a collection can allow a priority for processing the write on the server.
+
+```ts
+const pushContext = {
+    type: 'object',
+    properties: {
+        priority: { type: 'string', enum: ['high', 'low'] }
+    },
+    additionalProperties: false
+} as const;
+
+// Register the collection with this top-level schema option.
+await db.addCollections({ items: { schema: { ...itemSchema, pushContext } } });
+await db.items.insert({ id: 'item-1', value: 1, pushContext: { priority: 'high' } });
+```
+
+RxDB keeps the context with the local write. The document returned by queries contains the normal document fields. The push handler receives an optional `pushContextForRow` callback as its second argument. Use `pushContextForRow?.(row)?.data` to read the pending context and include it in the request where your server expects it. GraphQL push query builders receive the same callback.
+
+A failed push or a conflict leaves the context pending. RxDB continues attaching it when the write is retried and tracks acknowledgement independently for each replication. If several local writes are coalesced, the latest write determines the context. A request can reach the server before its acknowledgement reaches the client, so server-side effects should be safe to repeat.
+
 ## Multi Tab support
 
 For better performance, the replication runs only in one instance when RxDB is used in multiple browser tabs or Node.js processes.

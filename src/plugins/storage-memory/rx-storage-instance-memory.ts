@@ -7,6 +7,7 @@ import {
     getStartIndexStringFromUpperBound
 } from '../../custom-index.ts';
 import { getPrimaryFieldOfPrimaryKey } from '../../rx-schema-helper.ts';
+import { getSchemaWithoutPushContext } from '../../push-context.ts';
 import {
     categorizeBulkWriteRows
 } from '../../rx-storage-helper.ts';
@@ -663,7 +664,7 @@ export function createMemoryStorageInstance<RxDocType>(
          */
         if (
             params.devMode &&
-            !deepEqual(internals.schema, params.schema)
+            !deepEqual(getSchemaWithoutPushContext(internals.schema), getSchemaWithoutPushContext(params.schema))
         ) {
             throw new Error('storage was already created with a different schema');
         }

@@ -67,7 +67,8 @@ export class IncrementalWriteQueue<RxDocType> {
         public readonly primaryPath: StringKeys<RxDocumentData<RxDocType>>,
         // can be used to run hooks etc.
         public readonly preWrite: (newData: RxDocumentData<RxDocType>, oldData: RxDocumentData<RxDocType>) => MaybePromise<void>,
-        public readonly postWrite: (docData: RxDocumentData<RxDocType>) => void
+        public readonly postWrite: (docData: RxDocumentData<RxDocType>) => void,
+        public readonly hasPushContext = false
 
     ) { }
 
@@ -171,14 +172,11 @@ export class IncrementalWriteQueue<RxDocType> {
                         const items: IncrementalWriteQueueItem<RxDocType>[] = [];
                         for (const item of allItems) {
                             try {
-                                newData = await item.modifier(
-                                    /**
-                                     * We have to clone() each time because the modifier
-                                     * might throw while it already changed some properties
-                                     * of the document.
-                                     */
-                                    clone(newData)
-                                ) as any;
+                                const input = clone(newData);
+                                if (this.hasPushContext) {
+                                    delete (input as { pushContext?: unknown; }).pushContext;
+                                }
+                                newData = await item.modifier(input) as RxDocumentData<RxDocType>;
                                 items.push(item);
                             } catch (err: any) {
                                 item.reject(err);

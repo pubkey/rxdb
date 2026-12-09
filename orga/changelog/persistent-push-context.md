@@ -1,0 +1,1 @@
+ADD replication: Add schema-typed pushContext to local writes. A collection schema with pushContext enables it for that collection's push replications. Preserve it through push retries and conflict resolution. Persist acknowledgement per replication so a lost checkpoint can be recovered without resending acknowledged context.

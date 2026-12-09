@@ -8,6 +8,7 @@ import {
     blobToString,
     createBlobFromBase64,
     deepEqual,
+    clone,
     flatClone,
     hasOwnProperty,
     setOwnProperty
@@ -21,7 +22,10 @@ import type {
     RxAttachmentCreator,
     RxAttachmentWriteData,
     RxCollection,
-    RxAttachmentCreatorBase64
+    RxAttachmentCreatorBase64,
+    RxRemoveOptions,
+    RxPushContextOf,
+    RxWriteInput
 } from '../../types/index.d.ts';
 import {
     assignMethodsToAttachment,
@@ -57,13 +61,14 @@ export class RxAttachment {
         assignMethodsToAttachment(this);
     }
 
-    remove(): Promise<void> {
+    remove(options?: RxRemoveOptions): Promise<void> {
         isWriteAllowed(this.doc.collection);
+        const pushContext = this.doc.collection.schema.hasPushContext ? clone(options?.pushContext) : undefined;
         return this.doc.collection.incrementalWriteQueue.addWrite(
             this.doc._data,
             docWriteData => {
                 delete docWriteData._attachments[this.id];
-                return docWriteData;
+                return pushContext === undefined ? docWriteData : { ...docWriteData, pushContext };
             }
         ).then(() => { });
     }
@@ -113,7 +118,7 @@ export function fromStorageInstanceResult<RxDocType>(
 
 async function _putAttachmentsImpl<RxDocType>(
     doc: RxDocument<RxDocType>,
-    attachments: RxAttachmentCreator[]
+    attachments: RxWriteInput<RxAttachmentCreator, RxDocType>[]
 ): Promise<RxAttachment[]> {
     ensureSchemaSupportsAttachments(doc);
     isWriteAllowed(doc.collection);
@@ -122,6 +127,7 @@ async function _putAttachmentsImpl<RxDocType>(
         return [];
     }
 
+    const pushContext = doc.collection.schema.hasPushContext ? clone(attachments.at(-1)?.pushContext) : undefined;
     const prepared = await Promise.all(
         attachments.map(async (att) => ({
             id: att.id,
@@ -144,7 +150,7 @@ async function _putAttachmentsImpl<RxDocType>(
                     digest: att.digest
                 });
             }
-            return docWriteData;
+            return pushContext === undefined ? docWriteData : { ...docWriteData, pushContext };
         }
     );
 
@@ -167,7 +173,7 @@ async function _putAttachmentsImpl<RxDocType>(
 
 export async function putAttachment<RxDocType>(
     this: RxDocument<RxDocType>,
-    attachmentData: RxAttachmentCreator
+    attachmentData: RxWriteInput<RxAttachmentCreator, RxDocType>
 ): Promise<RxAttachment> {
     const results = await _putAttachmentsImpl(this, [attachmentData]);
     return results[0];
@@ -175,14 +181,16 @@ export async function putAttachment<RxDocType>(
 
 export async function putAttachmentBase64<RxDocType>(
     this: RxDocument<RxDocType>,
-    attachmentData: RxAttachmentCreatorBase64
+    attachmentData: RxWriteInput<RxAttachmentCreatorBase64, RxDocType>
 ) {
     ensureSchemaSupportsAttachments(this);
+    const pushContext = clone<RxPushContextOf<RxDocType> | undefined>(attachmentData.pushContext);
     const blob = await createBlobFromBase64(attachmentData.data, attachmentData.type);
     return this.putAttachment({
         id: attachmentData.id,
         type: attachmentData.type,
-        data: blob
+        data: blob,
+        pushContext
     });
 }
 
@@ -191,7 +199,7 @@ export async function putAttachmentBase64<RxDocType>(
  */
 export function putAttachments<RxDocType>(
     this: RxDocument<RxDocType>,
-    attachments: RxAttachmentCreator[]
+    attachments: RxWriteInput<RxAttachmentCreator, RxDocType>[]
 ): Promise<RxAttachment[]> {
     return _putAttachmentsImpl(this, attachments);
 }

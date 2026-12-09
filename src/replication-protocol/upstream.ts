@@ -11,7 +11,6 @@ import type {
     EventBulk,
     RxDocumentData,
     RxError,
-    RxReplicationWriteToMasterRow,
     RxStorageChangeEvent,
     RxStorageInstanceReplicationState,
     RxStorageReplicationMeta,
@@ -43,6 +42,9 @@ import {
 } from './meta-instance.ts';
 import { fillWriteDataForAttachmentsChange } from '../plugins/attachments/index.ts';
 import { newRxError } from '../rx-error.ts';
+import { isSamePushContextRevision } from '../push-context.ts';
+import { persistPushContextAcknowledgement, PUSH_CONTEXT } from './push-context.ts';
+import type { PushRowWithContext } from './push-context.ts';
 
 /**
  * Writes all document changes from the fork to the master.
@@ -70,6 +72,8 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
     }
 
     const replicationHandler = state.input.replicationHandler;
+    const hasPushContext = !state.skipStoringPullMeta &&
+        !!state.input.forkInstance.schema.properties._meta?.properties?.pushContext;
     state.streamQueue.up = state.streamQueue.up.then(() => {
         return upstreamInitialSync().then(() => {
             return processTasks();
@@ -86,6 +90,7 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
         time: number;
     };
     const openTasks: TaskWithTime[] = [];
+    const pendingPushContextAcknowledgements = new Set<string>();
     let persistenceQueue: Promise<boolean> = PROMISE_RESOLVE_FALSE;
     const nonPersistedFromMaster: {
         checkpoint?: CheckpointType;
@@ -316,6 +321,9 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
              * these documents from the storage again when the replication is restarted.
              */
             function rememberCheckpointBeforeReturn() {
+                if (pendingPushContextAcknowledgements.size > 0) {
+                    return;
+                }
                 return setCheckpoint(
                     state,
                     'up',
@@ -334,7 +342,7 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
                 docIds
             );
 
-            const writeRowsToMaster: ById<RxReplicationWriteToMasterRow<RxDocType>> = Object.create(null);
+            const writeRowsToMaster: ById<PushRowWithContext<RxDocType>> = Object.create(null);
             const writeRowsToMasterIds: string[] = [];
             const writeRowsToMeta: BulkWriteRowById<RxStorageReplicationMeta<RxDocType, any>> = Object.create(null);
             const forkStateById: ById<RxDocumentData<RxDocType>> = Object.create(null);
@@ -345,13 +353,21 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
                     forkStateById[docId] = fullDocData;
                     const docData: WithDeleted<RxDocType> = writeDocToDocState(fullDocData, state.hasAttachments, !!state.input.keepMeta);
                     const assumedMasterDoc = assumedMasterState[docId];
+                    const pushContext = hasPushContext ? fullDocData._meta.pushContext : undefined;
+                    const pendingPushContext = pushContext && !isSamePushContextRevision(
+                        pushContext.sourceRevision,
+                        assumedMasterDoc?.metaDocument._meta.acknowledgedPushContextRevision
+                    ) ? pushContext : undefined;
+                    if (!pendingPushContext) {
+                        pendingPushContextAcknowledgements.delete(docId);
+                    }
 
                     /**
                      * If the master state is equal to the
                      * fork state, we can assume that the document state is already
                      * replicated.
                      */
-                    if (
+                    if (!pendingPushContext && (
                         (
                             assumedMasterDoc &&
                             // if the isResolvedConflict is correct, we do not have to compare the documents.
@@ -376,7 +392,7 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
                             (assumedMasterDoc.docData as any)._rev &&
                             getHeightOfRevision(fullDocData._rev) === fullDocData._meta[state.input.identifier]
                         )
-                    ) {
+                    )) {
                         return;
                     }
 
@@ -386,6 +402,9 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
                         assumedMasterState: assumedMasterDoc ? assumedMasterDoc.docData : undefined,
                         newDocumentState: docData
                     };
+                    if (pendingPushContext) {
+                        writeRowsToMaster[docId][PUSH_CONTEXT] = pendingPushContext;
+                    }
                     writeRowsToMeta[docId] = await getMetaWriteRow(
                         state,
                         docData,
@@ -407,7 +426,7 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
              * The replicationHandler.masterWrite() can change the rows.
              * The conflict handler must get the states of the fork.
              */
-            const writeRowsBeforeMasterWrite: ById<RxReplicationWriteToMasterRow<RxDocType>> = Object.create(null);
+            const writeRowsBeforeMasterWrite: ById<PushRowWithContext<RxDocType>> = Object.create(null);
 
             /**
              * To always respect the push.batchSize,
@@ -485,6 +504,11 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
                      * does not keep retrying them.
                      */
                     if (writeRowsToMaster[docId].newDocumentState !== null) {
+                        const pushContext = writeRowsToMaster[docId][PUSH_CONTEXT];
+                        if (pushContext) {
+                            writeRowsToMeta[docId].document._meta.acknowledgedPushContextRevision = pushContext.sourceRevision;
+                            pendingPushContextAcknowledgements.add(docId);
+                        }
                         state.events.processed.up.next(writeRowsToMaster[docId]);
                     }
                     useWriteRowsToMeta.push(writeRowsToMeta[docId]);
@@ -492,10 +516,20 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
             });
 
             if (!state.skipStoringPullMeta && useWriteRowsToMeta.length > 0) {
-                await state.input.metaInstance.bulkWrite(
+                const writeResult = await state.input.metaInstance.bulkWrite(
                     stripAttachmentsDataFromMetaWriteRows(state, useWriteRowsToMeta),
                     'replication-up-write-meta'
                 );
+                for (const error of writeResult.error) {
+                    const row = writeRowsToMaster[error.writeRow.document.itemId];
+                    const pushContext = row && row.newDocumentState !== null ? row[PUSH_CONTEXT] : undefined;
+                    if (pushContext) {
+                        await persistPushContextAcknowledgement(state, error, pushContext.sourceRevision);
+                    }
+                }
+                for (const row of useWriteRowsToMeta) {
+                    pendingPushContextAcknowledgements.delete(row.document.itemId);
+                }
                 // TODO what happens when we have conflicts here?
             }
 

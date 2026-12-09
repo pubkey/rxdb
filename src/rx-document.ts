@@ -33,8 +33,10 @@ import type {
     RxDocumentData,
     RxDocumentWriteData,
     UpdateQuery,
-    CRDTEntry,
-    ModifyFunction
+    CRDTWrite,
+    ModifyFunction,
+    RxRemoveOptions,
+    RxWriteInput
 } from './types/index.d.ts';
 import { overwritable } from './overwritable.ts';
 import { getSchemaByObjectPath } from './rx-schema-helper.ts';
@@ -42,6 +44,7 @@ import { getWrittenDocumentsFromBulkWriteResponse, throwIfIsStorageWriteError } 
 import { modifierFromPublicToInternal } from './incremental-write.ts';
 import { isWriteAllowed } from './rx-collection-helper.ts';
 import { isNewerDocumentState } from './doc-cache.ts';
+import { snapshotWriteContext, movePushContextToMeta } from './push-context.ts';
 
 export const basePrototype = {
     get primaryPath() {
@@ -281,13 +284,13 @@ export const basePrototype = {
      * @overwritten by plugin (optional)
      * @param updateObj mongodb-like syntax
      */
-    update(_updateObj: UpdateQuery<any>) {
+    update(_updateObj: RxWriteInput<UpdateQuery<any>>) {
         throw pluginMissing('update');
     },
-    incrementalUpdate(_updateObj: UpdateQuery<any>) {
+    incrementalUpdate(_updateObj: RxWriteInput<UpdateQuery<any>>) {
         throw pluginMissing('update');
     },
-    updateCRDT(_updateObj: CRDTEntry<any> | CRDTEntry<any>[]) {
+    updateCRDT(_updateObj: CRDTWrite<any>) {
         throw pluginMissing('crdt');
     },
     putAttachment() {
@@ -309,7 +312,6 @@ export const basePrototype = {
     async modify<RxDocType>(
         this: RxDocument<RxDocType>,
         mutationFunction: ModifyFunction<RxDocType>,
-        // used by some plugins that wrap the method
         _context?: string
     ): Promise<RxDocument> {
         const oldData = this._data;
@@ -324,7 +326,6 @@ export const basePrototype = {
     incrementalModify(
         this: RxDocument,
         mutationFunction: ModifyFunction<any>,
-        // used by some plugins that wrap the method
         _context?: string
     ): Promise<RxDocument> {
         isWriteAllowed(this.collection);
@@ -336,7 +337,7 @@ export const basePrototype = {
 
     patch<RxDocType>(
         this: RxDocument<RxDocType>,
-        patch: Partial<RxDocType>
+        patch: RxWriteInput<Partial<RxDocType>, RxDocType>
     ) {
         const oldData = this._data;
         const newData = clone(oldData);
@@ -357,11 +358,12 @@ export const basePrototype = {
      */
     incrementalPatch<RxDocumentType = any>(
         this: RxDocument<RxDocumentType>,
-        patch: Partial<RxDocumentType>
+        patch: RxWriteInput<Partial<RxDocumentType>, RxDocumentType>
     ): Promise<RxDocument<RxDocumentType>> {
+        const input = snapshotWriteContext(patch, this.collection.schema.hasPushContext);
         return this.incrementalModify((docData) => {
             Object
-                .entries(patch)
+                .entries(input)
                 .forEach(([k, v]) => {
                     if (typeof v === 'undefined') {
                         delete (docData as any)[k];
@@ -417,7 +419,7 @@ export const basePrototype = {
      * Notice that there is no hard delete,
      * instead deleted documents get flagged with _deleted=true.
      */
-    async remove(this: RxDocument): Promise<RxDocument> {
+    async remove(this: RxDocument, options?: RxRemoveOptions): Promise<RxDocument> {
         if (this.deleted) {
             return Promise.reject(newRxError('DOC13', {
                 document: this,
@@ -425,7 +427,9 @@ export const basePrototype = {
             }));
         }
 
-        const removeResult = await this.collection.bulkRemove([this]);
+        const removeResult = await this.collection.bulkRemove([
+            options?.pushContext === undefined ? this : { document: this, pushContext: options.pushContext }
+        ]);
         if (removeResult.error.length > 0) {
             const error = removeResult.error[0];
             throwIfIsStorageWriteError(
@@ -437,11 +441,12 @@ export const basePrototype = {
         }
         return removeResult.success[0];
     },
-    incrementalRemove(this: RxDocument): Promise<RxDocument> {
+    incrementalRemove(this: RxDocument, options?: RxRemoveOptions): Promise<RxDocument> {
+        const pushContext = this.collection.schema.hasPushContext ? clone(options?.pushContext) : undefined;
         return this.incrementalModify(async (docData) => {
             await this.collection._runHooks('pre', 'remove', docData, this);
             docData._deleted = true;
-            return docData;
+            return pushContext === undefined ? docData : { ...docData, pushContext };
         }).then(async (newDoc) => {
             await this.collection._runHooks('post', 'remove', newDoc._data, newDoc);
             return newDoc;
@@ -513,6 +518,7 @@ export function beforeDocumentUpdateWrite<RxDocType>(
         oldData._meta,
         newData._meta
     );
+    movePushContextToMeta(newData, collection.schema.hasPushContext);
 
     // ensure modifications are ok
     if (overwritable.isDevMode()) {

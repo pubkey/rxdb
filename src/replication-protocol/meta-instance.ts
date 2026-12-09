@@ -3,6 +3,7 @@ import {
     getComposedPrimaryKeyOfDocumentData,
     getLengthOfPrimaryKey
 } from '../rx-schema-helper.ts';
+import { getSchemaWithoutPushContext } from '../push-context.ts';
 import { flatCloneDocWithMeta } from '../rx-storage-helper.ts';
 import type {
     BulkWriteRow,
@@ -78,7 +79,7 @@ export function getRxReplicationMetaInstanceSchema<RxDocType, CheckpointType>(
             },
             docData: {
                 type: 'object',
-                properties: replicatedDocumentsSchema.properties
+                properties: getSchemaWithoutPushContext(replicatedDocumentsSchema).properties
             },
             isResolvedConflict: {
                 type: 'string'

@@ -76,8 +76,13 @@ export type ReplicationPullOptions<RxDocType, CheckpointType> = {
  * Returns the current master state of all conflicting writes,
  * so that they can be resolved on the client.
  */
+export type RxPushContextForRow = (
+    row: RxReplicationWriteToMasterRow<unknown>
+) => import('../rx-document.d.ts').RxStoredPushContext | undefined;
+
 export type ReplicationPushHandler<RxDocType> = (
-    docs: RxReplicationWriteToMasterRow<RxDocType>[]
+    docs: RxReplicationWriteToMasterRow<RxDocType>[],
+    pushContextForRow?: RxPushContextForRow
 ) => Promise<WithDeleted<RxDocType>[]>;
 export type ReplicationPushOptions<RxDocType> = {
     /**
@@ -86,7 +91,6 @@ export type ReplicationPushOptions<RxDocType> = {
      * On error, all documents are send again at later time.
      */
     handler: ReplicationPushHandler<RxDocType>;
-
 
     /**
      * A modifier that runs on all pushed documents before

@@ -25,7 +25,8 @@ export type RxGraphQLReplicationQueryBuilderResponse =
     Promise<RxGraphQLReplicationQueryBuilderResponseObject>;
 export type RxGraphQLReplicationPushQueryBuilder = (
     // typed 'any' because the data might be modified by the push.modifier.
-    rows: RxReplicationWriteToMasterRow<any>[]
+    rows: RxReplicationWriteToMasterRow<any>[],
+    pushContextForRow?: import('./replication.d.ts').RxPushContextForRow
 ) => RxGraphQLReplicationQueryBuilderResponse;
 
 export type RxGraphQLPullWSOptions = Omit<ClientOptions, 'url' | 'shouldRetry' | 'webSocketImpl'>;

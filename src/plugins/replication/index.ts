@@ -75,6 +75,7 @@ import {
 } from '../../rx-database-internal-store.ts';
 import { addRxPlugin } from '../../plugin.ts';
 import { hasEncryption } from '../../rx-storage-helper.ts';
+import { pushContextForRow } from '../../replication-protocol/push-context.ts';
 import { overwritable } from '../../overwritable.ts';
 import {
     runAsyncPluginHooks
@@ -469,7 +470,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
 
                     while (!done && !this.isStoppedOrPaused()) {
                         try {
-                            result = await this.push.handler(useRows);
+                            result = await this.push.handler(useRows, pushContextForRow);
                             /**
                              * It is a common problem that people have wrongly behaving backend
                              * that do not return an array with the conflicts on push requests.

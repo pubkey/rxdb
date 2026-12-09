@@ -1,6 +1,7 @@
 import { AsTyped } from 'as-typed';
 import type { CRDTSchemaOptions } from './plugins/crdt.d.ts';
 import type { StringKeys } from './util.d.ts';
+import type { RxDocumentWithPushContext } from './rx-document.d.ts';
 
 /**
  * @link https://github.com/types/lib-json-schema/blob/master/v4/index.d.ts
@@ -351,10 +352,14 @@ export type RxJsonSchema<
      * @example { field: 'crdts' }
      */
     crdt?: CRDTSchemaOptions<RxDocType>;
+    pushContext?: JsonSchema & { type: 'object'; };
 };
 
 /**
  * Used to aggregate the document type from the schema.
  * @link https://github.com/pubkey/rxdb/discussions/3467
  */
-export type ExtractDocumentTypeFromTypedRxJsonSchema<TypedRxJsonSchema> = AsTyped<TypedRxJsonSchema>;
+export type ExtractDocumentTypeFromTypedRxJsonSchema<TypedRxJsonSchema> =
+    TypedRxJsonSchema extends { pushContext: infer ContextSchema; }
+        ? RxDocumentWithPushContext<AsTyped<TypedRxJsonSchema>, AsTyped<ContextSchema>>
+        : AsTyped<TypedRxJsonSchema>;

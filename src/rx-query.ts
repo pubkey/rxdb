@@ -49,6 +49,9 @@ import type {
     RxDocumentData,
     QueryMatcher,
     ModifyFunction,
+    RxRemoveOptions,
+    RxWriteInput,
+    UpdateQuery,
     RxStorageChangeEvent,
     RxStorageWriteError,
     Reactified
@@ -592,7 +595,9 @@ export class RxQueryBase<
      * deletes all found documents
      * @return promise with deleted documents
      */
-    async remove(throwIfMissing?: boolean): Promise<RxQueryResult> {
+    async remove(options?: boolean | RxRemoveOptions<RxDocType>): Promise<RxQueryResult> {
+        const throwIfMissing = options === true;
+        const writeOptions = typeof options === 'object' ? options : undefined;
         if (throwIfMissing && this.op !== 'findOne') {
             throw newRxError('QU9', {
                 collection: this.collection.name,
@@ -601,41 +606,35 @@ export class RxQueryBase<
             });
         }
         const docs = await this.exec();
-        if (Array.isArray(docs)) {
-            const result = await this.collection.bulkRemove(docs);
-            if (result.error.length > 0) {
-                throwQueryRemoveError(this.collection, result.error[0]);
-            } else {
-                return result.success as any;
-            }
-        } else if (docs instanceof Map) {
-            const docsArray = [...docs.values()];
-            const result = await this.collection.bulkRemove(docsArray as any);
+        if (Array.isArray(docs) || docs instanceof Map) {
+            const documents = Array.isArray(docs) ? docs : Array.from(docs.values());
+            const pushContext = writeOptions?.pushContext;
+            const result = await this.collection.bulkRemove(pushContext === undefined
+                ? documents
+                : documents.map(document => ({ document, pushContext })));
             if (result.error.length > 0) {
                 throwQueryRemoveError(this.collection, result.error[0]);
             }
-            const resultMap = new Map();
-            result.success.forEach((doc: any) => resultMap.set(doc.primary, doc));
-            return resultMap as any;
-        } else {
-            // findOne() can return null when no document matches
-            if (!docs) {
-                if (throwIfMissing) {
-                    throw newRxError('QU10', {
-                        collection: this.collection.name,
-                        query: this.mangoQuery,
-                        op: this.op
-                    });
-                }
-                return null as any;
-            }
-            return (docs as any).remove();
+            return (docs instanceof Map
+                ? new Map(result.success.map(doc => [doc.primary, doc]))
+                : result.success) as RxQueryResult;
         }
+        if (!docs) {
+            if (throwIfMissing) {
+                throw newRxError('QU10', {
+                    collection: this.collection.name,
+                    query: this.mangoQuery,
+                    op: this.op
+                });
+            }
+            return null as RxQueryResult;
+        }
+        return (docs as RxDocument<RxDocType>).remove(writeOptions) as Promise<RxQueryResult>;
     }
-    incrementalRemove(): Promise<RxQueryResult> {
+    incrementalRemove(options?: RxRemoveOptions<RxDocType>): Promise<RxQueryResult> {
         return runQueryUpdateFunction(
             this.asRxQuery,
-            (doc) => doc.incrementalRemove(),
+            (doc) => doc.incrementalRemove(options),
         );
     }
 
@@ -651,17 +650,17 @@ export class RxQueryBase<
      * updates all found documents
      * @overwritten by plugin (optional)
      */
-    update(_updateObj: any): Promise<RxQueryResult> {
+    update(_updateObj: RxWriteInput<UpdateQuery<RxDocType>, RxDocType>): Promise<RxQueryResult> {
         throw pluginMissing('update');
     }
 
-    patch(patch: Partial<RxDocType>): Promise<RxQueryResult> {
+    patch(patch: RxWriteInput<Partial<RxDocType>, RxDocType>): Promise<RxQueryResult> {
         return runQueryUpdateFunction(
             this.asRxQuery,
             (doc) => doc.patch(patch),
         );
     }
-    incrementalPatch(patch: Partial<RxDocType>): Promise<RxQueryResult> {
+    incrementalPatch(patch: RxWriteInput<Partial<RxDocType>, RxDocType>): Promise<RxQueryResult> {
         return runQueryUpdateFunction(
             this.asRxQuery,
             (doc) => doc.incrementalPatch(patch),

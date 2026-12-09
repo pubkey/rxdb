@@ -11,9 +11,9 @@ import type {
     RxAttachmentCreatorBase64
 } from './rx-attachment.d.ts';
 import type { RxDocumentData, WithDeleted } from './rx-storage.d.ts';
-import type { DeepReadonly, MaybePromise, PlainJsonValue } from './util.d.ts';
+import type { DeepReadonly, MaybePromise, PlainJsonValue, PlainSimpleJsonObject } from './util.d.ts';
 import type { UpdateQuery } from './plugins/update.d.ts';
-import type { CRDTEntry } from './plugins/crdt.d.ts';
+import type { CRDTWrite } from './plugins/crdt.d.ts';
 import type { Reactified } from './plugins/reactivity.d.ts';
 
 
@@ -61,7 +61,37 @@ type ExtendPopulate<RxDocumentType> = {
  */
 export type ModifyFunction<RxDocumentType> = (
     doc: WithDeleted<RxDocumentType>
-) => MaybePromise<WithDeleted<RxDocumentType>> | MaybePromise<RxDocumentType>;
+) => MaybePromise<RxWriteInput<RxDocumentType | WithDeleted<RxDocumentType>, RxDocumentType>>;
+
+declare const RX_PUSH_CONTEXT_TYPE: unique symbol;
+export type RxDocumentWithPushContext<Doc, Context> = Doc & { readonly [RX_PUSH_CONTEXT_TYPE]?: Context; };
+
+export type RxPushContextOf<Doc> = typeof RX_PUSH_CONTEXT_TYPE extends keyof Doc
+    ? Extract<NonNullable<Doc[typeof RX_PUSH_CONTEXT_TYPE]>, PlainSimpleJsonObject>
+    : PlainSimpleJsonObject;
+
+export type RxWriteInput<Doc, Source = Doc> = Doc & ('pushContext' extends keyof Doc ? {} : {
+    pushContext?: RxPushContextOf<Source>;
+});
+
+export type RxRemoveOptions<Doc = {}> = {
+    pushContext?: RxPushContextOf<Doc>;
+};
+
+export type RxBulkRemoveEntry<Doc, OrmMethods = {}, Reactivity = unknown> =
+    | string
+    | RxDocument<Doc, OrmMethods, Reactivity>
+    | ({ id: string; } | { document: RxDocument<Doc, OrmMethods, Reactivity>; }) & RxRemoveOptions<Doc>;
+
+export type RxPushContextRevision = {
+    rev: string;
+    lwt: number;
+};
+
+export type RxStoredPushContext = {
+    data: PlainSimpleJsonObject;
+    sourceRevision: RxPushContextRevision;
+};
 
 /**
  * Meta data that is attached to each document by RxDB.
@@ -72,6 +102,8 @@ export type RxDocumentMeta = {
      * Unix epoch in milliseconds.
      */
     lwt: number;
+    pushContext?: RxStoredPushContext | false;
+    acknowledgedPushContextRevision?: RxPushContextRevision;
 
     /**
      * The replication plugins "tags" the origin
@@ -135,26 +167,26 @@ export declare interface RxDocumentBase<RxDocType, OrmMethods = {}, Reactivity =
     /**
      * patches the given properties
      */
-    patch(patch: Partial<RxDocType>): Promise<RxDocument<RxDocType, OrmMethods, Reactivity>>;
-    incrementalPatch(patch: Partial<RxDocType>): Promise<RxDocument<RxDocType, OrmMethods, Reactivity>>;
+    patch(patch: RxWriteInput<Partial<RxDocType>, RxDocType>): Promise<RxDocument<RxDocType, OrmMethods, Reactivity>>;
+    incrementalPatch(patch: RxWriteInput<Partial<RxDocType>, RxDocType>): Promise<RxDocument<RxDocType, OrmMethods, Reactivity>>;
 
-    update(updateObj: UpdateQuery<RxDocType>): Promise<RxDocument<RxDocType, OrmMethods, Reactivity>>;
-    incrementalUpdate(updateObj: UpdateQuery<RxDocType>): Promise<RxDocument<RxDocType, OrmMethods, Reactivity>>;
+    update(updateObj: RxWriteInput<UpdateQuery<RxDocType>, RxDocType>): Promise<RxDocument<RxDocType, OrmMethods, Reactivity>>;
+    incrementalUpdate(updateObj: RxWriteInput<UpdateQuery<RxDocType>, RxDocType>): Promise<RxDocument<RxDocType, OrmMethods, Reactivity>>;
 
-    updateCRDT(updateObj: CRDTEntry<RxDocType> | CRDTEntry<RxDocType>[]): Promise<RxDocument<RxDocType, OrmMethods, Reactivity>>;
+    updateCRDT(updateObj: CRDTWrite<RxDocType>): Promise<RxDocument<RxDocType, OrmMethods, Reactivity>>;
 
-    remove(): Promise<RxDocument<RxDocType, OrmMethods, Reactivity>>;
-    incrementalRemove(): Promise<RxDocument<RxDocType, OrmMethods, Reactivity>>;
+    remove(options?: RxRemoveOptions<RxDocType>): Promise<RxDocument<RxDocType, OrmMethods, Reactivity>>;
+    incrementalRemove(options?: RxRemoveOptions<RxDocType>): Promise<RxDocument<RxDocType, OrmMethods, Reactivity>>;
 
     // attachments
     putAttachment(
-        creator: RxAttachmentCreator
+        creator: RxWriteInput<RxAttachmentCreator, RxDocType>
     ): Promise<RxAttachment<RxDocType, OrmMethods, Reactivity>>;
     putAttachmentBase64(
-        creator: RxAttachmentCreatorBase64
+        creator: RxWriteInput<RxAttachmentCreatorBase64, RxDocType>
     ): Promise<RxAttachment<RxDocType, OrmMethods, Reactivity>>;
     putAttachments(
-        creators: RxAttachmentCreator[]
+        creators: RxWriteInput<RxAttachmentCreator, RxDocType>[]
     ): Promise<RxAttachment<RxDocType, OrmMethods, Reactivity>[]>;
     getAttachment(id: string): RxAttachment<RxDocType, OrmMethods, Reactivity> | null;
     allAttachments(): RxAttachment<RxDocType, OrmMethods, Reactivity>[];
