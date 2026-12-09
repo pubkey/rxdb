@@ -610,7 +610,7 @@
     "z-schema": "12.5.0"
   },
   "devDependencies": {
-    "@angular/core": "22.3.0",
+    "@angular/core": "22.3.2",
     "@babel/cli": "8.1.4",
     "@babel/core": "8.1.4",
     "@babel/plugin-external-helpers": "8.0.1",
