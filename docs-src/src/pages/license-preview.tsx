@@ -44,7 +44,7 @@ export default function LicensePreview() {
 
                                 <h3>The Software:</h3>
                                 <p>
-                                    The RxDB Premium Plugins are offered in different tiers. By signing this license the customer is granted access to the <strong>[Deal RxDB Premium Tier]</strong> tier, which includes the respective plugins as outlined on the RxDB Pricing page (https://rxdb.info/premium.html) and below:
+                                    The RxDB Premium Plugins are offered in different tiers. By signing this license the customer is granted access to the <strong>[Deal RxDB Premium Tier]</strong> tier, which includes the respective plugins as outlined on the RxDB Pricing page (https://rxdb.info/premium/) and below:
                                 </p>
                                 <ul>
                                     <li><strong>Pro Tier:</strong> RxStorage OPFS, RxStorage IndexedDB, RxStorage SQLite, RxStorage Filesystem, WebCrypto Encryption, Fulltext Search.</li>
