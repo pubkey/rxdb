@@ -17,7 +17,14 @@ import {
     isNode
 } from '../../plugins/test-utils/index.mjs';
 import { assertThrows } from 'async-test-util';
-import { RxDBDevModePlugin, DEV_MODE_PLUGIN_NAME } from '../../plugins/dev-mode/index.mjs';
+import {
+    RxDBDevModePlugin,
+    DEV_MODE_PLUGIN_NAME,
+    getPremiumHints,
+    showPremiumHints,
+    PREMIUM_HINT_LOCALSTORAGE,
+    PREMIUM_HINT_ENCRYPTION
+} from '../../plugins/dev-mode/index.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { RxDBCleanupPlugin } from '../../plugins/cleanup/index.mjs';
@@ -45,6 +52,56 @@ describe('plugin.test.js', () => {
         });
         it('should NOT crash when a plugin with the same name added already but it IS the same object', async () => {
             await addRxPlugin(RxDBDevModePlugin);
+        });
+    });
+    describe('dev-mode premium hints', () => {
+        function creatorArgs(storageName: string, password?: string): any {
+            return {
+                storage: { name: storageName },
+                password
+            };
+        }
+        it('should hint to the premium storages when the localstorage storage is used', () => {
+            assert.deepStrictEqual(
+                getPremiumHints(creatorArgs('validate-ajv-localstorage')),
+                [PREMIUM_HINT_LOCALSTORAGE]
+            );
+            assert.deepStrictEqual(
+                getPremiumHints(creatorArgs('localstorage')),
+                [PREMIUM_HINT_LOCALSTORAGE]
+            );
+        });
+        it('should hint to the premium encryption when a password is set', () => {
+            assert.deepStrictEqual(
+                getPremiumHints(creatorArgs('validate-ajv-memory', 'myLongAndStupidPassword')),
+                [PREMIUM_HINT_ENCRYPTION]
+            );
+        });
+        it('should have no hint for other storages without a password', () => {
+            assert.deepStrictEqual(getPremiumHints(creatorArgs('validate-ajv-memory')), []);
+            assert.deepStrictEqual(getPremiumHints(creatorArgs('validate-ajv-dexie')), []);
+            assert.deepStrictEqual(getPremiumHints(creatorArgs('validate-ajv-localstorage-other')), []);
+        });
+        it('should link each hint to the premium page with a console parameter', () => {
+            [PREMIUM_HINT_LOCALSTORAGE, PREMIUM_HINT_ENCRYPTION].forEach(hint => {
+                const text = hint.lines.join('\n');
+                assert.ok(text.includes('https://rxdb.info/premium/?console=' + hint.id + ' '));
+            });
+        });
+        it('should log each hint only once', async () => {
+            const originalWarn = console.warn;
+            const logged: string[] = [];
+            console.warn = (msg: string) => logged.push(msg);
+            try {
+                const args = creatorArgs('validate-ajv-localstorage', 'myLongAndStupidPassword');
+                await showPremiumHints(args);
+                const countAfterFirst = logged.length;
+                const second = await showPremiumHints(args);
+                assert.deepStrictEqual(second, []);
+                assert.strictEqual(logged.length, countAfterFirst);
+            } finally {
+                console.warn = originalWarn;
+            }
         });
     });
     /**

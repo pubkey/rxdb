@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "ADD the dev-mode plugin prints a hint to the fitting Premium Plugin when the LocalStorage RxStorage or an encrypted database is used. The hints are shown once and can be disabled with `disableWarnings()`",
+    "links": [],
+    "priority": 3
+}

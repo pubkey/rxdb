@@ -29,6 +29,7 @@ import { DeepReadonly } from '../../types/util.ts';
 import { deepFreeze } from '../../plugins/utils/index.ts';
 import { checkWriteRows, ensurePathCanBeObserved, ensurePrimaryKeyValid } from './check-document.ts';
 import { addDevModeTrackingIframe } from './dev-mode-tracking.ts';
+import { showPremiumHints } from './premium-hints.ts';
 import {
     rememberResetCollectionOnSchemaChange,
     resetCollectionsWithChangedSchema
@@ -37,6 +38,7 @@ import {
 export * from './check-schema.ts';
 export * from './unallowed-properties.ts';
 export * from './check-query.ts';
+export * from './premium-hints.ts';
 
 let showDevModeWarning = true;
 
@@ -152,6 +154,9 @@ Docs: ${err.docs}`;
             },
             after: function (args: RxDatabaseCreator<any, any>) {
                 ensureDatabaseNameIsValid(args);
+                if (showDevModeWarning) {
+                    showPremiumHints(args);
+                }
             }
         },
         createRxDatabase: {
