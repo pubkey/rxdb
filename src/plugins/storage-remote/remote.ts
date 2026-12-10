@@ -199,11 +199,16 @@ export function exposeRxStorageRemote(settings: RxStorageRemoteExposeSettings): 
         );
 
         let connectionClosed = false;
+        let onCloseOwner: { onClose: (() => any)[]; } | undefined;
+        const onCloseHandler = () => closeThisConnectionOnInstanceClose();
         function closeThisConnection() {
             if (connectionClosed) {
                 return;
             }
             connectionClosed = true;
+            if (onCloseOwner) {
+                onCloseOwner.onClose = onCloseOwner.onClose.filter(fn => fn !== onCloseHandler);
+            }
             subs.forEach(sub => sub.unsubscribe());
             ensureNotFalsy(state).connectionIds.delete(connectionId);
             instanceByFullName.delete(fullName);
@@ -242,11 +247,8 @@ export function exposeRxStorageRemote(settings: RxStorageRemoteExposeSettings): 
         if ((settings as RxStorageRemoteExposeSettingsRxDatabase).database) {
             const database = (settings as RxStorageRemoteExposeSettingsRxDatabase).database;
             const collection = database.collections[collectionName];
-            if (collection) {
-                collection.onClose.push(() => closeThisConnectionOnInstanceClose());
-            } else {
-                database.onClose.push(() => closeThisConnectionOnInstanceClose());
-            }
+            onCloseOwner = collection ? collection : database;
+            onCloseOwner.onClose.push(onCloseHandler);
         }
 
         subs.push(

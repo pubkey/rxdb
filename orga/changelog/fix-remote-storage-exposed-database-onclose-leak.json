@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX remote storage that exposes an RxDatabase kept one `onClose` handler of the exposed collection or database for every client connection after the client was closed",
+    "links": [],
+    "priority": 3
+}
