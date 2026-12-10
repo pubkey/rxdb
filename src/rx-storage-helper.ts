@@ -881,6 +881,14 @@ export function ensureRxStorageInstanceParamsAreCorrect(
     }
 }
 
+export function applySkipAndLimitToCount(
+    count: number,
+    query: FilledMangoQuery<any>
+): number {
+    const countAfterSkip = Math.max(count - (query.skip || 0), 0);
+    return typeof query.limit === 'number' ? Math.min(countAfterSkip, query.limit) : countAfterSkip;
+}
+
 export function hasEncryption(jsonSchema: RxJsonSchema<any>): boolean {
     if (
         (!!jsonSchema.encrypted && jsonSchema.encrypted.length > 0) ||

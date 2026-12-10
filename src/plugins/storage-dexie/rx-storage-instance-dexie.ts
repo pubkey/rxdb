@@ -42,7 +42,7 @@ import {
 } from './dexie-helper.ts';
 import { dexieCount, dexieQuery } from './dexie-query.ts';
 import { getPrimaryFieldOfPrimaryKey } from '../../rx-schema-helper.ts';
-import { categorizeBulkWriteRows, flatCloneDocWithMeta } from '../../rx-storage-helper.ts';
+import { applySkipAndLimitToCount, categorizeBulkWriteRows, flatCloneDocWithMeta } from '../../rx-storage-helper.ts';
 import { addRxStorageMultiInstanceSupport } from '../../rx-storage-multiinstance.ts';
 import { newRxError } from '../../rx-error.ts';
 
@@ -255,7 +255,7 @@ export class RxStorageInstanceDexie<RxDocType> implements RxStorageInstance<
         if (preparedQuery.queryPlan.selectorSatisfiedByIndex) {
             const result = await dexieCount(this, preparedQuery);
             return {
-                count: result,
+                count: applySkipAndLimitToCount(result, preparedQuery.query),
                 mode: 'fast'
             };
         } else {

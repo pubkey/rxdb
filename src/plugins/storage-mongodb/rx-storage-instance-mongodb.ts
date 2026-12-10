@@ -44,7 +44,7 @@ import {
     ObjectId,
     ClientSession
 } from 'mongodb';
-import { categorizeBulkWriteRows } from '../../rx-storage-helper.ts';
+import { applySkipAndLimitToCount, categorizeBulkWriteRows } from '../../rx-storage-helper.ts';
 import {
     MONGO_ID_SUBSTITUTE_FIELDNAME,
     MONGO_OPTIONS_DRIVER_INFO,
@@ -391,7 +391,7 @@ export class RxStorageInstanceMongoDB<RxDocType> implements RxStorageInstance<
         const count = await mongoCollection.countDocuments(preparedQuery.mongoSelector);
         this.runningOperations.next(this.runningOperations.getValue() - 1);
         return {
-            count,
+            count: applySkipAndLimitToCount(count, originalPreparedQuery.query),
             mode: 'fast'
         };
     }

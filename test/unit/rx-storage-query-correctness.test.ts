@@ -306,21 +306,16 @@ describe('rx-storage-query-correctness.test.ts', () => {
 
 
                 // Test output of .count()
-                if (
-                    !queryData.query.limit &&
-                    !queryData.query.skip
-                ) {
-                    const countResult = await storageInstance.count(preparedQuery);
-                    try {
-                        assert.strictEqual(
-                            countResult.count,
-                            queryData.expectedResultDocIds.length
-                        );
-                    } catch (err) {
-                        console.log('WRONG QUERY RESULTS FROM .count(): ' + queryData.info);
-                        console.dir(queryData);
-                        throw err;
-                    }
+                const countResult = await storageInstance.count(preparedQuery);
+                try {
+                    assert.strictEqual(
+                        countResult.count,
+                        queryData.expectedResultDocIds.length
+                    );
+                } catch (err) {
+                    console.log('WRONG QUERY RESULTS FROM .count(): ' + queryData.info);
+                    console.dir(queryData);
+                    throw err;
                 }
             }
 

@@ -984,7 +984,7 @@ export class RxCollectionBase<
         return query as any;
     }
 
-    count(queryObj?: MangoQuerySelectorAndIndex<RxDocumentType>): RxQuery<
+    count(queryObj?: MangoQuerySelectorAndIndex<RxDocumentType> & Pick<MangoQuery<RxDocumentType>, 'skip' | 'limit'>): RxQuery<
         RxDocumentType,
         number,
         OrmMethods,

@@ -293,7 +293,6 @@ const query = myDatabase.todos.count({
       $gt: 5
     }
   }
-  // 'limit' and 'skip' MUST NOT be set for count queries.
 });
 
 // get the count result once
@@ -303,6 +302,33 @@ const matchingAmount = await query.exec(); // > 2
 query.$.subscribe(amount => {
   console.log('Currently has ' + amount + ' documents');
 });
+```
+
+### Count with Skip and Limit
+
+A count query respects `skip` and `limit` in the same way as a `find()` query. The result is the number of documents that the equivalent `find()` query returns, so it is never bigger than `limit`. This is useful when you only need to know if there are at least `n` matching documents, for example to show a "99+" badge.
+
+```ts
+// todo1, todo3 and todo4 are not done
+await myDatabase.todos.count({
+  selector: { done: { $eq: false } },
+  limit: 2
+}).exec(); // > 2
+
+await myDatabase.todos.count({
+  selector: { done: { $eq: false } },
+  skip: 2,
+  limit: 5
+}).exec(); // > 1
+
+// with the query-builder plugin
+await myDatabase.todos
+  .count({ selector: { done: { $eq: false } } })
+  .skip(1)
+  .exec(); // > 2
+
+// limit: 0 always counts zero documents
+await myDatabase.todos.count({ limit: 0 }).exec(); // > 0
 ```
 
 The result of a count query is a number, so there are no documents that can be changed or removed. In [dev-mode](./dev-mode.md), calling `remove()`, `patch()`, `modify()`, `update()`, or one of their incremental variants on a count query throws [`QU21`](./errors.md#QU21). Use `find()` with the same selector instead.

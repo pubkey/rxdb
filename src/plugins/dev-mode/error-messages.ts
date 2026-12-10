@@ -151,12 +151,7 @@ export const ERROR_MESSAGES = {
         fix: 'Add an index for the query or allow slow count queries.',
         docs: 'https://rxdb.info/rx-collection.html?console=errors&code=QU14#count'
     },
-    QU15: {
-        message: 'For count queries it is not allowed to use skip or limit',
-        cause: 'Count queries cannot have a limit or skip.',
-        fix: 'Remove limit and skip from the count query.',
-        docs: ''
-    },
+    // removed in 17.7.0 - QU15: 'For count queries it is not allowed to use skip or limit',
     QU16: {
         message: '$regex queries must be defined by a string, not an RegExp instance. ' +
             'This is because RegExp objects cannot be JSON stringified and also they are mutable which would be dangerous',
