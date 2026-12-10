@@ -699,6 +699,52 @@ describe('local-documents.test.ts', () => {
             db.close();
         });
     });
+    describe('garbage collection', () => {
+        it('should release a closed collection with local documents while the database stays open', async function () {
+            const gc = global.gc;
+            if (
+                !gc ||
+                config.storage.name.includes('random-delay')
+            ) {
+                return;
+            }
+            this.timeout(60 * 1000);
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+
+            async function addAndCloseCollection(): Promise<WeakRef<RxCollection>> {
+                const collections = await db.addCollections({
+                    human: {
+                        schema: schemas.human,
+                        localDocuments: true
+                    }
+                });
+                await collections.human.upsertLocal('foobar', { foo: 'bar' });
+                const ref = new WeakRef(collections.human);
+                await collections.human.close();
+                return ref;
+            }
+            const weakRefs: WeakRef<RxCollection>[] = [];
+            for (let i = 0; i < 3; i++) {
+                weakRefs.push(await addAndCloseCollection());
+            }
+
+            const intervalId = setInterval(() => gc(), 100);
+            try {
+                await waitUntil(
+                    () => weakRefs.every(ref => !ref.deref()),
+                    10 * 1000,
+                    100
+                );
+            } finally {
+                clearInterval(intervalId);
+            }
+
+            await db.close();
+        });
+    });
     describe('multi-instance', () => {
         if (!config.storage.hasMultiInstance) {
             return;
