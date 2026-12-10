@@ -42,6 +42,29 @@ Expo Go only contains the native modules that Expo ships. A library with its own
 | PowerSync | ⚠️ Alpha adapter only | The native adapter "is not compatible with Expo Go's sandbox environment" ([docs](https://docs.powersync.com/client-sdk-references/react-native-and-expo/expo-go-support)) |
 | RxDB with `expo-sqlite` | ✅ | Uses the `expo-sqlite` module of Expo Go |
 
+## Expo Database Comparison
+
+Expo builds one codebase for iOS, Android, and the web, so a cross-platform database has to run on all three. This table compares the common choices. The Expo Go column repeats the table above, with MMKV and Firestore added from the [MMKV README](https://github.com/mrousavy/react-native-mmkv) and the Expo guide on [using Firebase](https://docs.expo.dev/guides/using-firebase/). The web column was checked against the linked documentation on December 10, 2026.
+
+| Database | Type | Runs in Expo Go | Runs on Expo for web | Tells the UI about changes | Sync with a backend |
+|:--- |:--- |:--- |:--- |:--- |:--- |
+| **Async Storage** | Key-value | ✅ | ✅ ([platforms](https://github.com/react-native-async-storage/async-storage)) | ❌ | ❌ |
+| **MMKV** | Key-value | ❌ Development build | ✅ on localStorage ([README](https://github.com/mrousavy/react-native-mmkv)) | ⚠️ Per-key listeners | ❌ |
+| **`expo-sqlite`** | Relational (SQL) | ✅ | ✅ WebAssembly build ([Expo docs](https://docs.expo.dev/versions/latest/sdk/sqlite/)) | ❌ Manual | ❌ |
+| **WatermelonDB** | ORM on SQLite | ❌ Development build | ✅ with the LokiJS adapter ([setup](https://watermelondb.dev/docs/Setup)) | ✅ Observables | ⚠️ Client protocol, you build the backend |
+| **Realm** | Object store | ❌ Development build | ❌ Browsers are not on the list of supported platforms ([README](https://github.com/realm/realm-js)) | ✅ Listeners | ❌ Device Sync removed in 2025 |
+| **PowerSync** | Relational, on SQLite | ⚠️ Alpha adapter only | ✅ with the Web SDK ([docs](https://docs.powersync.com/client-sdk-references/react-native-and-expo/react-native-web-support)) | ✅ Watched queries | ✅ Hosted service for Postgres and MongoDB |
+| **Firestore** | Cloud documents | ⚠️ JS SDK only | ⚠️ Offline persistence is opt-in ([docs](https://firebase.google.com/docs/firestore/manage-data/enable-offline)) | ✅ Listeners | ✅ Firebase only |
+| **RxDB** | JSON documents | ✅ | ✅ on [IndexedDB](../rx-storage-indexeddb.md) or [localStorage](../rx-storage-localstorage.md) | ✅ Observable queries | ✅ Any backend |
+
+Three rules follow from the table:
+
+- For settings and flags, use a key-value store. A database is more than you need.
+- For relational data that stays on the device, use `expo-sqlite`.
+- For data that has to work offline, sync with a backend, and run on iOS, Android, and the web from one codebase, use a database with sync. RxDB runs the same queries and the same replication on all three, and only the storage changes per platform.
+
+The [React Native database guide](../react-native-database.md#comparison-with-alternatives) compares the same libraries by query engine, schema, and migrations. For apps that are not built with React Native, see the [mobile database](./mobile-database.md) overview.
+
 ## RxDB in an Expo App
 
 The Expo documentation lists RxDB in its [local-first guide](https://docs.expo.dev/guides/local-first/): "RxDB works with Expo using the SQLite storage adapter, which wraps `expo-sqlite`. It also offers a variety of replication plugins to sync with your existing backend, whether it's HTTP, GraphQL, Supabase, or a custom one."
@@ -163,6 +186,11 @@ RxDB is the better fit when the app has to work offline, sync with a backend, an
 <FaqItem question="What is the best database for Expo apps?">
 
 It depends on the data. For data that stays on the device, `expo-sqlite` is the standard choice and it is included in Expo Go. For settings, a key-value store is enough. When the app has to work offline and sync with a backend, **[RxDB](https://rxdb.info/)** adds observable queries and [replication](../replication.md) on top of `expo-sqlite` or the Expo file system.
+
+</FaqItem>
+<FaqItem question="What is the best cross-platform database for Expo and React Native apps?">
+
+A cross-platform database has to run on iOS, Android, and the web with one codebase. `expo-sqlite` and Async Storage run on all three but do not sync. Realm does not list the browser as a supported platform. **[RxDB](https://rxdb.info/)** runs on `expo-sqlite` or the Expo file system on mobile and on IndexedDB in the browser, with the same queries and the same [replication](../replication.md) on each platform. The [comparison table](#expo-database-comparison) lists the options.
 
 </FaqItem>
 <FaqItem question="Does RxDB work in Expo Go?">

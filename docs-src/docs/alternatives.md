@@ -333,6 +333,6 @@ Convex is a reactive backend for TypeScript apps. Queries and mutations are Type
 
 [Read more about why RxDB is a good alternative to Convex](./articles/alternatives/convex-alternative.md).
 
-# Read further
+## Read further
 
 - [Offline First Database Comparison](https://github.com/pubkey/client-side-databases)
