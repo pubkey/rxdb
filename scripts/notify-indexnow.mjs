@@ -6,6 +6,7 @@
  * determined, all pages are submitted.
  *
  * Run with --dry-run to print the URLs without submitting them.
+ * Run with --since <sha> to submit the pages that changed since that commit.
  *
  * @link https://www.bing.com/indexnow/getstarted
  */
@@ -28,6 +29,8 @@ const PAGES_DIR = path.join(__dirname, '..', 'docs-src', 'src', 'pages');
 
 const REPO_ROOT = path.join(__dirname, '..');
 const DRY_RUN = process.argv.includes('--dry-run');
+const SINCE_INDEX = process.argv.indexOf('--since');
+const SINCE_SHA = SINCE_INDEX === -1 ? undefined : process.argv[SINCE_INDEX + 1];
 
 /**
  * Pages in these folders of docs-src/src/pages are not submitted.
@@ -210,7 +213,7 @@ function gatherChangedPageUrls(sinceSha) {
  * Gathers the page URLs to submit.
  */
 function gatherPageUrls() {
-    const lastPublishedSha = getLastPublishedSha();
+    const lastPublishedSha = SINCE_SHA || getLastPublishedSha();
     if (lastPublishedSha) {
         const changedUrls = gatherChangedPageUrls(lastPublishedSha);
         if (changedUrls) {
