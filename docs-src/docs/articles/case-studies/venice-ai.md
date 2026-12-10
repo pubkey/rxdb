@@ -49,7 +49,7 @@ This works because RxDB is built to be the state of the UI. Writes emit change e
 
 ## Media Next to Documents
 
-Venice users create a lot of media: generated images, uploaded photos, and videos that can be hundreds of megabytes. Storing that as base64 strings inside the database is a bad idea because it bloats the documents, slows down every read and fills up the browser's storage quota.
+Venice users create a lot of media: generated images, uploaded photos, and videos that can be hundreds of megabytes. Storing that as base64 strings inside the database is a bad idea because it bloats the documents, slows down every read and fills up the browser's [storage quota](../indexeddb-max-storage-limit.md).
 
 Venice keeps the binary data in the [Origin Private File System (OPFS)](../../rx-storage-opfs.md) and stores only the references and metadata in RxDB, in a dedicated media collection. The OPFS folder structure mirrors the RxDB data, so the media for a message can be located from the message itself without a second query. RxDB's own [attachments](../../rx-attachment.md) follow the same idea: they are stored next to the document instead of inside it and are only loaded when you access them.
 

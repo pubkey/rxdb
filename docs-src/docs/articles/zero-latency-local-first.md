@@ -137,7 +137,7 @@ In local first models, conflicts emerge if multiple devices or clients edit the 
 
 ### Schema Migrations
 
-Over time, apps evolve - new fields, changed field types, or altered indexes. RxDB allows incremental schema migrations so you can upgrade a user's local data from one schema version to another. You might, for instance, rename a property or transform data formats. Once you define your migration strategy, RxDB automatically applies it upon app initialization, ensuring the local database's structure aligns with your latest codebase.
+Over time, apps evolve - new fields, changed field types, or altered indexes. RxDB allows incremental schema migrations so you can upgrade a user's local data from one schema version to another. You might, for instance, rename a property or transform data formats. Once you define your migration strategy, RxDB automatically applies it upon app initialization, ensuring the [local database](./local-database.md)'s structure aligns with your latest codebase.
 
 
 ## Advanced Features

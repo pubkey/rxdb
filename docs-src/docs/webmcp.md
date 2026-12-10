@@ -79,7 +79,7 @@ WebMCP introduces massive structural advantages over traditional browser automat
 
 WebMCP is uniquely powerful when paired with [local-first](/articles/local-first-future.md) databases like RxDB:
 - **Unlimited Options**: Traditional websites must code a specific WebMCP tool for every possible action (e.g. `getProductsByPrice`, `searchProductsByColor`, `additemToCart`). By exposing a local-first database, the AI Agent has unlimited generic query and mutation options mathematically bound only by your schema.
-- **Zero Latency**: Agents query data instantly from the local database on the user's device.
+- **Zero Latency**: Agents query data instantly from the [local database](./articles/local-database.md) on the user's device.
 - **Offline Capable**: Because the data and the API are local, AI Agents can assist users completely offline.
 - **Privacy First**: Sensitive user data can stay on the device while still being queryable by the on-device AI model.
 - **Direct Access**: Agents can bypass the UI entirely and find exactly what they need with basic NoSQL queries.

@@ -80,7 +80,7 @@ IndexedDB [version 3.0](https://w3c.github.io/IndexedDB/) is in the workings whi
 
 ### What is OPFS
 
-**OPFS** stands for **Origin Private File System**. It is a browser storage API where each origin gets its own private file system. The files are stored on the disk of the device, but they are not visible to the user and no other website can access them. You open it with `navigator.storage.getDirectory()` and then create directories and files in it.
+**OPFS** stands for **Origin Private File System**. It is a [browser storage](./browser-storage.md) API where each origin gets its own private file system. The files are stored on the disk of the device, but they are not visible to the user and no other website can access them. You open it with `navigator.storage.getDirectory()` and then create directories and files in it.
 
 ```ts
 // Open the private file system of the current origin.
@@ -371,7 +371,7 @@ Use **Cookies** exclusively for small, server-readable session identifiers or au
 </FaqItem>
 <FaqItem question="Does Bun or Deno support LocalStorage out of the box?">
 
-**Deno** inherently supports the standard `localStorage` JavaScript API natively out of the box, allowing you to persist data across execution runs seamlessly. However, **Bun** does *not* support the `localStorage` API natively as of its recent versions. For Bun, you must either polyfill the API, utilize the `bun:sqlite` module, or use a comprehensive local database like **[RxDB](../rx-database.md)** to manage state.
+**Deno** inherently supports the standard `localStorage` JavaScript API natively out of the box, allowing you to persist data across execution runs seamlessly. However, **Bun** does *not* support the `localStorage` API natively as of its recent versions. For Bun, you must either polyfill the API, utilize the `bun:sqlite` module, or use a comprehensive [local database](./local-database.md) like **[RxDB](../rx-database.md)** to manage state.
 
 </FaqItem>
 <FaqItem question="How does the File System Access API compare to localStorage or IndexedDB?">

@@ -38,7 +38,7 @@ RxDB's [Sync Engine](../../replication.md) has been battle-tested for years and 
 
 ### 3. Offline-First Behavior
 
-Because all reads and writes go against the local database first, the app keeps working without a network connection. Replication resumes from a checkpoint when the client comes back online, and [conflicts](./tanstack-db-conflict-resolution.md) are resolved with a pluggable conflict handler. The full pattern is described in [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md).
+Because all reads and writes go against the [local database](../local-database.md) first, the app keeps working without a network connection. Replication resumes from a checkpoint when the client comes back online, and [conflicts](./tanstack-db-conflict-resolution.md) are resolved with a pluggable conflict handler. The full pattern is described in [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md).
 
 ### 4. Multi-Tab Support
 

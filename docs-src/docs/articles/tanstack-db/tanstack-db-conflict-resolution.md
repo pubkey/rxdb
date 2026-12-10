@@ -18,7 +18,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 A write in a [TanStack DB + RxDB setup](./rxdb-collection-for-tanstack-db.md) can fail in two different places:
 
-- **Local persistence failure**: The optimistic mutation cannot be written to the local database, for example because of a schema validation error. TanStack DB handles this itself by rolling back the in-memory state.
+- **Local persistence failure**: The optimistic mutation cannot be written to the [local database](../local-database.md), for example because of a schema validation error. TanStack DB handles this itself by rolling back the in-memory state.
 - **Replication conflict**: The write persisted fine on this client, but another client changed the same document in the meantime. The server rejects the push, and RxDB's conflict handler resolves the clash.
 
 The first case is local and immediate. The second case only appears during [sync with a backend](./sync-tanstack-db.md), sometimes hours after the original write. Keeping the two apart makes conflict behavior in an [offline-first app](./tanstack-db-offline-first.md) predictable.

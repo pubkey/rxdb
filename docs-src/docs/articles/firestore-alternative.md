@@ -62,7 +62,7 @@ The Firestore SDK only talks to Firestore. Queries, listeners, security rules, a
 
 ## What RxDB Does Differently
 
-RxDB turns the architecture around. The database on the device is the **source of truth** for your app. All reads and writes go to the local database, and a [Sync Engine](../replication.md) replicates the changes with the backend in the background.
+RxDB turns the architecture around. The database on the device is the **source of truth** for your app. All reads and writes go to the [local database](./local-database.md), and a [Sync Engine](../replication.md) replicates the changes with the backend in the background.
 
 ### 1. Reads Are Local and Not Billed
 

@@ -25,7 +25,7 @@ Modern, data-driven jQuery applications often need to:
 - **Handle offline scenarios** seamlessly.
 - **Handle large or complex data structures** without repeatedly hitting the server.
 
-Relying solely on server endpoints or basic browser storage (like `localStorage`) can quickly become unwieldy for larger or more complex use cases. Enter RxDB, a dedicated solution that manages data on the client side while offering real-time synchronization and offline-first capabilities.
+Relying solely on server endpoints or basic [browser storage](./browser-storage.md) (like `localStorage`) can quickly become unwieldy for larger or more complex use cases. Enter RxDB, a dedicated solution that manages data on the client side while offering real-time synchronization and offline-first capabilities.
 
 ## Introducing RxDB as a Database Solution
 RxDB (short for Reactive Database) is built on top of [IndexedDB](./browser-database.md) and leverages [RxJS](https://rxjs.dev/) to provide a modern, reactive approach to handling data in the browser. With RxDB, you can store documents locally, query them in real-time, and synchronize changes with a remote server whenever an internet connection is available.

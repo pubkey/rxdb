@@ -209,7 +209,7 @@ No, not out of the box. Collection data lives in memory and a reload clears it. 
 
 <FaqItem question="Does TanStack DB work offline?">
 
-Yes, when the collection type supports it. With the RxDB collection, all reads and writes go against the local database first, so the app keeps working without a network connection, and RxDB's [Sync Engine](../../replication.md) resumes replication from a checkpoint when the client comes back online. The **[offline-first guide](./tanstack-db-offline-first.md)** shows the complete pattern.
+Yes, when the collection type supports it. With the RxDB collection, all reads and writes go against the [local database](../local-database.md) first, so the app keeps working without a network connection, and RxDB's [Sync Engine](../../replication.md) resumes replication from a checkpoint when the client comes back online. The **[offline-first guide](./tanstack-db-offline-first.md)** shows the complete pattern.
 
 </FaqItem>
 

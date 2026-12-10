@@ -147,7 +147,7 @@ The following chart shows both storages in the RxDB storage performance test wit
 
 <PerformanceChart title="Expo Storages" data={PERFORMANCE_DATA_EXPO} metrics={PERFORMANCE_METRICS} />
 
-On Expo for web, the same RxDB code runs with a browser storage like [LocalStorage](../rx-storage-localstorage.md) or [IndexedDB](../rx-storage-indexeddb.md). Only the `storage` option changes.
+On Expo for web, the same RxDB code runs with a [browser storage](./browser-storage.md) like [LocalStorage](../rx-storage-localstorage.md) or [IndexedDB](../rx-storage-indexeddb.md). Only the `storage` option changes.
 
 ## When expo-sqlite Alone Is Enough
 
@@ -172,7 +172,7 @@ Yes. With the `expo-sqlite` adapter, RxDB only uses a native module that is alre
 </FaqItem>
 <FaqItem question="Does expo-sqlite support sync?">
 
-No. `expo-sqlite` is a local database. The libSQL sync was removed in Expo SDK 58 ([changelog](https://github.com/expo/expo/blob/main/packages/expo-sqlite/CHANGELOG.md)). To sync the data, you add a sync layer on top, for example the RxDB [Sync Engine](../replication.md).
+No. `expo-sqlite` is a [local database](./local-database.md). The libSQL sync was removed in Expo SDK 58 ([changelog](https://github.com/expo/expo/blob/main/packages/expo-sqlite/CHANGELOG.md)). To sync the data, you add a sync layer on top, for example the RxDB [Sync Engine](../replication.md).
 
 </FaqItem>
 <FaqItem question="Is Async Storage enough for an Expo app?">

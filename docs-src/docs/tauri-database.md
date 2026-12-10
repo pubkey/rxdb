@@ -186,7 +186,7 @@ This means that your documents are not stored inside the data folder of the webv
 
 A desktop app that only stores data locally is easy to build. The trouble starts when the same user opens the app on a second device, or when multiple users work on the same data while some of them are offline.
 
-RxDB solves this with its [Sync Engine](./replication.md). Each client writes to its local database first and the replication runs in the background. When the device is offline, the app keeps working and the changes are pushed when the connection is back. Conflicts are resolved with a [conflict handler](./transactions-conflicts-revisions.md) that you can customize.
+RxDB solves this with its [Sync Engine](./replication.md). Each client writes to its [local database](./articles/local-database.md) first and the replication runs in the background. When the device is offline, the app keeps working and the changes are pushed when the connection is back. Conflicts are resolved with a [conflict handler](./transactions-conflicts-revisions.md) that you can customize.
 
 The replication protocol runs over plain [HTTP](./replication-http.md), so the backend does not have to be written in JavaScript. A server written in Rust can implement the pull and push endpoints. There are also ready-made plugins for [GraphQL](./replication-graphql.md), [CouchDB](./replication-couchdb.md), [Firestore](./replication-firestore.md), [Supabase](./replication-supabase.md), and [WebRTC](./replication-webrtc.md).
 

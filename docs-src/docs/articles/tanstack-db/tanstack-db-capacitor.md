@@ -201,7 +201,7 @@ Yes. The `rxdbCollectionOptions()` function targets the framework-independent `c
 
 <FaqItem question="Does the same code run as a PWA in the browser?">
 
-Yes. Swap the SQLite storage for the **[IndexedDB RxStorage](../../rx-storage-indexeddb.md)** or another browser storage and the rest of the code stays identical. See [Building an Offline PWA with TanStack DB and RxDB](./tanstack-db-pwa.md) for the browser setup.
+Yes. Swap the SQLite storage for the **[IndexedDB RxStorage](../../rx-storage-indexeddb.md)** or another [browser storage](../browser-storage.md) and the rest of the code stays identical. See [Building an Offline PWA with TanStack DB and RxDB](./tanstack-db-pwa.md) for the browser setup.
 
 </FaqItem>
 

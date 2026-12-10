@@ -16,7 +16,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 ## Why Encrypt Local Data at All
 
-Local-first apps store data on the user's device. That is the whole point. But browser storage like [IndexedDB](../../rx-storage-indexeddb.md) and on-device [SQLite](../../rx-storage-sqlite.md) files are **not encrypted at rest by default**. Anyone with access to the device can open the profile folder and read the raw data files. Other applications on the same machine can do the same.
+Local-first apps store data on the user's device. That is the whole point. But [browser storage](../browser-storage.md) like [IndexedDB](../../rx-storage-indexeddb.md) and on-device [SQLite](../../rx-storage-sqlite.md) files are **not encrypted at rest by default**. Anyone with access to the device can open the profile folder and read the raw data files. Other applications on the same machine can do the same.
 
 For a todo app this is acceptable. For health records, financial data, or anything covered by regulations like [GDPR](https://gdpr.eu/) or [HIPAA](https://www.hhs.gov/hipaa/index.html), it is not. When a device is lost or stolen, the data on its disk must stay unreadable without the password. Encryption at rest is the standard answer, and with RxDB under TanStack DB you get it as a storage wrapper, not as a rewrite of your app.
 

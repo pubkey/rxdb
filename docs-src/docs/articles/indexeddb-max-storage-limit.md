@@ -171,7 +171,7 @@ IndexedDB data has no expiration time. It stays until one of these events happen
 
 <CenteredImage src="/files/safari-database.png" alt="safari database" width={200} height={200} />
 
-For an [offline-first](../offline-first.md) app this means the local database is a cache that can disappear. Request persistent storage and keep a copy of the data on a server. With RxDB, the [Sync Engine](../replication.md) pulls the documents from the backend again when the local database is empty.
+For an [offline-first](../offline-first.md) app this means the [local database](./local-database.md) is a cache that can disappear. Request persistent storage and keep a copy of the data on a server. With RxDB, the [Sync Engine](../replication.md) pulls the documents from the backend again when the local database is empty.
 
 ## FAQ
 
@@ -215,7 +215,7 @@ Yes. MDN gives [localStorage](./localstorage.md) a limit of 5 MiB per origin. In
 
 ## Follow Up
 
-- Compare the browser storage APIs in [localStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md).
+- Compare the [browser storage](./browser-storage.md) APIs in [localStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md).
 - Read why [IndexedDB is slow](../slow-indexeddb.md) and what you can do about it.
 - Learn the API in the [IndexedDB tutorial](./indexeddb/indexeddb-tutorial.md).
 - Start with the [RxDB Quickstart](../quickstart.md) to store and sync data on top of IndexedDB with compression and [conflict handling](../transactions-conflicts-revisions.md).
