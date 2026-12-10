@@ -2774,7 +2774,9 @@ describe('rx-collection.test.ts', () => {
                     assert.deepStrictEqual(byName.map(d => d.id), ['c', 'b']);
 
                     const doc = await db.docs.findOne('c').exec(true);
-                    await doc.remove();
+                    const deletedDoc = await doc.remove();
+                    const deletedLwt = deletedDoc.toJSON(true)._meta.lwt;
+                    await waitUntil(() => Date.now() > deletedLwt);
                     while (!await db.docs.storageInstance.cleanup(0)) { }
                     const deletedDocs = await db.docs.storageInstance.findDocumentsById(['c'], true);
                     assert.deepStrictEqual(deletedDocs, []);
