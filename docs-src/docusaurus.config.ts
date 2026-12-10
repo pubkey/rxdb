@@ -496,6 +496,11 @@ Topic-specific documentation files:
                     changefreq: 'weekly',
                     priority: 0.5,
                     filename: 'sitemap.xml',
+                    /**
+                     * The pages in /sem/ are landing pages for ads,
+                     * they must not be found via the search engines.
+                     */
+                    ignorePatterns: ['/sem/**'],
                 },
                 docs: {
                     sidebarPath: './sidebars.js',
