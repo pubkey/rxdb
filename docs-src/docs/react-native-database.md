@@ -285,6 +285,8 @@ In the following you can see how RxDB compares to the most common React Native s
 | **Schema** | ❌ None | ❌ None | ✅ SQL Schema | ✅ Schema + Models | ✅ Class Schema | ❌ Loose | ✅ **[JSON Schema](./rx-schema.md)** |
 | **Migration** | ❌ Manual | ❌ Manual | ❌ Manual SQL | ✅ Migration API | ✅ Migration API | ❌ None | ✅ **[Migration strategies](./migration-schema.md)** |
 
+For Expo apps, the [Expo database comparison](./articles/expo-database.md#expo-database-comparison) adds which of these libraries run in Expo Go and on Expo for web.
+
 ### Summary
 
 All numbers and quotes in this section were checked on December 9, 2026.
