@@ -40,7 +40,8 @@ export function isoStringToServerTimestamp(isoString: string): Timestamp {
 export function firestoreRowToDocData<RxDocType>(
     serverTimestampField: string,
     primaryPath: string,
-    row: QueryDocumentSnapshot<RxDocType>
+    row: QueryDocumentSnapshot<RxDocType>,
+    schemaHasIdField = false
 ): WithDeleted<RxDocType> {
     const docData = stripServerTimestampField(
         serverTimestampField,
@@ -48,7 +49,7 @@ export function firestoreRowToDocData<RxDocType>(
     );
     (docData as any)[primaryPath] = row.id;
 
-    if (primaryPath !== 'id') {
+    if (primaryPath !== 'id' && !schemaHasIdField) {
         delete (docData as any)['id'];
     }
 

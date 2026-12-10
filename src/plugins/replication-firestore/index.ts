@@ -102,6 +102,7 @@ export function replicateFirestore<RxDocType>(
     const serverTimestampField = typeof options.serverTimestampField === 'undefined' ? 'serverTimestamp' : options.serverTimestampField;
     options.serverTimestampField = serverTimestampField;
     const primaryPath = collection.schema.primaryPath;
+    const schemaHasIdField = hasOwnProperty(collection.schema.jsonSchema.properties, 'id');
 
     /**
      * The serverTimestampField MUST NOT be part of the collections RxJsonSchema.
@@ -204,7 +205,8 @@ export function replicateFirestore<RxDocType>(
                     .map(row => firestoreRowToDocData(
                         serverTimestampField,
                         primaryPath,
-                        row
+                        row,
+                        schemaHasIdField
                     ));
                 const newCheckpoint: FirestoreCheckpointType = {
                     id: lastDoc.id,
@@ -282,7 +284,7 @@ export function replicateFirestore<RxDocType>(
 
                     const docsInDbById: ById<RxDocType> = Object.create(null);
                     docsInDbResult.forEach(row => {
-                        docsInDbById[row.id] = firestoreRowToDocData(serverTimestampField, primaryPath, row);
+                        docsInDbById[row.id] = firestoreRowToDocData(serverTimestampField, primaryPath, row, schemaHasIdField);
                     });
 
                     /**
