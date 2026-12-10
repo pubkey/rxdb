@@ -3641,7 +3641,7 @@ describe('rx-storage-query-correctness.test.ts', () => {
         const { schema, storageInstance, writeTestDocs } = await createTestDocStorageInstance();
         await writeTestDocs([
             Object.assign(testDocData('foobar', 'aaa', 100), { nes: { ted: 'nested' } }),
-            testDocData('deleteMe', 'should-be-deleted', 5)
+            testDocData('deleteMe', 'should-be-deleted', 100)
         ]);
         const toDelete = (await storageInstance.findDocumentsById(['deleteMe'], false))[0];
         const deleteResult = await storageInstance.bulkWrite([{

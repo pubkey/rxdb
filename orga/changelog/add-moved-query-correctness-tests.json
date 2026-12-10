@@ -1,6 +1,6 @@
 {
     "$schema": "./schema.json",
-    "text": "ADD the query correctness tests that only ran on a single storage or were spread over other test files now run in `rx-storage-query-correctness.test.ts`, so every RxStorage, including the premium storages, is checked against the same query results",
+    "text": "ADD the query correctness tests that ran only on single storages or in other test files are now in `rx-storage-query-correctness.test.ts`, so every RxStorage, including the premium storages, runs them",
     "links": [],
     "priority": 2
 }
