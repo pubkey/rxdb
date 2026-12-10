@@ -15,7 +15,6 @@ import {
 import type {
     BackupOptions,
     RxBackupWriteEvent,
-    RxCollection,
     RxDatabase,
     RxDocument,
     RxPlugin
@@ -224,15 +223,13 @@ export class RxBackupState {
     }
 
     public watchForChanges() {
-        const collections: RxCollection[] = Object.values(this.database.collections);
-        collections.forEach(collection => {
-            const changes$ = collection.storageInstance.changeStream();
-            const sub = changes$.subscribe(() => {
-                // the error of a failed run is emitted to error$
-                this.persistOnce().catch(() => { });
-            });
-            this.subs.push(sub);
+        const sub = this.database.eventBulks$.pipe(
+            filter(eventBulk => !eventBulk.isLocal)
+        ).subscribe(() => {
+            // the error of a failed run is emitted to error$
+            this.persistOnce().catch(() => { });
         });
+        this.subs.push(sub);
     }
 
     /**

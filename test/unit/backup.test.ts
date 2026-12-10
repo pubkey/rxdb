@@ -210,6 +210,30 @@ describe('backup.test.ts', () => {
             // backupState should be stopped
             assert.strictEqual(backupState.isStopped, true);
         });
+        it('live backup must write documents of a collection that is added after backup() was called', async () => {
+            const collection = await humansCollection.create(1);
+            const db = collection.database;
+            const directory = getBackupDir();
+            const backupState = db.backup({
+                live: true,
+                directory,
+                attachments: false
+            });
+            await backupState.awaitInitialBackup();
+
+            const cols = await db.addCollections({
+                other: {
+                    schema: schemas.human
+                }
+            });
+            const doc = await cols.other.insert(schemaObjects.humanData('other-doc'));
+            await waitUntil(
+                () => fs.existsSync(path.join(directory, toFileName(doc.primary), 'document.json')),
+                5000
+            );
+
+            await db.close();
+        });
         it('cancel() should wait for the running persist so that a new backup can continue on the same directory', async () => {
             const collection = await humansCollection.create(10);
             const directory = getBackupDir();
