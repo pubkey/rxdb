@@ -1,7 +1,7 @@
 ---
-title: Firestore Alternative - Local-First with Sync to Any Backend
+title: Firestore Alternatives - Backends Compared, RxDB on the Client
 slug: firestore-alternative.html
-description: Compare Firestore with RxDB as a Firestore alternative. See the documented Firestore limits, the pricing math, and how RxDB syncs with your own backend.
+description: Compare the Firestore alternatives Supabase, PocketBase, Appwrite, MongoDB Atlas, DynamoDB and Convex, and see how RxDB adds offline-first sync on top of any of them.
 image: /headers/firestore-alternative.jpg
 ---
 
@@ -11,7 +11,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 When you search for a **Firestore alternative**, you find two different kinds of products. The first kind replaces the Firestore **server**: hosted backends like Supabase, MongoDB Atlas, Appwrite, or Amazon DynamoDB. The second kind replaces the Firestore **client SDK**: a database that runs inside your app, stores the data on the device, and syncs with a backend of your choice.
 
-[RxDB](https://rxdb.info/) belongs to the second kind. It is a [local-first](./local-first-future.md) NoSQL database for JavaScript that runs in the [browser](./browser-database.md), in [React Native](../react-native-database.md), in [Electron](../electron-database.md), and in [Node.js](../nodejs-database.md). It can replicate with Firestore itself, with one of the hosted backends above, or with your own server. This page explains what Firestore is, where its documented limits are, and how RxDB works as an alternative.
+[RxDB](https://rxdb.info/) belongs to the second kind. It is a [local-first](./local-first-future.md) NoSQL database for JavaScript that runs in the [browser](./browser-database.md), in [React Native](../react-native-database.md), in [Electron](../electron-database.md), and in [Node.js](../nodejs-database.md). It can replicate with Firestore itself, with one of the hosted backends above, or with your own server. This page explains what Firestore is, compares the server alternatives in a table, shows where the documented limits of Firestore are, and how RxDB works as an alternative.
 
 <RxdbLogo alt="Firestore Alternative" />
 
@@ -20,6 +20,32 @@ When you search for a **Firestore alternative**, you find two different kinds of
 Cloud Firestore is the hosted document database of Firebase and Google Cloud. Your app talks to it through the Firebase SDK, which gives you realtime listeners, security rules, and an offline cache. There is no server to operate, which is why Firestore is a popular choice to get an app online fast.
 
 Firestore is a good product for that job. The trouble starts when your app has to work offline for long periods, when the read volume grows, or when you want to move to a different backend.
+
+## Firestore Alternatives Compared
+
+The alternatives that replace the Firestore server differ in their data model, in their license, and in how they are billed. Most of them have one thing in common: their client SDK has no documented offline mode that stores data on the device and queues writes. All statements in this table were checked against the linked official pages on December 10, 2026.
+
+| Alternative | Data model | License and hosting | Realtime | Offline in the official client SDK | Billing |
+|:--- |:--- |:--- |:--- |:--- |:--- |
+| **[Supabase](https://supabase.com/docs/guides/database/overview)** | Relational (Postgres) | Apache 2.0, cloud or [self-hosted](https://supabase.com/docs/guides/self-hosting) | ✅ [Postgres Changes](https://supabase.com/docs/guides/realtime) | ❌ Not documented | Plan, compute per hour, and usage ([pricing](https://supabase.com/pricing)) |
+| **[PocketBase](https://pocketbase.io/docs/collections/)** | Relational (SQLite) | MIT, [self-hosted only](https://pocketbase.io/faq/) | ✅ [Realtime API](https://pocketbase.io/docs/api-realtime/) over SSE | ❌ Not documented | Free, you run the server |
+| **[Appwrite](https://appwrite.io/docs/products/databases)** | Relational tables, optional documents | BSD 3-Clause, cloud or [self-hosted](https://appwrite.io/docs/advanced/self-hosting) | ✅ [Realtime](https://appwrite.io/docs/apis/realtime) | ⚠️ A [pattern](https://appwrite.io/docs/products/databases/offline) with a separate local store | Plan quota, then overage ([pricing](https://appwrite.io/pricing)) |
+| **[MongoDB Atlas](https://www.mongodb.com/docs/manual/core/document/)** | Documents (BSON) | SSPL server, managed cloud or self-managed | ⚠️ [Change streams](https://www.mongodb.com/docs/manual/changeStreams/) on the server | ❌ Device Sync [was removed](https://www.mongodb.com/docs/atlas/app-services/sync/device-sync-deprecation/) on September 30, 2025 | Per cluster hour ([pricing](https://www.mongodb.com/pricing)) |
+| **[Amazon DynamoDB](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html)** | Key-value and documents | Managed AWS service | ⚠️ [Streams](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.html) on the server | ❌ Amplify DataStore is Gen 1 only | Per read and write request ([pricing](https://aws.amazon.com/dynamodb/pricing/)) |
+| **[Convex](https://docs.convex.dev/database)** | Documents with relations | FSL-1.1-Apache-2.0 (fair source), cloud or [self-hosted](https://docs.convex.dev/self-hosting) | ✅ [Reactive queries](https://docs.convex.dev/realtime) | ❌ No on-disk persistence documented | Per developer and usage ([pricing](https://www.convex.dev/pricing)) |
+| **[Firebase Realtime Database](https://firebase.google.com/docs/database)** | One JSON tree | Hosted by Google | ✅ Listeners | ⚠️ Apple and Android, [not on the web](https://firebase.google.com/docs/database/rtdb-vs-firestore) | Per GB stored and downloaded ([billing](https://firebase.google.com/docs/database/usage/billing)) |
+
+Notes on the rows:
+
+- **Supabase** gives each project "a full Postgres database, not a Postgres abstraction" ([docs](https://supabase.com/docs/guides/database/overview)). Its partner catalog lists RxDB as one of the tools that add offline support ([catalog](https://supabase.com/partners/catalog/rxdb)).
+- **PocketBase** is one executable with an embedded SQLite. Its FAQ answers the hosting question with "No. PocketBase is self-hosted only." ([FAQ](https://pocketbase.io/faq/)).
+- **Appwrite** describes offline sync as a pattern where the app "saves it locally on their device via local-first data stores like IndexedDB, LocalStorage, SQLite, or RxDB" ([docs](https://appwrite.io/docs/products/databases/offline)).
+- **MongoDB Atlas** had an offline-first client with Realm and Atlas Device Sync. That product is gone, see the [MongoDB Realm alternative](./alternatives/mongodb-realm-alternative.md) page.
+- **Amazon DynamoDB** bills like Firestore: "You are billed per read or write request consumed" ([pricing](https://aws.amazon.com/dynamodb/pricing/)). The offline layer of AWS was Amplify DataStore, which exists only in Amplify Gen 1. The Amplify docs state that "Amplify Gen 1 has entered maintenance mode and will reach end of life on May 1, 2027" ([docs](https://docs.amplify.aws/react/build-a-backend/data/)). See the [AWS Amplify DataStore alternative](./alternatives/aws-amplify-datastore-alternative.md) page.
+- **Convex** states that its license "is a fair source license" and that the code becomes Apache 2.0 after two years ([self-hosting docs](https://docs.convex.dev/self-hosting)).
+- **Firebase Realtime Database** is the older database of Firebase. See the [Firebase Realtime Database alternative](./firebase-realtime-database-alternative.md) page.
+
+So a move from Firestore to one of these backends changes the billing, the data model, or the hosting. It does not give the app an offline mode. That part is solved on the client, and this is where RxDB fits: it runs on top of the backend that you pick, with replication plugins for [Supabase](../replication-supabase.md), [Appwrite](../replication-appwrite.md), [MongoDB](../replication-mongodb.md), and [Firestore](../replication-firestore.md), and with the [HTTP replication](../replication-http.md) for every other backend.
 
 ## Where Firestore Falls Short
 
