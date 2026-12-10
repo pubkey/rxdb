@@ -18,7 +18,7 @@ This replication plugin allows you to synchronize documents between RxDB and an 
 
 <br />
 <center>
-    <VideoBox videoId="L07xPMyL8sY" title="Appwrite in 100 Seconds" duration="2:35" />
+    <VideoBox videoId="L07xPMyL8sY" uploadDate="2024-10-21" title="Appwrite in 100 Seconds" duration="2:35" />
 </center>
 
 
@@ -116,7 +116,7 @@ At the <a href="https://cloud.appwrite.io/console/" rel="noopener nofollow">cons
 After creating an Appwrite project you have to create an Appwrite Database and a collection, you can either do this in code with the <a href="https://appwrite.io/docs/products/databases/databases" rel="noopener nofollow">node-appwrite SDK</a> or in the <a href="https://cloud.appwrite.io/console/" rel="noopener nofollow">Appwrite Console</a> as shown in this video:
 
 <center>
-    <VideoBox videoId="HGlBpna17LQ" title="Appwrite Database Tutorial" duration="9:47" startAt={328} />
+    <VideoBox videoId="HGlBpna17LQ" uploadDate="2024-09-24" title="Appwrite Database Tutorial" duration="9:47" startAt={328} />
 </center>
 <br />
 

@@ -13,8 +13,12 @@ export type VideoBoxProps = {
     startAt?: number;
     // (optional) longer description of the video, used for the VideoObject JSON-LD
     description?: string;
-    // (optional) ISO 8601 date the video was published, for example '2024-05-01'
-    uploadDate?: string;
+    /**
+     * Date the video was published, for example '2024-05-01'.
+     * Required because Google reports a VideoObject
+     * without an uploadDate as invalid.
+     */
+    uploadDate: string;
     /**
      * (optional) Language code like 'en' for videos that are spoken in another language.
      * The embedded player then uses this language for its interface and its
@@ -48,10 +52,7 @@ export type VideoBoxProps = {
  * date and time with a timezone. A date without a time, like '2024-05-01',
  * is reported as invalid, so it is set to midnight UTC of that day.
  */
-function toIsoUploadDate(uploadDate?: string): string | undefined {
-    if (!uploadDate) {
-        return undefined;
-    }
+function toIsoUploadDate(uploadDate: string): string {
     return /^\d{4}-\d{2}-\d{2}$/.test(uploadDate) ? uploadDate + 'T00:00:00Z' : uploadDate;
 }
 
@@ -158,12 +159,15 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
     const [isOpen, setIsOpen] = useState(false);
 
     const isoDuration = toIsoDuration(duration);
+    if (!uploadDate) {
+        /**
+         * Thrown at build time so that a video
+         * without an upload date cannot be deployed.
+         */
+        throw new Error('VideoBox: uploadDate is required (' + videoId + ')');
+    }
     const isoUploadDate = toIsoUploadDate(uploadDate);
-    /**
-     * Google reports a VideoObject without an uploadDate as invalid,
-     * so the JSON-LD is only rendered for videos with a known upload date.
-     */
-    const videoJsonLd = isoUploadDate && {
+    const videoJsonLd = {
         '@context': 'https://schema.org',
         '@type': 'VideoObject',
         name: title,
@@ -205,7 +209,7 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
                 setIsOpen(true);
             }}
         >
-            {videoJsonLd ? <JsonLd data={videoJsonLd} /> : null}
+            <JsonLd data={videoJsonLd} />
             <div style={{ textDecoration: 'none', color: 'inherit' }}>
                 <div style={{
                     ...styles.thumbnailWrapper,

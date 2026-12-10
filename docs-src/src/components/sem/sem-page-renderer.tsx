@@ -219,6 +219,7 @@ function defaultVideo() {
         id: YOUTUBE_VIDEO_MAIN.videoId,
         title: YOUTUBE_VIDEO_MAIN.title,
         duration: YOUTUBE_VIDEO_MAIN.duration,
+        uploadDate: YOUTUBE_VIDEO_MAIN.uploadDate,
         startAt: YOUTUBE_VIDEO_MAIN.startAt
     };
 }
@@ -271,7 +272,7 @@ function renderBlock(block: SemBlock, prefix: string, centered?: boolean): React
         case 'video': {
             const video = block.video ?? defaultVideo();
             return <div style={{ maxWidth: 760, margin: centered ? '0 auto' : undefined }}>
-                <SemVideo videoId={video.id} title={video.title} duration={video.duration} startAt={video.startAt} thumbnail={'thumbnail' in video ? video.thumbnail : undefined} />
+                <SemVideo videoId={video.id} title={video.title} duration={video.duration} uploadDate={video.uploadDate} startAt={video.startAt} thumbnail={'thumbnail' in video ? video.thumbnail : undefined} />
             </div>;
         }
         case 'demo':
@@ -494,7 +495,7 @@ function renderSemSectionContent(section: SemSection, page: SemPageData): ReactN
                 text={semInline(section.text)}
                 below={<>
                     <div style={{ maxWidth: 760, margin: '0 auto 32px auto' }}>
-                        <SemVideo videoId={video.id} title={video.title} duration={video.duration} startAt={video.startAt} thumbnail={'thumbnail' in video ? video.thumbnail : undefined} />
+                        <SemVideo videoId={video.id} title={video.title} duration={video.duration} uploadDate={video.uploadDate} startAt={video.startAt} thumbnail={'thumbnail' in video ? video.thumbnail : undefined} />
                     </div>
                     {renderInstall(section.install, true)}
                     {renderAgentPrompt(section.agentPrompt, prefix, true)}

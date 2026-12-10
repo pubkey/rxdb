@@ -480,7 +480,7 @@ In the early days of offline-capable web apps (around 2014), the common phrase w
 
 
 <center>
-    <VideoBox videoId="bWXAZboHZN8" title="What is Offline First?" duration="4:18" />
+    <VideoBox videoId="bWXAZboHZN8" uploadDate="2017-10-12" title="What is Offline First?" duration="4:18" />
 </center>
 <br />
 

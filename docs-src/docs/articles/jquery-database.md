@@ -39,7 +39,7 @@ RxDB (short for Reactive Database) is built on top of [IndexedDB](./browser-data
 - **Multi-Tab Support**: If a user opens your jQuery application in multiple tabs, RxDB keeps data in sync across all sessions.
 
 <center>
-    <VideoBox videoId="qHWrooWyCYg" title="This solved a problem I've had in Angular for years" duration="3:45" />
+    <VideoBox videoId="qHWrooWyCYg" uploadDate="2023-08-09" title="This solved a problem I've had in Angular for years" duration="3:45" />
 </center>
 
 ## Getting Started with RxDB

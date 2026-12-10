@@ -75,7 +75,7 @@ Real-time usage monitors or dashboards can keep track of your `navigator.storage
 
 
 <center>
-    <VideoBox videoId="Nf37yutU8y4" title="Simulate low storage quota with DevTools " duration="0:42" />
+    <VideoBox videoId="Nf37yutU8y4" uploadDate="2024-09-05" title="Simulate low storage quota with DevTools " duration="0:42" />
 </center>
 <br />
 
