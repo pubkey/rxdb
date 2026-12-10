@@ -260,6 +260,10 @@ function jobPostingsJsonLd(lang: JobsLang) {
                 htmlList(t.sectionRequirements, job.requirements) +
                 htmlList(t.sectionConditions, jobConditions(lang, job)),
             datePosted: config.datePosted,
+            /**
+             * The positions have no application deadline,
+             * so validThrough is left out on purpose.
+             */
             url: 'https://rxdb.info' + URLS[lang],
             inLanguage: lang,
             hiringOrganization: {
@@ -287,6 +291,8 @@ function jobPostingsJsonLd(lang: JobsLang) {
                 '@type': 'Place',
                 address: {
                     '@type': 'PostalAddress',
+                    streetAddress: 'Friedrichstraße 13',
+                    postalCode: '70174',
                     addressLocality: 'Stuttgart',
                     addressRegion: 'Baden-Württemberg',
                     addressCountry: 'DE'
