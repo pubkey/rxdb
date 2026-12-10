@@ -498,7 +498,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                             await awaitRetry(this.collection, ensureNotFalsy(this.retryTime));
                         }
                     }
-                    if (this.isStoppedOrPaused()) {
+                    if (!done || this.isStopped()) {
                         return MASTER_WRITE_NOT_SENT;
                     }
 
