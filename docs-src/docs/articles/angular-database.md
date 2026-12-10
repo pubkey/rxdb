@@ -1,7 +1,7 @@
 ---
 title: RxDB as a Database in an Angular Application
 slug: angular-database.html
-description: Level up your Angular projects with RxDB. Build real-time, resilient, and responsive apps powered by a reactive NoSQL database right in the browser.
+description: Use RxDB as a reactive NoSQL database in Angular apps, with observable queries, offline support and sync. Includes a comparison of Angular with SQLite.
 image: /headers/angular-database.jpg
 ---
 
@@ -59,6 +59,28 @@ RxDB provides out-of-the-box support for multi-tab scenarios. This means that if
 
 ### RxDB vs. Other Angular Database Options
 While there are other database options available for Angular applications, RxDB stands out with its reactive programming model, offline-first approach, and built-in synchronization capabilities. Unlike traditional SQL databases, RxDB's NoSQL-like structure and observables-based API make it well-suited for real-time applications and complex data scenarios.
+
+## Angular and SQLite {#angular-vs-sqlite}
+
+Angular and SQLite are not alternatives. Angular is a framework that renders the user interface. SQLite is a database engine that stores data. A search for "Angular vs SQLite" is in most cases the question of how an Angular app stores its data and if SQLite is the right place for it. There are three ways to combine them:
+
+- **SQLite on the server.** The Angular app sends HTTP requests to a backend, and the backend stores the data in SQLite or in another SQL database. The app needs a connection for each read and write.
+- **SQLite in the browser.** SQLite can be compiled to WebAssembly and run inside the Angular app. The compiled WebAssembly file has [about 938.9 kB](https://sqlite.org/download.html) that the browser has to download before the first query. The [storage comparison](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md) has measured read and write times.
+- **SQLite in a hybrid app.** When the Angular app is packaged with [Capacitor](../capacitor-database.md) or [Ionic](./ionic-database.md), a plugin gives it access to the native SQLite of the device.
+
+In all three cases SQLite answers a query once. It does not tell a component when the result has changed, so the app has to run the query again and update the view by hand.
+
+| | SQLite in an Angular app | RxDB in an Angular app |
+|:--- |:--- |:--- |
+| **Data model** | Tables and rows | JSON documents with a [schema](../rx-schema.md) |
+| **Queries** | SQL strings | [Mango queries](../rx-query.md) as JSON objects |
+| **UI updates when data changes** | Run the query again by hand | Queries are observable and emit new results |
+| **Multiple browser tabs** | Not coordinated by SQLite | Changes are shared between tabs |
+| **Sync with a backend** | Not included | [Sync Engine](../replication.md) for any backend |
+| **Storage in the browser** | A WebAssembly build on top of OPFS or IndexedDB | [localStorage](../rx-storage-localstorage.md), [IndexedDB](../rx-storage-indexeddb.md), or [OPFS](../rx-storage-opfs.md) |
+| **Storage in a hybrid app** | Native SQLite through a plugin | The same native SQLite, through the [SQLite storage](../rx-storage-sqlite.md) |
+
+Use SQLite directly when your data is relational and you want to write SQL with joins. Use RxDB when the Angular app has to show live data, work offline, and sync with a backend. In a hybrid app this is not an either-or decision, because RxDB can store its documents in SQLite.
 
 ## Using RxDB in an Angular Application
 Now that we have a good understanding of RxDB and its features, let's explore how to integrate it into an Angular application.
@@ -206,6 +228,16 @@ When working with data synchronization between clients and servers, it's importa
 ## FAQ
 
 <Faq>
+<FaqItem question="Angular vs SQLite: what is the difference?">
+
+Angular is a frontend framework and SQLite is a database engine, so one does not replace the other. An Angular app can use SQLite on the server behind an API, as a WebAssembly build in the browser, or as native SQLite in a Capacitor or Ionic app. SQLite does not notify the UI when data changes. **[RxDB](https://rxdb.info/)** is a database that is made for the client side: its queries are observable and it syncs with a backend. The section [Angular and SQLite](#angular-vs-sqlite) compares both.
+
+</FaqItem>
+<FaqItem question="Can I use SQLite in an Angular app?">
+
+Yes. In the browser you load a WebAssembly build of SQLite, which has [about 938.9 kB](https://sqlite.org/download.html). In a Capacitor or Ionic app you use a SQLite plugin. RxDB can run on that native SQLite with the [SQLite storage](../rx-storage-sqlite.md), so you get observable queries and replication with SQLite as the storage engine.
+
+</FaqItem>
 <FaqItem question="How to fetch, save, and manage data robustly in Angular using RxJS?">
 
 You fetch, save, and manage data robustly in Angular by coupling your UI directly to a reactive local-first database like RxDB. Because RxDB queries return native RxJS `Observable` objects, you can skip writing manual HTTP request management services and instead pipe RxDB observables straight into your Angular components using the `AsyncPipe`. All CRUD operations hit the local IndexedDB instantly, and RxDB synchronizes the data with your remote server automatically in the background.

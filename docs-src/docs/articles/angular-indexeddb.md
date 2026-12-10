@@ -343,6 +343,11 @@ Here is a [performance overview](../rx-storage-performance.md) of the various br
 ## FAQ
 
 <Faq>
+<FaqItem question="Should I use IndexedDB or SQLite in an Angular app?">
+
+In the browser, IndexedDB is built in and needs no download, while SQLite has to be loaded as a WebAssembly file of [about 938.9 kB](https://sqlite.org/download.html). In a Capacitor or Ionic app, native SQLite is the better storage. With RxDB the choice is a configuration option: the same Angular code runs on the [IndexedDB storage](../rx-storage-indexeddb.md) in the browser and on the [SQLite storage](../rx-storage-sqlite.md) in a hybrid app. The [Angular database](./angular-database.md#angular-vs-sqlite) page compares Angular with SQLite in detail.
+
+</FaqItem>
 <FaqItem question="How do I properly use IndexedDB in an Angular application?">
 
 You should avoid interacting with the raw IndexedDB callback API inside Angular components. Instead, you wrap IndexedDB in a reactive abstraction like **[RxDB](https://rxdb.info)**. RxDB seamlessly translates IndexedDB data changes into standard RxJS Observables. By configuring a custom reactivity factory with `toSignal` from `@angular/core/rxjs-interop`, you can extract pure Angular Signals straight from local IndexedDB queries, guaranteeing extremely fast and fully reactive UI renders.
