@@ -61,7 +61,7 @@ The sync service is written in Elixir and runs as its own process in front of Po
 
 ElectricSQL assumes Postgres is the source of truth. If your backend uses MongoDB, MySQL, DynamoDB, a custom service, or a mix of stores, ElectricSQL is the wrong fit. The shape model is tied to Postgres logical replication.
 
-As of October 27, 2026, [ElectricSQL](https://github.com/electric-sql/electric) has 10,418 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,416.
+As of December 10, 2026, [ElectricSQL](https://github.com/electric-sql/electric) has 10,442 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449.
 
 ## RxDB Advantages
 

@@ -52,7 +52,7 @@ A NeDB database opened in two browser tabs has no concept of shared state. Write
 ### 6. No Schema Validation
 NeDB is schemaless. Every document can have any shape, which sounds flexible at first but quickly leads to runtime errors when fields drift over time. There is no migration system either, so changing data shape has to be handled by the application.
 
-The numbers reflect this. As of July 30, 2026, [NeDB](https://github.com/louischatriot/nedb) has 13,542 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296, and the `nedb` package was downloaded 202,005 times on npm in the last 30 days compared to 270,494 downloads of `rxdb` ([npm trends](https://npmtrends.com/nedb-vs-rxdb)). The [NeDB repository](https://github.com/louischatriot/nedb/commits/master/) has not received a code change since May 2016, <TimeSince date="2016-05-21" />: the last commits, from May 2025, only touch the README.
+The numbers reflect this. As of December 10, 2026, [NeDB](https://github.com/louischatriot/nedb) has 13,527 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449, and the `nedb` package was downloaded 215,671 times on npm in the last 30 days compared to 563,671 downloads of `rxdb` ([npm trends](https://npmtrends.com/nedb-vs-rxdb)). The [NeDB repository](https://github.com/louischatriot/nedb/commits/master/) has not received a code change since May 2016, <TimeSince date="2016-05-21" />: the last commits, from May 2025, only touch the README.
 
 ## How RxDB Solves These Problems
 
