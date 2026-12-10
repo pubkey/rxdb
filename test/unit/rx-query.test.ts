@@ -2965,4 +2965,85 @@ describe('rx-query.test.ts', () => {
             await db.close();
         });
     });
+    describe('sort by object or array field', () => {
+        it('should use the next sort field when the values of an object or array field are equal', async () => {
+            type DocType = {
+                id: string;
+                name: string;
+                tags: string[];
+                assignee: {
+                    name: string;
+                };
+            };
+            const schema: RxJsonSchema<DocType> = {
+                version: 0,
+                primaryKey: 'id',
+                type: 'object',
+                properties: {
+                    id: {
+                        type: 'string',
+                        maxLength: 100
+                    },
+                    name: {
+                        type: 'string'
+                    },
+                    tags: {
+                        type: 'array',
+                        items: {
+                            type: 'string'
+                        }
+                    },
+                    assignee: {
+                        type: 'object',
+                        properties: {
+                            name: {
+                                type: 'string'
+                            }
+                        }
+                    }
+                },
+                required: ['id', 'name', 'tags', 'assignee']
+            };
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            const collections = await db.addCollections({
+                todos: {
+                    schema
+                }
+            });
+            const collection = collections.todos;
+            await collection.bulkInsert([
+                { id: 'todo1', name: 'a', tags: ['rxdb'], assignee: { name: 'Alice' } },
+                { id: 'todo2', name: 'c', tags: ['rxdb'], assignee: { name: 'Alice' } },
+                { id: 'todo3', name: 'b', tags: ['rxdb'], assignee: { name: 'Alice' } }
+            ]);
+
+            for (const field of ['assignee', 'tags'] as const) {
+                const asc = await collection.find({
+                    sort: [{ [field]: 'asc' }, { name: 'asc' }]
+                }).exec();
+                assert.deepStrictEqual(asc.map(d => d.name), ['a', 'b', 'c'], field);
+
+                const desc = await collection.find({
+                    sort: [{ [field]: 'asc' }, { name: 'desc' }]
+                }).exec();
+                assert.deepStrictEqual(desc.map(d => d.name), ['c', 'b', 'a'], field);
+            }
+
+            const query = collection.find({
+                sort: [{ assignee: 'asc' }, { name: 'desc' }]
+            });
+            const emitted: string[][] = [];
+            const sub = query.$.subscribe(docs => emitted.push(docs.map(d => d.name)));
+            await waitUntil(() => emitted.length === 1);
+            await collection.insert({ id: 'todo4', name: 'd', tags: ['rxdb'], assignee: { name: 'Alice' } });
+            await waitUntil(() => emitted[emitted.length - 1].length === 4);
+            assert.deepStrictEqual(emitted[emitted.length - 1], ['d', 'c', 'b', 'a']);
+
+            sub.unsubscribe();
+            await db.close();
+        });
+    });
 });

@@ -225,7 +225,9 @@ export function getSortComparator<RxDocType>(
                     return ((valueA < valueB ? -1 : 1) * dirMultiplier) as any;
                 }
                 const ret = sortPart.direction === 'asc' ? mingoSortComparator(valueA, valueB) : mingoSortComparator(valueB, valueA);
-                return ret as any;
+                if (ret !== 0) {
+                    return ret as any;
+                }
             }
         }
     };
