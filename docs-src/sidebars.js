@@ -689,6 +689,8 @@ const sidebars = {
         'articles/rxdb-vs-sqlite-wasm-vs-pglite',
         'articles/local-first-future',
         'articles/how-to-build-local-first-app',
+        'articles/offline-first-react-native-app',
+        'articles/react-native-storage',
         'why-nosql',
         'downsides-of-offline-first',
         'nodejs-database',
