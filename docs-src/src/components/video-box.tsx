@@ -44,6 +44,18 @@ export type VideoBoxProps = {
 };
 
 /**
+ * Google requires the uploadDate of a VideoObject as a full ISO 8601
+ * date and time with a timezone. A date without a time, like '2024-05-01',
+ * is reported as invalid, so it is set to midnight UTC of that day.
+ */
+function toIsoUploadDate(uploadDate?: string): string | undefined {
+    if (!uploadDate) {
+        return undefined;
+    }
+    return /^\d{4}-\d{2}-\d{2}$/.test(uploadDate) ? uploadDate + 'T00:00:00Z' : uploadDate;
+}
+
+/**
  * Converts a human duration like '3:45' or '1:02:30' into the ISO 8601
  * duration format ('PT3M45S') that schema.org VideoObject expects.
  */
@@ -146,7 +158,12 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
     const [isOpen, setIsOpen] = useState(false);
 
     const isoDuration = toIsoDuration(duration);
-    const videoJsonLd = {
+    const isoUploadDate = toIsoUploadDate(uploadDate);
+    /**
+     * Google reports a VideoObject without an uploadDate as invalid,
+     * so the JSON-LD is only rendered for videos with a known upload date.
+     */
+    const videoJsonLd = isoUploadDate && {
         '@context': 'https://schema.org',
         '@type': 'VideoObject',
         name: title,
@@ -155,7 +172,7 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
         contentUrl: `https://www.youtube.com/watch?v=${videoId}`,
         embedUrl: `https://www.youtube.com/embed/${videoId}`,
         ...(isoDuration ? { duration: isoDuration } : {}),
-        ...(uploadDate ? { uploadDate } : {}),
+        uploadDate: isoUploadDate,
     };
 
     return (
@@ -188,7 +205,7 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
                 setIsOpen(true);
             }}
         >
-            <JsonLd data={videoJsonLd} />
+            {videoJsonLd ? <JsonLd data={videoJsonLd} /> : null}
             <div style={{ textDecoration: 'none', color: 'inherit' }}>
                 <div style={{
                     ...styles.thumbnailWrapper,
