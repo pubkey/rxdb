@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX queries with `$eq`, `$gt`, `$gte`, `$lt` or `$lte` and a value of another type than the indexed field, like `{ name: { $eq: 5 } }` on a string field, returned documents that do not match",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10092",
+            "linkText": "#10092"
+        }
+    ],
     "priority": 5
 }
