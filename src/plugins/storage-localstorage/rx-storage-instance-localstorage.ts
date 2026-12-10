@@ -42,8 +42,6 @@ import {
 import { pushAtSortPosition } from 'array-push-at-sort-position';
 import { boundEQ, boundGE, boundGT, boundLE, boundLT } from '../storage-memory/binary-search-bounds.ts';
 
-export const RX_STORAGE_NAME_LOCALSTORAGE = 'localstorage';
-
 
 export type LocalstorageStorageInternals<RxDocType = any> = {
     indexes: ById<IndexMeta<RxDocType>>;

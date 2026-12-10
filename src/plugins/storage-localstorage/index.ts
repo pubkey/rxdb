@@ -5,11 +5,12 @@ import {
     LocalstorageInstanceCreationOptions,
     LocalstorageStorageInternals,
     LocalstorageStorageSettings,
-    RX_STORAGE_NAME_LOCALSTORAGE,
     RxStorageInstanceLocalstorage,
     createLocalstorageStorageInstance
 } from './rx-storage-instance-localstorage.ts';
+import { RX_STORAGE_NAME_LOCALSTORAGE } from './localstorage-helper.ts';
 export * from './localstorage-mock.ts';
+export * from './localstorage-helper.ts';
 
 export class RxStorageLocalstorage implements RxStorage<
     LocalstorageStorageInternals,

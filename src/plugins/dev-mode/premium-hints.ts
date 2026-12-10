@@ -1,16 +1,11 @@
 import type { RxDatabaseCreator } from '../../types/index.d.ts';
 import { hasPremiumFlag } from '../utils/index.ts';
+import { RX_STORAGE_NAME_LOCALSTORAGE } from '../storage-localstorage/localstorage-helper.ts';
 
 export type PremiumHint = {
     id: string;
     lines: string[];
 };
-
-/**
- * Equals RX_STORAGE_NAME_LOCALSTORAGE. Not imported from the storage plugin,
- * so that the dev-mode plugin does not bundle the LocalStorage RxStorage.
- */
-const STORAGE_NAME_LOCALSTORAGE = 'localstorage';
 
 const HINT_FOOTER = [
     'If you already purchased premium access you can disable this log by calling the setPremiumFlag() function from rxdb-premium/plugins/shared.',
@@ -59,7 +54,7 @@ export function getPremiumHints(
     args: Pick<RxDatabaseCreator<any, any>, 'storage' | 'password'>
 ): PremiumHint[] {
     const ret: PremiumHint[] = [];
-    if (usesStorage(args.storage.name, STORAGE_NAME_LOCALSTORAGE)) {
+    if (usesStorage(args.storage.name, RX_STORAGE_NAME_LOCALSTORAGE)) {
         ret.push(PREMIUM_HINT_LOCALSTORAGE);
     }
     if (args.password) {
