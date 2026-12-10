@@ -861,5 +861,17 @@ In the next major:
 
 ## Decide on the sort order of strings with emojis
 
+The storages do not sort all strings the same way. The SQLite and MongoDB storages compare strings by their UTF-8 bytes, which is Unicode code point order and the default of MongoDB. The memory, IndexedDB, Dexie, filesystem, memory-mapped and localStorage storages, `getSortComparator()` and mingo compare UTF-16 code units (the JavaScript `<` operator), and IndexedDB compares keys the same way. Both orders are equal for all characters below U+D800 (ASCII, umlauts, most CJK). They differ when one string has a character above U+FFFF (emojis, rare CJK, math letters) and the other has one in U+E000-U+FFFF (private use, fullwidth forms like `'Ａ'`, `'�'`) at the first differing position. For example `'Ａ'` sorts before `'😀'` on SQLite and MongoDB and after it on the other storages, so sorted queries with a `limit` and `$gt`/`$lt` queries return different documents depending on the storage.
+
+Options:
+1. **Keep the UTF-16 order and document it.** No breaking change and no performance cost. The SQLite and MongoDB storages stay different. MongoDB has no setting for UTF-16 order, and SQLite would need a custom collation in every driver.
+2. **Use code point order everywhere (like MongoDB).**
+    - mingo has to compare strings by code point (upstream pull request), and `getSortComparator()` has to drop its `<` fast path for strings.
+    - The index strings of `getIndexableStringMonad()` and the query bounds have to map each code unit so that their UTF-16 order equals code point order: `0xE000-0xFFFF` to `0xD800-0xF7FF` and `0xD800-0xDFFF` to `0xF800-0xFFFF`. This keeps the length, so `maxLength` padding still works. `INDEX_MAX` (`'\uFFFF'`) is then no longer above all values and has to be replaced.
+    - The Dexie storage uses native indexes on the raw fields, so it needs shadow fields with the mapped value for each indexed string field, and the key ranges must use the mapped bounds.
+    - Breaking: all stored index strings change, so existing databases must rebuild their indexes (and Dexie documents need the shadow fields) on the first start.
+    - Performance measured in Chromium with 10k strings: the code point comparator sorts about 1.3 to 1.4 times slower than `<` (about 2 ms more per 10k documents, while reading them from IndexedDB took 300 to 390 ms). Checking and mapping 10k index strings on write took 0.2 to 3.6 ms.
+3. **Support a locale collation** (like MongoDB with `collation: { locale }`). This sorts umlauts and case like users expect, but it is a new feature, is much slower (`Intl.Collator`), and cannot be done with fixed index strings.
+
 Todo:
 - Make a decision on how strings with emojis are sorted.
