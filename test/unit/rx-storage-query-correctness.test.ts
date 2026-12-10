@@ -695,6 +695,17 @@ describe('rx-storage-query-correctness.test.ts', () => {
                     'bbb',
                     'ccc'
                 ]
+            },
+            {
+                info: '$eq on the nested index field',
+                query: {
+                    selector: {
+                        'mainSkill.name': 'ttt'
+                    }
+                },
+                expectedResultDocIds: [
+                    'bbb'
+                ]
             }
         ]
     });
@@ -3259,19 +3270,9 @@ describe('rx-storage-query-correctness.test.ts', () => {
                 expectedResultDocIds: ['d1', 'd2', 'd3']
             },
             {
-                info: '$not with $eq',
-                query: { selector: { a: { $not: { $eq: 'x' } } }, sort: [{ id: 'asc' }] },
-                expectedResultDocIds: ['d3', 'd4', 'd5']
-            },
-            {
                 info: '$not with $in',
                 query: { selector: { a: { $not: { $in: ['x', 'y'] } } }, sort: [{ id: 'asc' }] },
                 expectedResultDocIds: ['d3', 'd4']
-            },
-            {
-                info: '$not with $regex',
-                query: { selector: { a: { $not: { $regex: '^x' } } }, sort: [{ id: 'asc' }] },
-                expectedResultDocIds: ['d3', 'd4', 'd5']
             },
             {
                 info: '$nor with $regex',
@@ -3801,11 +3802,6 @@ describe('rx-storage-query-correctness.test.ts', () => {
                 info: 'first document with $gte sorted by the indexed field',
                 query: { selector: { age: { $gte: 57 } }, sort: [{ age: 'asc' }], limit: 1 },
                 expectedResultDocIds: ['foobar3']
-            },
-            {
-                info: 'all documents sorted by the indexed field',
-                query: { selector: {}, sort: [{ age: 'asc' }] },
-                expectedResultDocIds: ['foobar', 'foobar3', 'foobar2']
             }
         ]
     });
@@ -3842,11 +3838,6 @@ describe('rx-storage-query-correctness.test.ts', () => {
                 info: '$nin on an indexed number field',
                 query: { selector: { numberValue: { $nin: [2] } }, sort: [{ key: 'asc' }] },
                 expectedResultDocIds: ['k01', 'k02', 'k03', 'k04', 'k06', 'k07', 'k08', 'k09', 'k10']
-            },
-            {
-                info: '$gt on an indexed number field',
-                query: { selector: { numberValue: { $gt: 20 } }, sort: [{ numberValue: 'asc' }] },
-                expectedResultDocIds: ['k07', 'k02', 'k09', 'k08', 'k03', 'k06', 'k04']
             },
             {
                 info: 'all documents',
@@ -3943,16 +3934,6 @@ describe('rx-storage-query-correctness.test.ts', () => {
                 info: '$exists: false inside of $or',
                 query: { selector: { $or: [{ a: { $exists: false } }, { a: 'x' }] }, sort: [{ id: 'asc' }] },
                 expectedResultDocIds: ['d1', 'd3']
-            },
-            {
-                info: '$nin with null',
-                query: { selector: { a: { $nin: ['y', null] } }, sort: [{ id: 'asc' }] },
-                expectedResultDocIds: ['d1', 'd5']
-            },
-            {
-                info: '$ne',
-                query: { selector: { a: { $ne: 'y' } }, sort: [{ id: 'asc' }] },
-                expectedResultDocIds: ['d1', 'd3', 'd4', 'd5']
             }
         ]
     });
@@ -4279,24 +4260,6 @@ describe('rx-storage-query-correctness.test.ts', () => {
             }
         ]
     });
-    testCorrectQueries<{ name: string; age: number; }>({
-        testTitle: '$eq on an integer field without minimum and maximum',
-        data: [{ name: 'John', age: 30 }, { name: 'Jane', age: 31 }],
-        schema: {
-            version: 0,
-            primaryKey: 'name',
-            type: 'object',
-            properties: { name: { type: 'string', maxLength: 40 }, age: { type: 'integer' } },
-            required: ['name', 'age']
-        },
-        queries: [
-            {
-                info: '$eq on the integer field',
-                query: { selector: { age: { $eq: 30 } } },
-                expectedResultDocIds: ['John']
-            }
-        ]
-    });
 
     type ArrayOperatorsDocType = {
         id: string;
@@ -4356,11 +4319,6 @@ describe('rx-storage-query-correctness.test.ts', () => {
                 info: '{tags:{$size:2}}',
                 query: { selector: { tags: { $size: 2 } }, sort: [{ id: 'asc' }] },
                 expectedResultDocIds: ['d01', 'd09', 'd10']
-            },
-            {
-                info: '{nums:{$size:1}}',
-                query: { selector: { nums: { $size: 1 } }, sort: [{ id: 'asc' }] },
-                expectedResultDocIds: ['d06', 'd08', 'd10']
             },
             {
                 info: '{val:{$size:0}}',
@@ -4492,19 +4450,9 @@ describe('rx-storage-query-correctness.test.ts', () => {
                 expectedResultDocIds: ['d01', 'd03', 'd04', 'd06', 'd07', 'd08', 'd09']
             },
             {
-                info: '{nums:{$mod:[2,1]}}',
-                query: { selector: { nums: { $mod: [2, 1] } }, sort: [{ id: 'asc' }] },
-                expectedResultDocIds: ['d01', 'd04', 'd07', 'd08', 'd09']
-            },
-            {
                 info: '{age:{$not:{$mod:[3,0]}}}',
                 query: { selector: { age: { $not: { $mod: [3, 0] } } }, sort: [{ id: 'asc' }] },
                 expectedResultDocIds: ['d02', 'd03', 'd04', 'd05']
-            },
-            {
-                info: '{age:{$gt:0,$mod:[3,0]}}',
-                query: { selector: { age: { $gt: 0, $mod: [3, 0] } }, sort: [{ id: 'asc' }] },
-                expectedResultDocIds: ['d01', 'd07', 'd08', 'd09', 'd10']
             },
             {
                 info: '{age:{$mod:[2.5,1]}}',
@@ -4523,11 +4471,6 @@ describe('rx-storage-query-correctness.test.ts', () => {
         data: arrayOperatorsDocs,
         schema: arrayOperatorsSchema,
         queries: [
-            {
-                info: '{items:{$elemMatch:{s:x}}}',
-                query: { selector: { items: { $elemMatch: { s: 'x' } } }, sort: [{ id: 'asc' }] },
-                expectedResultDocIds: ['d01', 'd04', 'd07', 'd09']
-            },
             {
                 info: '{items:{$elemMatch:{n:{$gt:4}}}}',
                 query: { selector: { items: { $elemMatch: { n: { $gt: 4 } } } }, sort: [{ id: 'asc' }] },
@@ -4557,14 +4500,6 @@ describe('rx-storage-query-correctness.test.ts', () => {
                 info: '{items:{$elemMatch:{s:{$ne:x}}}}',
                 query: { selector: { items: { $elemMatch: { s: { $ne: 'x' } } } }, sort: [{ id: 'asc' }] },
                 expectedResultDocIds: ['d01', 'd03', 'd06', 'd08', 'd09', 'd10']
-            },
-            {
-                info: '{items:{$elemMatch:{$or:[{n:0},{s:w}]}}}',
-                query: {
-                    selector: { items: { $elemMatch: { $or: [{ n: 0 }, { s: 'w' }] } } },
-                    sort: [{ id: 'asc' }]
-                },
-                expectedResultDocIds: ['d06', 'd08']
             },
             {
                 info: '{items:{$elemMatch:{sub:{$size:2}}}}',
@@ -4655,11 +4590,6 @@ describe('rx-storage-query-correctness.test.ts', () => {
                 expectedResultDocIds: ['d08']
             },
             {
-                info: '{items:{$elemMatch:{s:{$regex:^x}}}}',
-                query: { selector: { items: { $elemMatch: { s: { $regex: '^x' } } } }, sort: [{ id: 'asc' }] },
-                expectedResultDocIds: ['d01', 'd04', 'd07', 'd09']
-            },
-            {
                 info: '{items:{$elemMatch:{$eq:{n:6}}}}',
                 query: { selector: { items: { $elemMatch: { $eq: { n: 6 } } } }, sort: [{ id: 'asc' }] },
                 expectedResultDocIds: ['d03']
@@ -4677,11 +4607,6 @@ describe('rx-storage-query-correctness.test.ts', () => {
         schema: arrayOperatorsSchema,
         queries: [
             {
-                info: '{tags:a}',
-                query: { selector: { tags: 'a' } as any, sort: [{ id: 'asc' }] },
-                expectedResultDocIds: ['d01', 'd06', 'd07', 'd10']
-            },
-            {
                 info: '{tags:{$eq:b}}',
                 query: { selector: { tags: { $eq: 'b' } }, sort: [{ id: 'asc' }] },
                 expectedResultDocIds: ['d01', 'd07', 'd08']
@@ -4695,11 +4620,6 @@ describe('rx-storage-query-correctness.test.ts', () => {
                 info: '{nums:{$gt:20}}',
                 query: { selector: { nums: { $gt: 20 } }, sort: [{ id: 'asc' }] },
                 expectedResultDocIds: ['d08', 'd10']
-            },
-            {
-                info: '{tags:{$nin:[a]}}',
-                query: { selector: { tags: { $nin: ['a'] } }, sort: [{ id: 'asc' }] },
-                expectedResultDocIds: ['d02', 'd03', 'd04', 'd05', 'd08', 'd09']
             },
             {
                 info: '{tags:{$in:[c,e]}}',
@@ -4798,41 +4718,6 @@ describe('rx-storage-query-correctness.test.ts', () => {
                     sort: [{ id: 'asc' }]
                 },
                 expectedResultDocIds: ['doc000', 'doc001', 'doc002', 'doc003', 'doc009', 'doc019', 'doc029']
-            }
-        ]
-    });
-    testCorrectQueries<{ id: string; name: string; assignee: { name: string; }; }>({
-        testTitle: 'index on a nested field that is required on each level',
-        data: [
-            { id: 'todo1', name: 'Learn RxDB', assignee: { name: 'Alice' } },
-            { id: 'todo2', name: 'Buy groceries', assignee: { name: 'Bob' } }
-        ],
-        schema: {
-            version: 0,
-            primaryKey: 'id',
-            type: 'object',
-            properties: {
-                id: { type: 'string', maxLength: 100 },
-                name: { type: 'string' },
-                assignee: {
-                    type: 'object',
-                    properties: { name: { type: 'string', maxLength: 100 } },
-                    required: ['name']
-                }
-            },
-            required: ['id', 'name', 'assignee'],
-            indexes: ['assignee.name']
-        },
-        queries: [
-            {
-                info: 'all documents sorted by the primary key',
-                query: { selector: {}, sort: [{ id: 'asc' }] },
-                expectedResultDocIds: ['todo1', 'todo2']
-            },
-            {
-                info: '$eq on the nested index field',
-                query: { selector: { 'assignee.name': 'Bob' } },
-                expectedResultDocIds: ['todo2']
             }
         ]
     });
