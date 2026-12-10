@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX The MongoDB RxStorage threw `Identical index already exists` when the schema had an index on only the primary key, for example in `internalIndexes`",
+    "links": [],
+    "priority": 4
+}

@@ -109,7 +109,9 @@ export class RxStorageInstanceMongoDB<RxDocType> implements RxStorageInstance<
             const arIndex = isMaybeReadonlyArray(index) ? index.slice(0) : [index];
             return arIndex;
         });
-        indexes.push([this.inMongoPrimaryPath]);
+        if (!indexes.some(index => index.length === 1 && index[0] === this.inMongoPrimaryPath)) {
+            indexes.push([this.inMongoPrimaryPath]);
+        }
 
         this.mongoCollectionPromise = this.mongoDatabase.createCollection(collectionName)
             .then(async (mongoCollection: MongoCollection<any>) => {
