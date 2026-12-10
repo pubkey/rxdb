@@ -4799,4 +4799,59 @@ describe('rx-storage-query-correctness.test.ts', () => {
             }
         ]
     });
+
+    testCorrectQueries<{ id: string; name: string; priority: number; done: boolean; }>({
+        testTitle: 'query values of another type than the indexed field must not match',
+        data: [
+            { id: 'todo1', name: '5', priority: 5, done: true },
+            { id: 'todo2', name: 'Buy groceries', priority: 3, done: false },
+            { id: 'todo3', name: 'Set up replication', priority: 10, done: true }
+        ],
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: {
+                id: { type: 'string', maxLength: 10 },
+                name: { type: 'string', maxLength: 20 },
+                priority: { type: 'number', minimum: 0, maximum: 10, multipleOf: 1 },
+                done: { type: 'boolean' }
+            },
+            required: ['id', 'name', 'priority', 'done'],
+            indexes: ['name', 'priority', 'done']
+        },
+        queries: [
+            {
+                info: 'number value on a string field',
+                query: { selector: { name: { $eq: 5 } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: []
+            },
+            {
+                info: 'number range on a string field',
+                query: { selector: { name: { $gt: 1 } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: []
+            },
+            {
+                info: 'string value on a number field',
+                query: { selector: { priority: { $eq: '5' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: []
+            },
+            {
+                info: 'string range on a number field',
+                query: { selector: { priority: { $lt: '4' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: []
+            },
+            {
+                info: 'number value on a boolean field',
+                query: { selector: { done: { $eq: 1 } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: []
+            },
+            {
+                info: 'value of the field type is still satisfied by the index',
+                query: { selector: { priority: { $eq: 5 } }, sort: [{ id: 'asc' }] },
+                selectorSatisfiedByIndex: true,
+                expectedResultDocIds: ['todo1']
+            }
+        ]
+    });
 });
