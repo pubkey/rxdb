@@ -251,6 +251,7 @@ export class RxStorageInstanceLocalstorage<RxDocType> implements RxStorageInstan
 
                 // update the indexes
                 const docId = row.document[this.primaryPath] as string;
+                const docInDb = docsInDb.get(docId);
                 Object.values(this.internals.indexes).forEach((idx, i) => {
                     const indexValue = indexValues[i];
                     const newIndexString = idx.getIndexableString(row.document);
@@ -263,8 +264,8 @@ export class RxStorageInstanceLocalstorage<RxDocType> implements RxStorageInstan
                         sortByIndexStringComparator,
                         0
                     );
-                    if (row.previous) {
-                        const previousIndexString = idx.getIndexableString(row.previous);
+                    if (docInDb) {
+                        const previousIndexString = idx.getIndexableString(docInDb);
                         if (previousIndexString === newIndexString) {
                             /**
                              * Performance shortcut.

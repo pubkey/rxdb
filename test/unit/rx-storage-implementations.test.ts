@@ -3985,6 +3985,74 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
 
                 await storageInstance.remove();
             });
+            it('must insert the document when the previous document of a write was purged by cleanup', async () => {
+                type DocType = { key: string; value: string; };
+                const schema = fillWithDefaultSettings<DocType>({
+                    version: 0,
+                    primaryKey: 'key',
+                    type: 'object',
+                    properties: {
+                        key: { type: 'string', maxLength: 100 },
+                        value: { type: 'string', maxLength: 100 }
+                    },
+                    required: ['key', 'value'],
+                    indexes: ['value']
+                });
+                const storageInstance = await config.storage.getStorage().createStorageInstance<DocType>({
+                    databaseInstanceToken: randomToken(10),
+                    databaseName: randomToken(12),
+                    collectionName: randomToken(12),
+                    schema,
+                    options: {},
+                    multiInstance: false,
+                    devMode: true
+                });
+                const getDoc = (key: string, value: string, deleted: boolean, rev: string): RxDocumentData<DocType> => ({
+                    key,
+                    value,
+                    _deleted: deleted,
+                    _rev: rev,
+                    _meta: { lwt: now() },
+                    _attachments: {}
+                });
+
+                const insertedA = getDoc('a', 'a1', false, EXAMPLE_REVISION_1);
+                await storageInstance.bulkWrite([
+                    { document: insertedA },
+                    { document: getDoc('b', 'b1', false, EXAMPLE_REVISION_1) },
+                    { document: getDoc('c', 'c1', false, EXAMPLE_REVISION_1) }
+                ], testContext);
+                const deletedA = getDoc('a', 'a1', true, EXAMPLE_REVISION_2);
+                await storageInstance.bulkWrite([{ document: deletedA, previous: insertedA }], testContext);
+                await waitUntil(() => Date.now() > deletedA._meta.lwt);
+                while (!await storageInstance.cleanup(0)) { }
+                assert.deepStrictEqual(await storageInstance.findDocumentsById(['a'], true), []);
+
+                const writeResult = await storageInstance.bulkWrite([
+                    { document: getDoc('a', 'z1', false, EXAMPLE_REVISION_3), previous: deletedA }
+                ], testContext);
+                assert.deepStrictEqual(writeResult.error, []);
+
+                const query = prepareQuery<DocType>(schema, {
+                    selector: {},
+                    sort: [{ value: 'asc' }, { key: 'asc' }],
+                    skip: 0
+                });
+                const result = await storageInstance.query(query);
+                assert.deepStrictEqual(result.documents.map(d => d.key), ['b', 'c', 'a']);
+                assert.strictEqual((await storageInstance.count(query)).count, 3);
+
+                const docA = (await storageInstance.findDocumentsById(['a'], false))[0];
+                assert.strictEqual(docA.value, 'z1');
+                const updateResult = await storageInstance.bulkWrite([
+                    { document: getDoc('a', 'a2', false, EXAMPLE_REVISION_4), previous: docA }
+                ], testContext);
+                assert.deepStrictEqual(updateResult.error, []);
+                const resultAfterUpdate = await storageInstance.query(query);
+                assert.deepStrictEqual(resultAfterUpdate.documents.map(d => d.key), ['a', 'b', 'c']);
+
+                await storageInstance.remove();
+            });
         });
         describe('.close()', () => {
             /**

@@ -511,7 +511,7 @@ An implementation with tests is in the closed pull request [#9707](https://githu
 
 ## `incrementalUpsert()` after remove and cleanup must not write on top of the cached deleted document
 
-`incrementalUpsert()` has a shortcut that takes the document from the document cache, also when it is deleted. After `cleanup()` the storage no longer has that tombstone, so the write uses a previous state that the storage does not know. On localStorage that gives a `TypeError` and a document that cannot be read or written any more, on other storages a wrong revision height.
+`incrementalUpsert()` has a shortcut that takes the document from the document cache, also when it is deleted. After `cleanup()` the storage no longer has that tombstone, so the write uses a previous state that the storage does not know. The storages insert the document then, but it gets a wrong revision height and runs the `preSave` and `postSave` hooks.
 
 Todo:
 - Use the shortcut only when the cached document is not deleted. Otherwise run the same path as after a restart, like `upsert()` does.

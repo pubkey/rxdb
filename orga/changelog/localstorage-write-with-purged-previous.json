@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX localStorage RxStorage threw `SNH` and left broken indexes when a write had a `previous` document that the cleanup had already purged, for example `incrementalUpsert()` after `remove()` and `cleanup()`",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10100",
+            "linkText": "#10100"
+        }
+    ],
+    "priority": 5
+}
