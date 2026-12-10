@@ -222,7 +222,7 @@ Yes, there are SQL databases out there that run on the client side or have repli
 - Cockroach / Spanner/ PostgreSQL etc. are SQL databases with replication. But they run on servers, not on clients, so they can make different trade offs.
 
 
-# Further read
+## Further read
 
 - Cockroach Labs: [Living Without Atomic Clocks](https://www.cockroachlabs.com/blog/living-without-atomic-clocks/)
 - [Transactions, Conflicts and Revisions in RxDB](./transactions-conflicts-revisions.md)

@@ -26,9 +26,9 @@ The PouchDB RxStorage [is removed from RxDB](./rx-storage-pouchdb.md) and can no
 Please always ensure that your pouchdb adapter-version is the same as `pouchdb-core` in the [rxdb package.json](https://github.com/pubkey/rxdb/blob/master/package.json). Otherwise, you might have strange problems.
 
 
-# Any environment
+## Any environment
 
-## Memory
+### Memory
 In any environment, you can use the memory-adapter. It stores the data in the javascript runtime memory. This means it is not persistent and the data is lost when the process terminates.
 
 Use this adapter when:
@@ -51,7 +51,7 @@ const database = await createRxDatabase({
 });
 ```
 
-## Memdown
+### Memdown
 With RxDB you can also use adapters that implement [abstract-leveldown](https://github.com/Level/abstract-leveldown) like the memdown-adapter.
 
 ```js
@@ -69,10 +69,10 @@ const database = await createRxDatabase({
 ```
 
 
-# Browser
+## Browser
 
 
-## IndexedDB
+### IndexedDB
 
 The IndexedDB adapter stores the data inside of [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) use this in browsers environments as default.
 
@@ -86,7 +86,7 @@ const database = await createRxDatabase({
 });
 ```
 
-## IndexedDB
+### IndexedDB
 
 A reimplementation of the indexeddb adapter which uses native secondary indexes. Should have a much better performance but can behave [different on some edge cases](https://github.com/pouchdb/pouchdb/tree/master/packages/node_modules/pouchdb-adapter-indexeddb#differences-between-couchdb-and-pouchdbs-find-implementations-under-indexeddb).
 
@@ -104,7 +104,7 @@ const database = await createRxDatabase({
 });
 ```
 
-## Websql
+### Websql
 
 This adapter stores the data inside of websql. It has a different performance behavior. [Websql is deprecated](https://softwareengineering.stackexchange.com/questions/220254/why-is-web-sql-database-deprecated). You should not use the websql adapter unless you have a really good reason.
 
@@ -118,9 +118,9 @@ const database = await createRxDatabase({
 });
 ```
 
-# NodeJS
+## NodeJS
 
-## leveldown
+### leveldown
 
 This adapter uses a [LevelDB C++ binding](https://github.com/Level/leveldown) to store that data on the filesystem. It has the best performance compared to other filesystem adapters. This adapter can **not** be used when multiple nodejs-processes access the same filesystem folders for storage.
 
@@ -143,7 +143,7 @@ const database = await createRxDatabase({
 });
 ```
 
-## Node-Websql
+### Node-Websql
 
 This adapter uses the [node-websql](https://github.com/nolanlawson/node-websql)-shim to store data on the filesystem. Its advantages are that it does not need a leveldb build and it can be used when multiple nodejs-processes use the same database-files.
 
@@ -163,9 +163,9 @@ const database = await createRxDatabase({
 });
 ```
 
-# React-Native
+## React-Native
 
-## react-native-sqlite
+### react-native-sqlite
 
 Uses ReactNative SQLite as storage. Claims to be much faster than the asyncstorage adapter.
 To use it, you have to do some steps from [this tutorial](https://dev.to/craftzdog/hacking-pouchdb-to-use-on-react-native-1gjh).
@@ -220,7 +220,7 @@ const database = await createRxDatabase({
 });
 ```
 
-## asyncstorage
+### asyncstorage
 
 Uses react-native's [asyncstorage](https://reactnative.dev/docs/asyncstorage).
 
@@ -238,7 +238,7 @@ const database = await createRxDatabase({
 });
 ```
 
-## asyncstorage-down
+### asyncstorage-down
 A leveldown adapter that stores on asyncstorage.
 
 ```js
@@ -254,9 +254,9 @@ const database = await createRxDatabase({
 });
 ```
 
-# Cordova / Phonegap / Capacitor
+## Cordova / Phonegap / Capacitor
 
-## cordova-sqlite
+### cordova-sqlite
 
 Uses cordova's global `cordova.sqlitePlugin`. It can be used with cordova and [capacitor](./capacitor-database.md).
 

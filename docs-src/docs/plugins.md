@@ -73,25 +73,25 @@ const myPlugin = {
 addRxPlugin(myPlugin);
 ```
 
-# Properties
+## Properties
 
-## rxdb
+### rxdb
 
 The `rxdb`-property signals that this plugin is an rxdb-plugin. The value should always be `true`.
 
-## prototypes
+### prototypes
 
 The `prototypes`-property contains a function for each of RxDB's internal prototype that you want to manipulate. Each function gets the prototype-object of the corresponding class as parameter and then can modify it. You can see a list of all available prototypes [here](https://github.com/pubkey/rxdb/blob/master/src/plugin.ts)
 
-## overwritable
+### overwritable
 
 Some of RxDB's functions are not inside of a class-prototype but are static. You can set and overwrite them with the `overwritable`-object. You can see a list of all overwritables [here](https://github.com/pubkey/rxdb/blob/master/src/overwritable.ts).
 
-# hooks
+## hooks
 
 Sometimes you don't want to overwrite an existing RxDB-method, but extend it. You can do this by adding hooks which will be called each time the code jumps into the hooks corresponding call. You can find a list of all hooks [here](https://github.com/pubkey/rxdb/blob/master/src/hooks.ts).
 
-# options
+## options
 
 [RxDatabase](./rx-database.md) and [RxCollection](./rx-collection.md) have an additional options-parameter, which can be filled with any data required be the plugin.
 
