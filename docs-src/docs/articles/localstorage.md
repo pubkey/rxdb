@@ -1,201 +1,304 @@
 ---
-title: Using localStorage in Modern Applications - A Comprehensive Guide
+title: localStorage in JavaScript - Usage, Limits, and When to Use a Database Instead
 slug: localstorage.html
-description: This guide explores localStorage in JavaScript web apps, detailing its usage, limitations, and alternatives like IndexedDB and AsyncStorage.
+description: Learn how localStorage works in JavaScript, how long it persists, its 5 MiB limit, how it compares to IndexedDB, and when a database is the better choice.
 image: /headers/localstorage.jpg
 ---
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 
-# Using localStorage in Modern Applications: A Comprehensive Guide
+# localStorage in JavaScript: Usage, Limits, and Alternatives
 
-When it comes to client-side storage in web applications, the localStorage API stands out as a simple and widely supported solution. It allows developers to store key-value pairs directly in a user's browser. In this article, we will explore the various aspects of the localStorage API, its advantages, limitations, and alternative storage options available for modern applications.
+**localStorage** is a key-value store that is built into every browser. It saves strings under a key, per origin, and the data is still there after the browser was closed. This page explains how to use the localStorage API, how long the data persists, where its limits are, how it compares to [IndexedDB](../rx-storage-indexeddb.md), cookies, and sessionStorage, and how [RxDB](https://rxdb.info/) turns it into a [database](../rx-storage-localstorage.md) with queries and [replication](../replication.md).
 
+<RxdbLogo alt="localStorage JavaScript Database" />
 
-<RxdbLogo alt="JavaScript Database" />
+## What is localStorage?
 
+localStorage is part of the [Web Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API). The short version:
 
-## What is the localStorage API?
+- It stores **key-value pairs**. Keys and values are always strings.
+- The data is separated **per origin**, which is the combination of protocol, hostname, and port.
+- The data has **no expiration time**. It stays until your code or the user deletes it.
+- Each origin can store up to **5 MiB**.
+- All operations are **synchronous**.
 
-The localStorage API is a built-in feature of web browsers that enables web developers to store small amounts of data persistently on a user's device. It operates on a simple key-value basis, allowing developers to save strings, numbers, and other simple data types. This data remains available even after the user closes the browser or navigates away from the page. The API provides a convenient way to maintain state and store user preferences without relying on server-side storage.
+## How to Use localStorage
 
-## Exploring local storage Methods: A Practical Example
-
-Let's dive into some hands-on code examples to better understand how to leverage the power of localStorage. The API offers several methods for interaction, including setItem, getItem, removeItem, and clear. Consider the following code snippet:
+The API has four methods. There is no setup and nothing to import.
 
 ```js
-// Storing data using setItem
-localStorage.setItem('username', 'john_doe');
+// store a value
+localStorage.setItem('username', 'alice');
 
-// Retrieving data using getItem
-const storedUsername = localStorage.getItem('username');
+// read a value, returns null when the key does not exist
+const username = localStorage.getItem('username');
 
-// Removing data using removeItem
+// remove one key
 localStorage.removeItem('username');
 
-// Clearing all data
+// remove all keys of this origin
 localStorage.clear();
 ```
 
-## Storing Complex Data in JavaScript with JSON Serialization
+### Storing Objects with JSON
 
-While js localStorage excels at handling simple key-value pairs, it also supports more intricate data storage through JSON serialization. By utilizing JSON.stringify and JSON.parse, you can store and retrieve structured data like objects and arrays. Here's an example of storing a document:
+Because values are strings, you have to serialize objects with `JSON.stringify()` and parse them when you read them.
 
 ```js
 const user = {
-  name: 'Alice',
-  age: 30,
-  email: 'alice@example.com'
+    name: 'Alice',
+    age: 30
 };
-
-// Storing a user object
 localStorage.setItem('user', JSON.stringify(user));
 
-// Retrieving and parsing the user object
 const storedUser = JSON.parse(localStorage.getItem('user'));
 ```
 
-## Understanding the Limitations of local storage
+Binary data like a `File` or a `Blob` cannot be stored directly. You would have to encode it as a base64 string, which makes it about one third bigger. Use IndexedDB or [OPFS](../rx-storage-opfs.md) for that.
 
-Despite its convenience, localStorage does come with a set of limitations that developers should be aware of:
+### Observing Changes in Other Tabs
 
-- **Non-Async Blocking API**: One significant drawback is that js localStorage operates as a non-async blocking API. This means that any operations performed on localStorage can potentially block the main thread, leading to slower application performance and a less responsive user experience.
-- **Limited Data Structure**: Unlike more advanced databases, localStorage is limited to a simple key-value store. This restriction makes it unsuitable for storing complex data structures or managing relationships between data elements.
-- **Stringification Overhead**: Storing [JSON data](./json-based-database.md) in localStorage requires stringifying the data before storage and parsing it when retrieved. This process introduces performance overhead, potentially slowing down operations by up to 10 times.
-- **Lack of Indexing**: localStorage lacks indexing capabilities, making it challenging to perform efficient searches or iterate over data based on specific criteria. This limitation can hinder applications that rely on complex data retrieval.
-- **Tab Blocking**: In a multi-tab environment, one tab's localStorage operations can impact the performance of other tabs by monopolizing CPU resources. You can reproduce this behavior by opening [this test file](https://pubkey.github.io/client-side-databases/database-comparison/index.html) in two browser windows and trigger localstorage inserts in one of them. You will observe that the indication spinner will stuck in both windows.
-- **Storage Limit**: Browsers typically impose a storage limit of [around 5 MiB](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria#web_storage) for each origin's localStorage.
-
-## Reasons to Still Use localStorage
-
-### Is localStorage Slow?
-
-Contrary to concerns about performance, the localStorage API in JavaScript is surprisingly fast when compared to alternative storage solutions like [IndexedDB or OPFS](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md). It excels in handling small key-value assignments efficiently. Due to its simplicity and direct integration with browsers, accessing and modifying localStorage data incur minimal overhead. For scenarios where quick and straightforward data storage is required, localStorage remains a viable option. For example RxDB uses localStorage in the [localStorage meta optimizer](../rx-storage-localstorage-meta-optimizer.md) to manage simple key values pairs while storing the "normal" documents inside of another storage like IndexedDB.
-
-## When Not to Use localStorage
-
-While localStorage offers convenience, it may not be suitable for every use case. Consider the following situations where alternatives might be more appropriate:
-
-- **Data Must Be Queryable**: If your application relies heavily on querying data based on specific criteria, localStorage might not provide the necessary querying capabilities. Complex data retrieval might lead to inefficient code and slow performance.
-- **Big JSON Documents**: Storing large JSON documents in localStorage can consume a significant amount of memory and degrade performance. It's essential to assess the size of the data you intend to store and consider more robust solutions for handling substantial datasets.
-- **Many Read/Write Operations**: Excessive read and write operations on localStorage can lead to performance bottlenecks. Other storage solutions might offer better performance and scalability for applications that require frequent data manipulation.
-- **Lack of Persistence**: If your application can function without persistent data across sessions, consider using in-memory data structures like `new Map()` or `new Set()`. These options offer speed and efficiency for transient data.
-
-
-## What to use instead of the localStorage API in JavaScript
-
-### localStorage vs IndexedDB
-
-While **localStorage** serves as a reliable storage solution for simpler data needs, it's essential to explore alternatives like **[IndexedDB](../rx-storage-indexeddb.md)** when dealing with more complex requirements. **IndexedDB** is designed to store not only key-value pairs but also JSON documents. Unlike localStorage, which usually has a storage limit of around 5-10MB per domain, IndexedDB can handle significantly larger datasets. IndexDB with its support for indexing facilitates efficient querying, making range queries possible. However, it's worth noting that IndexedDB lacks observability, which is a feature unique to localStorage through the `storage` event. Also, 
-complex queries can pose a challenge with IndexedDB, and while its performance is acceptable, IndexedDB can be [too slow](../slow-indexeddb.md) for some use cases.
+When one browser tab writes to localStorage, all other tabs of the same origin get a `storage` event. This is a simple way to keep tabs in sync.
 
 ```js
-// localStorage can observe changes with the storage event.
-// This feature is missing in IndexedDB
-addEventListener("storage", (event) => {});
+addEventListener('storage', (event) => {
+    console.log(event.key + ' changed to ' + event.newValue);
+});
 ```
 
-For those looking to harness the full power of IndexedDB with added capabilities, using wrapper libraries like [RxDB](https://rxdb.info/) is recommended. These libraries augment IndexedDB with features such as complex queries and observability, enhancing its usability for modern applications by providing a real database instead of only a key-value store.
+Notice that the event is not fired in the tab that made the change.
 
-<RxdbLogo alt="RxDB" />
+### Handling a Full Storage
 
-In summary when you compare IndexedDB vs localStorage, IndexedDB will win at any case where much data is handled while localStorage has better performance on small key-value datasets.
+When the limit is reached, `setItem()` throws a `QuotaExceededError`. Wrap writes of bigger values in a `try...catch`.
 
+```js
+try {
+    localStorage.setItem('bigValue', veryLongString);
+} catch (err) {
+    console.log('localStorage is full');
+}
+```
 
-### File System API (OPFS)
-Another intriguing option is the OPFS (File System API). This API provides direct access to an origin-based, sandboxed filesystem which is highly optimized for performance and offers in-place write access to its content.
-OPFS offers impressive performance benefits. However, working with the OPFS API can be complex, and it's only accessible within a **WebWorker**. To simplify its usage and extend its capabilities, consider using a wrapper library like [RxDB's OPFS RxStorage](../rx-storage-opfs.md), which builds a comprehensive database on top of the OPFS API. This abstraction allows you to harness the power of the OPFS API without the intricacies of direct usage.
+## How Long Does localStorage Persist?
 
-### localStorage vs Cookies
-Cookies, once a primary method of client-side data storage, have fallen out of favor in modern web development due to their limitations. While they can store data, they are about **100 times slower** when compared to the localStorage API. Additionally, cookies are included in the HTTP header, which can impact network performance. As a result, cookies are not recommended for data storage purposes in contemporary web applications.
+localStorage data has no expiration time. It survives a page reload, a closed tab, and a restart of the device. It is removed in these cases:
 
-### localStorage vs WebSQL
-WebSQL, despite offering a SQL-based interface for client-side data storage, is a **deprecated technology** and should be avoided. Its API has been phased out of modern browsers, and it lacks the robustness of alternatives like IndexedDB. Moreover, WebSQL tends to be around 10 times slower than IndexedDB, making it a suboptimal choice for applications that demand efficient data manipulation and retrieval.
+- Your code calls `removeItem()` or `clear()`.
+- The user clears the site data of the browser.
+- The page was opened in a private window. Then the data is cleared when the last private tab is closed.
+- The browser evicts the data of the origin, for example when the device runs out of disk space.
 
-### localStorage vs sessionStorage
-In scenarios where data persistence beyond a session is unnecessary, developers often turn to sessionStorage. This storage mechanism retains data only for the duration of a tab or browser session. It survives page reloads and restores, providing a handy solution for temporary data needs. However, it's important to note that sessionStorage is limited in scope and may not suit all use cases.
+There is no built-in time-to-live. When a value has to expire, store a timestamp next to it and check the timestamp when you read it.
 
-### AsyncStorage for React Native
-For [React Native](../react-native-database.md) developers, the [AsyncStorage API](https://reactnative.dev/docs/asyncstorage) is the go-to solution, mirroring the behavior of localStorage but with asynchronous support. Since not all JavaScript runtimes support localStorage, AsyncStorage offers a seamless alternative for data persistence in React Native applications.
+## The Limits of localStorage {#understanding-the-limitations-of-local-storage}
 
-### `node-localstorage` for Node.js
+### 1. The 5 MiB Storage Limit
 
-Because native localStorage is absent in the **[Node.js](../nodejs-database.md)** JavaScript runtime, you will get the error `ReferenceError: localStorage is not defined` in Node.js or node based runtimes like Next.js. The [node-localstorage npm package](https://github.com/lmaccherone/node-localstorage) bridges the gap. This package replicates the browser's localStorage API within the Node.js environment, ensuring consistent and compatible data storage capabilities.
+[MDN](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria#web_storage) describes the limit like this:
 
-## localStorage in browser extensions
+> Browsers can store up to 5 MiB of local storage, and 5 MiB of session storage per origin.
 
-While browser extensions for chrome and firefox support the localStorage API, it is not recommended to use it in that context to store extension-related data. The browser will clear the data in many scenarios like when the users clear their browsing history.
+This is enough for settings. It is not enough for the data of an app.
 
-Instead the [Extension Storage API](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/storage#properties) should be used for browser extensions.
-In contrast to localStorage, the storage API works `async` and all operations return a Promise. Also it provides automatic sync to replicate data between all instances of that browser that the user is logged into. The storage API is even able to storage JSON-ifiable objects instead of plain strings.
+### 2. It Blocks the Main Thread
+
+Each call to localStorage is synchronous. The [Web Storage documentation](https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API) says that the operations are "blocking the execution of other JavaScript code until the operation is completed". A big read or write freezes the UI for that time. Heavy writes in one tab can also block the other tabs of the same origin. You can reproduce this when you open [this test page](https://pubkey.github.io/client-side-databases/database-comparison/index.html) in two browser windows and start the localStorage inserts in one of them.
+
+### 3. Strings Only
+
+Each object goes through `JSON.stringify()` on a write and `JSON.parse()` on a read. To change one field of a big object, you have to read, parse, change, stringify, and write the whole object.
+
+### 4. No Queries and No Indexes
+
+You can only read a value by its key. To find "all todos that are not done", you have to load and parse all of them and filter in JavaScript. There are no indexes and no range queries.
+
+### 5. Not Available in Workers
+
+localStorage does not exist in a WebWorker, SharedWorker, or ServiceWorker. Code that runs there has to use IndexedDB or OPFS.
+
+### 6. Readable by Every Script on the Page
+
+All JavaScript that runs on your origin can read the whole localStorage, including third-party scripts. The [OWASP HTML5 Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html#local-storage) says: "Do not store session identifiers in local storage as the data is always accessible by JavaScript." Do not put secrets into localStorage.
+
+## Is localStorage Slow?
+
+No. For small key-value operations, localStorage is the fastest storage in the browser. These numbers are from the [storage comparison](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md#performance-comparison), measured in Chrome 128 (lower is better):
+
+| Operation | localStorage | IndexedDB | Cookies |
+|:--- |:--- |:--- |:--- |
+| Write one small document | `0.017 ms` | `0.17 ms` | `0.058 ms` |
+| Read one small document | `0.0052 ms` | `0.1 ms` | `0.132 ms` |
+| Write 200 documents | `5.79 ms` | `13.41 ms` | `20.6 ms` |
+| Read 100 documents | `0.39 ms` | `4.99 ms` | `6.34 ms` |
+
+A single write to localStorage is about ten times faster than a write to IndexedDB. The trouble starts when the dataset grows. Without indexes, each query has to parse everything, and all of that runs on the main thread.
+
+## localStorage vs IndexedDB
+
+[IndexedDB](../slow-indexeddb.md) is the other storage API that is available in every browser. The two are made for different jobs.
+
+| | localStorage | IndexedDB |
+|:--- |:--- |:--- |
+| **Data model** | Strings by key | JSON documents, binary data |
+| **API** | Synchronous | Asynchronous |
+| **Storage limit** | 5 MiB per origin | Depends on the free disk space, see the [IndexedDB limits](./indexeddb-max-storage-limit.md) |
+| **Indexes and range queries** | ❌ | ✅ |
+| **Works in workers** | ❌ | ✅ |
+| **Change events across tabs** | ✅ `storage` event | ❌ |
+| **Small reads and writes** | Faster | Slower |
+| **Setup** | None | Open a database and create stores |
+
+Use localStorage for a few small values. Use IndexedDB when you store documents, need more than 5 MiB, or run code in a worker. Because the IndexedDB API is hard to use directly, most projects use a [wrapper library](./indexeddb/best-indexeddb-wrapper.md) on top of it.
+
+## localStorage vs sessionStorage vs Cookies
+
+**sessionStorage** has the same API as localStorage. The difference is the lifetime. Its data belongs to one tab and is deleted when that tab is closed.
+
+**Cookies** are sent to the server with each HTTP request, which is what they are made for. This makes them a bad place for app data, because each stored byte makes each request bigger. A cookie is also limited to about 4 KB. In the measurement from above, reading a cookie took `0.132 ms`, about 25 times longer than a localStorage read.
+
+**WebSQL** is deprecated and was removed from Chrome. Do not use it for new projects.
+
+## localStorage Outside of the Browser
+
+### Node.js
+
+Node.js has a `localStorage` global since version 22.4.0, and since version 25 it works without an experimental flag. According to the [Node.js documentation](https://nodejs.org/api/globals.html#localstorage), the data is stored unencrypted in the file that you set with the `--localstorage-file` flag, and the maximum is 10 MB. Without that flag, accessing `localStorage` throws an error in Node.js 26. On a server, notice that the data is shared between all users and requests.
+
+In older versions you get `ReferenceError: localStorage is not defined`. This also happens when a framework like Next.js renders your component on the server. Access localStorage only in code that runs in the browser.
+
+### Deno and Bun
+
+**Deno** supports localStorage and [persists the data](https://docs.deno.com/runtime/reference/web_platform_apis/) from one run to the next. **Bun** does not list localStorage in its [supported Web APIs](https://bun.com/docs/runtime/web-apis) (checked on December 10, 2026). In Bun you can use the `bun:sqlite` module instead.
+
+### React Native
+
+React Native has no localStorage. The old built-in `AsyncStorage` was [removed from React Native](https://reactnative.dev/docs/asyncstorage) and lives on as a community package. For structured data, see the [React Native database](../react-native-database.md) guide.
+
+### Browser Extensions
+
+Extensions can use localStorage, but the browser clears it when the user clears the browsing history. Use the [extension storage API](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/storage) instead. It is asynchronous and stores JSON values directly.
 
 ```ts
-// Using the storage API in chrome
-
-await chrome.storage.local.set({ foobar: {nr: 1} });
+await chrome.storage.local.set({ foobar: { nr: 1 } });
 
 const result = await chrome.storage.local.get('foobar');
-console.log(result.foobar); // {nr: 1}
+console.log(result.foobar); // { nr: 1 }
 ```
 
-## localStorage in Deno and Bun
+## When to Use localStorage
 
-The **Deno** JavaScript runtime has a working localStorage API so running `localStorage.setItem()` and the other methods, will just work and the locally stored data is persisted across multiple runs.
+localStorage is a good choice for:
 
-**Bun** does not support the localStorage JavaScript API. Trying to use `localStorage` will error with `ReferenceError: Can't find variable: localStorage`. To store data locally in Bun, you could use the `bun:sqlite` module instead or directly use a in-JavaScript database with Bun support like [RxDB](https://rxdb.info/).
+- User settings like the theme or the language.
+- Small UI state, like which panels are collapsed.
+- A flag that a hint was already shown.
 
+Use something else when:
 
-## Conclusion: Choosing the Right Storage Solution
-In the world of modern web development, **localStorage** serves as a valuable tool for lightweight data storage. Its simplicity and speed make it an excellent choice for small key-value assignments. However, as application complexity grows, developers must assess their storage needs carefully. For scenarios that demand advanced querying, complex data structures, or high-volume operations, alternatives like IndexedDB, wrapper libraries with additional features like [RxDB](../), or platform-specific APIs offer more robust solutions. By understanding the strengths and limitations of various storage options, developers can make informed decisions that pave the way for efficient and scalable applications.
+- **The data has to be queried.** Filtering and sorting need indexes.
+- **The data grows.** Lists of documents hit the 5 MiB limit or block the main thread.
+- **The data is binary.** Files and images belong into IndexedDB or OPFS.
+- **The data is secret.** Tokens and passwords do not belong into localStorage.
+- **The data has to sync.** localStorage stays on one device. There is no replication with a server.
 
+## From Key-Value Pairs to a Database
+
+When your data outgrows key-value pairs, you do not have to give up the simple setup. RxDB is a [local-first](./local-first-future.md) database for JavaScript, and its [localStorage RxStorage](../rx-storage-localstorage.md) stores the documents in localStorage. You get a schema, MongoDB-style queries, and results that update when the data changes.
+
+```ts
+import { createRxDatabase } from 'rxdb/plugins/core';
+import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
+
+const db = await createRxDatabase({
+    name: 'mydb',
+    storage: getRxStorageLocalstorage()
+});
+
+await db.addCollections({
+    todos: {
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: {
+                id: { type: 'string', maxLength: 100 },
+                name: { type: 'string' },
+                done: { type: 'boolean' }
+            },
+            required: ['id', 'name', 'done']
+        }
+    }
+});
+
+await db.todos.insert({ id: 'todo1', name: 'Learn RxDB', done: false });
+
+// the query emits again each time the result changes
+db.todos.find({
+    selector: { done: false }
+}).$.subscribe(todos => {
+    console.log('open todos: ' + todos.length);
+});
+```
+
+The limits of localStorage still apply to this storage, which is why it is the default for prototypes and small apps. When the app grows, you swap the storage for [IndexedDB](../rx-storage-indexeddb.md) <PremiumIcon />, [OPFS](../rx-storage-opfs.md) <PremiumIcon />, or [SQLite](../rx-storage-sqlite.md) <PremiumIcon />, which are part of [RxDB Premium](/premium/). Switching storages is a configuration change, not a rewrite. The [Sync Engine](../replication.md) replicates the data with your backend, which localStorage alone cannot do.
 
 ## FAQ
 
 <Faq>
-<FaqItem question="What is the difference between LocalStorage and SessionStorage?">
+<FaqItem question="What is localStorage in JavaScript?">
 
-Both `localStorage` and `sessionStorage` provide synchronous, key-value storage capabilities built natively into the web browser. The primary difference is their lifespan: data in **LocalStorage** persists indefinitely until explicitly cleared by the application or the user. Data in **SessionStorage**, however, is strictly bound to the specific browser tab that created it and is instantly deleted the moment you close the tab.
-
-</FaqItem>
-<FaqItem question="Is data stored in LocalStorage isolated per domain and origin?">
-
-Yes, `localStorage` inherently adheres to the browser's strict Same-Origin Policy. All stored data is tightly sandboxed by the exact combination of the protocol, hostname, and port. For example, scripts loaded on `https://example.com` are physically unable to access data stored by `http://example.com` (different protocol) or `https://app.example.com` (different subdomain).
+localStorage is a browser API that stores key-value pairs of strings per origin. The data has no expiration time and is still available after the browser was closed. You use it with `localStorage.setItem()`, `getItem()`, `removeItem()`, and `clear()`.
 
 </FaqItem>
-<FaqItem question="Can you store complex JSON objects, Files, or Blobs in LocalStorage?">
+<FaqItem question="How long does localStorage last?">
 
-LocalStorage only officially supports storing string values. To store structured data like [JSON objects](./json-database.md) or arrays, you must serialize them to a string using `JSON.stringify()` before storage and parse them with `JSON.parse()` upon retrieval. You cannot store binary formats like Files or Blobs directly; they must either be converted to a Base64 string, which is inefficient and bulky, or natively stored using **[IndexedDB](../rx-storage-indexeddb.md)** or **[OPFS](../rx-storage-opfs.md)** instead.
-
-</FaqItem>
-<FaqItem question="Does the browser's LocalStorage automatically sync state across different devices?">
-
-No, data saved in LocalStorage is confined entirely to the local storage hardware of the specific device and browser profile that created it. It does not automatically synchronize to the cloud or other devices. To seamlessly sync locally stored data across multiple clients, you need a sync-ready database like **[RxDB](../rx-database.md)** that automatically replicates the document state to a central [backend server](../replication.md).
+Until it is deleted. localStorage data has no expiration time. It is removed when your code deletes it, when the user clears the site data, or when a private browsing session ends.
 
 </FaqItem>
-<FaqItem question="Is LocalStorage persistent across browser sessions and tabs?">
+<FaqItem question="What is the size limit of localStorage?">
 
-Yes, data in `localStorage` persists across entirely different browser sessions. Even if a user closes their tab, quits their browser application, or reboots their system, the data remains intact whenever they return. Furthermore, any changes made to `localStorage` in one tab are immediately available to all other active tabs operating under the identically formatted origin string.
-
-</FaqItem>
-<FaqItem question="How long does data persist in LocalStorage and does it support automatic expiration?">
-
-Data in `localStorage` persists indefinitely. The API does not provide any native automatic expiration or Time-to-Live (TTL) mechanisms. If you need data to expire automatically after a specific time frame, you must manually save a timestamp alongside your data payload and implement your own JavaScript verification logic to delete the item when the operational threshold is passed.
+Browsers can store up to 5 MiB of localStorage per origin. When the limit is reached, `setItem()` throws a `QuotaExceededError`. For more data, use [IndexedDB](./indexeddb-max-storage-limit.md) or OPFS.
 
 </FaqItem>
-<FaqItem question="Can LocalStorage be used to pass data between different domains or subdomains?">
+<FaqItem question="What is the difference between localStorage and sessionStorage?">
 
-No. Because LocalStorage strictly enforces the Same-Origin Policy, it physically cannot pass or share data across completely different domains or even subdomains out-of-the-box. The origin string (comprising the scheme, hostname, and port) must match exactly. Sharing real-time data or state across separate domains usually requires complex workarounds involving hidden `<iframe>`s combined with `window.postMessage()`, or utilizing a highly capable database synchronization protocol.
+Both have the same API. localStorage keeps the data until it is deleted and shares it between all tabs of an origin. sessionStorage belongs to one tab and is deleted when that tab is closed.
 
 </FaqItem>
-<FaqItem question="Does LocalStorage require a backend environment to function?">
+<FaqItem question="Should I use localStorage or IndexedDB?">
 
-No, LocalStorage does not require any backend environment, server, or database to function. It is a completely self-contained browser API that stores data strictly on the client's local device. However, if you need this data to [sync](../replication.md) to other devices or back up to the cloud, you will need a backend infrastructure in place.
+Use localStorage for a few small values like settings. Use IndexedDB when you store many documents, need indexes, need more than 5 MiB, or run code in a WebWorker. For small reads and writes localStorage is faster, for big datasets IndexedDB is.
+
+</FaqItem>
+<FaqItem question="Can localStorage store objects, files, or Blobs?">
+
+Only strings. Objects and arrays have to be converted with `JSON.stringify()` and `JSON.parse()`. Files and Blobs have to be encoded as base64 strings, which is inefficient. Store them in IndexedDB or [OPFS](../rx-storage-opfs.md) instead.
+
+</FaqItem>
+<FaqItem question="Is localStorage shared between domains or subdomains?">
+
+No. localStorage is separated per origin. `https://example.com`, `http://example.com`, and `https://app.example.com` each have their own storage and cannot read the data of the others.
+
+</FaqItem>
+<FaqItem question="Does localStorage sync between devices?">
+
+No. The data stays in one browser profile on one device. To sync data between devices you need a backend and a replication, for example with the [RxDB Sync Engine](../replication.md).
+
+</FaqItem>
+<FaqItem question="Is it safe to store a JWT or password in localStorage?">
+
+No. Every script that runs on your page can read localStorage, so a cross-site scripting bug exposes everything in it. The OWASP HTML5 Security Cheat Sheet recommends not storing session identifiers in localStorage.
 
 </FaqItem>
 </Faq>
 
-## Follow up
+## Follow Up
 
-- Learn how to store and query data with RxDB in the [RxDB Quickstart](../quickstart.md)
+- Store and query data with the [RxDB Quickstart](../quickstart.md)
+- [localStorage RxStorage](../rx-storage-localstorage.md)
+- [localStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md)
 - [Why IndexedDB is slow and how to fix it](../slow-indexeddb.md)
 - [RxStorage performance comparison](../rx-storage-performance.md)
+- [RxDB GitHub Repository](/code/) (leave a star ⭐)
