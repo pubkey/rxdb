@@ -179,14 +179,11 @@ The fast version of OPFS with the `createSyncAccessHandle` method can **only** [
 
 - **Cookies** are limited to about `4 KB` of data in [RFC-6265](https://datatracker.ietf.org/doc/html/rfc6265#section-6.1). Because the stored cookies are send to the server with every HTTP request, this limitation is reasonable. You can test your browsers cookie limits [here](http://www.ruslog.com/tools/cookies.html). Notice that you should never fill up the full `4 KB` of your cookies because your web server will not accept too long headers and reject the requests with `HTTP ERROR 431 - Request header fields too large`. Once you have reached that point you can not even serve updated JavaScript to your user to clean up the cookies and you will have locked out that user until the cookies get cleaned up manually.
 
-- **LocalStorage** has a storage size limitation that varies depending on the browser, but generally ranges from 4 MB to 10 MB per origin. You can test your localStorage size limit [here](https://arty.name/localstorage.html).
-  - Chrome/Chromium/Edge: 5 MB per domain
-  - Firefox: 10 MB per domain
-  - Safari: 4-5 MB per domain (varies slightly between versions)
+- **LocalStorage** is limited to 5 MiB per origin. [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) states that browsers store up to "5 MiB of local storage, and 5 MiB of session storage per origin". You can test your localStorage size limit [here](https://arty.name/localstorage.html).
 
-- **IndexedDB** does not have a specific fixed size limitation like localStorage. The maximum storage size for IndexedDB depends on the browser implementation. The upper limit is typically based on the available disc space on the user's device. In chromium browsers it can use up to 80% of total disk space. You can get an estimation about the storage size limit by calling `await navigator.storage.estimate()`. Typically you can store gigabytes of data which can be tried out [here](https://demo.agektmr.com/storage/). Notice that we have a full article about [storage max size limits of IndexedDB](./indexeddb-max-storage-limit.md) that covers this topic.
+- **IndexedDB** does not have a specific fixed size limitation like localStorage. The maximum storage size for IndexedDB depends on the browser implementation. The upper limit is based on the total disk size of the user's device. In Chrome, Edge, and Safari one origin can use up to 60% of the total disk size. In Firefox it is 10% of the disk with a cap of 10 GiB. You can get an estimation about the storage size limit by calling `await navigator.storage.estimate()`. Typically you can store gigabytes of data which can be tried out [here](https://demo.agektmr.com/storage/). Notice that we have a full article about [storage max size limits of IndexedDB](./indexeddb-max-storage-limit.md) that covers this topic.
 
-- **OPFS** has the same storage size limitation as IndexedDB. Its limit depends on the available disc space. This can also be tested [here](https://demo.agektmr.com/storage/).
+- **OPFS** shares the quota of the origin with IndexedDB, so it has the same storage size limitation. This can also be tested [here](https://demo.agektmr.com/storage/).
 
 -------------
 

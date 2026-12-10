@@ -1,72 +1,163 @@
-# Building an Optimistic UI with RxDB
+# Optimistic UI - What It Is, How It Works, and How to Build One
 
-> Learn how to build an Optimistic UI with RxDB for instant and reliable UI updates on user interactions
+> An optimistic UI shows the result of a user action before the server has confirmed it. How the pattern works, how to build it by hand or with a local database like RxDB, and when not to use it.
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {CenteredImage} from '@site/src/components/centered-image';
 
+# Building an Optimistic UI with RxDB
 
+An **optimistic UI** is a pattern where the interface shows the result of a user action at once, before the server has confirmed it. The app assumes that the request will succeed. When the server answers, the app keeps the change, or it reverts the change and shows an error. The user does not wait for a loading spinner, because the network request runs after the UI has already updated.
 
-An **Optimistic User Interface (UI)** is a design pattern that provides instant feedback to the user by **assuming** that an operation or server call will succeed. Instead of showing loading spinners or waiting for server confirmations, the UI immediately reflects the user's intended action and later reconciles the displayed data with the actual server response. This approach drastically improves perceived performance and user satisfaction.
+Other names for the same pattern are optimistic updates and optimistic rendering.
+
+## How an Optimistic UI Works
+
+Each optimistic update has three steps:
+
+1. **Apply.** The user clicks, and the app changes its local state and renders the new state.
+2. **Send.** The app sends the change to the server in the background.
+3. **Reconcile.** When the server confirms, nothing visible happens. When the server rejects the change, or another user changed the same data, the app corrects the local state.
+
+A pessimistic UI does the steps in a different order: send, wait, then apply. The difference for the user is the waiting time of one network round trip per action.
+
+## Two Ways to Build an Optimistic UI
+
+| | Optimistic updates by hand | Local database with sync |
+| --- | --- | --- |
+| Where the change is applied first | In component state or a query cache | In a database on the device |
+| Rollback | You write it per action | Not needed, the write is real and local |
+| Survives a page reload | No, unless you persist the pending changes | Yes |
+| Works offline | No | Yes |
+| Other tabs see the change | No | Yes |
+| Conflicts with other users | You handle them per endpoint | One conflict handler per collection |
+| Backend | Any API, no changes needed | Needs an endpoint for the replication |
+
+### Optimistic Updates by Hand
+
+Without a library, you keep a copy of the old state, apply the change, and restore the old state when the request fails:
+
+```ts
+async function toggleLike(post) {
+  const previous = { ...post };
+
+  // 1. apply
+  post.liked = !post.liked;
+  render(post);
+
+  try {
+    // 2. send
+    const response = await fetch('/api/posts/' + post.id + '/like', {
+      method: 'POST',
+      body: JSON.stringify({ liked: post.liked })
+    });
+    if (!response.ok) {
+      throw new Error('request failed');
+    }
+  } catch (err) {
+    // 3. reconcile: roll back
+    Object.assign(post, previous);
+    render(post);
+    showError('Could not save your like');
+  }
+}
+```
+
+Frameworks have helpers for this. React 19 ships the [useOptimistic](https://react.dev/reference/react/useOptimistic) hook, which its documentation describes as "a React Hook that lets you optimistically update the UI". Query libraries let you write to their cache before the request and restore it in an error callback.
+
+This works for single actions like a "like" button. It gets hard when several pending actions depend on each other, when the user reloads the page before the request has finished, or when the device is offline. The rollback code has to be written for each action.
+
+### A Local Database with Sync
+
+The other way is to move the state into a [local database](./local-database.md). The user action is a write to that database. The UI subscribes to queries and renders what the database contains. A [replication](../replication.md) process sends the writes to the server in the background and applies the changes of other users.
+
+With this setup there is no optimistic state that differs from the real state. The local write is the state. This is the [local-first](../offline-first.md) architecture, and it is what [RxDB](/) is built for.
 
 ## Benefits of an Optimistic UI
 
-Optimistic UIs offer a host of advantages, from improving the user experience to streamlining the underlying infrastructure. Below are some key reasons why an optimistic approach can revolutionize your application's performance and scalability.
-
-### Better User Experience with Optimistic UI
-- **No loading spinners, [near-zero latency](./zero-latency-local-first.md)**: Users perceive their actions as instant. Any actual network delays or slow server operations can be handled behind the scenes.
-- **Offline capability**: Optimistic UI pairs perfectly with offline-first apps. Users can continue to interact with the application even when offline, and changes will be synced automatically once the network is available again.
-
-### Better Scaling and Easier to Implement
-- **Fewer server endpoints**: Instead of sending a separate HTTP request for every single user interaction, you can batch updates and sync them in bulk.
-- **Less server load**: By handling changes locally and syncing in batches, you reduce the volume of server round-trips.
-- **Automated error handling**: If a request fails or a document is in conflict, RxDB's [replication](../replication.md) mechanism can seamlessly retry and resolve conflicts in the background, without requiring a separate endpoint or manual user intervention.
+- **No loading spinners.** The user sees the result of an action without waiting for a network round trip. See [zero latency local-first](./zero-latency-local-first.md).
+- **The app works offline.** With a local database, the user keeps reading and writing without a connection, and the changes are synced when the network is back.
+- **Fewer server endpoints.** One replication endpoint replaces a separate route per user action.
+- **Less server load.** Local changes are sent in batches, not as one request per interaction.
+- **Retries are built in.** When a request fails, the [replication](../replication.md) sends it again. You do not write retry logic per action.
 
 ## Building Optimistic UI Apps with RxDB
 
-Now that we know what an optimistic UI is, lets build one with RxDB.
+RxDB stores the data on the device, in [IndexedDB](../rx-storage-indexeddb.md), [OPFS](../rx-storage-opfs.md), [SQLite](../rx-storage-sqlite.md), or another [storage](../rx-storage.md). A write goes to the local storage first, and each subscribed query emits the new result.
 
-### Local Database: The Backbone of an Optimistic UI
+```ts
+// the user action is a local write, there is no request to wait for
+async function toggleLike(postDoc) {
+  await postDoc.incrementalPatch({ liked: !postDoc.liked });
+}
 
-A [local database](./local-database.md) is the heart of an Optimistic UI. With RxDB, **all application state** is stored locally, ensuring seamless and instant updates. You can choose from multiple storage backends based on your runtime - check out [RxDB Storage Options](../rx-storage.md) to see which engines (IndexedDB, [SQLite](../rx-storage-sqlite.md), or custom) suit your environment best.
+// the UI renders what the query emits
+db.posts.find({ selector: { liked: true } }).$.subscribe(likedPosts => {
+  renderLikedPosts(likedPosts);
+});
+```
 
-- **Instant Writes**: When users perform an action (like clicking a button or submitting a form), the changes are written directly to the local RxDB database. This immediate local write makes the UI feel snappy and removes the dependency on instantaneous server responses.
-
-- [Offline-First](../offline-first.md): Because data is managed locally, your app continues to operate smoothly even without an internet connection. Users can view, create, and update data at any time, assured that changes will sync automatically once they're back online.
+There is no rollback code in this sample, and no code that tracks pending requests.
 
 ### Real-Time UI Changes on Updates
 
-RxDB's core is built around observables that react to any state changes - whether from local writes or incoming replication from the server.
+RxDB is built around observables that emit when the state changes, from a local write or from the replication.
 
-- **Automatic UI refresh**: Any query or document subscription in RxDB automatically notifies your UI layer when data changes. There's no need to manually poll or refetch.
-- **Cross-tab updates**: If you have the same RxDB database open in multiple [browser](./browser-database.md) tabs, changes in one tab instantly propagate to the others.
+- **The UI refreshes on each change.** A subscription to a [query](../rx-query.md) or a document notifies the UI. There is no polling and no manual refetch.
+- **Other tabs update too.** When the same database is open in several [browser](./browser-database.md) tabs, a change in one tab arrives in the others.
 
-- **Event-Reduce Algorithm**: Under the hood, RxDB uses the [event-reduce algorithm](https://github.com/pubkey/event-reduce) to minimize overhead. Instead of re-running expensive queries, RxDB calculates the smallest possible updates needed to keep query results accurate - further boosting real-time performance.
+- **Queries are not re-run on each write.** RxDB uses the [EventReduce algorithm](https://github.com/pubkey/event-reduce) to calculate the new query result from the old result and the change event.
 
 ### Replication with a Server
 
-While local storage is key to an Optimistic UI, most applications ultimately need to sync with a remote back end. RxDB offers a [powerful replication system](../replication.md) that can sync your local data with virtually any server/database in the background:
-- **Incremental and real-time**: RxDB continuously pushes local changes to the server when a network is available and fetches server updates as they happen.
-- **Conflict resolution**: If changes happen offline or multiple clients update the same data, RxDB detects conflicts and makes it straightforward to resolve them.
-- **Flexible transport**: Beyond simple HTTP polling, you can incorporate WebSockets, Server-Sent Events (SSE), or other protocols for instant, server-confirmed changes broadcast to all connected clients. See [this guide](./websockets-sse-polling-webrtc-webtransport.md) to learn more.
+The [Sync Engine](../replication.md) connects the local database with your backend:
 
-By combining local-first data handling with real-time synchronization, RxDB delivers most of what an Optimistic UI needs - right out of the box. The result is a seamless user experience where interactions never feel blocked by slow networks, and any conflicts or final validations are quietly handled in the background.
-
-#### Handling Offline Changes and Conflicts
-- **Offline-first approach**: All writes are initially stored in the local database. When connectivity returns, RxDB's replication automatically pushes changes to the server.
-- **Conflict resolution**: If multiple clients edit the same documents while offline, conflicts are automatically detected and can be resolved gracefully (more on conflicts below).
-
-#### WebSockets, SSE, or Beyond
-
-For truly real-time communication - where server-confirmed changes instantly reach all clients - you can go beyond simple HTTP polling. Use WebSockets, Server-Sent Events (SSE), or other streaming protocols to broadcast updates the moment they occur. This pattern excels in scenarios like chats, collaborative editors, or dynamic dashboards.
-
-To learn more about these protocols and their integration with RxDB, check out [this guide](./websockets-sse-polling-webrtc-webtransport.md).
+- **Incremental and live.** RxDB pushes local changes when a network is available and pulls the changes of the server as they happen.
+- **Offline changes are kept.** Writes made offline stay in the local database and are pushed after the connection is back.
+- **Conflicts are detected.** When two clients changed the same document, the push is rejected with the current server state, and a conflict handler on the client resolves it.
+- **The transport is your choice.** The server can notify the clients over WebSockets, Server-Sent Events, or long-polling. See the [comparison of these protocols](./websockets-sse-polling-webrtc-webtransport.md).
 
 ## Optimistic UI in Various Frameworks
 
+### React Example
+
+In [React](./react-database.md), the `useLiveRxQuery` hook of the [RxDB React integration](../react.md) re-renders the component when the query result changes:
+
+```tsx
+import { useLiveRxQuery } from 'rxdb/plugins/react';
+import type { UseRxQueryOptions } from 'rxdb/plugins/react';
+
+const query: UseRxQueryOptions = {
+  collection: 'posts',
+  query: {
+    selector: {},
+    sort: [{ createdAt: 'desc' }]
+  }
+};
+
+function PostList() {
+  const { results } = useLiveRxQuery(query);
+
+  return (
+    <ul>
+      {results.map(post => (
+        <li key={post.id}>
+          {post.title}
+          <button onClick={() => post.incrementalPatch({ liked: !post.liked })}>
+            {post.liked ? 'Unlike' : 'Like'}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+The click handler writes to the local database. The hook emits the new result and React renders it.
+
 ### Angular Example
 
-[Angular](./angular-database.md)'s `async` pipe works smoothly with RxDB's observables. Suppose you have a `myCollection` of documents, you can directly subscribe in the template:
+In [Angular](./angular-database.md), the `async` pipe subscribes to the observable of a query in the template:
 
 ```html
 <ul *ngIf="(myCollection.find().$ | async) as docs">
@@ -75,91 +166,56 @@ To learn more about these protocols and their integration with RxDB, check out [
   </li>
 </ul>
 ```
-This snippet:
 
-- Subscribes to `myCollection.find().$`, which emits live updates whenever [documents](../rx-document.md) in the [collection](../rx-collection.md) change.
-- Passes the emitted array of documents into docs.
-- Renders each document in a list item, instantly reflecting any changes.
-
-### React Example
-
-In [React](./react-database.md), you can utilize signals or other state management tools. For instance, if we have an [RxDB extension](../reactivity.md) that exposes a **signal**:
-
-```tsx
-import React from 'react';
-
-function MyComponent({ myCollection }) {
-  // .find().$$ provides a signal that updates whenever data changes
-  const docsSignal = myCollection.find().$$;
-
-  return (
-    <ul>
-      {docs.map((doc) => (
-        <li key={doc.id}>{doc.name}</li>
-      ))}
-    </ul>
-  );
-}
-
-export default MyComponent;
-```
-
-When you call `docsSignal.value` or use a hook like useSignal, it pulls the latest value from the [RxDB query](../rx-query.md). Whenever the collection updates, the signal emits the new data, and React re-renders the component instantly.
+`myCollection.find().$` emits a new array of [documents](../rx-document.md) when the data in the [collection](../rx-collection.md) changes, and Angular renders the list again.
 
 ## Downsides of Optimistic UI Apps
 
-While Optimistic UIs feel snappy, there are some caveats:
-
-- **Conflict Resolution**:
-With an optimistic approach, multiple offline devices might edit the same data. When syncing back, conflicts occur that must be merged. RxDB uses [revisions](../transactions-conflicts-revisions.md) to detect and handle these conflicts.
-
-- **User Confusion**:
-Users may see changes that haven't yet been confirmed by the server. If a subsequent server validation fails, the UI must revert to a previous state. Clear visual feedback or user notifications help reduce confusion.
-
-- **Server Compatibility**:
-The server must be capable of storing and returning revision metadata (for instance, a timestamp or versioning system). Check out RxDB's [replication docs](../replication.md) for details on how to structure your back end.
-
-- **Storage Limits**:
-Storing data in the client has practical [size limits](./indexeddb-max-storage-limit.md). [IndexedDB](../rx-storage-indexeddb.md) or other client-side storages have constraints (though usually quite large). See [storage comparisons](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md).
+- **The user sees unconfirmed changes.** When the server rejects a change later, the UI has to correct itself, and the user needs a message that explains what happened.
+- **Conflicts.** Several devices can edit the same data before they sync. RxDB uses [revisions](../transactions-conflicts-revisions.md) to detect these conflicts, and your conflict handler decides the result.
+- **The server has to support it.** For a replication, the backend must return documents with a revision or an update time, and it must detect conflicting writes. See the [replication docs](../replication.md).
+- **Storage limits.** Data on the client is bound by the [storage quota](./indexeddb-max-storage-limit.md) of the browser, which is 10% to 60% of the disk depending on the browser.
 
 ## Conflict Resolution Strategies
-- **Last Write to Server Wins**:
-A simplest-possible method: whatever update reaches the server last overrides previous data. Good for non-critical data like “like" counts or ephemeral states.
-- **Revision-Based Merges**:
-Use revision numbers or timestamps to track concurrent edits. Merge them intelligently by combining fields or choosing the latest sub-document changes. This is ideal for collaborative apps where you don't want to overwrite entire records.
-- **User Prompts**:
-In certain workflows (e.g., shipping forms, e-commerce checkout), you may need to notify the user about conflicts and let them choose which version to keep.
-- **First Write to Server Wins (RxDB Default)**:
-RxDB's default approach is to let the first successful push define the latest version. Any incoming push with an outdated revision triggers a conflict that must be resolved on the client side. Learn more at [here](../transactions-conflicts-revisions.md).
+
+- **Last write wins.** The update that reaches the server last overwrites the earlier ones. This fits data where a lost update does not matter, like a "like" flag.
+- **First write wins (RxDB default).** The first push defines the new state. A later push that was based on an outdated state is a conflict, and the client resolves it. See [conflict handling](../transactions-conflicts-revisions.md).
+- **Merge by field.** The conflict handler combines both states, for example by taking each field from the side that changed it. This fits collaborative apps where whole documents should not be overwritten.
+- **Ask the user.** In workflows like a checkout or a form with legal weight, show both versions and let the user choose.
 
 ## When (and When Not) to Use Optimistic UI
-- When to Use
-  - [Real-time interactions](./realtime-database.md) like chat apps, social feeds, or “Likes."
-Situations where high success rates of operations are expected (most writes don't fail).
-  - Apps that need an [offline-first approach](../offline-first.md) or handle intermittent connectivity gracefully.
 
-- When Not to Use
-  - Large, complex transactions with high failure rates.
-  - Scenarios requiring heavy server validations or approvals (for example, financial transactions with complex rules).
-  - Workflows where immediate feedback could mislead users about an operation's success probability.
+Use it when:
 
-- Assessing Risk
-  - Consider the likelihood that a user's action might fail. If it's very low, optimistic UI is often best.
-  - If frequent failures or complex validations occur, consider a hybrid approach: partial optimistic updates for some actions, while more critical operations rely on immediate server confirmation.
+- Most writes succeed, like in chat apps, feeds, todo lists, and [realtime interactions](./realtime-database.md).
+- The app has to work with a slow or missing connection.
+- The action is easy to correct later.
 
-An Optimistic UI is a frontend design pattern that immediately renders a user's action as successful before the server has actually confirmed it, eliminating loading spinners and ensuring [near-zero latency](./zero-latency-local-first.md). It is implemented by writing the user's interaction directly to a local, offline-first data store (like **[RxDB](../rx-database.md)**), reacting to that local state change instantly in the UI, and then relegating the asynchronous server synchronization to a background replication process that can handle retries and merges silently.
+Do not use it when:
+
+- The server often rejects the action, for example because of complex validation.
+- The action cannot be undone, like a payment or a booking of a limited resource.
+- Showing success early would mislead the user about the outcome.
+
+Many apps mix both. They update the UI optimistically for most actions and wait for the server on the few critical ones.
+
+## FAQ
+
+An optimistic UI shows the result of a user action at once and sends the request to the server afterwards. The app assumes that the request will succeed. When the server rejects it, the app reverts the change and tells the user.
+
+There are two ways. You can apply the change to the component state or a query cache, send the request, and roll back on an error. Or you can write the change to a local database like [RxDB](../rx-database.md), render the UI from that database, and let a background replication sync with the server.
+
+A pessimistic UI sends the request, waits for the answer of the server, and then updates the screen. An optimistic UI updates the screen first and sends the request afterwards. The optimistic version saves the user one network round trip of waiting per action.
+
+The app has to bring the UI back in line with the server. With hand-written optimistic updates, you restore the previous state in an error handler. With a synced local database, the replication retries the request, and when the server has a different state, the conflict handler decides the result.
+
+Yes. React 19 has the [useOptimistic](https://react.dev/reference/react/useOptimistic) hook. It shows a temporary state while an async action is running. It does not persist the pending change and it does not work offline, so apps that need those use a local database.
+
+When the action often fails on the server, when it cannot be undone, or when showing success too early would mislead the user. Payments and bookings of limited resources are the common examples.
 
 ## Follow Up
 
-Ready to start building your own Optimistic UI with RxDB? Here are some next steps:
-
-1. **Do the [RxDB Quickstart](https://rxdb.info/quickstart.html)**
-   If you're brand new to RxDB, the quickstart guide will walk you through installation and setting up your first project.
-
-2. **Check Out the Demo App**
-   A live [RxDB Quickstart Demo](https://pubkey.github.io/rxdb-quickstart/) showcases optimistic updates and real-time syncing. Explore the code to see how it works.
-
-3. **Star the GitHub Repo**
-   Show your support for RxDB by starring the [RxDB GitHub Repository](https://github.com/pubkey/rxdb).
-
-By combining RxDB's powerful offline-first capabilities with the principles of an Optimistic UI, you can deliver snappy, near-instant user interactions that keep your users engaged - no matter the network conditions. Get started today and give your users the experience they deserve!
+- Do the [RxDB Quickstart](../quickstart.md) to set up a database with a reactive query.
+- Try the [RxDB Quickstart Demo](https://pubkey.github.io/rxdb-quickstart/), which updates the UI from local writes and syncs in realtime.
+- Read how the [replication](../replication.md) and the [conflict handling](../transactions-conflicts-revisions.md) work.
+- The source code is on [GitHub](/code/).

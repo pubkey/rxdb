@@ -1,10 +1,10 @@
-# WebSockets vs Server-Sent-Events vs Long-Polling vs WebRTC vs WebTransport
+# WebSockets vs SSE vs Long-Polling vs WebRTC vs WebTransport
 
 > Compare WebSockets, Server-Sent Events, Long-Polling, WebRTC, and WebTransport. See how each one works, where its limits are, and which one fits your app.
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 
-
+# WebSockets vs Server-Sent-Events vs Long-Polling vs WebRTC vs WebTransport
 
 A realtime web application has to send events from the server to the client. Over the years, several methods were built for that. At first, [long-polling](#what-is-long-polling) was the only option. Then came [WebSockets](#what-are-websockets) for communication in both directions, and [Server-Sent Events (SSE)](#what-are-server-sent-events) as a simpler method for one-way messages from the server to the client. [WebTransport](#what-is-the-webtransport-api) is the newest one and runs on HTTP/3. For some use cases, [WebRTC](#what-is-webrtc) is also an option.
 
