@@ -168,11 +168,17 @@ export class SignalingState {
     }
 
     async _processNewMessages() {
+        if (this.closed) {
+            return;
+        }
         const messages = await readMessages(
             this.googleDriveOptions,
             this.init,
             this.processedMessageIds
         );
+        if (this.closed) {
+            return;
+        }
         if (messages.length > 0) {
             this._resync$.next();
         }
