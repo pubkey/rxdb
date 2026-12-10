@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX query-builder threw `unknown query operator name` or returned wrong documents when an operator method like `ne()`, `exists()` or `where({ ... })` was chained on a field with an object shorthand value like `{ other: { age: 5 } }`, and `eq()` on such a field did not replace the object value",
+    "links": [],
+    "priority": 5
+}

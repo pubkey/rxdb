@@ -329,6 +329,52 @@ describe('query-builder.test.js', () => {
 
             c.database.close();
         });
+        it('should keep or replace an object shorthand value when an operator is chained on the same field', async () => {
+            const c = await humansCollection.createBySchema(schemas.humanSubIndex);
+            await c.bulkInsert([
+                { passportId: 'a', other: { age: 5 } },
+                { passportId: 'b', other: { age: 7 } }
+            ]);
+
+            const neQuery = c.find({
+                selector: {
+                    other: { age: 5 }
+                }
+            }).where('other').ne({ age: 7 });
+            assert.deepStrictEqual(neQuery.mangoQuery.selector, {
+                other: {
+                    $eq: { age: 5 },
+                    $ne: { age: 7 }
+                }
+            });
+            const neResult = await neQuery.exec();
+            assert.deepStrictEqual(neResult.map(d => d.passportId), ['a']);
+
+            const existsResult = await c.find({
+                selector: {
+                    other: { age: 5 }
+                }
+            }).where('other').exists(true).exec();
+            assert.deepStrictEqual(existsResult.map(d => d.passportId), ['a']);
+
+            const eqResult = await c.find({
+                selector: {
+                    other: { age: 5 }
+                }
+            }).where('other').eq({ age: 7 }).exec();
+            assert.deepStrictEqual(eqResult.map(d => d.passportId), ['b']);
+
+            const mergeResult = await c.find({
+                selector: {
+                    other: { age: 5 }
+                }
+            }).where({
+                other: { $ne: { age: 7 } }
+            }).exec();
+            assert.deepStrictEqual(mergeResult.map(d => d.passportId), ['a']);
+
+            c.database.close();
+        });
         it('should merge a null operator value via .where(object)', async () => {
             const c = await humansCollection.create(0);
             await c.bulkInsert([
