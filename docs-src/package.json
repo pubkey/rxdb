@@ -8,6 +8,7 @@
     "start": "docusaurus start",
     "prebuild": "node ../scripts/docs-download-video-thumbnails.mjs",
     "build": "docusaurus build",
+    "typecheck": "tsc --noEmit -p .",
     "swizzle": "docusaurus swizzle",
     "deploy": "docusaurus deploy",
     "clear": "docusaurus clear",
