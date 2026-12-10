@@ -312,6 +312,16 @@ The `pullHandler` and `pushHandler` are two functions that call your HTTP endpoi
 For messages from the server to the client, Server-Sent Events are the best alternative. They run over plain HTTP, reconnect by themselves, and pass through proxies that block WebSockets. For communication in both directions with low latency, WebTransport is the alternative, and it works in all major browsers since March 2026. For data directly between users, use WebRTC.
 
 </FaqItem>
+<FaqItem question="What is the best alternative to long polling?">
+
+[Server-Sent Events](#what-are-server-sent-events) are the best alternative to long polling when only the server sends events. They use one open HTTP response where long polling needs a new request after each event, they reconnect by themselves, and they pass through the same proxies and firewalls. When the client also sends many messages, like in a realtime chat, use [WebSockets](#what-are-websockets). Keep long polling only as a fallback for environments where both do not work.
+
+</FaqItem>
+<FaqItem question="What is the modern way to push messages from the server to the browser?">
+
+Use Server-Sent Events for one-way messages from the server to the browser. The browser opens the stream with the `EventSource` API, the server writes events into one HTTP response, and the browser reconnects by itself when the connection drops. When the browser has to send many messages back, use WebSockets. [WebTransport](#what-is-the-webtransport-api) is the newest option and requires an HTTP/3 server.
+
+</FaqItem>
 <FaqItem question="Should I use Server-Sent Events or WebSockets?">
 
 Use Server-Sent Events when only the server sends events and the client sends data with normal HTTP requests. Use WebSockets when both sides send many messages and the latency of each client message matters, like in a chat or a game.
