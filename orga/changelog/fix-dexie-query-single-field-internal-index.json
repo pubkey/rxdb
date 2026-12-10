@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX Dexie.js RxStorage `query()` and `count()` threw a `NotFoundError` when the query plan used an `internalIndexes` entry with a single field, for example `['id']` or `['dueAt']`",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10099",
+            "linkText": "#10099"
+        }
+    ],
     "priority": 4
 }
