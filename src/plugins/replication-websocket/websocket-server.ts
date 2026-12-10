@@ -73,7 +73,7 @@ export function startSocketServer(options: ServerOptions): WebsocketServerState 
     };
 }
 
-const REPLICATION_HANDLER_BY_COLLECTION: WeakMap<RxCollection, RxReplicationHandler<any, any>> = new Map();
+const REPLICATION_HANDLER_BY_COLLECTION: WeakMap<RxCollection, RxReplicationHandler<any, any>> = new WeakMap();
 export function getReplicationHandlerByCollection<RxDocType>(
     database: RxDatabase<any>,
     collectionName: string
