@@ -498,6 +498,11 @@ jobs:
           (cd docs-src && (npm install || (sleep 60 && npm install) || (sleep 120 && npm install)))
           npm run docs:build
 
+      # The docusaurus build does not type-check, so a wrong
+      # prop in a .tsx file of the docs would pass without this.
+      - name: typecheck docs-src
+        run: (cd docs-src && npm run typecheck)
+
   test-code-style:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
