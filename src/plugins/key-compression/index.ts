@@ -194,6 +194,14 @@ export function wrappedKeyCompressionStorage<Internals, InstanceCreationOptions>
                         ) as any;
 
                         /**
+                         * compressQuery() drops `limit: 0` because in MongoDB
+                         * it means "no limit", but in RxDB it returns zero documents.
+                         */
+                        if (typeof preparedQuery.query.limit === 'number') {
+                            compressedQuery.limit = preparedQuery.query.limit;
+                        }
+
+                        /**
                          * compressQuery() from jsonschema-key-compression does not know
                          * about the 'index' field, so it is dropped.
                          * We have to manually compress and re-add it.

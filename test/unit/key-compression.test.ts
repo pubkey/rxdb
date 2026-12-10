@@ -22,7 +22,10 @@ import {
     MangoQuery,
     addRxPlugin,
     clone,
-    createBlob
+    createBlob,
+    fillWithDefaultSettings,
+    normalizeMangoQuery,
+    now
 } from '../../plugins/core/index.mjs';
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
 import {
@@ -171,6 +174,52 @@ describe('key-compression.test.js', () => {
             assert.strictEqual(doc.passportId, 'bbb');
 
             col.database.close();
+        });
+        it('a storage query with limit: 0 must return zero documents', async () => {
+            const storage = wrappedKeyCompressionStorage({
+                storage: config.storage.getStorage()
+            });
+            const schema = fillWithDefaultSettings(enableKeyCompression(human));
+            const storageInstance = await storage.createStorageInstance<HumanDocumentType>({
+                databaseInstanceToken: randomToken(10),
+                databaseName: randomToken(10),
+                collectionName: randomToken(10),
+                schema,
+                options: {},
+                multiInstance: false,
+                devMode: true
+            });
+            await storageInstance.bulkWrite(
+                ['aaa', 'bbb'].map(passportId => ({
+                    document: {
+                        passportId,
+                        firstName: passportId,
+                        lastName: passportId,
+                        age: 1,
+                        _deleted: false,
+                        _attachments: {},
+                        _rev: '1-' + passportId,
+                        _meta: {
+                            lwt: now()
+                        }
+                    }
+                })),
+                'key-compression-test'
+            );
+            const queries: MangoQuery<HumanDocumentType>[] = [
+                { selector: {}, limit: 0 },
+                { selector: {}, sort: [{ passportId: 'asc' }], skip: 1, limit: 0 },
+                { selector: { firstName: 'aaa' }, limit: 0 }
+            ];
+            for (const query of queries) {
+                const preparedQuery = prepareQuery(
+                    schema,
+                    normalizeMangoQuery(schema, query)
+                );
+                const result = await storageInstance.query(preparedQuery);
+                assert.deepStrictEqual(result.documents, [], JSON.stringify(query));
+            }
+            await storageInstance.remove();
         });
     });
     describe('replication', () => {

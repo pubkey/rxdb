@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the `query()` of a storage that is wrapped with `wrappedKeyCompressionStorage()` returned all documents for a query with `limit: 0` instead of zero documents",
+    "links": [],
+    "priority": 3
+}
