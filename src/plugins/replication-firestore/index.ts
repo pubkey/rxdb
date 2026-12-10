@@ -60,8 +60,7 @@ import {
     getContentByIds,
     isoStringToServerTimestamp,
     serverTimestampToIsoString,
-    stripPrimaryKey,
-    stripServerTimestampField
+    stripPrimaryKey
 } from './firestore-helper.ts';
 
 export * from './firestore-helper.ts';
@@ -283,10 +282,7 @@ export function replicateFirestore<RxDocType>(
 
                     const docsInDbById: ById<RxDocType> = Object.create(null);
                     docsInDbResult.forEach(row => {
-                        const docDataInDb = stripServerTimestampField(serverTimestampField, row.data());
-                        const docId = row.id;
-                        (docDataInDb as any)[primaryPath] = docId;
-                        docsInDbById[docId] = docDataInDb;
+                        docsInDbById[row.id] = firestoreRowToDocData(serverTimestampField, primaryPath, row);
                     });
 
                     /**
