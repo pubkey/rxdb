@@ -322,7 +322,10 @@ await myDatabase.todos.count({
 }).exec(); // > 1
 
 // with the query-builder plugin
-await myDatabase.todos.count({ selector: { done: { $eq: false } } }).skip(1).exec(); // > 2
+await myDatabase.todos
+  .count({ selector: { done: { $eq: false } } })
+  .skip(1)
+  .exec(); // > 2
 
 // limit: 0 always counts zero documents
 await myDatabase.todos.count({ limit: 0 }).exec(); // > 0
