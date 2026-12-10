@@ -25,6 +25,7 @@ import {
 import {
     schemaObjects,
     EXAMPLE_REVISION_1,
+    EXAMPLE_REVISION_2,
     HumanDocumentType,
     human,
     schemas,
@@ -680,6 +681,19 @@ describe('rx-storage-query-correctness.test.ts', () => {
                     'ccc',
                     'bbb',
                     'aaa'
+                ]
+            },
+            {
+                info: 'sort by nested mainSkill.name descending',
+                query: {
+                    selector: {
+                    },
+                    sort: [{ 'mainSkill.name': 'desc' }]
+                },
+                expectedResultDocIds: [
+                    'aaa',
+                    'bbb',
+                    'ccc'
                 ]
             }
         ]
@@ -3238,6 +3252,31 @@ describe('rx-storage-query-correctness.test.ts', () => {
                     sort: [{ id: 'asc' }]
                 },
                 expectedResultDocIds: ['d2', 'd3', 'd4', 'd5']
+            },
+            {
+                info: '$nor inside of $and with a $ne on the primary key',
+                query: { selector: { $and: [{ $nor: [{ a: 'y' }] }, { id: { $ne: 'd4' } }] }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd2', 'd3']
+            },
+            {
+                info: '$not with $eq',
+                query: { selector: { a: { $not: { $eq: 'x' } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d3', 'd4', 'd5']
+            },
+            {
+                info: '$not with $in',
+                query: { selector: { a: { $not: { $in: ['x', 'y'] } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d3', 'd4']
+            },
+            {
+                info: '$not with $regex',
+                query: { selector: { a: { $not: { $regex: '^x' } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d3', 'd4', 'd5']
+            },
+            {
+                info: '$nor with $regex',
+                query: { selector: { $nor: [{ a: { $regex: '^y' } }] }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd2', 'd3', 'd4']
             }
         ]
     });
@@ -3515,6 +3554,1353 @@ describe('rx-storage-query-correctness.test.ts', () => {
                 info: '$mod combined with a range',
                 query: { selector: { $and: [{ age: { $mod: [5, 0] } }, { age: { $gt: 10 } }] }, sort: [{ id: 'asc' }] },
                 expectedResultDocIds: ['d2', 'd3']
+            }
+        ]
+    });
+
+    type TestDocType = {
+        key: string;
+        stringValue: string;
+        numberValue: number;
+        nes: {
+            ted: string;
+        };
+        list: {
+            stringValue: string;
+            numberValue: number;
+        }[];
+    };
+    const testDocSchema: RxJsonSchema<TestDocType> = {
+        version: 0,
+        primaryKey: 'key',
+        type: 'object',
+        properties: {
+            key: { type: 'string', maxLength: 50 },
+            stringValue: { type: 'string', maxLength: 150 },
+            numberValue: { type: 'number', minimum: 0, maximum: 1000, multipleOf: 1 },
+            nes: {
+                type: 'object',
+                properties: { ted: { type: 'string', maxLength: 10 } },
+                required: ['ted'],
+                additionalProperties: false
+            },
+            list: {
+                type: 'array',
+                items: {
+                    type: 'object',
+                    additionalProperties: false,
+                    properties: {
+                        stringValue: { type: 'string', maxLength: 50 },
+                        numberValue: { type: 'number', minimum: 0, maximum: 1000, multipleOf: 1 }
+                    },
+                    required: ['stringValue', 'numberValue']
+                }
+            }
+        },
+        required: ['key', 'stringValue', 'numberValue', 'nes', 'list'],
+        indexes: [['stringValue'], ['numberValue'], ['numberValue', 'stringValue']],
+        additionalProperties: false
+    };
+    function testDocData(key: string, stringValue: string, numberValue: number): TestDocType {
+        return {
+            key,
+            stringValue,
+            numberValue,
+            nes: { ted: 'ted' },
+            list: [{ stringValue: 'l' + key, numberValue }]
+        };
+    }
+    async function createTestDocStorageInstance() {
+        const schema = fillWithDefaultSettings(clone(testDocSchema));
+        const storageInstance = await config.storage.getStorage().createStorageInstance<TestDocType>({
+            databaseInstanceToken: randomToken(10),
+            databaseName: randomToken(12),
+            collectionName: randomToken(12),
+            schema,
+            options: {},
+            multiInstance: false,
+            devMode: true
+        });
+        const writeTestDocs = async (docs: TestDocType[]) => {
+            const result = await storageInstance.bulkWrite(
+                docs.map(doc => ({
+                    document: Object.assign({}, doc, {
+                        _deleted: false,
+                        _attachments: {},
+                        _meta: { lwt: now() },
+                        _rev: EXAMPLE_REVISION_1
+                    })
+                })),
+                TEST_CONTEXT
+            );
+            assert.deepStrictEqual(result.error, []);
+        };
+        return { schema, storageInstance, writeTestDocs };
+    }
+    it('should find the document by queries on its values and never find a deleted document', async () => {
+        const { schema, storageInstance, writeTestDocs } = await createTestDocStorageInstance();
+        await writeTestDocs([
+            Object.assign(testDocData('foobar', 'aaa', 100), { nes: { ted: 'nested' } }),
+            testDocData('deleteMe', 'should-be-deleted', 5)
+        ]);
+        const toDelete = (await storageInstance.findDocumentsById(['deleteMe'], false))[0];
+        const deleteResult = await storageInstance.bulkWrite([{
+            previous: toDelete,
+            document: Object.assign({}, toDelete, {
+                _deleted: true,
+                _rev: EXAMPLE_REVISION_2,
+                _meta: { lwt: now() }
+            })
+        }], TEST_CONTEXT);
+        assert.deepStrictEqual(deleteResult.error, []);
+
+        const matchingQueries: MangoQuery<TestDocType>[] = [
+            { selector: {}, limit: 1 },
+            { selector: { key: { $eq: 'foobar' } }, limit: 1 },
+            { selector: { key: { $ne: 'not-existing' } }, limit: 1 },
+            { selector: { key: 'foobar' }, limit: 1 },
+            { selector: { numberValue: 100 }, limit: 1 },
+            { selector: { $and: [{ numberValue: 100 }, { stringValue: 'aaa' }] }, limit: 1 },
+            { selector: { $or: [{ numberValue: 1 }, { stringValue: 'aaa' }] }, limit: 1 },
+            { selector: { key: { $in: ['foobar'] } } },
+            { selector: { numberValue: { $gt: 10 } } },
+            { selector: { numberValue: { $exists: true } } },
+            { selector: { notExistingField: { $exists: false } } as any },
+            { selector: { 'nes.ted': { $eq: 'nested' } } }
+        ];
+        const notMatchingQueries: MangoQuery<TestDocType>[] = [
+            { selector: {}, skip: 1 }
+        ];
+        for (const [queries, expectedIds] of [
+            [matchingQueries, ['foobar']],
+            [notMatchingQueries, []]
+        ] as const) {
+            for (const query of queries) {
+                const queryWithoutDeleted = clone(query);
+                (queryWithoutDeleted.selector as any)._deleted = false;
+                queryWithoutDeleted.sort = [{ key: 'asc' }];
+                const preparedQuery = prepareQuery<TestDocType>(
+                    schema,
+                    normalizeMangoQuery(schema, queryWithoutDeleted)
+                );
+                const result = await storageInstance.query(preparedQuery);
+                assert.deepStrictEqual(
+                    result.documents.map(d => d.key),
+                    expectedIds,
+                    JSON.stringify(query)
+                );
+            }
+        }
+        await storageInstance.close();
+    });
+    it('count() must count the documents of multiple bulkWrite() calls', async () => {
+        const { schema, storageInstance, writeTestDocs } = await createTestDocStorageInstance();
+        await writeTestDocs([
+            testDocData('aa', 'barfoo', 21),
+            testDocData('bb', 'barfoo', 22)
+        ]);
+        await writeTestDocs([
+            testDocData('ccc-looong-id', 'barfoo', 40),
+            testDocData('dd', 'barfoo', 41),
+            testDocData('ee', 'barfoo', 42)
+        ]);
+        const selectors: MangoQuerySelector<TestDocType>[] = [
+            { _deleted: false } as any,
+            { _deleted: false, numberValue: { $gt: 20 } } as any
+        ];
+        for (const selector of selectors) {
+            const preparedQuery = prepareQuery<TestDocType>(
+                schema,
+                normalizeMangoQuery(schema, {
+                    selector,
+                    sort: [{ numberValue: 'asc' }]
+                })
+            );
+            const countResult = await storageInstance.count(preparedQuery);
+            assert.strictEqual(countResult.count, 5, JSON.stringify(selector));
+            const queryResult = await storageInstance.query(preparedQuery);
+            assert.strictEqual(queryResult.documents.length, 5, JSON.stringify(selector));
+        }
+        await storageInstance.close();
+    });
+    it('count() must return the same amount as query().documents.length (with limit)', async () => {
+        const { schema, storageInstance, writeTestDocs } = await createTestDocStorageInstance();
+        await writeTestDocs(
+            new Array(10).fill(0).map((_, i) => testDocData('doc-' + i, 'barfoo', 20 + i))
+        );
+        const preparedQuery = prepareQuery<TestDocType>(
+            schema,
+            normalizeMangoQuery(schema, {
+                selector: {
+                    _deleted: { $eq: false },
+                    numberValue: { $gte: 20 }
+                } as any,
+                sort: [
+                    { _deleted: 'asc' } as any,
+                    { numberValue: 'asc' },
+                    { key: 'asc' }
+                ],
+                skip: 0,
+                limit: 3
+            })
+        );
+        const queryResult = await storageInstance.query(preparedQuery);
+        const countResult = await storageInstance.count(preparedQuery);
+        assert.strictEqual(countResult.count, queryResult.documents.length);
+        assert.strictEqual(countResult.count, 3);
+        await storageInstance.close();
+    });
+    it('#4773 should not return deleted documents when queried by a primary key', async () => {
+        const database = await createRxDatabase<{ humans: RxCollection<HumanDocumentType>; }>({
+            name: randomToken(10),
+            storage: config.storage.getStorage()
+        });
+        await database.addCollections({ humans: { schema: schemas.human } });
+        const docData = schemaObjects.humanData();
+        await database.humans.insert(docData);
+        const doc = await database.humans.findOne(docData.passportId).exec(true);
+        await doc.remove();
+        assert.strictEqual(await database.humans.findOne(docData.passportId).exec(), null);
+        assert.strictEqual(
+            await database.humans.findOne({ selector: { passportId: { $eq: [docData.passportId] as any } } }).exec(),
+            null
+        );
+        assert.deepStrictEqual(await database.humans.find({ selector: { passportId: docData.passportId } }).exec(), []);
+        await database.remove();
+    });
+    it('#4552 $elemMatch must not match any document when there are many documents in the collection', async () => {
+        const database = await createRxDatabase<{ humans: RxCollection<NestedHumanDocumentType>; }>({
+            name: randomToken(10),
+            storage: config.storage.getStorage()
+        });
+        await database.addCollections({ humans: { schema: nestedHuman } });
+        await database.humans.bulkInsert(
+            new Array(100).fill(0).map(() => schemaObjects.nestedHumanData())
+        );
+        const selector: MangoQuerySelector<NestedHumanDocumentType> = {
+            mainSkill: {
+                $elemMatch: {
+                    name: {
+                        $eq: 'foobar'
+                    }
+                }
+            }
+        } as any;
+        assert.deepStrictEqual(await database.humans.find({ selector }).exec(), []);
+        await database.remove();
+    });
+
+
+    type NullFieldsDocType = {
+        id: string;
+        note?: string | null;
+        nested?: { b?: string | null; };
+        items?: { s?: string | null; }[];
+    };
+    const nullFieldsSchema: RxJsonSchema<NullFieldsDocType> = {
+        version: 0,
+        primaryKey: 'id',
+        type: 'object',
+        properties: {
+            id: { type: 'string', maxLength: 100 },
+            note: { type: ['string', 'null'] },
+            nested: { type: 'object', properties: { b: { type: ['string', 'null'] } } },
+            items: { type: 'array', items: { type: 'object', properties: { s: { type: ['string', 'null'] } } } }
+        },
+        required: ['id']
+    };
+    const nullFieldsDocs: NullFieldsDocType[] = [
+        { id: 'todo1', note: 'x', nested: { b: 'x' }, items: [{ s: 'x' }] },
+        { id: 'todo2', items: [{}] },
+        { id: 'todo3', note: 'y', nested: { b: null }, items: [{ s: null }] },
+        { id: 'todo4', note: null, nested: {}, items: [{ s: 'y' }] }
+    ];
+    testCorrectQueries<HumanDocumentType>({
+        testTitle: 'sort by an indexed number field',
+        data: [
+            { passportId: 'foobar', firstName: 'Bob', lastName: 'Kelso', age: 56 },
+            { passportId: 'foobar2', firstName: 'Bob2', lastName: 'Kelso2', age: 58 },
+            { passportId: 'foobar3', firstName: 'Bob3', lastName: 'Kelso3', age: 57 }
+        ],
+        schema: schemas.humanAgeIndex,
+        queries: [
+            {
+                info: 'first document with $gte sorted by the indexed field',
+                query: { selector: { age: { $gte: 57 } }, sort: [{ age: 'asc' }], limit: 1 },
+                expectedResultDocIds: ['foobar3']
+            },
+            {
+                info: 'all documents sorted by the indexed field',
+                query: { selector: {}, sort: [{ age: 'asc' }] },
+                expectedResultDocIds: ['foobar', 'foobar3', 'foobar2']
+            }
+        ]
+    });
+    testCorrectQueries<TestDocType>({
+        testTitle: 'queries on the fields of a document with nested objects and arrays',
+        data: [
+            testDocData('k01', 'barfoo', 10),
+            testDocData('k02', 'apple', 51),
+            testDocData('k03', 'Zeta', 75),
+            testDocData('k04', 'zulu', 100),
+            testDocData('k05', 'match', 2),
+            testDocData('k06', 'a', 99),
+            testDocData('k07', 'barfoo', 50),
+            testDocData('k08', 'Alpha', 60),
+            testDocData('k09', 'b', 51),
+            testDocData('k10', 'match', 1)
+        ],
+        schema: testDocSchema,
+        queries: [
+            {
+                info: '$gt on two indexed fields with a sort over the compound index',
+                query: {
+                    selector: { numberValue: { $gt: 50 }, stringValue: { $gt: 'a' } },
+                    sort: [{ numberValue: 'asc' }, { stringValue: 'asc' }, { key: 'asc' }]
+                },
+                expectedResultDocIds: ['k02', 'k09', 'k04']
+            },
+            {
+                info: 'skip and limit sorted by the primary key',
+                query: { selector: {}, skip: 1, limit: 1, sort: [{ key: 'asc' }] },
+                expectedResultDocIds: ['k02']
+            },
+            {
+                info: '$nin on an indexed number field',
+                query: { selector: { numberValue: { $nin: [2] } }, sort: [{ key: 'asc' }] },
+                expectedResultDocIds: ['k01', 'k02', 'k03', 'k04', 'k06', 'k07', 'k08', 'k09', 'k10']
+            },
+            {
+                info: '$gt on an indexed number field',
+                query: { selector: { numberValue: { $gt: 20 } }, sort: [{ numberValue: 'asc' }] },
+                expectedResultDocIds: ['k07', 'k02', 'k09', 'k08', 'k03', 'k06', 'k04']
+            },
+            {
+                info: 'all documents',
+                query: { selector: {} },
+                expectedResultDocIds: ['k08', 'k03', 'k06', 'k02', 'k09', 'k01', 'k07', 'k05', 'k10', 'k04']
+            }
+        ]
+    });
+    testCorrectQueries<{ id: string; a?: string; }>({
+        testTitle: '$or and $and with an empty sub-selector',
+        data: [{ id: 'd1', a: 'x' }, { id: 'd2', a: 'y' }, { id: 'd3' }],
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: { id: { type: 'string', maxLength: 100 }, a: { type: 'string' } },
+            required: ['id']
+        },
+        queries: [
+            {
+                info: '$or with an empty sub-selector',
+                query: { selector: { $or: [{ a: 'x' }, {}] }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd2', 'd3']
+            },
+            {
+                info: '$or with only empty sub-selectors',
+                query: { selector: { $or: [{}, {}] }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd2', 'd3']
+            },
+            {
+                info: '$and with an empty sub-selector inside of $or',
+                query: { selector: { $or: [{ a: 'x' }, { $and: [{}, { a: 'y' }] }] }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd2']
+            },
+            {
+                info: '$or with an empty sub-selector inside of $and',
+                query: { selector: { $and: [{ a: 'y' }, { $or: [{}, { a: 'x' }] }] }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d2']
+            },
+            {
+                info: '$or with an empty sub-selector inside of $nor',
+                query: { selector: { $nor: [{ $or: [{}, { a: 'x' }] }] }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: []
+            }
+        ]
+    });
+    testCorrectQueries<{ id: string; a?: string | null; nested?: { b?: string | null; }; }>({
+        testTitle: '$nin and $exists on missing, null and nested fields',
+        data: [
+            { id: 'd1', a: 'x', nested: { b: 'x' } },
+            { id: 'd2', a: 'y', nested: { b: null } },
+            { id: 'd3', nested: {} },
+            { id: 'd4', a: null },
+            { id: 'd5', a: '' }
+        ],
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: {
+                id: { type: 'string', maxLength: 100 },
+                a: { type: ['string', 'null'] },
+                nested: { type: 'object', properties: { b: { type: ['string', 'null'] } } }
+            },
+            required: ['id']
+        },
+        queries: [
+            {
+                info: '$nin with an empty array',
+                query: { selector: { a: { $nin: [] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd2', 'd3', 'd4', 'd5']
+            },
+            {
+                info: '$nin on a nested field',
+                query: { selector: { 'nested.b': { $nin: ['x'] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d2', 'd3', 'd4', 'd5']
+            },
+            {
+                info: '$exists: true on a nested field',
+                query: { selector: { 'nested.b': { $exists: true } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd2']
+            },
+            {
+                info: '$exists: false on a nested field',
+                query: { selector: { 'nested.b': { $exists: false } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d3', 'd4', 'd5']
+            },
+            {
+                info: '$exists: true on the primary key',
+                query: { selector: { id: { $exists: true } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd2', 'd3', 'd4', 'd5']
+            },
+            {
+                info: '$exists: false inside of $or',
+                query: { selector: { $or: [{ a: { $exists: false } }, { a: 'x' }] }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd3']
+            },
+            {
+                info: '$nin with null',
+                query: { selector: { a: { $nin: ['y', null] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd5']
+            },
+            {
+                info: '$ne',
+                query: { selector: { a: { $ne: 'y' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd3', 'd4', 'd5']
+            }
+        ]
+    });
+    testCorrectQueries<{ id: string; assignee: { name: string; email: string; }; }>({
+        testTitle: '$eq, $in, $ne and $nin with an object value',
+        data: [
+            { id: 'todo1', assignee: { name: 'Alice', email: 'alice@example.com' } },
+            { id: 'todo2', assignee: { email: 'alice@example.com', name: 'Alice' } },
+            { id: 'todo3', assignee: { name: 'Bob', email: 'bob@example.com' } }
+        ],
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: {
+                id: { type: 'string', maxLength: 100 },
+                assignee: { type: 'object', properties: { name: { type: 'string' }, email: { type: 'string' } } }
+            },
+            required: ['id', 'assignee']
+        },
+        queries: [
+            {
+                info: '$eq with an object value',
+                query: {
+                    selector: { assignee: { $eq: { name: 'Alice', email: 'alice@example.com' } } },
+                    sort: [{ id: 'asc' }]
+                },
+                expectedResultDocIds: ['todo1', 'todo2']
+            },
+            {
+                info: '$in with an object value',
+                query: {
+                    selector: { assignee: { $in: [{ name: 'Alice', email: 'alice@example.com' }] } },
+                    sort: [{ id: 'asc' }]
+                },
+                expectedResultDocIds: ['todo1', 'todo2']
+            },
+            {
+                info: '$ne with an object value',
+                query: {
+                    selector: { assignee: { $ne: { name: 'Alice', email: 'alice@example.com' } } },
+                    sort: [{ id: 'asc' }]
+                },
+                expectedResultDocIds: ['todo3']
+            },
+            {
+                info: '$nin with an object value',
+                query: {
+                    selector: { assignee: { $nin: [{ name: 'Alice', email: 'alice@example.com' }] } },
+                    sort: [{ id: 'asc' }]
+                },
+                expectedResultDocIds: ['todo3']
+            }
+        ]
+    });
+    testCorrectQueries<{ id: string; meta: any; }>({
+        testTitle: 'queries on fields inside of an object without defined properties',
+        data: [
+            { id: 'd1', meta: { tags: ['a', 'b'], v: 1 } },
+            { id: 'd2', meta: { tags: 'a', v: 'x' } },
+            { id: 'd3', meta: { tags: ['c'], v: [1, 2] } },
+            { id: 'd4', meta: {} }
+        ],
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: { id: { type: 'string', maxLength: 100 }, meta: { type: 'object' } },
+            required: ['id', 'meta']
+        },
+        queries: [
+            {
+                info: '$eq on a field that is an array in some documents',
+                query: { selector: { 'meta.tags': 'a' }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd2']
+            },
+            {
+                info: '$in on a field that is an array in some documents',
+                query: { selector: { 'meta.tags': { $in: ['a', 'c'] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd2', 'd3']
+            },
+            {
+                info: '$ne on a field that is an array in some documents',
+                query: { selector: { 'meta.tags': { $ne: 'a' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d3', 'd4']
+            },
+            {
+                info: '$eq on a field with values of different types',
+                query: { selector: { 'meta.v': 1 }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd3']
+            },
+            {
+                info: '$gt on a field with values of different types',
+                query: { selector: { 'meta.v': { $gt: 0 } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd3']
+            }
+        ]
+    });
+    testCorrectQueries<{ id: string; tags: string[] | null; labels?: any; }>({
+        testTitle: 'queries on a field that can be an array but has no plain array type',
+        data: [
+            { id: 'd1', tags: ['a', 'b'], labels: ['a', 'b'] },
+            { id: 'd2', tags: null, labels: 'a' },
+            { id: 'd3', tags: ['c'], labels: ['c'] },
+            { id: 'd4', tags: [] }
+        ],
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: {
+                id: { type: 'string', maxLength: 100 },
+                tags: { type: ['array', 'null'], items: { type: 'string' } },
+                labels: {}
+            },
+            required: ['id', 'tags']
+        },
+        queries: [
+            {
+                info: '$eq on an array or null field',
+                query: { selector: { tags: 'a' } as any, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1']
+            },
+            {
+                info: '$in on an array or null field',
+                query: { selector: { tags: { $in: ['a', 'c'] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd3']
+            },
+            {
+                info: '$ne on an array or null field',
+                query: { selector: { tags: { $ne: 'a' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d2', 'd3', 'd4']
+            },
+            {
+                info: '$gt on an array or null field',
+                query: { selector: { tags: { $gt: 'b' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d3']
+            },
+            {
+                info: '$eq on a field without a type',
+                query: { selector: { labels: 'a' }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd2']
+            },
+            {
+                info: '$in on a field without a type',
+                query: { selector: { labels: { $in: ['a', 'c'] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d1', 'd2', 'd3']
+            },
+            {
+                info: '$ne on a field without a type',
+                query: { selector: { labels: { $ne: 'a' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d3', 'd4']
+            }
+        ]
+    });
+    testCorrectQueries<NullFieldsDocType>({
+        testTitle: '$in with null on missing and null fields',
+        data: nullFieldsDocs,
+        schema: nullFieldsSchema,
+        queries: [
+            {
+                info: '$in with null and a string',
+                query: { selector: { note: { $in: [null, 'x'] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo1', 'todo2', 'todo4']
+            },
+            {
+                info: '$in with only null',
+                query: { selector: { note: { $in: [null] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo2', 'todo4']
+            },
+            {
+                info: '$in without null',
+                query: { selector: { note: { $in: ['x'] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo1']
+            },
+            {
+                info: '$in with null on a nested field',
+                query: { selector: { 'nested.b': { $in: [null] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo2', 'todo3', 'todo4']
+            },
+            {
+                info: '$in with null and a string on a nested field',
+                query: { selector: { 'nested.b': { $in: ['x', null] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo1', 'todo2', 'todo3', 'todo4']
+            },
+            {
+                info: '$in with null inside of $or',
+                query: { selector: { $or: [{ note: { $in: [null] } }, { note: 'y' }] }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo2', 'todo3', 'todo4']
+            },
+            {
+                info: '$not with $in with null',
+                query: { selector: { note: { $not: { $in: [null] } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo1', 'todo3']
+            },
+            {
+                info: '$not with $in with null and a string',
+                query: { selector: { note: { $not: { $in: [null, 'x'] } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo3']
+            },
+            {
+                info: '$in with null inside of $elemMatch',
+                query: { selector: { items: { $elemMatch: { s: { $in: [null] } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo2', 'todo3']
+            },
+            {
+                info: '$in with null and a string inside of $elemMatch',
+                query: { selector: { items: { $elemMatch: { s: { $in: ['x', null] } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo1', 'todo2', 'todo3']
+            }
+        ]
+    });
+    testCorrectQueries<NullFieldsDocType>({
+        testTitle: '$gte and $lte with null',
+        data: nullFieldsDocs,
+        schema: nullFieldsSchema,
+        queries: [
+            {
+                info: '$gte with null',
+                query: { selector: { note: { $gte: null } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo4']
+            },
+            {
+                info: '$lte with null',
+                query: { selector: { note: { $lte: null } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo4']
+            },
+            {
+                info: '$gt with null',
+                query: { selector: { note: { $gt: null } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: []
+            },
+            {
+                info: '$lt with null',
+                query: { selector: { note: { $lt: null } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: []
+            },
+            {
+                info: '$gte with null on a nested field',
+                query: { selector: { 'nested.b': { $gte: null } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo3']
+            },
+            {
+                info: '$lte with null on a nested field',
+                query: { selector: { 'nested.b': { $lte: null } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo3']
+            },
+            {
+                info: '$gte with null inside of $or',
+                query: { selector: { $or: [{ note: { $gte: null } }, { note: 'y' }] }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo3', 'todo4']
+            },
+            {
+                info: '$not with $lte with null',
+                query: { selector: { note: { $not: { $lte: null } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo1', 'todo2', 'todo3']
+            },
+            {
+                info: '$gte with null inside of $elemMatch',
+                query: { selector: { items: { $elemMatch: { s: { $gte: null } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo3']
+            }
+        ]
+    });
+    testCorrectQueries<{ id: string; note?: string | null; }>({
+        testTitle: 'sort by a field that is missing or null',
+        data: [{ id: 'a', note: null }, { id: 'b' }, { id: 'c', note: 'x' }, { id: 'd', note: null }, { id: 'e' }],
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: { id: { type: 'string', maxLength: 100 }, note: { type: ['string', 'null'] } },
+            required: ['id']
+        },
+        queries: [
+            {
+                info: 'sort ascending puts missing fields before null values',
+                query: { selector: {}, sort: [{ note: 'asc' }, { id: 'asc' }] },
+                expectedResultDocIds: ['b', 'e', 'a', 'd', 'c']
+            },
+            {
+                info: 'sort descending puts null values before missing fields',
+                query: { selector: {}, sort: [{ note: 'desc' }, { id: 'asc' }] },
+                expectedResultDocIds: ['c', 'a', 'd', 'b', 'e']
+            }
+        ]
+    });
+    testCorrectQueries<{ id: string; bar: string | null; expiresAt?: string | null; }>({
+        testTitle: '$eq with null on fields that allow a string or null',
+        data: [
+            { id: 'a', bar: null, expiresAt: null },
+            { id: 'b', bar: 'x', expiresAt: '2026-01-03T00:00:00.000Z' },
+            { id: 'c', bar: 'y', expiresAt: '2026-01-01T00:00:00.000Z' }
+        ],
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: {
+                id: { type: 'string', maxLength: 100 },
+                bar: { oneOf: [{ type: 'string' }, { type: 'null' }] },
+                expiresAt: { type: ['string', 'null'], format: 'date-time' }
+            },
+            required: ['id', 'bar']
+        },
+        queries: [
+            {
+                info: '$eq: null on a oneOf field',
+                query: { selector: { bar: { $eq: null } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['a']
+            },
+            {
+                info: 'shorthand null on a date-time field',
+                query: { selector: { expiresAt: null }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['a']
+            },
+            {
+                info: '$or with $gt on a date-time field and null',
+                query: {
+                    selector: { $or: [{ expiresAt: { $gt: '2026-01-02T00:00:00.000Z' } }, { expiresAt: null }] },
+                    sort: [{ id: 'asc' }]
+                },
+                expectedResultDocIds: ['a', 'b']
+            }
+        ]
+    });
+    testCorrectQueries<{ name: string; age: number; }>({
+        testTitle: '$eq on an integer field without minimum and maximum',
+        data: [{ name: 'John', age: 30 }, { name: 'Jane', age: 31 }],
+        schema: {
+            version: 0,
+            primaryKey: 'name',
+            type: 'object',
+            properties: { name: { type: 'string', maxLength: 40 }, age: { type: 'integer' } },
+            required: ['name', 'age']
+        },
+        queries: [
+            {
+                info: '$eq on the integer field',
+                query: { selector: { age: { $eq: 30 } } },
+                expectedResultDocIds: ['John']
+            }
+        ]
+    });
+
+    type ArrayOperatorsDocType = {
+        id: string;
+        age?: number;
+        tags?: string[];
+        nums?: number[];
+        items?: { n?: number; s?: string; sub?: number[]; }[];
+        val?: any;
+    };
+    const arrayOperatorsSchema: RxJsonSchema<ArrayOperatorsDocType> = {
+        version: 0,
+        primaryKey: 'id',
+        type: 'object',
+        properties: {
+            id: { type: 'string', maxLength: 100 },
+            age: { type: 'number' },
+            tags: { type: 'array', items: { type: 'string' } },
+            nums: { type: 'array', items: { type: 'number' } },
+            items: {
+                type: 'array',
+                items: {
+                    type: 'object',
+                    properties: {
+                        n: { type: 'number' },
+                        s: { type: 'string' },
+                        sub: { type: 'array', items: { type: 'number' } }
+                    }
+                }
+            },
+            val: {}
+        },
+        required: ['id']
+    };
+    const arrayOperatorsDocs: ArrayOperatorsDocType[] = [
+        { id: 'd01', age: 9, tags: ['a', 'b'], nums: [1, 2, 3], items: [{ n: 1, s: 'x' }, { n: 5, s: 'y', sub: [2, 4] }], val: 'str' },
+        { id: 'd02', age: 10, tags: [], nums: [], items: [], val: 3 },
+        { id: 'd03', age: 11.5, tags: ['c'], nums: [6, 7.5], items: [{ n: 6 }], val: 2.5 },
+        { id: 'd04', age: -7, nums: [-4, 9], items: [{ s: 'x', sub: [] }], val: true },
+        { id: 'd05', val: null },
+        { id: 'd06', age: 0, tags: ['a'], nums: [0], items: [{ n: 0, s: 'z', sub: [1] }], val: { a: 1 } },
+        { id: 'd07', age: 12, tags: ['a', 'b', 'c'], nums: [12, 15, 18], items: [{ n: 12, s: 'x' }, { n: 3, s: 'x' }], val: [1, 'two'] },
+        { id: 'd08', age: 21, tags: ['b'], nums: [21], items: [{ n: 21, s: 'w', sub: [3, 6, 9] }], val: false },
+        { id: 'd09', age: 3, tags: ['d', 'e'], nums: [3, 3], items: [{ n: 2, s: 'y' }, { n: 7, s: 'x' }], val: [] },
+        { id: 'd10', age: 6, tags: ['a', 'z'], nums: [100], items: [{ n: 4, s: 'q', sub: [5] }], val: ['x'] }
+    ];
+    testCorrectQueries<ArrayOperatorsDocType>({
+        testTitle: '$size on array fields',
+        data: arrayOperatorsDocs,
+        schema: arrayOperatorsSchema,
+        queries: [
+            {
+                info: '{tags:{$size:0}}',
+                query: { selector: { tags: { $size: 0 } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d02']
+            },
+            {
+                info: '{tags:{$size:2}}',
+                query: { selector: { tags: { $size: 2 } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd09', 'd10']
+            },
+            {
+                info: '{nums:{$size:1}}',
+                query: { selector: { nums: { $size: 1 } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d06', 'd08', 'd10']
+            },
+            {
+                info: '{val:{$size:0}}',
+                query: { selector: { val: { $size: 0 } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d09']
+            },
+            {
+                info: '{tags:{$not:{$size:2}}}',
+                query: { selector: { tags: { $not: { $size: 2 } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d02', 'd03', 'd04', 'd05', 'd06', 'd07', 'd08']
+            },
+            {
+                info: '{age:{$gt:5},tags:{$size:1}}',
+                query: { selector: { age: { $gt: 5 }, tags: { $size: 1 } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d03', 'd08']
+            },
+            {
+                info: '{$or:[{tags:{$size:3}},{age:{$lt:0}}]}',
+                query: { selector: { $or: [{ tags: { $size: 3 } }, { age: { $lt: 0 } }] }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d04', 'd07']
+            }
+        ]
+    });
+    testCorrectQueries<ArrayOperatorsDocType>({
+        testTitle: '$type on a field with values of different types',
+        data: arrayOperatorsDocs,
+        schema: arrayOperatorsSchema,
+        queries: [
+            {
+                info: '{val:{$type:string}}',
+                query: { selector: { val: { $type: 'string' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01']
+            },
+            {
+                info: '{val:{$type:number}}',
+                query: { selector: { val: { $type: 'number' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d02', 'd03']
+            },
+            {
+                info: '{val:{$type:boolean}}',
+                query: { selector: { val: { $type: 'boolean' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d04', 'd08']
+            },
+            {
+                info: '{val:{$type:bool}}',
+                query: { selector: { val: { $type: 'bool' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d04', 'd08']
+            },
+            {
+                info: '{val:{$type:null}}',
+                query: { selector: { val: { $type: 'null' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d05']
+            },
+            {
+                info: '{val:{$type:object}}',
+                query: { selector: { val: { $type: 'object' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d06']
+            },
+            {
+                info: '{val:{$type:array}}',
+                query: { selector: { val: { $type: 'array' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d07', 'd09', 'd10']
+            },
+            {
+                info: '{val:{$type:[string,boolean]}}',
+                query: { selector: { val: { $type: ['string', 'boolean'] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd04', 'd08']
+            },
+            {
+                info: '{age:{$type:number}}',
+                query: { selector: { age: { $type: 'number' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd02', 'd03', 'd04', 'd06', 'd07', 'd08', 'd09', 'd10']
+            },
+            {
+                info: '{tags:{$type:string}}',
+                query: { selector: { tags: { $type: 'string' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: []
+            },
+            {
+                info: '{val:{$not:{$type:string}}}',
+                query: { selector: { val: { $not: { $type: 'string' } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d02', 'd03', 'd04', 'd05', 'd06', 'd07', 'd08', 'd09', 'd10']
+            },
+            {
+                info: '{$nor:[{val:{$type:number}}]}',
+                query: { selector: { $nor: [{ val: { $type: 'number' } }] }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd04', 'd05', 'd06', 'd07', 'd08', 'd09', 'd10']
+            },
+            {
+                info: '{val:{$type:int}}',
+                query: { selector: { val: { $type: 'int' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d02']
+            },
+            {
+                info: '{val:{$type:2}}',
+                query: { selector: { val: { $type: 2 } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01']
+            }
+        ]
+    });
+    testCorrectQueries<ArrayOperatorsDocType>({
+        testTitle: '$mod on number and array fields',
+        data: arrayOperatorsDocs,
+        schema: arrayOperatorsSchema,
+        queries: [
+            {
+                info: '{age:{$mod:[3,0]}}',
+                query: { selector: { age: { $mod: [3, 0] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd06', 'd07', 'd08', 'd09', 'd10']
+            },
+            {
+                info: '{age:{$mod:[2,1]}}',
+                query: { selector: { age: { $mod: [2, 1] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd08', 'd09']
+            },
+            {
+                info: '{age:{$mod:[5,-2]}}',
+                query: { selector: { age: { $mod: [5, -2] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d04']
+            },
+            {
+                info: '{age:{$mod:[-4,1]}}',
+                query: { selector: { age: { $mod: [-4, 1] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd08']
+            },
+            {
+                info: '{nums:{$mod:[3,0]}}',
+                query: { selector: { nums: { $mod: [3, 0] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd03', 'd04', 'd06', 'd07', 'd08', 'd09']
+            },
+            {
+                info: '{nums:{$mod:[2,1]}}',
+                query: { selector: { nums: { $mod: [2, 1] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd04', 'd07', 'd08', 'd09']
+            },
+            {
+                info: '{age:{$not:{$mod:[3,0]}}}',
+                query: { selector: { age: { $not: { $mod: [3, 0] } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d02', 'd03', 'd04', 'd05']
+            },
+            {
+                info: '{age:{$gt:0,$mod:[3,0]}}',
+                query: { selector: { age: { $gt: 0, $mod: [3, 0] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd07', 'd08', 'd09', 'd10']
+            },
+            {
+                info: '{age:{$mod:[2.5,1]}}',
+                query: { selector: { age: { $mod: [2.5, 1] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d08', 'd10']
+            },
+            {
+                info: '{val:{$mod:[3,0]}}',
+                query: { selector: { val: { $mod: [3, 0] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d02', 'd05', 'd08']
+            }
+        ]
+    });
+    testCorrectQueries<ArrayOperatorsDocType>({
+        testTitle: '$elemMatch on arrays of objects and numbers',
+        data: arrayOperatorsDocs,
+        schema: arrayOperatorsSchema,
+        queries: [
+            {
+                info: '{items:{$elemMatch:{s:x}}}',
+                query: { selector: { items: { $elemMatch: { s: 'x' } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd04', 'd07', 'd09']
+            },
+            {
+                info: '{items:{$elemMatch:{n:{$gt:4}}}}',
+                query: { selector: { items: { $elemMatch: { n: { $gt: 4 } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd03', 'd07', 'd08', 'd09']
+            },
+            {
+                info: '{items:{$elemMatch:{n:{$gt:1},s:x}}}',
+                query: { selector: { items: { $elemMatch: { n: { $gt: 1 }, s: 'x' } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d07', 'd09']
+            },
+            {
+                info: '{items:{$elemMatch:{n:{$exists:false}}}}',
+                query: { selector: { items: { $elemMatch: { n: { $exists: false } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d04']
+            },
+            {
+                info: '{items:{$elemMatch:{s:{$in:[y,z]}}}}',
+                query: { selector: { items: { $elemMatch: { s: { $in: ['y', 'z'] } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd06', 'd09']
+            },
+            {
+                info: '{items:{$elemMatch:{s:{$nin:[x,y]}}}}',
+                query: { selector: { items: { $elemMatch: { s: { $nin: ['x', 'y'] } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d03', 'd06', 'd08', 'd10']
+            },
+            {
+                info: '{items:{$elemMatch:{s:{$ne:x}}}}',
+                query: { selector: { items: { $elemMatch: { s: { $ne: 'x' } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd03', 'd06', 'd08', 'd09', 'd10']
+            },
+            {
+                info: '{items:{$elemMatch:{$or:[{n:0},{s:w}]}}}',
+                query: {
+                    selector: { items: { $elemMatch: { $or: [{ n: 0 }, { s: 'w' }] } } },
+                    sort: [{ id: 'asc' }]
+                },
+                expectedResultDocIds: ['d06', 'd08']
+            },
+            {
+                info: '{items:{$elemMatch:{sub:{$size:2}}}}',
+                query: { selector: { items: { $elemMatch: { sub: { $size: 2 } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01']
+            },
+            {
+                info: '{items:{$elemMatch:{sub:{$elemMatch:{$gt:4}}}}}',
+                query: {
+                    selector: { items: { $elemMatch: { sub: { $elemMatch: { $gt: 4 } } } } },
+                    sort: [{ id: 'asc' }]
+                },
+                expectedResultDocIds: ['d08', 'd10']
+            },
+            {
+                info: '{items:{$elemMatch:{n:{$mod:[2,0]}}}}',
+                query: { selector: { items: { $elemMatch: { n: { $mod: [2, 0] } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d03', 'd06', 'd07', 'd09', 'd10']
+            },
+            {
+                info: '{items:{$elemMatch:{n:{$type:number}}}}',
+                query: { selector: { items: { $elemMatch: { n: { $type: 'number' } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd03', 'd06', 'd07', 'd08', 'd09', 'd10']
+            },
+            {
+                info: '{items:{$not:{$elemMatch:{s:x}}}}',
+                query: { selector: { items: { $not: { $elemMatch: { s: 'x' } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d02', 'd03', 'd05', 'd06', 'd08', 'd10']
+            },
+            {
+                info: '{nums:{$elemMatch:{$gt:10}}}',
+                query: { selector: { nums: { $elemMatch: { $gt: 10 } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d07', 'd08', 'd10']
+            },
+            {
+                info: '{nums:{$elemMatch:{$gte:3,$lt:7}}}',
+                query: { selector: { nums: { $elemMatch: { $gte: 3, $lt: 7 } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd03', 'd09']
+            },
+            {
+                info: '{nums:{$elemMatch:{$in:[0,100]}}}',
+                query: { selector: { nums: { $elemMatch: { $in: [0, 100] } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d06', 'd10']
+            },
+            {
+                info: '{nums:{$elemMatch:{$mod:[2,1]}}}',
+                query: { selector: { nums: { $elemMatch: { $mod: [2, 1] } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd04', 'd07', 'd08', 'd09']
+            },
+            {
+                info: '{tags:{$elemMatch:{$eq:c}}}',
+                query: { selector: { tags: { $elemMatch: { $eq: 'c' } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d03', 'd07']
+            }
+        ]
+    });
+    testCorrectQueries<ArrayOperatorsDocType>({
+        testTitle: '$elemMatch and plain values on array fields',
+        data: arrayOperatorsDocs,
+        schema: arrayOperatorsSchema,
+        queries: [
+            {
+                info: '{tags:{$elemMatch:{$ne:a}}}',
+                query: { selector: { tags: { $elemMatch: { $ne: 'a' } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd03', 'd07', 'd08', 'd09', 'd10']
+            },
+            {
+                info: '{age:{$lt:12},items:{$elemMatch:{s:x}},nums:{$size:2}}',
+                query: {
+                    selector: { age: { $lt: 12 }, items: { $elemMatch: { s: 'x' } }, nums: { $size: 2 } },
+                    sort: [{ id: 'asc' }]
+                },
+                expectedResultDocIds: ['d04', 'd09']
+            },
+            {
+                info: '{items:{$elemMatch:{n:{$gt:4}},$size:1}}',
+                query: { selector: { items: { $elemMatch: { n: { $gt: 4 } }, $size: 1 } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d03', 'd08']
+            },
+            {
+                info: '{items:{$elemMatch:{sub:4}}}',
+                query: { selector: { items: { $elemMatch: { sub: 4 } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01']
+            },
+            {
+                info: '{items:{$elemMatch:{sub:{$gte:6}}}}',
+                query: { selector: { items: { $elemMatch: { sub: { $gte: 6 } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d08']
+            },
+            {
+                info: '{items:{$elemMatch:{s:{$regex:^x}}}}',
+                query: { selector: { items: { $elemMatch: { s: { $regex: '^x' } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd04', 'd07', 'd09']
+            },
+            {
+                info: '{items:{$elemMatch:{$eq:{n:6}}}}',
+                query: { selector: { items: { $elemMatch: { $eq: { n: 6 } } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d03']
+            },
+            {
+                info: '{val:{$elemMatch:{$eq:1}}}',
+                query: { selector: { val: { $elemMatch: { $eq: 1 } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d07']
+            }
+        ]
+    });
+    testCorrectQueries<ArrayOperatorsDocType>({
+        testTitle: 'plain values and comparison operators on array fields',
+        data: arrayOperatorsDocs,
+        schema: arrayOperatorsSchema,
+        queries: [
+            {
+                info: '{tags:a}',
+                query: { selector: { tags: 'a' } as any, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd06', 'd07', 'd10']
+            },
+            {
+                info: '{tags:{$eq:b}}',
+                query: { selector: { tags: { $eq: 'b' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd07', 'd08']
+            },
+            {
+                info: '{tags:{$ne:a}}',
+                query: { selector: { tags: { $ne: 'a' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d02', 'd03', 'd04', 'd05', 'd08', 'd09']
+            },
+            {
+                info: '{nums:{$gt:20}}',
+                query: { selector: { nums: { $gt: 20 } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d08', 'd10']
+            },
+            {
+                info: '{tags:{$nin:[a]}}',
+                query: { selector: { tags: { $nin: ['a'] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d02', 'd03', 'd04', 'd05', 'd08', 'd09']
+            },
+            {
+                info: '{tags:{$in:[c,e]}}',
+                query: { selector: { tags: { $in: ['c', 'e'] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d03', 'd07', 'd09']
+            },
+            {
+                info: '{tags:{$nin:[a,b]}}',
+                query: { selector: { tags: { $nin: ['a', 'b'] } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d02', 'd03', 'd04', 'd05', 'd09']
+            },
+            {
+                info: '{nums:{$lte:0}}',
+                query: { selector: { nums: { $lte: 0 } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d04', 'd06']
+            },
+            {
+                info: '{nums:{$gt:5,$lt:8}}',
+                query: { selector: { nums: { $gt: 5, $lt: 8 } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d03', 'd04']
+            },
+            {
+                info: '{nums:3}',
+                query: { selector: { nums: 3 } as any, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd09']
+            },
+            {
+                info: '{nums:{$not:{$eq:3}}}',
+                query: { selector: { nums: { $not: { $eq: 3 } } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d02', 'd03', 'd04', 'd05', 'd06', 'd07', 'd08', 'd10']
+            },
+            {
+                info: '{items.s:x}',
+                query: { selector: { 'items.s': 'x' } as any, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01', 'd04', 'd07', 'd09']
+            },
+            {
+                info: '{items.n:{$gt:5}}',
+                query: { selector: { 'items.n': { $gt: 5 } } as any, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d03', 'd07', 'd08', 'd09']
+            },
+            {
+                info: '{tags:[a,b]}',
+                query: { selector: { tags: ['a', 'b'] }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d01']
+            },
+            {
+                info: '{tags:null}',
+                query: { selector: { tags: null } as any, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['d04', 'd05']
+            }
+        ]
+    });
+    testCorrectQueries<{ id: string; name: string; age: number; }>({
+        testTitle: '$regex combined with other operators, skip and limit',
+        data: new Array(30).fill(0).map((_v, i) => ({
+            id: 'doc' + String(i).padStart(3, '0'),
+            name: (i % 2 === 0 ? 'alice' : 'bob') + i,
+            age: i
+        })),
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: { id: { type: 'string', maxLength: 100 }, name: { type: 'string' }, age: { type: 'number' } },
+            required: ['id', 'name', 'age']
+        },
+        queries: [
+            {
+                info: '$regex together with $gt',
+                query: { selector: { age: { $gt: 10 }, name: { $regex: '^alice' } }, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['doc012', 'doc014', 'doc016', 'doc018', 'doc020', 'doc022', 'doc024', 'doc026', 'doc028']
+            },
+            {
+                info: '$regex inside of $or together with $gt',
+                query: {
+                    selector: { age: { $gt: 10 }, $or: [{ name: { $regex: '1$' } }, { age: 20 }] },
+                    sort: [{ id: 'asc' }]
+                },
+                expectedResultDocIds: ['doc011', 'doc020', 'doc021']
+            },
+            {
+                info: '$regex inside of $and with skip and limit',
+                query: {
+                    selector: { $and: [{ age: { $lte: 20 } }, { name: { $regex: 'b' } }] },
+                    sort: [{ id: 'asc' }],
+                    skip: 2,
+                    limit: 3
+                },
+                expectedResultDocIds: ['doc005', 'doc007', 'doc009']
+            },
+            {
+                info: '$regex inside of $or',
+                query: {
+                    selector: { $or: [{ age: { $lte: 3 } }, { name: { $regex: '9$' } }] },
+                    sort: [{ id: 'asc' }]
+                },
+                expectedResultDocIds: ['doc000', 'doc001', 'doc002', 'doc003', 'doc009', 'doc019', 'doc029']
+            }
+        ]
+    });
+    testCorrectQueries<{ id: string; name: string; assignee: { name: string; }; }>({
+        testTitle: 'index on a nested field that is required on each level',
+        data: [
+            { id: 'todo1', name: 'Learn RxDB', assignee: { name: 'Alice' } },
+            { id: 'todo2', name: 'Buy groceries', assignee: { name: 'Bob' } }
+        ],
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: {
+                id: { type: 'string', maxLength: 100 },
+                name: { type: 'string' },
+                assignee: {
+                    type: 'object',
+                    properties: { name: { type: 'string', maxLength: 100 } },
+                    required: ['name']
+                }
+            },
+            required: ['id', 'name', 'assignee'],
+            indexes: ['assignee.name']
+        },
+        queries: [
+            {
+                info: 'all documents sorted by the primary key',
+                query: { selector: {}, sort: [{ id: 'asc' }] },
+                expectedResultDocIds: ['todo1', 'todo2']
+            },
+            {
+                info: '$eq on the nested index field',
+                query: { selector: { 'assignee.name': 'Bob' } },
+                expectedResultDocIds: ['todo2']
+            }
+        ]
+    });
+    testCorrectQueries<{ id: string; tags: string[]; }>({
+        testTitle: '$elemMatch with an operator-level $not',
+        data: [{ id: 'a', tags: ['b'] }, { id: 'b', tags: ['0'] }, { id: 'c', tags: ['abc'] }],
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: { id: { type: 'string', maxLength: 100 }, tags: { type: 'array', items: { type: 'string' } } },
+            required: ['id', 'tags']
+        },
+        queries: [
+            {
+                info: '$not with $gte',
+                query: { selector: { tags: { $elemMatch: { $not: { $gte: 'a' } } } } },
+                expectedResultDocIds: ['b']
+            },
+            {
+                info: '$not with $regex',
+                query: { selector: { tags: { $elemMatch: { $not: { $regex: '^a' } } } } },
+                expectedResultDocIds: ['a', 'b']
+            }
+        ]
+    });
+    testCorrectQueries<HumanDocumentType>({
+        testTitle: 'sort that matches the index order because of a $eq on the first index field',
+        data: [
+            { passportId: 'a', firstName: 'alice', lastName: 'x', age: 30 },
+            { passportId: 'b', firstName: 'bob', lastName: 'x', age: 10 },
+            { passportId: 'c', firstName: 'alice', lastName: 'x', age: 10 },
+            { passportId: 'd', firstName: 'alice', lastName: 'x', age: 20 },
+            { passportId: 'e', firstName: 'carol', lastName: 'x', age: 5 }
+        ],
+        schema: withIndexes(schemas.human, [['firstName', 'age']]),
+        queries: [
+            {
+                info: '$eq on the first index field and sort by the second',
+                query: { selector: { firstName: 'alice' }, sort: [{ age: 'asc' }] },
+                expectedResultDocIds: ['c', 'd', 'a']
             }
         ]
     });
