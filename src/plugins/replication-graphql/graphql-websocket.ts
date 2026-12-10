@@ -22,11 +22,12 @@ export function getGraphQLWebSocket(
     url: string,
     headers?: { [k: string]: string; } | (() => { [k: string]: string; }),
     options: RxGraphQLPullWSOptions = {},
+    socketKey: string = url
 ): Client {
 
     const has = getFromMapOrCreate(
         GRAPHQL_WEBSOCKET_BY_URL,
-        url,
+        socketKey,
         () => {
             /**
              * graphql-ws calls this function each time it opens a connection,
@@ -57,12 +58,12 @@ export function getGraphQLWebSocket(
 
 
 export function removeGraphQLWebSocketRef(
-    url: string
+    socketKey: string
 ) {
-    const obj = getFromMapOrThrow(GRAPHQL_WEBSOCKET_BY_URL, url);
+    const obj = getFromMapOrThrow(GRAPHQL_WEBSOCKET_BY_URL, socketKey);
     obj.refCount = obj.refCount - 1;
     if (obj.refCount === 0) {
-        GRAPHQL_WEBSOCKET_BY_URL.delete(url);
+        GRAPHQL_WEBSOCKET_BY_URL.delete(socketKey);
         obj.socket.dispose();
     }
 }

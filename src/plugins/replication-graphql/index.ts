@@ -7,6 +7,7 @@ import {
     errorToPlainJson,
     flatClone,
     PROMISE_RESOLVE_VOID,
+    randomToken,
     toArray
 } from '../../plugins/utils/index.ts';
 
@@ -202,9 +203,11 @@ export function replicateGraphQL<RxDocType, CheckpointType>(
         live;
 
     if (mustUseSocket) {
+        const wsUrl = ensureNotFalsy(url.ws);
+        const wsSocketKey = pull.includeWsHeaders || pull.wsOptions ? wsUrl + '|' + randomToken(10) : wsUrl;
         openStreamWhileStarted(graphqlReplicationState, () => {
             const httpHeaders = pull.includeWsHeaders ? () => mutateableClientState.headers : undefined;
-            const wsClient = getGraphQLWebSocket(ensureNotFalsy(url.ws), httpHeaders, pull.wsOptions);
+            const wsClient = getGraphQLWebSocket(wsUrl, httpHeaders, pull.wsOptions, wsSocketKey);
 
             const streamQueryBuilder = ensureNotFalsy(pull.streamQueryBuilder);
             const query: any = streamQueryBuilder(mutateableClientState.headers);
@@ -273,7 +276,7 @@ export function replicateGraphQL<RxDocType, CheckpointType>(
                 closed = true;
                 removeConnectedListener();
                 unsubscribe();
-                removeGraphQLWebSocketRef(ensureNotFalsy(url.ws));
+                removeGraphQLWebSocketRef(wsSocketKey);
             };
         });
     }
