@@ -80,13 +80,28 @@ IndexedDB [version 3.0](https://w3c.github.io/IndexedDB/) is in the workings whi
 
 ### What is OPFS
 
-The [Origin Private File System](../rx-storage-opfs.md) (OPFS) is a [relatively new](https://caniuse.com/mdn-api_filesystemfilehandle_createsyncaccesshandle) API that allows web applications to store large files directly in the browser. It is designed for data-intensive applications that want to write and read **binary data** in a simulated file system.
+**OPFS** stands for **Origin Private File System**. It is a browser storage API where each origin gets its own private file system. The files are stored on the disk of the device, but they are not visible to the user and no other website can access them. You open it with `navigator.storage.getDirectory()` and then create directories and files in it.
 
-OPFS can be used in two modes:
-- Either asynchronous on the [main thread](../rx-storage-opfs.md#using-opfs-in-the-main-thread-instead-of-a-worker) 
-- Or in a WebWorker with the faster, asynchronous access with the `createSyncAccessHandle()` method.
+```ts
+// Open the private file system of the current origin.
+const root = await navigator.storage.getDirectory();
 
-Because only binary data can be processed, OPFS is made to be a base filesystem for library developers. You will unlikely directly want to use the OPFS in your code when you build a "normal" application because it is too complex. That would only make sense for storing plain files like images, not to store and query [JSON data](./json-based-database.md) efficiently. I have build a [OPFS based storage](../rx-storage-opfs.md) for RxDB with proper indexing and querying and it took me several months.
+// Create a file and write binary data into it.
+const fileHandle = await root.getFileHandle('example.txt', { create: true });
+const writable = await fileHandle.createWritable();
+await writable.write(new TextEncoder().encode('Hello OPFS'));
+await writable.close();
+```
+
+The key facts about OPFS:
+
+- **Browser support**: OPFS works in Chrome, Edge, Firefox, and Safari. Firefox was the last one to add it, with [version 111 in March 2023](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/getDirectory#browser_compatibility).
+- **Binary data only**: OPFS reads and writes bytes. You have to encode strings and JSON yourself, for example with the `TextEncoder` API.
+- **Two access modes**: the asynchronous API works on the [main thread](../rx-storage-opfs.md#using-opfs-in-the-main-thread-instead-of-a-worker). The faster, synchronous API of the [`createSyncAccessHandle()`](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemFileHandle/createSyncAccessHandle) method works **only inside of a WebWorker**.
+- **Storage limit**: OPFS shares the storage quota of the origin with IndexedDB. The limit depends on the browser and the free disk space, see the [storage size limits](#storage-size-limits) below.
+- **No queries and no indexes**: OPFS is a file system, not a database. It has no way to search for data inside of the files.
+
+Because only binary data can be processed, OPFS is made to be a base file system for library developers. You will unlikely want to use OPFS directly when you build a 'normal' application, because it is too complex. Using it directly only makes sense for storing plain files like images, not for storing and querying [JSON data](./json-based-database.md) efficiently. I have built an [OPFS-based storage](../rx-storage-opfs.md) for RxDB with indexing and querying, and it took me several months.
 
 ### What is WASM SQLite
 
@@ -354,7 +369,7 @@ Use **Cookies** exclusively for small, server-readable session identifiers or au
 </FaqItem>
 <FaqItem question="What is OPFS (Origin Private File System) and how does it compare to IndexedDB?">
 
-**OPFS (Origin Private File System)** provides a sandboxed, highly performant filesystem API native to the browser, offering direct, in-place write access to local files. Compared to [IndexedDB](../rx-storage-indexeddb.md) (which is a generic NoSQL object store), OPFS is considerably faster for heavy I/O operations and handles raw bytes much better. [RxDB provides an OPFS storage adapter](../rx-storage-opfs.md) that leverages this extreme performance while maintaining a standard NoSQL query interface.
+**OPFS (Origin Private File System)** is a file system API of the browser that gives each origin a private, sandboxed place to store files. [IndexedDB](../rx-storage-indexeddb.md) is a key-value object store with indexes, while OPFS only reads and writes bytes and has no indexes or queries. Written naively with one file per document, OPFS is slower than IndexedDB: in the [benchmarks of this article](#performance-comparison), reading 100 documents took 25.61 milliseconds with OPFS in a WebWorker and 4.99 milliseconds with IndexedDB. OPFS becomes fast when a database layer stores all data in a few files and keeps its own indexes, like the [OPFS RxStorage](../rx-storage-opfs.md) of RxDB does. You can compare the results in the [RxStorage performance comparison](../rx-storage-performance.md).
 
 </FaqItem>
 <FaqItem question="Does Bun or Deno support LocalStorage out of the box?">
