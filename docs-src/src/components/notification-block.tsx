@@ -26,7 +26,6 @@ export function NotificationBlock(props: {
         <div
             className={'rxui-notification-block' + (props.className ? ' ' + props.className : '')}
             style={{
-                border: '2px solid ' + borderColor,
                 borderLeft: '6px solid ' + props.color,
                 backgroundColor: hexToRgba(props.color, 0.06),
                 marginTop: 20,
@@ -34,22 +33,25 @@ export function NotificationBlock(props: {
                 ...props.style,
             }}
         >
-            <div
-                className="rxui-notification-block-header"
-                style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '10px',
-                    padding: '10px 18px',
-                    backgroundColor: hexToRgba(props.color, 0.16),
-                }}
-            >
-                {props.icon && <span style={{ display: 'inline-flex', color: props.color }}>{props.icon}</span>}
-                <strong style={{ fontSize: '1.05em' }}>{props.title}</strong>
-                {props.meta && <span style={{ fontSize: '0.9em', opacity: 0.85 }}>{props.meta}</span>}
+            {/* The thin border is on an inner element, so that the left bar keeps square ends. */}
+            <div style={{ border: '2px solid ' + borderColor, borderLeft: 'none' }}>
+                <div
+                    className="rxui-notification-block-header"
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '10px',
+                        padding: '10px 18px',
+                        backgroundColor: hexToRgba(props.color, 0.16),
+                    }}
+                >
+                    {props.icon && <span style={{ display: 'inline-flex', color: props.color }}>{props.icon}</span>}
+                    <strong style={{ fontSize: '1.05em' }}>{props.title}</strong>
+                    {props.meta && <span style={{ fontSize: '0.9em', opacity: 0.85 }}>{props.meta}</span>}
+                </div>
+                {props.children && <div className="rxui-notification-block-body" style={{ fontSize: '0.95em', padding: '14px 18px' }}>{props.children}</div>}
             </div>
-            {props.children && <div className="rxui-notification-block-body" style={{ fontSize: '0.95em', padding: '14px 18px' }}>{props.children}</div>}
         </div>
     );
 }
