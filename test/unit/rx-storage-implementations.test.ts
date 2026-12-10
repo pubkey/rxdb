@@ -38,6 +38,7 @@ import {
     RxStorageChangeEvent,
     RxStorageInstance,
     prepareQuery,
+    normalizeMangoQuery,
     getChangedDocumentsSince,
     stripMetaDataFromDocument,
     getWrittenDocumentsFromBulkWriteResponse
@@ -2322,6 +2323,71 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
                 await ensureCountIs(2);
 
                 storageInstance.remove();
+            });
+            it('should query and count with an internal index of a single field', async () => {
+                const internalIndexesVariants: string[][] = [['key'], ['value']];
+                for (const internalIndex of internalIndexesVariants) {
+                    const schema: RxJsonSchema<RxDocumentData<TestDocType>> = fillWithDefaultSettings({
+                        version: 0,
+                        type: 'object',
+                        primaryKey: 'key',
+                        properties: {
+                            key: {
+                                type: 'string',
+                                maxLength: 100
+                            },
+                            value: {
+                                type: 'string',
+                                maxLength: 100
+                            }
+                        },
+                        required: [
+                            'key',
+                            'value'
+                        ],
+                        internalIndexes: [internalIndex]
+                    });
+                    const storageInstance = await config.storage
+                        .getStorage()
+                        .createStorageInstance<TestDocType>({
+                            databaseInstanceToken: randomToken(10),
+                            databaseName: randomToken(12),
+                            collectionName: randomToken(12),
+                            schema,
+                            options: {},
+                            multiInstance: false,
+                            devMode: true
+                        });
+                    await storageInstance.bulkWrite(
+                        [
+                            { document: getWriteData({ key: 'a', value: 'a' }) },
+                            { document: getWriteData({ key: 'b', value: 'b' }) },
+                            { document: getWriteData({ key: 'c', value: 'c' }) }
+                        ],
+                        testContext
+                    );
+                    const preparedQuery = prepareQuery<TestDocType>(
+                        schema,
+                        normalizeMangoQuery<RxDocumentData<TestDocType>>(
+                            schema,
+                            {
+                                selector: {
+                                    [internalIndex[0]]: {
+                                        $gt: 'a'
+                                    }
+                                }
+                            }
+                        )
+                    );
+                    assert.deepStrictEqual(preparedQuery.queryPlan.index, internalIndex);
+
+                    const queryResult = await storageInstance.query(preparedQuery);
+                    assert.deepStrictEqual(queryResult.documents.map(d => d.key), ['b', 'c']);
+                    const countResult = await storageInstance.count(preparedQuery);
+                    assert.strictEqual(countResult.count, 2);
+
+                    await storageInstance.remove();
+                }
             });
 
         });
