@@ -91,6 +91,31 @@ describe('rx-database.test.ts', () => {
                 db.close();
                 db2.close();
             });
+            it('2 instances on same storage created in parallel (if ignoreDuplicate is true)', async () => {
+                if (!config.storage.hasMultiInstance) {
+                    return;
+                }
+                const name = randomToken(10);
+                const dbs = await Promise.all(
+                    new Array(2)
+                        .fill(0)
+                        .map(async () => {
+                            const db = await createRxDatabase({
+                                name,
+                                storage: config.storage.getStorage(),
+                                multiInstance: true,
+                                eventReduce: true,
+                                ignoreDuplicate: true,
+                                localDocuments: true
+                            });
+                            await db.storageToken;
+                            return db;
+                        })
+                );
+                assert.strictEqual(await dbs[0].storageToken, await dbs[1].storageToken);
+
+                await Promise.all(dbs.map(db => db.close()));
+            });
             it('2 instances on same adapter -> ignoreDuplicate is false but first db gets closed', async () => {
                 const name = randomToken(10);
                 const db = await createRxDatabase({

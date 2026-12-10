@@ -2740,6 +2740,47 @@ describe('rx-collection.test.ts', () => {
                     });
                     db.close();
                 });
+                it('should use the new indexes when the collection is re-created with a schema that has more indexes', async () => {
+                    type DocType = { id: string; age: number; name: string; };
+                    const schemaWithoutIndexes: RxJsonSchema<DocType> = {
+                        version: 0,
+                        primaryKey: 'id',
+                        type: 'object',
+                        properties: {
+                            id: { type: 'string', maxLength: 20 },
+                            age: { type: 'integer', minimum: 0, maximum: 100, multipleOf: 1 },
+                            name: { type: 'string', maxLength: 20 }
+                        },
+                        required: ['id', 'age', 'name']
+                    };
+                    const schemaWithIndexes: RxJsonSchema<DocType> = Object.assign({}, schemaWithoutIndexes, {
+                        indexes: ['age', 'name']
+                    });
+                    const db = await createRxDatabase<{ docs: RxCollection<DocType>; }>({
+                        name: randomToken(10),
+                        storage: config.storage.getStorage(),
+                        multiInstance: false
+                    });
+                    await db.addCollections({ docs: { schema: schemaWithoutIndexes } });
+                    await db.docs.insert({ id: 'a', age: 1, name: 'a' });
+                    await db.docs.remove();
+
+                    await db.addCollections({ docs: { schema: schemaWithIndexes } });
+                    await db.docs.bulkInsert([
+                        { id: 'b', age: 5, name: 'b' },
+                        { id: 'c', age: 3, name: 'a' }
+                    ]);
+                    const byName = await db.docs.find({ selector: { name: { $gt: '' } }, sort: [{ name: 'asc' }] }).exec();
+                    assert.deepStrictEqual(byName.map(d => d.id), ['c', 'b']);
+
+                    const doc = await db.docs.findOne('c').exec(true);
+                    await doc.remove();
+                    while (!await db.docs.storageInstance.cleanup(0)) { }
+                    const deletedDocs = await db.docs.storageInstance.findDocumentsById(['c'], true);
+                    assert.deepStrictEqual(deletedDocs, []);
+
+                    await db.remove();
+                });
                 it('should be possible to re-create the collection with another primary key', async () => {
                     type DocType = { id: string; name: string; };
                     const schemaWithId: RxJsonSchema<DocType> = {
