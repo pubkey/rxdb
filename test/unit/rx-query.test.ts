@@ -26,7 +26,8 @@ import {
     ensureNotFalsy,
     deepFreeze,
     addRxPlugin,
-    randomDelayStorage
+    randomDelayStorage,
+    deepEqual
 } from '../../plugins/core/index.mjs';
 import { RxDBUpdatePlugin } from '../../plugins/update/index.mjs';
 addRxPlugin(RxDBUpdatePlugin);
@@ -3043,6 +3044,75 @@ describe('rx-query.test.ts', () => {
             assert.deepStrictEqual(emitted[emitted.length - 1], ['d', 'c', 'b', 'a']);
 
             sub.unsubscribe();
+            await db.close();
+        });
+        it('a live query with skip and limit must not error when a document with an equal object or array value is inserted', async () => {
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            const collections = await db.addCollections({
+                todos: {
+                    schema: {
+                        version: 0,
+                        primaryKey: 'id',
+                        type: 'object',
+                        properties: {
+                            id: {
+                                type: 'string',
+                                maxLength: 100
+                            },
+                            tags: {
+                                type: 'array',
+                                items: {
+                                    type: 'string'
+                                }
+                            },
+                            assignee: {
+                                type: 'object',
+                                properties: {
+                                    name: {
+                                        type: 'string'
+                                    }
+                                }
+                            }
+                        },
+                        required: ['id', 'tags', 'assignee']
+                    }
+                }
+            });
+            const collection = collections.todos;
+            await collection.bulkInsert([
+                { id: 'todo1', tags: ['rxdb'], assignee: { name: 'Alice' } },
+                { id: 'todo2', tags: ['rxdb'], assignee: { name: 'Alice' } },
+                { id: 'todo3', tags: ['rxdb'], assignee: { name: 'Alice' } },
+                { id: 'todo4', tags: ['rxdb'], assignee: { name: 'Alice' } }
+            ]);
+
+            let insertId = 5;
+            for (const field of ['assignee', 'tags'] as const) {
+                for (const direction of ['asc', 'desc'] as const) {
+                    const query = collection.find({
+                        sort: [{ [field]: direction }],
+                        limit: 2,
+                        skip: 1
+                    });
+                    const emitted: string[][] = [];
+                    const errors: any[] = [];
+                    const sub = query.$.subscribe({
+                        next: docs => emitted.push(docs.map(d => d.id)),
+                        error: err => errors.push(err)
+                    });
+                    await waitUntil(() => emitted.length === 1);
+                    await collection.insert({ id: 'todo' + insertId++, tags: ['rxdb'], assignee: { name: 'Alice' } });
+
+                    const expected = (await query.exec()).map(d => d.id);
+                    await waitUntil(() => errors.length > 0 || deepEqual(emitted[emitted.length - 1], expected));
+                    assert.deepStrictEqual(errors, [], field + ' ' + direction);
+                    sub.unsubscribe();
+                }
+            }
+
             await db.close();
         });
     });
