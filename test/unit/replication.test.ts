@@ -2991,6 +2991,106 @@ describe('replication.test.ts', () => {
 
             await collection.database.close();
         });
+        it('should not push an outdated state of a document whose push conflict was resolved after a restart', async () => {
+            type ServerCheckpoint = { id: string; updatedAt: number; };
+            const collection = await humansCollection.createHumanWithTimestamp(0, undefined, false);
+            const server = new Map<string, WithDeleted<TestDocType>>();
+            let serverClock = 0;
+            const serverWrite = (doc: WithDeleted<TestDocType>) => {
+                server.set(doc.id, Object.assign({}, doc, { updatedAt: ++serverClock }));
+            };
+            serverWrite(Object.assign(schemaObjects.humanWithTimestampData({ id: 'aaa', name: 'initial' }), { _deleted: false }));
+            serverWrite(Object.assign(schemaObjects.humanWithTimestampData({ id: 'bbb', name: 'initial' }), { _deleted: false }));
+
+            let offline = false;
+            let pausePromise: Promise<any> | undefined;
+            /**
+             * The replication is paused only after both local writes are done,
+             * so that the upstream has got the change events of both documents
+             * before it is paused, on every storage.
+             */
+            let localWritesDone: () => void = () => { };
+            const localWritesDonePromise = new Promise<void>(res => localWritesDone = res);
+            const replicationState = replicateRxCollection<TestDocType, ServerCheckpoint>({
+                collection,
+                replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                live: true,
+                retryTime: 50,
+                pull: {
+                    handler: (checkpoint, batchSize) => {
+                        const minUpdatedAt = checkpoint ? checkpoint.updatedAt : 0;
+                        const documents = Array.from(server.values())
+                            .filter(doc => doc.updatedAt > minUpdatedAt)
+                            .sort((a, b) => a.updatedAt - b.updatedAt)
+                            .slice(0, batchSize);
+                        const last = lastOfArray(documents);
+                        return Promise.resolve({
+                            documents,
+                            checkpoint: last ? { id: last.id, updatedAt: last.updatedAt } : checkpoint
+                        });
+                    }
+                },
+                push: {
+                    batchSize: 1,
+                    handler: (rows) => {
+                        if (offline) {
+                            return localWritesDonePromise.then(() => {
+                                if (!pausePromise) {
+                                    pausePromise = replicationState.pause();
+                                }
+                                return Promise.reject(new Error('offline'));
+                            });
+                        }
+                        const conflicts: WithDeleted<TestDocType>[] = [];
+                        rows.forEach(row => {
+                            const masterState = server.get(row.newDocumentState.id);
+                            if (
+                                masterState &&
+                                (
+                                    !row.assumedMasterState ||
+                                    row.assumedMasterState.updatedAt !== masterState.updatedAt
+                                )
+                            ) {
+                                conflicts.push(masterState);
+                            } else {
+                                serverWrite(row.newDocumentState);
+                            }
+                        });
+                        return Promise.resolve(conflicts);
+                    }
+                }
+            });
+            await replicationState.awaitInSync();
+
+            offline = true;
+            const docA = await collection.findOne('aaa').exec(true);
+            const docB = await collection.findOne('bbb').exec(true);
+            await docB.incrementalPatch({ name: 'local' });
+            await docA.incrementalPatch({ name: 'local' });
+            localWritesDone();
+            await waitUntil(() => !!pausePromise);
+            await pausePromise;
+            await wait(isFastMode() ? 100 : 300);
+
+            // another client changes the document on the server
+            serverWrite(Object.assign({}, ensureNotFalsy(server.get('aaa')), { name: 'other-client' }));
+
+            offline = false;
+            const conflictOutputs: string[] = [];
+            replicationState.conflict$.subscribe(conflict => conflictOutputs.push(conflict.output.name));
+            await replicationState.start();
+            await replicationState.awaitInSync();
+            await wait(isFastMode() ? 100 : 300);
+            await replicationState.awaitInSync();
+
+            // the default conflict handler keeps the master state
+            assert.deepStrictEqual(conflictOutputs, ['other-client']);
+            assert.strictEqual(ensureNotFalsy(server.get('aaa')).name, 'other-client');
+            const localDoc = await collection.findOne('aaa').exec(true);
+            assert.strictEqual(localDoc.name, 'other-client');
+
+            await collection.database.close();
+        });
     });
     describe('pull-only', () => {
         it('should not store document metadata on pull only replications', async () => {

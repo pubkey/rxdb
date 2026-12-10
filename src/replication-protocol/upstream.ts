@@ -329,10 +329,20 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
                 return false;
             }
 
-            const assumedMasterState = await getAssumedMasterState(
-                state,
-                docIds
-            );
+            const [assumedMasterState, currentForkStates] = await Promise.all([
+                getAssumedMasterState(
+                    state,
+                    docIds
+                ),
+                state.input.forkInstance.findDocumentsById(docIds, true)
+            ]);
+            /**
+             * An earlier cycle can have written a resolved conflict to the fork
+             * after these document states were read, so the current fork state is pushed.
+             */
+            currentForkStates.forEach(doc => {
+                upDocsById[(doc as any)[state.primaryPath]] = doc;
+            });
 
             const writeRowsToMaster: ById<RxReplicationWriteToMasterRow<RxDocType>> = Object.create(null);
             const writeRowsToMasterIds: string[] = [];
