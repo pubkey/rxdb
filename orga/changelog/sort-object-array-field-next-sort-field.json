@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX queries ignored the following sort fields when two documents had equal values in a sort field that holds an object or an array, for example `sort: [{ assignee: 'asc' }, { name: 'asc' }]`",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10088",
+            "linkText": "#10088"
+        }
+    ],
     "priority": 4
 }
