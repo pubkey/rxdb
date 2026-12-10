@@ -236,7 +236,11 @@ export async function replicateWithWebsocketServer<RxDocType, CheckpointType>(
         }
     });
 
-    replicationState.onCancel.push(() => websocketClient.socket.close());
-    options.collection.onClose.push(() => websocketClient.socket.close());
+    const closeSocket = () => websocketClient.socket.close();
+    replicationState.onCancel.push(() => {
+        options.collection.onClose = options.collection.onClose.filter(fn => fn !== closeSocket);
+        closeSocket();
+    });
+    options.collection.onClose.push(closeSocket);
     return replicationState;
 }

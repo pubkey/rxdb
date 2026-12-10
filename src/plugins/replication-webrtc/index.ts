@@ -305,13 +305,14 @@ export class RxWebRTCReplicationPool<RxDocType, PeerType> {
     connectedPeers = new Set<PeerType>();
 
     public error$ = new Subject<RxError | RxTypeError>();
+    private cancelOnCollectionClose = () => this.cancel();
 
     constructor(
         public readonly collection: RxCollection<RxDocType, any, any, any>,
         public readonly options: SyncOptionsWebRTC<RxDocType, PeerType>,
         public readonly connectionHandler: WebRTCConnectionHandler<PeerType>
     ) {
-        this.collection.onClose.push(() => this.cancel());
+        this.collection.onClose.push(this.cancelOnCollectionClose);
         this.masterReplicationHandler = rxStorageInstanceToReplicationHandler(
             collection.storageInstance,
             collection.conflictHandler,
@@ -409,6 +410,7 @@ export class RxWebRTCReplicationPool<RxDocType, PeerType> {
             return;
         }
         this.canceled = true;
+        this.collection.onClose = this.collection.onClose.filter((fn: unknown) => fn !== this.cancelOnCollectionClose);
         this.subs.forEach((sub: Subscription) => sub.unsubscribe());
         this.connectedPeers.clear();
         this.peerValidity.clear();
