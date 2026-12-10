@@ -43,7 +43,6 @@ export function NotificationBlock(props: {
                     gap: '10px',
                     padding: '10px 18px',
                     backgroundColor: hexToRgba(props.color, 0.16),
-                    borderBottom: props.children ? '2px solid ' + borderColor : undefined,
                 }}
             >
                 {props.icon && <span style={{ display: 'inline-flex', color: props.color }}>{props.icon}</span>}
