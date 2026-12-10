@@ -1041,6 +1041,28 @@ describe('migration-schema.test.ts', function () {
                 assert.strictEqual(needed, true);
                 col.database.close();
             });
+            it('must allow writes directly after addCollections() with autoMigrate: false when nothing has to be migrated', async () => {
+                const db = await createRxDatabase({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                    multiInstance: false
+                });
+                await db.addCollections({
+                    humans: {
+                        schema: schemas.simpleHumanV3,
+                        autoMigrate: false,
+                        migrationStrategies: {
+                            1: (doc: any) => doc,
+                            2: (doc: any) => doc,
+                            3: (doc: any) => doc
+                        }
+                    }
+                });
+                await db.humans.insert(schemaObjects.simpleHumanV3Data());
+                const docs = await db.humans.find().exec();
+                assert.strictEqual(docs.length, 1);
+                await db.close();
+            });
         });
     });
     describe('RxDatabase.migrationStates()', () => {
