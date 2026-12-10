@@ -858,3 +858,8 @@ In the next major:
 - Give the `id` and `name` of the `*_flexsearch` schema a fixed length that does not depend on the source primary key, for example `name` as a full hash, and bump the schema `version` or use a new collection name.
 - Because the schema of the `*_flexsearch` collection changes, existing index collections must be removed and the index rebuilt from the source collection on the first start (same as for the FlexSearch `0.8` update above, so both can ship together).
 - Add the test `should find all documents after reopen when the primary key has a small maxLength` to `test/flexsearch.test.ts` of RxDB Premium (30 inserts with `maxLength: 3`, reopen, expect all 30 ids).
+
+## Decide on the sort order of strings with emojis
+
+Todo:
+- Make a decision on how strings with emojis are sorted.
