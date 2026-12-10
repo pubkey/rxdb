@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the `query()` of a storage that is wrapped with `wrappedKeyCompressionStorage()` returned all documents for a query with `limit: 0` instead of zero documents",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10091",
+            "linkText": "#10091"
+        }
+    ],
+    "priority": 3
+}
