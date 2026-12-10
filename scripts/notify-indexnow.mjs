@@ -1,10 +1,15 @@
 /**
  * Notifies Bing IndexNow about changed documentation pages.
- * Gathers all docs pages from docs-src/ and submits their URLs
- * to the IndexNow API so that Bing re-indexes them.
+ * Gathers the docs pages from docs-src/ that changed since the docs
+ * were published the last time and submits their URLs to the IndexNow API
+ * so that Bing re-indexes them. When the last published commit cannot be
+ * determined, all pages are submitted.
+ *
+ * Run with --dry-run to print the URLs without submitting them.
  *
  * @link https://www.bing.com/indexnow/getstarted
  */
+import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -20,6 +25,15 @@ const INDEXNOW_ENDPOINT = 'https://api.indexnow.org/indexnow';
 
 const DOCS_DIR = path.join(__dirname, '..', 'docs-src', 'docs');
 const PAGES_DIR = path.join(__dirname, '..', 'docs-src', 'src', 'pages');
+
+const REPO_ROOT = path.join(__dirname, '..');
+const DRY_RUN = process.argv.includes('--dry-run');
+
+/**
+ * Pages in these folders of docs-src/src/pages are not submitted.
+ * The sem/ pages are landing pages for ads and must not be indexed.
+ */
+const EXCLUDED_PAGE_FOLDERS = ['sem'];
 
 const MAX_RETRIES = 5;
 
@@ -60,42 +74,152 @@ function getSlugFromMarkdown(filePath) {
 }
 
 /**
+ * Returns the URL of a markdown docs page.
+ * The slug of a page is relative to the folder of its file,
+ * so docs/articles/localstorage.md is served at /articles/localstorage.html
+ */
+function getUrlOfMarkdownFile(filePath) {
+    const folder = path.relative(DOCS_DIR, path.dirname(filePath)).split(path.sep).join('/');
+    const slug = getSlugFromMarkdown(filePath);
+    return SITE_URL + '/' + (folder ? folder + '/' : '') + slug + '.html';
+}
+
+/**
+ * Returns the URL of a .tsx page or undefined when the page must not be submitted.
+ * Docusaurus serves pages/chat.tsx at /chat/ and pages/name.html.tsx at /name.html
+ */
+function getUrlOfTsxPage(filePath) {
+    const relativePath = path.relative(PAGES_DIR, filePath).split(path.sep).join('/');
+    if (EXCLUDED_PAGE_FOLDERS.some(folder => relativePath.startsWith(folder + '/'))) {
+        return undefined;
+    }
+    const slug = relativePath
+        .replace(/\.tsx$/, '')
+        .replace(/\/index$/, '');
+    if (slug === 'index') {
+        return SITE_URL + '/';
+    }
+    if (slug.endsWith('.html')) {
+        return SITE_URL + '/' + slug;
+    }
+    return SITE_URL + '/' + slug + '/';
+}
+
+/**
+ * Returns the URL of a file in docs-src or undefined when the file is not a page.
+ */
+function getUrlOfFile(filePath) {
+    if (filePath.startsWith(DOCS_DIR + path.sep) && filePath.endsWith('.md')) {
+        return getUrlOfMarkdownFile(filePath);
+    }
+    if (filePath.startsWith(PAGES_DIR + path.sep) && filePath.endsWith('.tsx')) {
+        return getUrlOfTsxPage(filePath);
+    }
+    return undefined;
+}
+
+/**
  * Gathers all documentation page URLs from docs-src.
  */
-function gatherPageUrls() {
-    const urls = [];
-
-    // Add the homepage
-    urls.push(SITE_URL + '/');
-
-    // Gather markdown docs
-    if (fs.existsSync(DOCS_DIR)) {
-        walk(DOCS_DIR, (filePath) => {
-            if (filePath.endsWith('.md')) {
-                const slug = getSlugFromMarkdown(filePath);
-                urls.push(SITE_URL + '/' + slug + '.html');
-            }
-        });
-    }
-
-    // Gather .tsx pages (non-component files in pages directory)
-    if (fs.existsSync(PAGES_DIR)) {
-        walk(PAGES_DIR, (filePath) => {
-            if (filePath.endsWith('.tsx')) {
-                const relativePath = path.relative(PAGES_DIR, filePath);
-                const slug = relativePath
-                    .replace(/\.tsx$/, '')
-                    .replace(/\/index$/, '');
-                if (slug === 'index') {
-                    // Already added as homepage
-                    return;
+function gatherAllPageUrls() {
+    const urls = new Set();
+    urls.add(SITE_URL + '/');
+    [DOCS_DIR, PAGES_DIR].forEach(dir => {
+        if (fs.existsSync(dir)) {
+            walk(dir, (filePath) => {
+                const url = getUrlOfFile(filePath);
+                if (url) {
+                    urls.add(url);
                 }
-                urls.push(SITE_URL + '/' + slug + '.html');
-            }
-        });
-    }
+            });
+        }
+    });
+    return Array.from(urls);
+}
 
-    return urls;
+function git(args) {
+    return execFileSync('git', args, { cwd: REPO_ROOT, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+}
+
+/**
+ * The publish workflow commits the built docs to the docs branch
+ * with the message "docs: publish from <sha>".
+ * Returns the sha of the newest of these commits that is not the current HEAD,
+ * or undefined when it cannot be determined.
+ */
+function getLastPublishedSha() {
+    let head;
+    try {
+        head = git(['rev-parse', 'HEAD']);
+    } catch (err) {
+        return undefined;
+    }
+    for (const ref of ['docs', 'origin/docs']) {
+        let subjects;
+        try {
+            subjects = git(['log', '-n', '20', '--format=%s', ref]);
+        } catch (err) {
+            continue;
+        }
+        for (const subject of subjects.split('\n')) {
+            const match = subject.match(/^docs: publish from ([0-9a-f]{40})$/);
+            if (match && match[1] !== head) {
+                return match[1];
+            }
+        }
+    }
+    return undefined;
+}
+
+/**
+ * Gathers the URLs of the pages whose source file was added
+ * or modified since the given commit.
+ * Returns undefined when the changed files cannot be determined.
+ */
+function gatherChangedPageUrls(sinceSha) {
+    let changedFiles;
+    try {
+        changedFiles = git([
+            'diff',
+            '--name-only',
+            '--diff-filter=AMR',
+            sinceSha,
+            'HEAD',
+            '--',
+            'docs-src/docs',
+            'docs-src/src/pages'
+        ]);
+    } catch (err) {
+        return undefined;
+    }
+    const urls = new Set();
+    changedFiles.split('\n').filter(Boolean).forEach(file => {
+        const filePath = path.join(REPO_ROOT, file);
+        if (!fs.existsSync(filePath)) {
+            return;
+        }
+        const url = getUrlOfFile(filePath);
+        if (url) {
+            urls.add(url);
+        }
+    });
+    return Array.from(urls);
+}
+
+/**
+ * Gathers the page URLs to submit.
+ */
+function gatherPageUrls() {
+    const lastPublishedSha = getLastPublishedSha();
+    if (lastPublishedSha) {
+        const changedUrls = gatherChangedPageUrls(lastPublishedSha);
+        if (changedUrls) {
+            console.log('Submitting the pages that changed since ' + lastPublishedSha);
+            return changedUrls;
+        }
+    }
+    console.log('Could not determine the last published commit, submitting all pages');
+    return gatherAllPageUrls();
 }
 
 /**
@@ -160,6 +284,15 @@ async function main() {
         console.log('  ' + url);
     }
     console.log('');
+
+    if (urls.length === 0) {
+        console.log('No page changed, nothing to submit.');
+        return;
+    }
+    if (DRY_RUN) {
+        console.log('Dry run, nothing was submitted.');
+        return;
+    }
 
     await submitToIndexNow(urls);
     console.log('Done. Bing IndexNow has been notified about ' + urls.length + ' pages.');
