@@ -3934,6 +3934,12 @@ describe('rx-storage-query-correctness.test.ts', () => {
     });
     testCorrectQueries<{ id: string; assignee: { name: string; email: string; }; }>({
         testTitle: '$eq, $in, $ne and $nin with an object value',
+        /**
+         * MongoDB compares embedded documents including the order of their keys,
+         * so { name, email } does not equal { email, name }.
+         * @link https://www.mongodb.com/docs/manual/tutorial/query-embedded-documents/
+         */
+        notRunIfTrue: () => config.storage.name === 'mongodb',
         data: [
             { id: 'todo1', assignee: { name: 'Alice', email: 'alice@example.com' } },
             { id: 'todo2', assignee: { email: 'alice@example.com', name: 'Alice' } },
@@ -4143,6 +4149,12 @@ describe('rx-storage-query-correctness.test.ts', () => {
     });
     testCorrectQueries<NullFieldsDocType>({
         testTitle: '$gte and $lte with null',
+        /**
+         * MongoDB compares null with missing fields as equal,
+         * so { $gte: null } and { $lte: null } also match documents without the field.
+         * @link https://www.mongodb.com/docs/manual/tutorial/query-for-null-fields/
+         */
+        notRunIfTrue: () => config.storage.name === 'mongodb',
         data: nullFieldsDocs,
         schema: nullFieldsSchema,
         queries: [
@@ -4195,6 +4207,11 @@ describe('rx-storage-query-correctness.test.ts', () => {
     });
     testCorrectQueries<{ id: string; note?: string | null; }>({
         testTitle: 'sort by a field that is missing or null',
+        /**
+         * MongoDB sorts missing fields and null values as equal.
+         * @link https://www.mongodb.com/docs/manual/reference/bson-type-comparison-order/
+         */
+        notRunIfTrue: () => config.storage.name === 'mongodb',
         data: [{ id: 'a', note: null }, { id: 'b' }, { id: 'c', note: 'x' }, { id: 'd', note: null }, { id: 'e' }],
         schema: {
             version: 0,
@@ -4339,6 +4356,12 @@ describe('rx-storage-query-correctness.test.ts', () => {
     });
     testCorrectQueries<ArrayOperatorsDocType>({
         testTitle: '$type on a field with values of different types',
+        /**
+         * MongoDB matches $type on the elements of an array field
+         * and does not know the type alias 'boolean'.
+         * @link https://www.mongodb.com/docs/manual/reference/operator/query/type/
+         */
+        notRunIfTrue: () => config.storage.name === 'mongodb',
         data: arrayOperatorsDocs,
         schema: arrayOperatorsSchema,
         queries: [
@@ -4416,6 +4439,11 @@ describe('rx-storage-query-correctness.test.ts', () => {
     });
     testCorrectQueries<ArrayOperatorsDocType>({
         testTitle: '$mod on number and array fields',
+        /**
+         * MongoDB truncates decimal values in $mod and never matches non-number values.
+         * @link https://www.mongodb.com/docs/manual/reference/operator/query/mod/
+         */
+        notRunIfTrue: () => config.storage.name === 'mongodb',
         data: arrayOperatorsDocs,
         schema: arrayOperatorsSchema,
         queries: [
@@ -4463,6 +4491,11 @@ describe('rx-storage-query-correctness.test.ts', () => {
     });
     testCorrectQueries<ArrayOperatorsDocType>({
         testTitle: '$elemMatch on arrays of objects and numbers',
+        /**
+         * MongoDB truncates decimal values in $mod.
+         * @link https://www.mongodb.com/docs/manual/reference/operator/query/mod/
+         */
+        notRunIfTrue: () => config.storage.name === 'mongodb',
         data: arrayOperatorsDocs,
         schema: arrayOperatorsSchema,
         queries: [
