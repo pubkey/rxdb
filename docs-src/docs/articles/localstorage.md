@@ -1,5 +1,5 @@
 ---
-title: localStorage in JavaScript - Usage, Limits, and When to Use a Database Instead
+title: localStorage in JavaScript - Usage, Limits, and Alternatives
 slug: localstorage.html
 description: Learn how localStorage works in JavaScript, how long it persists, its 5 MiB limit, how it compares to IndexedDB, and when a database is the better choice.
 image: /headers/localstorage.jpg
