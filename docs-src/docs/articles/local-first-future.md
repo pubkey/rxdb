@@ -228,6 +228,10 @@ So now that you know the pros and cons about Local-First. Lets directly compare 
 ---
 
 
+## How to Build a Local-First App
+
+The guide [How to Build a Local-First App with Sync](./how-to-build-local-first-app.md) shows this architecture in code: a local database, live queries, three sync endpoints on the server, and conflict handling.
+
 {/*
 ## Local-First in Practice with RxDB
 
