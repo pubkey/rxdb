@@ -93,6 +93,12 @@ export function DocJsonLd() {
         ...(imagePath ? { image: imageUrl } : {}),
         ...(lastUpdatedAt ? { dateModified: new Date(lastUpdatedAt).toISOString().slice(0, 10) } : {}),
         inLanguage: 'en',
+        // Google lists author as a recommended property of Article types.
+        author: {
+            '@type': 'Organization',
+            name: 'RxDB',
+            url: 'https://rxdb.info',
+        },
         about: {
             '@type': 'SoftwareApplication',
             name: 'RxDB',
