@@ -2125,77 +2125,6 @@ describe('rx-query.test.ts', () => {
 
             c.database.remove();
         });
-        it('#585 sort by sub-path not working', async () => {
-            const schema = {
-                version: 0,
-                type: 'object',
-                primaryKey: 'id',
-                keyCompression: false,
-                properties: {
-                    id: {
-                        type: 'string',
-                        maxLength: 100
-                    },
-                    info: {
-                        type: 'object',
-                        properties: {
-                            title: {
-                                type: 'string',
-                                maxLength: 100
-                            },
-                        },
-                        required: ['title']
-                    }
-                },
-                required: ['id', 'info'],
-                indexes: ['info.title']
-            };
-            const db = await createRxDatabase({
-                name: randomToken(10),
-                storage: config.storage.getStorage(),
-            });
-            const cols = await db.addCollections({
-                humans: {
-                    schema
-                }
-            });
-            const col = cols.humans;
-
-            await col.insert({
-                id: '1',
-                info: {
-                    title: 'bbtest'
-                }
-            });
-            await col.insert({
-                id: '2',
-                info: {
-                    title: 'aatest'
-                }
-            });
-            await col.insert({
-                id: '3',
-                info: {
-                    title: 'cctest'
-                }
-            });
-
-            const query = col
-                .find()
-                .sort('info.title');
-            const foundDocs = await query.exec();
-            assert.strictEqual(foundDocs.length, 3);
-            assert.strictEqual(foundDocs[0].info.title, 'aatest');
-
-            const foundDocsDesc = await col
-                .find()
-                .sort('-info.title')
-                .exec();
-            assert.strictEqual(foundDocsDesc.length, 3);
-            assert.strictEqual(foundDocsDesc[0].info.title, 'cctest');
-
-            db.remove();
-        });
         it('#698 Same query producing a different result', async () => {
             const mySchema: RxJsonSchema<{ id: string; event_id: number; user_id: string; created_at: number; }> = {
                 version: 0,
@@ -2376,86 +2305,6 @@ describe('rx-query.test.ts', () => {
 
             db.close();
         });
-        /**
-         * via gitter at 11 November 2019 10:10
-         */
-        it('gitter: query with regex does not return correct results', async () => {
-            // create a schema
-            const mySchema = {
-                version: 0,
-                primaryKey: 'passportId',
-                type: 'object',
-                properties: {
-                    passportId: {
-                        type: 'string',
-                        maxLength: 100
-                    },
-                    firstName: {
-                        type: 'string'
-                    },
-                    lastName: {
-                        type: ['string', 'null']
-                    }
-                }
-            };
-            const db = await createRxDatabase({
-                name: randomToken(10),
-                storage: config.storage.getStorage(),
-                eventReduce: true,
-                ignoreDuplicate: true
-            });
-
-            // create a collection
-            const collections = await db.addCollections({
-                mycollection: {
-                    schema: mySchema
-                }
-            });
-            const collection = collections.mycollection;
-
-            // insert documents
-            await collection.bulkInsert([
-                {
-                    passportId: 'doc1',
-                    firstName: 'John',
-                    lastName: 'Doe'
-                }, {
-                    passportId: 'doc2',
-                    firstName: 'Martin',
-                    lastName: 'Smith'
-                }
-            ]);
-            const allDocs = await collection.find().exec();
-            assert.strictEqual(allDocs.length, 2);
-
-            // test 1 with RegExp object
-            const result1 = await collection.find({
-                selector: {
-                    lastName: {
-                        $regex: '^Doe$',
-                        $options: 'i'
-                    }
-                }
-            }).exec();
-
-            // test 2 with regex string
-            const result2 = await collection.find({
-                selector: {
-                    lastName: { $regex: '^Doe$' }
-                }
-            }).exec();
-
-
-            // both results should only have the doc1
-            assert.strictEqual(result1.length, 1);
-            assert.strictEqual(result1[0].passportId, 'doc1');
-            assert.deepStrictEqual(
-                result1.map(d => d.toJSON()),
-                result2.map(d => d.toJSON())
-            );
-
-            db.remove();
-        });
         it('#2071 RxCollection.findOne().exec() returns deleted document while find().exec() not', async () => {
             const c = await humansCollection.create(1);
 
@@ -2472,35 +2321,6 @@ describe('rx-query.test.ts', () => {
             assert.strictEqual(doc2, null);
 
             c.database.remove();
-        });
-        it('#2213 prepareQuery should handle all comparison operators', async () => {
-            const collection = await humansCollection.createAgeIndex(0);
-            await collection.insert({
-                passportId: 'foobar',
-                firstName: 'Bob',
-                lastName: 'Kelso',
-                age: 56
-            });
-
-            await collection.insert({
-                passportId: 'foobar2',
-                firstName: 'Bob2',
-                lastName: 'Kelso2',
-                age: 58
-            });
-
-            const myDocument = await collection.findOne({
-                selector: {
-                    age: {
-                        $gte: 57,
-                    },
-                },
-                sort: [{ age: 'asc' }]
-            }).exec(true);
-
-            assert.strictEqual(myDocument.age, 58);
-
-            collection.database.remove();
         });
         it('should not mutate the query input', async () => {
             const db = await createRxDatabase({
@@ -2668,100 +2488,6 @@ describe('rx-query.test.ts', () => {
 
             db.close();
         });
-        it('#3631 Sorting a query adds in deleted documents', async () => {
-            const c = await humansCollection.createAgeIndex(1);
-            const doc = await c.findOne().exec(true);
-            await doc.remove();
-
-            const queryResult = await c.find({
-                selector: {},
-                sort: [
-                    { age: 'asc' }
-                ]
-            }).exec();
-
-            // should not have found the deleted document
-            assert.strictEqual(queryResult.length, 0);
-
-            c.database.close();
-        });
-        it('#4552 $elemMatch query not working when there are many documents in the collection', async () => {
-            const c = await humansCollection.createNested(100);
-            const result = await c.find({
-                selector: {
-                    mainSkill: {
-                        $elemMatch: {
-                            name: {
-                                $eq: 'foobar'
-                            }
-                        }
-                    }
-                }
-            }).exec();
-            assert.strictEqual(result.length, 0);
-            c.database.remove();
-        });
-        it('$elemMatch with an operator-level $not must not change the operator values', async () => {
-            const db = await createRxDatabase({
-                name: randomToken(10),
-                storage: config.storage.getStorage()
-            });
-            const collections = await db.addCollections({
-                items: {
-                    schema: {
-                        version: 0,
-                        primaryKey: 'id',
-                        type: 'object',
-                        properties: {
-                            id: {
-                                type: 'string',
-                                maxLength: 100
-                            },
-                            tags: {
-                                type: 'array',
-                                items: {
-                                    type: 'string'
-                                }
-                            }
-                        },
-                        required: ['id', 'tags']
-                    }
-                }
-            });
-            await collections.items.bulkInsert([
-                { id: 'a', tags: ['b'] },
-                { id: 'b', tags: ['0'] },
-                { id: 'c', tags: ['abc'] }
-            ]);
-
-            const gteResult = await collections.items.find({
-                selector: {
-                    tags: {
-                        $elemMatch: {
-                            $not: {
-                                $gte: 'a'
-                            }
-                        }
-                    }
-                }
-            }).exec();
-            assert.deepStrictEqual(gteResult.map(d => d.id), ['b']);
-
-            const regexResult = await collections.items.find({
-                selector: {
-                    tags: {
-                        $elemMatch: {
-                            $not: {
-                                $regex: '^a'
-                            }
-                        }
-                    }
-                }
-            }).exec();
-            assert.deepStrictEqual(regexResult.map(d => d.id), ['a', 'b']);
-
-            await db.close();
-        });
         it('#4586 query-builder copies other param', async () => {
             const col = await humansCollection.create(0);
             const q = col.find();
@@ -2774,21 +2500,6 @@ describe('rx-query.test.ts', () => {
             assert.strictEqual(newQ.other[key], data);
 
             col.database.close();
-        });
-        it('#4773 should not return deleted documents when queried by a primary key', async () => {
-            const c = await humansCollection.create();
-            const docData = schemaObjects.humanData();
-            await c.insert(docData);
-            const doc = await c.findOne(docData.passportId).exec();
-            assert.ok(doc);
-            await c.findOne(docData.passportId).remove();
-            const doc2 = await c.findOne(docData.passportId).exec();
-            assert.strictEqual(doc2, null);
-            const doc3 = await c.findOne({ selector: { passportId: { $eq: [docData.passportId] } } }).exec();
-            assert.strictEqual(doc3, null);
-            const docs = await c.find({ selector: { passportId: docData.passportId } }).exec();
-            assert.strictEqual(docs.length, 0);
-            c.database.close();
         });
         it('primaryKey with value "constructor", breaks .findOne()', async () => {
             const mySchema = {

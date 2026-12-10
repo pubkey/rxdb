@@ -108,28 +108,6 @@ describe('rx-storage-dexie.test.js', () => {
                 await db.close();
             }
         });
-        it('should find all documents when the nested index field is required on each level', async () => {
-            const db = await createRxDatabase<{ todos: RxCollection<TodoDocType>; }>({
-                name: randomToken(10),
-                storage: getDexieStorage()
-            });
-            await db.addCollections({
-                todos: {
-                    schema: getTodoSchema(['id', 'name', 'assignee'], ['name'])
-                }
-            });
-            await db.todos.bulkInsert([
-                { id: 'todo1', name: 'Learn RxDB', assignee: { name: 'Alice' } },
-                { id: 'todo2', name: 'Buy groceries', assignee: { name: 'Bob' } }
-            ]);
-            const all = await db.todos.find({ sort: [{ id: 'asc' }] }).exec();
-            assert.deepStrictEqual(all.map(d => d.id), ['todo1', 'todo2']);
-            const byIndex = await db.todos.find({
-                selector: { 'assignee.name': 'Bob' }
-            }).exec();
-            assert.deepStrictEqual(byIndex.map(d => d.id), ['todo2']);
-            await db.remove();
-        });
     });
     if (config.storage.name !== 'dexie') {
         return;

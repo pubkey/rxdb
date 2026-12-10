@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "ADD the query correctness tests and the RxStorage contract tests that ran only on single storages or in other test files now run on every RxStorage, including the premium storages, in `rx-storage-query-correctness.test.ts`, `rx-storage-implementations.test.ts`, `rx-database.test.ts` and `rx-collection.test.ts`",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10093",
+            "linkText": "#10093"
+        }
+    ],
+    "priority": 2
+}
