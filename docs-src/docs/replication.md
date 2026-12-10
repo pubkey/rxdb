@@ -1,7 +1,7 @@
 ---
 title: RxDB realtime Sync Engine for Local-First Apps
 slug: replication.html
-description: Replicate data in real-time with RxDB's offline-first Sync Engine. Learn about efficient syncing, conflict resolution, and advanced multi-tab support.
+description: Learn how the RxDB Sync Engine replicates data between clients and any backend in realtime, how it works offline, and how conflicts are resolved.
 image: /headers/replication.jpg
 ---
 
@@ -12,7 +12,7 @@ import {ReplicationPushPull} from '@site/src/components/animations/replication-p
 
 # <HeadlineWithIcon h1 icon={<IconGear />}>RxDB's realtime Sync Engine for Local-First Apps</HeadlineWithIcon>
 
-The RxDB Sync Engine provides the ability to sync the database state in **realtime** between the clients and the server.
+The **RxDB Sync Engine** is the replication protocol of [RxDB](https://rxdb.info/). It syncs the database state in **realtime** between the clients and the server: writes on the client are pushed to the backend, and changes from the backend are pulled to the client.
 
 The backend server does not have to be an RxDB instance; you can build a replication with **any infrastructure**.
 For example you can replicate with a [custom GraphQL endpoint](./replication-graphql.md) or an [HTTP server](./replication-http.md) on top of a PostgreSQL or MongoDB database.
