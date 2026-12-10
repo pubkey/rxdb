@@ -10,12 +10,6 @@ import { Modal } from './modal';
  *
  * <CenteredImage src="./files/logo.png" alt="RxDB replication" width={450} height={300} />
  *
- * width and height are required. They are the size in which the image
- * is shown and must have the aspect ratio of the image file. The browser
- * uses them to reserve the space before the image is loaded, so that the
- * content below does not jump (Cumulative Layout Shift).
- * On narrow screens the image scales down and keeps its aspect ratio.
- *
  * With zoomable, a click on the image opens it in full size in a modal.
  * Use this for screenshots that contain details which are too small
  * to read at the width of the docs page.
@@ -26,6 +20,13 @@ export function CenteredImage(props: {
      * Short keyword phrase describing the image, used for SEO.
      */
     alt: string;
+    /**
+     * width and height are required. They are the size in which the image
+     * is shown and must have the aspect ratio of the image file. The browser
+     * uses them to reserve the space before the image is loaded, so that the
+     * content below does not jump (Cumulative Layout Shift).
+     * On narrow screens the image scales down and keeps its aspect ratio.
+     */
     width: number;
     height: number;
     /**
