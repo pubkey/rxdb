@@ -105,8 +105,10 @@ export function getQueryPlan<RxDocType>(
         let inclusiveEnd = true;
         let inclusiveStart = true;
         let hasIndexMaxSelectorValue = false;
+        let hasValueOfOtherType = false;
         let rangeIsEmpty = false;
         const opts: RxQueryPlanerOpts[] = index.map(indexField => {
+            const schemaPart = getSchemaByObjectPath(schema, indexField);
             const matcher = (selector as any)[indexField];
             const operators = matcher ? Object.keys(matcher) : [];
 
@@ -126,6 +128,13 @@ export function getQueryPlan<RxDocType>(
                 operators.forEach(operator => {
                     if (LOGICAL_OPERATORS.has(operator)) {
                         const operatorValue = matcher[operator];
+                        if (
+                            schemaPart &&
+                            operatorValue !== null &&
+                            typeof operatorValue !== getJsTypeOfSchemaType(schemaPart.type)
+                        ) {
+                            hasValueOfOtherType = true;
+                        }
                         const partialOpts = getMatcherQueryOpts(operator, operatorValue);
                         matcherOpts = Object.assign(matcherOpts, partialOpts);
                     } else if (operator === '$in') {
@@ -177,7 +186,6 @@ export function getQueryPlan<RxDocType>(
              * is moved down to the next representable value, which is then inclusive.
              * When no representable value is left between the bounds, the range is empty.
              */
-            const schemaPart = getSchemaByObjectPath(schema, indexField);
             if (
                 schemaPart &&
                 (schemaPart.type === 'number' || schemaPart.type === 'integer') &&
@@ -259,6 +267,7 @@ export function getQueryPlan<RxDocType>(
             sortSatisfiedByIndex: !hasDescSorting && optimalSortIndexCompareString === indexCompareString,
             selectorSatisfiedByIndex: rangeIsEmpty || (
                 !hasIndexMaxSelectorValue &&
+                !hasValueOfOtherType &&
                 isSelectorSatisfiedByIndex(index, query.selector, startKeys, endKeys)
             )
         };
@@ -312,6 +321,14 @@ function roundToIndexStep(
     return Math.round(scaled) / multiplier === value ?
         value :
         round(scaled) / multiplier;
+}
+
+/**
+ * A query value of another type than the indexed field
+ * never matches, but its index bound is not exact.
+ */
+function getJsTypeOfSchemaType(schemaType: any): string {
+    return schemaType === 'integer' ? 'number' : schemaType;
 }
 
 export const LOGICAL_OPERATORS = new Set(['$eq', '$gt', '$gte', '$lt', '$lte']);
