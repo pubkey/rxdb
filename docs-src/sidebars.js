@@ -693,6 +693,7 @@ const sidebars = {
         'nodejs-database',
         'offline-first',
         'react-native-database',
+        'articles/expo-database',
         'articles/angular-database',
         'articles/browser-storage',
         'articles/data-base',
