@@ -53,7 +53,7 @@ const query = myDatabase.todos.find({
 });
 ```
 
-Both projects are under active development. As of July 30, 2026, [the PowerSync JavaScript SDK](https://github.com/powersync-ja/powersync-js) has 698 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296.
+Both projects are under active development. As of December 10, 2026, [the PowerSync JavaScript SDK](https://github.com/powersync-ja/powersync-js) has 742 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449.
 
 ## Why RxDB Works Well as a PowerSync Alternative
 
