@@ -22,10 +22,10 @@ The storage is made to work with any plain MongoDB Server, [MongoDB Replica Set]
 - Multiple Node.js servers using the same MongoDB database is currently not supported
 - [RxAttachments](./rx-attachment.md) are currently not supported
 - Doing non-RxDB writes on the MongoDB database is not supported. RxDB expects all writes to come from RxDB which update the required metadata. Doing non-RxDB writes can confuse the RxDatabase and lead to undefined behavior. But you can perform read-queries on the MongoDB storage from the outside at any time.
-- Queries run on the MongoDB server, so some operators follow the MongoDB rules instead of the rules of the other RxStorages:
+- Queries run on the MongoDB server, so some operators follow the MongoDB rules instead of the rules of the other [RxStorages](./rx-storage.md):
   - `$eq`, `$ne`, `$in` and `$nin` with an object value compare the [embedded document](https://www.mongodb.com/docs/manual/tutorial/query-embedded-documents/) including the order of its keys. `{ name: 'Alice', email: 'alice@example.com' }` does not match a stored `{ email: 'alice@example.com', name: 'Alice' }`. To match independently of the key order, query each field on its own, for example `{ 'assignee.name': 'Alice', 'assignee.email': 'alice@example.com' }`.
   - `null` [matches missing fields](https://www.mongodb.com/docs/manual/tutorial/query-for-null-fields/), so `{ note: { $gte: null } }` also returns documents without a `note` field. When sorting, missing fields and `null` values are [treated as equal](https://www.mongodb.com/docs/manual/reference/bson-type-comparison-order/).
-  - [`$type`](https://www.mongodb.com/docs/manual/reference/operator/query/type/) also matches the elements of an array field and uses the type alias `'bool'` instead of `'boolean'`.
+  - [`$type`](https://www.mongodb.com/docs/manual/reference/operator/query/type/) also matches the elements of an array field and uses the type alias `'bool'`. A query with `$type: 'boolean'` throws an error.
   - [`$mod`](https://www.mongodb.com/docs/manual/reference/operator/query/mod/) truncates decimal values and never matches non-number values.
 
 
