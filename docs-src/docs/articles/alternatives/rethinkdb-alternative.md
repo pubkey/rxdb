@@ -99,7 +99,7 @@ ReQL is specific to RethinkDB. Knowledge of ReQL does not transfer to other data
 
 ---
 
-The numbers reflect this. As of July 30, 2026, the `rethinkdb` package was downloaded 65,703 times on npm in the last 30 days compared to 270,494 downloads of `rxdb` ([npm trends](https://npmtrends.com/rethinkdb-vs-rxdb)).
+The numbers reflect this. As of December 10, 2026, the `rethinkdb` package was downloaded 108,156 times on npm in the last 30 days compared to 563,671 downloads of `rxdb` ([npm trends](https://npmtrends.com/rethinkdb-vs-rxdb)).
 
 ## How RxDB Approaches the Same Problems
 

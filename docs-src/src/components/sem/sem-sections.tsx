@@ -15,6 +15,7 @@ import { VideoBox } from '../video-box';
 import { SemArrow, SemCheckMarker, SemCrossMarker } from './sem-icons';
 import { NotificationBlock } from '../notification-block';
 import { IconWarning } from '../icons/warning';
+import { iconAlt } from '../icon-alt';
 export { AgentPrompt, DEFAULT_AGENT_PROMPT } from '../agent-prompt';
 
 /**
@@ -249,7 +250,7 @@ export function SplitHero(props: {
     }}>
         <div style={{ ...semStyles.inner, display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'center' }}>
             <div style={{ flex: '1 1 420px', minWidth: 0 }}>
-                {props.iconUrl ? <img src={props.iconUrl} alt="" style={{ display: 'block', height: 44, marginBottom: 18 }} /> : null}
+                {props.iconUrl ? <img src={props.iconUrl} alt={iconAlt(props.iconUrl)} aria-hidden style={{ display: 'block', height: 44, marginBottom: 18 }} /> : null}
                 {props.eyebrow ? <div style={semStyles.eyebrow}>{props.eyebrow}</div> : null}
                 <h1 className="sem-h1" style={{
                     fontSize: 44,

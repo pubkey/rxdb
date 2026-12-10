@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { iconAlt } from './icon-alt';
 
 export type SyncDiagramNode = {
   label?: string;
@@ -404,7 +405,7 @@ export function SyncDiagram(props: SyncDiagramProps) {
     return (
       <div className={`node-content${iconOnly ? ' icon-only' : ''}${opts.big ? ' big' : ''}`}>
         <div className="node-main">
-          {node.icon && <img src={node.icon} alt="" aria-hidden className="node-icon" />}
+          {node.icon && <img src={node.icon} alt={iconAlt(node.icon)} aria-hidden className="node-icon" />}
           {node.label && <span className="node-label">{node.label}</span>}
         </div>
         {node.sublabel && <div className="node-sub">{node.sublabel}</div>}

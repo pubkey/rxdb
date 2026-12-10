@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { iconAlt } from './icon-alt';
 
 export function Tag(props: {
     img?: string | React.ReactNode;
@@ -49,7 +50,8 @@ export function Tag(props: {
                         draggable={false}
                         src={props.img}
                         loading="lazy"
-                        alt=""
+                        alt={iconAlt(props.img)}
+                        aria-hidden
                         className={props.wideMode ? 'margin-right-8' : 'margin-right-6-8'}
                         style={{
                             height: '60%',

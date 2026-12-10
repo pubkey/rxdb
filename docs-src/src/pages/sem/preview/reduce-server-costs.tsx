@@ -9,7 +9,7 @@ import { SNIPPET_QUERY, SNIPPET_SYNC } from '../../../components/sem/sem-snippet
  */
 export const PAGE_DATA: SemPageData = {
     id: 'reduce_server_costs',
-    metaTitle: 'Reduce Server Costs - Sync Data Instead of One Request per Click',
+    metaTitle: 'Reduce Server Costs - Sync Data Instead of Sending Requests',
     metaDescription: 'Reduce server costs by syncing data to the client. RxDB runs queries on the device and pushes writes in batches instead of one API request per interaction.',
     sections: [
         {

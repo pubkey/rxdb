@@ -8,7 +8,6 @@ const FILE_EVENT_ID = 'consulting-link-clicked';
 import { triggerTrackingEvent } from '../components/trigger-event';
 import { IframeFormModal } from '../components/modal';
 import { Button } from '../components/button';
-import { HOME_TITLE } from '../constants';
 import { JsonLd } from '../components/json-ld';
 
 /**
@@ -71,7 +70,7 @@ export default function Consulting() {
                 <link rel="canonical" href="/consulting/" />
             </Head>
             <Layout
-                title={HOME_TITLE}
+                title={'RxDB Consulting - Sessions with the Core Maintainer'}
                 description={'Book a one hour consulting session with the RxDB core maintainer for ' + CONSULTING_PRICE_EUR_PER_HOUR + '€, or get matched with a partner agency that builds your local-first app.'}
             >
                 <main>
