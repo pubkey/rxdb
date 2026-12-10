@@ -33,7 +33,7 @@ Because of that, a read is a function call, not a request. The network becomes o
 
 When the device is online again, most local databases push the local changes to a backend and pull the remote ones, which is what makes the local copy useful across devices. This is the [offline-first](../offline-first.md) architecture: the local database, not the server, is the gateway for all persistent state changes in your application.
 
-<CenteredImage src="/files/loading-spinner-not-needed.gif" alt="local database without loading spinner" width={300} />
+<CenteredImage src="/files/loading-spinner-not-needed.gif" alt="local database without loading spinner" width={300} height={198} />
 
 ## Local Database vs Remote Database
 
@@ -114,7 +114,7 @@ IndexedDB writes plain text to the user's disk. There is no flag to turn that of
 
 A user opens your app in three tabs. Each tab has its own JavaScript process and its own view of the data, and each one runs its own replication. RxDB elects a [leader tab](../leader-election.md) so the sync runs once, and broadcasts changes to the other tabs so all of them stay consistent.
 
-<CenteredImage src="/files/multiwindow.gif" alt="local database synced across browser tabs" width={450} />
+<CenteredImage src="/files/multiwindow.gif" alt="local database synced across browser tabs" width={450} height={284} />
 
 ## How to Use RxDB as Your Local Database
 

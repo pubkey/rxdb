@@ -158,7 +158,7 @@ When a user opens an RxDB application without network access, every feature work
 
 When network connectivity becomes available, RxDB's replication plugins synchronize local changes with the remote backend in the background. When the user goes offline again, the local database continues working. This is the [offline-first architecture](../../offline-first.md) pattern.
 
-<CenteredImage src="/files/offline-ready.png" alt="Offline-ready application with RxDB" width={400} />
+<CenteredImage src="/files/offline-ready.png" alt="Offline-ready application with RxDB" width={400} height={364} />
 
 RethinkDB's architecture cannot deliver this. Data lives on the server, so offline means no data. There is no path to genuine offline-first operation without adding a separate local storage layer and writing the reconciliation logic yourself, at which point RethinkDB is just a backend, not a realtime client database.
 

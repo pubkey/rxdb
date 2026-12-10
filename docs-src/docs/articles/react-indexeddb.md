@@ -21,7 +21,7 @@ import {Steps} from '@site/src/components/steps';
 
 [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) is a transactional, asynchronous key-value database that ships with every modern browser. It stores whole JavaScript objects (not only strings like [localStorage](./localstorage.md)) in so called object stores, and you can look them up by a primary key or by secondary indexes. If you have never used the raw API, the [IndexedDB tutorial](./indexeddb/indexeddb-tutorial.md) walks through it step by step.
 
-<CenteredImage src="../files/icons/react.svg" alt="React IndexedDB" width={120} />
+<CenteredImage src="../files/icons/react.svg" alt="React IndexedDB" width={120} height={107} />
 
 The facts that matter for a React app:
 
@@ -349,7 +349,7 @@ export function AddTodo() {
 
 </Steps>
 
-<CenteredImage src="../files/animations/realtime.gif" alt="React IndexedDB realtime UI updates" width={700} />
+<CenteredImage src="../files/animations/realtime.gif" alt="React IndexedDB realtime UI updates" width={700} height={257} />
 
 ### More RxDB React Hooks
 

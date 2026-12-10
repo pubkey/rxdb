@@ -28,7 +28,7 @@ Storing data on the client is not only about surviving network outages. It chang
 
 Applications that call a remote server for every interaction show loading spinners while the user waits. With an offline database, reads and writes happen locally and respond in under a millisecond, which enables a [zero-latency user experience](./zero-latency-local-first.md). The user clicks, and the UI updates in the same frame. There is nothing to wait for.
 
-<CenteredImage src="/files/loading-spinner-not-needed.gif" alt="loading spinner not needed" width={300} />
+<CenteredImage src="/files/loading-spinner-not-needed.gif" alt="loading spinner not needed" width={300} height={198} />
 
 ### 2. The App Works Without a Network
 
@@ -42,7 +42,7 @@ RxDB queries are observable. When the underlying data changes, either through a 
 
 Many web apps mishandle data across multiple browser tabs. With an offline database, all tabs of the same origin share one local state. When the user completes a to-do item in one tab, every other tab reflects the change instantly. RxDB handles this out of the box, and its [leader election](../leader-election.md) makes sure that background work like replication runs in exactly one tab at a time.
 
-<CenteredImage src="/files/multiwindow.gif" alt="RxDB multi tab" width={450} />
+<CenteredImage src="/files/multiwindow.gif" alt="RxDB multi tab" width={450} height={284} />
 
 ### 5. Reduced Server Load
 

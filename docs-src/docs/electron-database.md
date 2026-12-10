@@ -14,7 +14,7 @@ Because the desktop application runs on the client's device, it is suitable to u
 While there are many options to store data in Electron, for complex realtime apps using [RxDB](https://rxdb.info/) is recommended because it is a database made for UI-based client-side application, not a server-side database.
 When you build your desktop app with a Rust core and the webview of the operating system instead of a bundled Chromium, read the [Tauri database guide](./tauri-database.md).
 
-<CenteredImage src="./files/icons/electron.svg" alt="Electron" width={70} />
+<CenteredImage src="./files/icons/electron.svg" alt="Electron" width={70} height={70} />
 
 ## Databases for Electron
 

@@ -226,7 +226,7 @@ await doc.remove();
 
 A key benefit of RxDB is reactivity. You can subscribe to changes and have your UI automatically reflect updates in [real time](./realtime-database.md) even across browser tabs.
 
-<CenteredImage src="../files/animations/realtime.gif" alt="realtime ui updates" width={700} />
+<CenteredImage src="../files/animations/realtime.gif" alt="realtime ui updates" width={700} height={257} />
 
 ### With RxJS Observables and Async Pipes
 

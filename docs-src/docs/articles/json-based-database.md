@@ -14,7 +14,7 @@ Modern applications handle highly dynamic, often deeply nested data structures, 
 
 Below, we explore why JSON-based databases naturally align with **NoSQL** principles, how relational engines (like PostgreSQL or SQLite) handle JSON columns, the pitfalls of storing data in a single plain JSON text file, and the ways [RxDB](https://rxdb.info/) stands out as an offline-first JSON solution for JavaScript developers, complete with advanced features like JSON-Schema and JSON-key-compression.
 
-<CenteredImage src="/files/no-sql.png" alt="NoSQL" width={100} />
+<CenteredImage src="/files/no-sql.png" alt="NoSQL" width={100} height={100} />
 
 
 ## Why JSON-Based Databases Are Typically NoSQL
@@ -108,7 +108,7 @@ RxDB stores each record as a JSON document, closely matching how front-end frame
 
 Instead of complex SQL, RxDB uses JSON-based [query](../rx-query.md) definitions. You can subscribe to query results, letting your UI automatically refresh when data changes locally or from remote sync updates:
 
-<CenteredImage src="../files/animations/realtime.gif" alt="realtime ui updates" width={700} />
+<CenteredImage src="../files/animations/realtime.gif" alt="realtime ui updates" width={700} height={257} />
 
 3. **Offline-First Sync**
 

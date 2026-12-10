@@ -160,7 +160,7 @@ There is no explicit cap on how large an individual object or record in IndexedD
 
 IndexedDB data can remain indefinitely as long as the user does not clear the browser’s data or the origin does not run afoul of automated eviction policies (e.g., Safari or Android might remove large caches for sites unused over a long period when space is needed). Typically, there is no “time limit,” but ephemeral modes or incognito sessions have their own rules. If you rely on permanent offline data, request persistent storage and handle the possibility that the user or the OS could still remove your data under extreme conditions. Especially Safari is known to be very fast in deleting local data.
 
-<CenteredImage src="/files/safari-database.png" alt="safari database" width={200} />
+<CenteredImage src="/files/safari-database.png" alt="safari database" width={200} height={200} />
 
 ## Follow Up
 

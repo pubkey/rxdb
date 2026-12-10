@@ -105,7 +105,7 @@ RxDB employs the EventReduce Algorithm to optimize observed queries. This algori
 ### Built-in multi-tab support
 RxDB natively supports multi-tab applications, allowing data synchronization and replication across different tabs or instances of the same application. This feature ensures consistent data across the application and enhances collaboration and real-time experiences.
 
-<CenteredImage src="../files/multiwindow.gif" alt="multi tab support" width={450} />
+<CenteredImage src="../files/multiwindow.gif" alt="multi tab support" width={450} height={284} />
 
 ### Handling of schema changes
 RxDB excels in handling schema changes, even when data is stored on multiple client devices. It provides mechanisms to handle schema migrations seamlessly, ensuring data integrity and compatibility as the application evolves.
@@ -119,7 +119,7 @@ RxDB offers a flexible storage layer, enabling code reuse across different platf
 ### Replication Algorithm for compatibility with any backend
 RxDB incorporates a [Replication Algorithm](../replication.md) that is open-source and can be made compatible with various backend systems. This compatibility allows seamless data synchronization with different backend architectures, such as own servers, [Firebase](../replication-firestore.md), [CouchDB](../replication-couchdb.md), [NATS](../replication-nats.md) or [WebSocket](../replication-websocket.md).
 
-<CenteredImage src="../files/database-replication.png" alt="database replication" width={200} />
+<CenteredImage src="../files/database-replication.png" alt="database replication" width={200} height={200} />
 
 
 ## Follow Up

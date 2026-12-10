@@ -186,7 +186,7 @@ When a user opens an RxDB application without network access, every feature work
 
 When connectivity returns, RxDB's replication plugins synchronize local changes with the remote backend automatically. The application seamlessly transitions between offline and online states without any code change required for individual features.
 
-<CenteredImage src="/files/offline-ready.png" alt="Offline-ready application with RxDB" width={400} />
+<CenteredImage src="/files/offline-ready.png" alt="Offline-ready application with RxDB" width={400} height={364} />
 
 This is the [offline-first architecture](../../offline-first.md). RxDB treats local storage as the primary source of truth. The server is a sync target, not a dependency for normal operation. Horizon's architecture was exactly the opposite: the server was the only source of data, and offline operation was not possible.
 

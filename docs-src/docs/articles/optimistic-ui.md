@@ -20,7 +20,7 @@ Optimistic UIs offer a host of advantages, from improving the user experience to
 - **No loading spinners, [near-zero latency](./zero-latency-local-first.md)**: Users perceive their actions as instant. Any actual network delays or slow server operations can be handled behind the scenes.
 - **Offline capability**: Optimistic UI pairs perfectly with offline-first apps. Users can continue to interact with the application even when offline, and changes will be synced automatically once the network is available again.
 
-<CenteredImage src="/files/loading-spinner-not-needed.gif" alt="loading spinner not needed" width={300} />
+<CenteredImage src="/files/loading-spinner-not-needed.gif" alt="loading spinner not needed" width={300} height={198} />
 
 ### Better Scaling and Easier to Implement
 - **Fewer server endpoints**: Instead of sending a separate HTTP request for every single user interaction, you can batch updates and sync them in bulk.
@@ -53,7 +53,7 @@ RxDB's core is built around observables that react to any state changes - whethe
 - **Automatic UI refresh**: Any query or document subscription in RxDB automatically notifies your UI layer when data changes. There's no need to manually poll or refetch.
 - **Cross-tab updates**: If you have the same RxDB database open in multiple [browser](./browser-database.md) tabs, changes in one tab instantly propagate to the others.
 
-<CenteredImage src="/files/multiwindow.gif" alt="RxDB multi tab" width={450} />
+<CenteredImage src="/files/multiwindow.gif" alt="RxDB multi tab" width={450} height={284} />
 
 - **Event-Reduce Algorithm**: Under the hood, RxDB uses the [event-reduce algorithm](https://github.com/pubkey/event-reduce) to minimize overhead. Instead of re-running expensive queries, RxDB calculates the smallest possible updates needed to keep query results accurate - further boosting real-time performance.
 
@@ -67,7 +67,7 @@ While local storage is key to an Optimistic UI, most applications ultimately nee
 
 By combining local-first data handling with real-time synchronization, RxDB delivers most of what an Optimistic UI needs - right out of the box. The result is a seamless user experience where interactions never feel blocked by slow networks, and any conflicts or final validations are quietly handled in the background.
 
-<CenteredImage src="/files/animations/realtime.gif" alt="realtime ui updates" width={700} />
+<CenteredImage src="/files/animations/realtime.gif" alt="realtime ui updates" width={700} height={257} />
 
 #### Handling Offline Changes and Conflicts
 - **Offline-first approach**: All writes are initially stored in the local database. When connectivity returns, RxDB's replication automatically pushes changes to the server.
@@ -84,7 +84,7 @@ To learn more about these protocols and their integration with RxDB, check out [
 ## Optimistic UI in Various Frameworks
 
 ### Angular Example
-<CenteredImage src="../files/icons/angular.svg" alt="Angular" width={80} />
+<CenteredImage src="../files/icons/angular.svg" alt="Angular" width={80} height={80} />
 
 
 [Angular](./angular-database.md)'s `async` pipe works smoothly with RxDB's observables. Suppose you have a `myCollection` of documents, you can directly subscribe in the template:
@@ -103,7 +103,7 @@ This snippet:
 - Renders each document in a list item, instantly reflecting any changes.
 
 ### React Example
-<CenteredImage src="../files/icons/react.svg" alt="React" width={80} />
+<CenteredImage src="../files/icons/react.svg" alt="React" width={80} height={71} />
 
 
 In [React](./react-database.md), you can utilize signals or other state management tools. For instance, if we have an [RxDB extension](../reactivity.md) that exposes a **signal**:

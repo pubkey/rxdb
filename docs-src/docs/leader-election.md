@@ -96,7 +96,7 @@ leaderElector.onduplicate = async () => {
 
 In this example the leader is marked with the crown ♛
 
-<CenteredImage src="./files/leader-election.gif" alt="Leader Election" width={300} />
+<CenteredImage src="./files/leader-election.gif" alt="Leader Election" width={300} height={24} />
 
 ## Try it out
 
