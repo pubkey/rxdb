@@ -11,7 +11,9 @@ import {
 
 import {
     ensureReplicationHasNoErrors,
-    runReplicationBaseTestSuite
+    runReplicationBaseTestSuite,
+    humansCollection,
+    schemaObjects
 } from '../plugins/test-utils/index.mjs';
 
 import { RxDBDevModePlugin } from '../plugins/dev-mode/index.mjs';
@@ -212,5 +214,48 @@ describe('replication-appwrite.test.ts', function () {
         isDeleted: (doc) => !!(doc as any).deleted,
         getPrimaryOfServerDoc: (doc) => doc.$id,
         waitTime: 300,
+    });
+
+    describe('issues', () => {
+        it('should push updates of more documents than the default list limit of 25', async () => {
+            await cleanUpServer();
+            const collection = await humansCollection.create(0, undefined, false);
+            const docsData = new Array(30).fill(0).map((_v, i) => schemaObjects.humanData('doc' + i, 20));
+            await collection.bulkInsert(docsData);
+
+            const replicationIdentifier = randomToken(10);
+            async function runPush() {
+                const replicationState = replicateAppwrite({
+                    client: getClient(),
+                    collectionId,
+                    databaseId,
+                    deletedField: 'deleted',
+                    replicationIdentifier,
+                    collection,
+                    live: false,
+                    push: {}
+                });
+                ensureReplicationHasNoErrors(replicationState);
+                await replicationState.awaitInitialReplication();
+                await replicationState.cancel();
+            }
+
+            await runPush();
+
+            const docs = await collection.find().exec();
+            await Promise.all(docs.map(doc => doc.incrementalPatch({ age: 50 })));
+            await runPush();
+
+            const result = await databases.listDocuments(
+                databaseId,
+                collectionId,
+                [Query.limit(100)]
+            );
+            assert.strictEqual(result.documents.length, 30);
+            const notUpdated = result.documents.filter((d: any) => d.age !== 50);
+            assert.strictEqual(notUpdated.length, 0);
+
+            await collection.database.close();
+        });
     });
 });
