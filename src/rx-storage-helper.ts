@@ -881,10 +881,6 @@ export function ensureRxStorageInstanceParamsAreCorrect(
     }
 }
 
-/**
- * Applies the skip and limit of the query
- * to the amount of all documents that match the selector.
- */
 export function applySkipAndLimitToCount(
     count: number,
     query: FilledMangoQuery<any>

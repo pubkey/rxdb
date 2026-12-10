@@ -306,7 +306,7 @@ query.$.subscribe(amount => {
 
 ### Count with Skip and Limit
 
-A count query respects `skip` and `limit` in the same way as a `find()` query. The result is the amount of documents that the equivalent `find()` query returns, so it is never bigger than `limit`. This is useful when you only need to know if there are at least `n` matching documents, for example to show a "99+" badge.
+A count query respects `skip` and `limit` in the same way as a `find()` query. The result is the number of documents that the equivalent `find()` query returns, so it is never bigger than `limit`. This is useful when you only need to know if there are at least `n` matching documents, for example to show a "99+" badge.
 
 ```ts
 // todo1, todo3 and todo4 are not done

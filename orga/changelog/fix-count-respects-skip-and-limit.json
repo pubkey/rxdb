@@ -1,6 +1,6 @@
 {
     "$schema": "./schema.json",
-    "text": "FIX `count()` now respects `skip` and `limit` on every RxStorage. In the past, the memory, Dexie.js and MongoDB storages ignored them and returned the amount of all matching documents, while the localStorage storage applied them, and dev-mode threw `QU15`. Now `count({ selector, skip, limit })`, `count().skip()` and `count().limit()` return the same amount as the equivalent `find()` query, the `QU15` error was removed and the typings of `count()` accept `skip` and `limit`",
+    "text": "FIX `count()` now respects `skip` and `limit` on every RxStorage. In the past, the memory, Dexie.js and MongoDB storages ignored them and returned the number of all matching documents, while the localStorage storage applied them, and dev-mode threw `QU15`. Now `count({ selector, skip, limit })`, `count().skip()` and `count().limit()` return the same number as the equivalent `find()` query, the `QU15` error was removed and the typings of `count()` accept `skip` and `limit`",
     "links": [],
     "priority": 5
 }

@@ -369,7 +369,7 @@ const doc = await myDatabase.todos.findOne({
 // > RxDocument[todo3]
 ```
 
-`count()` queries respect `skip` and `limit` and return the amount of documents that the equivalent `find()` query returns. See [count with skip and limit](./rx-query.md#count-with-skip-and-limit).
+`count()` queries respect `skip` and `limit` and return the number of documents that the equivalent `find()` query returns. See [count with skip and limit](./rx-query.md#count-with-skip-and-limit).
 
 ## Query Rules
 
