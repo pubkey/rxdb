@@ -1,5 +1,5 @@
 ---
-title: WebSockets vs Server-Sent-Events vs Long-Polling vs WebRTC vs WebTransport
+title: WebSockets vs SSE vs Long-Polling vs WebRTC vs WebTransport
 slug: websockets-sse-polling-webrtc-webtransport.html
 description: Compare WebSockets, Server-Sent Events, Long-Polling, WebRTC, and WebTransport. See how each one works, where its limits are, and which one fits your app.
 image: /headers/websockets-sse-polling-webrtc-webtransport.jpg
