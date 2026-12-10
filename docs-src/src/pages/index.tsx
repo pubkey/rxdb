@@ -287,6 +287,7 @@ export default function Home(props: {
       <Head>
         <body className="homepage" />
         <link rel="canonical" href="https://rxdb.info/" />
+        {props.sem ? <meta name="robots" content="noindex, follow" /> : null}
       </Head>
       <Layout
         title={props.sem ? props.sem.metaTitle : HOME_TITLE}
