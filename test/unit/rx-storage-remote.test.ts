@@ -551,14 +551,17 @@ describe('rx-storage-remote.test.ts', () => {
                 storage
             });
             await database.addCollections({ docs: { schema } });
+            const attachmentIds = ['file.txt', '__proto__'];
             const doc = await database.docs.insert({ id: 'foobar', name: 'a' });
-            await doc.putAttachment({
-                id: 'file.txt',
-                data: createBlob(text, 'text/plain'),
-                type: 'text/plain'
-            });
-            const attachment = ensureNotFalsy(doc.getLatest().getAttachment('file.txt'));
-            assert.strictEqual(await attachment.getStringData(), text);
+            for (const attachmentId of attachmentIds) {
+                await doc.getLatest().putAttachment({
+                    id: attachmentId,
+                    data: createBlob(text, 'text/plain'),
+                    type: 'text/plain'
+                });
+                const attachment = ensureNotFalsy(doc.getLatest().getAttachment(attachmentId));
+                assert.strictEqual(await attachment.getStringData(), text);
+            }
 
             await doc.getLatest().incrementalPatch({ name: 'b' });
             await database.close();
@@ -569,10 +572,12 @@ describe('rx-storage-remote.test.ts', () => {
             });
             await database2.addCollections({ docs: { schema } });
             const doc2 = await database2.docs.findOne('foobar').exec(true);
-            assert.strictEqual(
-                await ensureNotFalsy(doc2.getAttachment('file.txt')).getStringData(),
-                text
-            );
+            for (const attachmentId of attachmentIds) {
+                assert.strictEqual(
+                    await ensureNotFalsy(doc2.getAttachment(attachmentId)).getStringData(),
+                    text
+                );
+            }
 
             await database2.close();
             await server.serverState.close();
