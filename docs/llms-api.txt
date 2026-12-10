@@ -2481,6 +2481,8 @@ Some JavaScript engines do not keep the calling async functions in the stack tra
 
 In engines that keep async stack traces, a read that the handler starts inside of a detached callback, like a `setTimeout()` callback, is still treated as an external read and blocks the handler forever. Always `await` the reads in the `async` handler function or in `async` functions that are awaited by it.
 
+Also, the handler must not wait for an emission of a `.$` observable on the destination collection that is caused by its own writes. Such an emission is an external read and waits until the handler is done, so the handler never finishes. Use `exec()` to read the current state of the destination inside the handler instead.
+
 ---
 
 ## RxQuery

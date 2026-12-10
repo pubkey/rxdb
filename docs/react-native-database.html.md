@@ -1,6 +1,6 @@
-# React Native Database - Sync & Store Like a Pro
+# React Native Database - Compare the Options and Sync with Any Backend
 
-> The ultimate React Native Database guide. Build offline-first, real-time apps with RxDB. SQLite storage, easy sync, and React hooks included.
+> Compare React Native database options like AsyncStorage, MMKV, SQLite, WatermelonDB, Realm, and RxDB. Learn which one fits your app and how to add sync.
 
 import {Steps} from '@site/src/components/steps';
 import {Tabs} from '@site/src/components/tabs';
@@ -9,30 +9,100 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # React Native Database
 
-If you are looking for a **React Native Database**, you usually want three things:
-1. **Persistence**: Store data locally on the device so the app works **[offline](./offline-first.md)**.
+When you look for a **React Native database**, you usually want three things:
+1. **Persistence**: Store data locally on the device so that the app works **[offline](./offline-first.md)**.
 2. **Reactivity**: Automatically update the UI when data changes.
-3. **Sync**: Replicate data with a backend server in real-time.
+3. **Sync**: Replicate data with a backend server in realtime.
 
-RxDB covers all of these requirements out of the box. It is a [local-first](./articles/local-first-future.md) NoSQL database that runs deeply integrated with React Native, giving you the power of a full featured database engine inside your mobile app.
+React Native does not ship a database. You have to pick a library, and the right one depends on what you store. This page compares the common options with their documented limits, and shows how [RxDB](https://rxdb.info/), a [local-first](./articles/local-first-future.md) NoSQL database, covers all three requirements. For Expo projects there is a separate [Expo database guide](./articles/expo-database.md).
+
+## Which Database for Which Job
+
+There is no single best database for React Native. Use this table to find the right category first.
+
+| Your data | Good fit | Why |
+|:--- |:--- |:--- |
+| Settings, flags, a login token | **MMKV** or **AsyncStorage** | Key-value access is enough. Use a secure store for secrets. |
+| Relational data that stays on the device | **SQLite** (`expo-sqlite`, `op-sqlite`) | SQL queries and transactions, no sync included. |
+| Documents that must sync with a backend and work offline | **RxDB** | Local queries, observable results, and replication with any backend. |
+| An existing Postgres or MongoDB backend with a managed sync service | **PowerSync** | Hosted sync service for a fixed list of backends. |
+| An app that is online most of the time | **Firestore** or **Supabase** SDK | The cloud is the source of truth, offline support is a cache. |
+
+## Quick Start
+
+The following example creates a database, adds a collection, and subscribes to a query. It uses the trial version of the SQLite storage, which ships with the open-source RxDB core, together with `expo-sqlite`.
+
+```bash
+npx expo install expo-sqlite
+npm install rxdb rxjs
+```
+
+```ts
+import { createRxDatabase } from 'rxdb';
+import {
+    getRxStorageSQLiteTrial,
+    getSQLiteBasicsExpoSQLiteAsync
+} from 'rxdb/plugins/storage-sqlite';
+import * as SQLite from 'expo-sqlite';
+
+const db = await createRxDatabase({
+    name: 'mydatabase',
+    storage: getRxStorageSQLiteTrial({
+        sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
+    }),
+    multiInstance: false
+});
+
+await db.addCollections({
+    todos: {
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: {
+                id: { type: 'string', maxLength: 100 },
+                name: { type: 'string' },
+                done: { type: 'boolean' }
+            },
+            required: ['id', 'name', 'done']
+        }
+    }
+});
+
+// the subscription emits again each time the query result changes
+db.todos.find({ selector: { done: false } }).$.subscribe(todos => {
+    console.log('open todos: ' + todos.length);
+});
+
+await db.todos.insert({ id: 'todo-1', name: 'Learn RxDB', done: false });
+// > open todos: 1
+```
 
 ## The Storage Layer
 
-React Native does not have a native database engine. To store data persistently and efficiently, RxDB offers multiple storage options.
+RxDB does not write to disk itself. It uses a swappable [RxStorage](./rx-storage.md), so you pick the storage that fits your runtime. In React Native there are three options.
+
+| RxStorage | Tier | Use it for |
+|:--- |:--- |:--- |
+| **[SQLite Trial](./rx-storage-sqlite.md#trial-version)** | Free, part of the RxDB core | Evaluation and prototypes. It is limited to `500` non-deleted documents and runs queries in memory. |
+| **[SQLite](./rx-storage-sqlite.md)** |  [Premium](/premium/) | Production apps. Uses SQLite indexes and translates queries to SQL. |
+| **[Expo Filesystem](./rx-storage-filesystem-expo.md)** |  [Premium](/premium/) | Production apps that need the highest read and write speed. |
+
+Notice that the trial storage is not made for production. A production React Native app needs one of the two [Premium](/premium/) storages.
 
 ###  Expo Filesystem (Highest Performance)
 
-For the absolute best performance in React Native and Expo applications, the premium **[Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md)** is highly recommended. Built on `expo-opfs`, it completely bypasses the React Native bridge and delivers significantly faster read/write speeds than traditional SQLite.
+The **[Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md)** stores the documents in plain files through `expo-file-system` and runs the indexes and the query engine in JavaScript. There is no SQL string to build and no row to map back into an object.
+
+In the RxDB storage performance test (`3,000` documents, 4 collections), it inserted `500` documents in **13.8 ms** compared to **116.8 ms** with the SQLite storage on `expo-sqlite`, and ran the query test in **191.9 ms** compared to **333.8 ms** (lower is better). You can find all measurements on the [storage page](./rx-storage-filesystem-expo.md#performance-of-expo-filesystem-vs-sqlite). It also works in a bare React Native project after you install the Expo modules.
 
 ### SQLite
 
-If you prefer a free solution or specifically need SQLite, RxDB fully supports **[SQLite](./rx-storage-sqlite.md)**. It works on all mobile platforms and abstracts the complex SQL commands into a simple, **[NoSQL JSON document API](./rx-database.md)**.
-
-Depending on your environment, different SQLite adapters are recommended:
+The **[SQLite RxStorage](./rx-storage-sqlite.md)** runs on top of the SQLite library of your choice and gives you a **[NoSQL JSON document API](./rx-database.md)** instead of SQL strings. Depending on your environment, different SQLite adapters are recommended:
 
 ### React Native CLI
 
-For bare React Native projects, use `react-native-nitro-sqlite`, the successor of the deprecated `react-native-quick-sqlite`. It uses JSI (JavaScript Interface) to communicate directly with C++, effectively bypassing the slow React Native Bridge.
+For bare React Native projects, use `react-native-nitro-sqlite`, the successor of the deprecated `react-native-quick-sqlite`. It uses JSI (JavaScript Interface) to call the native C++ code directly, without the old React Native bridge. It requires React Native `0.75` or newer.
 
 **Installation**:
 ```bash
@@ -58,9 +128,9 @@ const db = await createRxDatabase({
 });
 ```
 
-### Expo Go
+### Expo
 
-If you are using Expo, use the official `expo-sqlite` module.
+When you use Expo, use the official `expo-sqlite` module. It is included in Expo Go, so you do not need a development build.
 
 **Installation**:
 ```bash
@@ -89,7 +159,7 @@ const db = await createRxDatabase({
 
 ## React Integration
 
-RxDB is deeply integrated with React. It provides hooks that make fetching data and subscribing to changes effortless.
+RxDB comes with React hooks that fetch data and subscribe to changes.
 
 ### 1. Provide the Database
 Wrap your application with the `RxDatabaseProvider`.
@@ -136,8 +206,8 @@ function TodoList() {
 ```
 
 ### 3. Signals (Performance Mode)
-For high-performance applications with frequent data updates, re-rendering the entire React component might be too slow.
-RxDB supports **Signals** (via `@preact/signals-react` or similar) to pinpoint updates directly to the DOM nodes.
+For applications with frequent data updates, re-rendering the entire React component might be too slow.
+RxDB supports **Signals** (via `@preact/signals-react` or similar) so that only the parts of the UI that depend on the changed value are updated.
 
 ```tsx
 // Set the reactivity factory when creating the database
@@ -155,23 +225,22 @@ const db = await createRxDatabase({
 const signals = db.todos.find().$$; // Returns a Signal<Doc[]>
 ```
 
-Using signals allows you to update only the specific text node that changed, keeping your UI running at 60fps even with massive data flux.
-
 ## Sync with Backend
 
 A local database alone is useful. But most real-world apps also have to sync their data with a backend.
-RxDB provides a robust [replication](./replication.md) protocol that can sync with **any backend**.
+RxDB has a [replication](./replication.md) protocol that can sync with **any backend**.
 
 It has dedicated plugins for popular backend solutions:
 - **[Supabase / Postgres](./replication-supabase.md)**
 - **[Firebase / Firestore](./replication-firestore.md)**
+- **[MongoDB](./replication-mongodb.md)**
 - **[GraphQL](./replication-graphql.md)**
 - **[CouchDB](./replication-couchdb.md)**
 
 For custom backends, you can implement the **[simple HTTP replication](./replication-http.md)** protocol.
 
 ### Example: Sync with Supabase
-Syncing is set-and-forget. You start the replication, and RxDB handles the rest (pulling changes, pushing writes, handling [conflict resolution](./transactions-conflicts-revisions.md)).
+You start the replication once, and RxDB pulls the changes of the server, pushes the local writes, and handles the [conflict resolution](./transactions-conflicts-revisions.md).
 
 ```ts
 import { replicateSupabase } from 'rxdb/plugins/replication-supabase';
@@ -186,7 +255,7 @@ const replicationState = replicateSupabase({
 });
 ```
 
-Because RxDB handles the sync layer, you can build your app as if it were a purely local application. All reads and writes happen against the local SQLite database instantly, while the [SQLite sync](./articles/sqlite-sync.md) with your backend happens in the background. This is the essence of **Local-First** development.
+Because RxDB handles the sync layer, you can build your app as if it were a purely local application. All reads and writes happen against the local database, while the [SQLite sync](./articles/sqlite-sync.md) with your backend happens in the background. This is the essence of **Local-First** development.
 
 ## Comparison with Alternatives
 
@@ -196,36 +265,51 @@ In the following you can see how RxDB compares to the most common React Native s
 |:--- |:--- |:--- |:--- |:--- |:--- |:--- |:--- |
 | **Type** | Key-Value Store | Key-Value Store | Relational (SQL) | ORM on SQLite | Object Store | Cloud Document Store | **NoSQL Document Store** |
 | **Reactivity** | ❌ None | ⚠️ Per-key listeners | ❌ Manual events | ✅ Observables | ✅ Local listeners | ✅ Real-time listeners | ✅ **Hooks / Signals / RxJS** |
-| **Persistence** | ✅ File (Slow) | ✅ File (memory-mapped) | ✅ File (Generic) | ✅ SQLite | ✅ Custom File | ⚠️ Partial Cache | ✅ **SQLite / File** |
-| **Sync** | ❌ Manual | ❌ Manual | ❌ Manual | ⚠️ Client primitives only | ❌ Shut down 2025 | ✅ Firebase only | ✅ **Any Backend** |
+| **Persistence** | ✅ File (Slow) | ✅ File (memory-mapped) | ✅ File | ✅ SQLite | ✅ Custom File | ⚠️ Cache | ✅ **SQLite / File** |
+| **Sync** | ❌ Manual | ❌ Manual | ❌ Manual | ⚠️ Client protocol only | ❌ Shut down 2025 | ✅ Firebase only | ✅ **Any Backend** |
 | **Query Engine** | ❌ None | ❌ None | ✅ SQL Strings | ✅ Query builder | ✅ Custom API | ✅ Limited | ✅ **Mango JSON Query** |
 | **Schema** | ❌ None | ❌ None | ✅ SQL Schema | ✅ Schema + Models | ✅ Class Schema | ❌ Loose | ✅ **[JSON Schema](./rx-schema.md)** |
-| **Migration** | ❌ Manual | ❌ Manual | ❌ Manual SQL | ✅ Migration API | ✅ Migration API | ❌ None | ✅ **Automatic** |
+| **Migration** | ❌ Manual | ❌ Manual | ❌ Manual SQL | ✅ Migration API | ✅ Migration API | ❌ None | ✅ **[Migration strategies](./migration-schema.md)** |
 
 ### Summary
-- **AsyncStorage**: Good for simple key-value pairs like settings and flags. On Android it stores everything in one SQLite-backed store with a default total size limit of `6 MB` and a read limit of about `2 MB` per entry ([known limits](https://react-native-async-storage.github.io/async-storage/docs/limits/)). Too slow and too limited for document data.
-- **MMKV**: [react-native-mmkv](https://github.com/mrousavy/react-native-mmkv) is a fast, synchronous key-value store that uses JSI to skip the React Native bridge. It is a good AsyncStorage replacement for settings. But it is not a database: there are no queries, no indexes, and no sync.
-- **SQLite**: Great foundation, but requires writing raw SQL and manual [reactivity](./reactivity.md)/sync. RxDB uses it as a [storage layer](./rx-storage-sqlite.md) instead.
-- **WatermelonDB**: [WatermelonDB](https://watermelondb.dev/) is a reactive ORM on top of SQLite, built for large datasets with lazy loading, and it performs well at that job. Its sync feature only ships the client-side primitives, so you have to design and implement the pull/push endpoints on your backend yourself, and the relational schema requires hand-written migrations.
-- **Realm**: Fast object store, but MongoDB deprecated it in September 2024 and shut down the Device Sync service on September 30, 2025 ([deprecation notice](https://www.mongodb.com/community/forums/t/atlas-device-sync-end-of-life-and-deprecation/296687), [community discussion](https://github.com/realm/realm-swift/discussions/8680)). The local database lives on as open source, but without sync you should not start new projects on it. The [Realm migration guide](./articles/realm-to-rxdb-migration.md) shows how to move to RxDB.
-- **Firestore**: Easy networked DB, but poor offline support (cannot start offline), vendor lock-in, and latency issues. RxDB can [replicate with Firestore](./replication-firestore.md) so that reads and writes stay local.
-- **RxDB**: Combines the performance of local SQLite with the ease of NoSQL, automatic reactivity, and backend-agnostic synchronization.
+
+All numbers and quotes in this section were checked on December 9, 2026.
+
+- **AsyncStorage**: Good for simple key-value pairs like settings and flags. On Android its "total storage size is capped at 6 MB by default" and a single entry "cannot be larger than 2 MB" ([known limits](https://react-native-async-storage.github.io/2.0/advanced/Limits/)). Too slow and too limited for document data.
+- **MMKV**: [react-native-mmkv](https://github.com/mrousavy/react-native-mmkv) is a fast, synchronous key-value store that uses JSI instead of the React Native bridge. It is a good AsyncStorage replacement for settings. But it is not a database: there are no queries, no indexes, and no sync.
+- **SQLite**: A great foundation, but you write raw SQL and build the [reactivity](./reactivity.md) and the sync yourself. Common libraries are [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/) and [op-sqlite](https://github.com/OP-Engineering/op-sqlite). RxDB uses SQLite as a [storage layer](./rx-storage-sqlite.md) instead.
+- **WatermelonDB**: [WatermelonDB](https://watermelondb.dev/) is a reactive ORM on top of SQLite, built for large datasets with lazy loading, and it performs well at that job. For sync, its documentation says that it "is only a local database" and that "you need to bring your own backend" ([sync docs](https://watermelondb.dev/docs/Sync/Intro)). The latest release is `0.28` from April 7, 2025, and the last commit on the `master` branch is from August 11, 2025, . The [WatermelonDB repository](https://github.com/Nozbe/WatermelonDB) has `11,802` GitHub stars and [RxDB](https://github.com/pubkey/rxdb) has `23,449`. See the [WatermelonDB comparison](./articles/alternatives/watermelondb-alternative.md).
+- **Realm**: A fast object store, but MongoDB deprecated the Atlas Device SDKs in September 2024, and "Device Sync has reached its end-of-life status" and was removed on September 30, 2025 ([deprecation notice](https://www.mongodb.com/docs/atlas/app-services/sync/device-sync-deprecation/)). The on-device database "continues to exist as an open source project", but without sync you should not start new projects on it. The last commit on the `main` branch of [realm-js](https://github.com/realm/realm-js) is from October 16, 2025, . The [Realm migration guide](./articles/realm-to-rxdb-migration.md) shows how to move to RxDB.
+- **PowerSync**: [PowerSync](https://www.powersync.com/) pairs a local SQLite database with a sync service for Postgres and MongoDB, with MySQL and SQL Server in beta ([overview](https://docs.powersync.com/intro/powersync-overview)). It is a good fit when you have one of these backends and want a managed service. You query with SQL strings and you depend on the sync service. See the [PowerSync comparison](./articles/alternatives/powersync-alternative.md).
+- **Firestore**: A hosted document database that is easy to start with. Its offline mode is a cache with a default size of `100 MB` on mobile, and "it's last write wins" on conflicts ([offline data docs](https://firebase.google.com/docs/firestore/manage-data/enable-offline)). RxDB can [replicate with Firestore](./replication-firestore.md) so that reads and writes stay local. See the [Firestore comparison](./articles/firestore-alternative.md).
+- **RxDB**: A NoSQL document database with observable queries, a JSON schema, and replication with any backend. Its downside in React Native is that the production storages are part of the paid [Premium Plugins](/premium/).
 
 Performance claims are cheap. You can find measured numbers for the different RxDB storages on the [RxStorage performance page](./rx-storage-performance.md), and it is recommended to run your own measurements with the access patterns of your app.
 
+## When RxDB Is Not the Right Choice
+
+- **You only store settings**: Use MMKV or AsyncStorage. A database is more than you need.
+- **You need SQL**: When your data is strongly relational and you want joins and SQL transactions on the device, use SQLite directly or with an ORM.
+- **Your app is online-only**: When the app has no offline requirement and the server renders the truth, a plain API client with a cache is simpler.
+- **You have no budget for the storage**: The free trial storage is limited to `500` documents. When a paid storage is not an option, pick a fully free library.
+
 ## FAQ
 
-For small key-value data like settings, AsyncStorage or MMKV are enough. When your app stores documents, needs queries and indexes, or has to work offline, you have to use a real database. **[RxDB](./rx-database.md)** combines local SQLite persistence with automatic reactivity and [replication](./replication.md) to any backend, which is why it fits most offline-first React Native apps.
+For small key-value data like settings, AsyncStorage or MMKV are enough. For relational data that stays on the device, use SQLite. When your app stores documents, has to work offline, and has to sync with a backend, **[RxDB](./rx-database.md)** fits because it combines local persistence with observable queries and [replication](./replication.md) to any backend.
 
-Yes. RxDB runs in Expo apps with the `expo-sqlite` adapter of the **[SQLite RxStorage](./rx-storage-sqlite.md)**, and for the best performance you can use the **[Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md)** which bypasses the React Native bridge. Both work with the managed Expo workflow.
+Yes. The Expo documentation lists RxDB in its [local-first guide](https://docs.expo.dev/guides/local-first/) and states that "RxDB works with Expo using the SQLite storage adapter, which wraps `expo-sqlite`". For higher performance you can use the **[Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md)**. The [Expo database guide](./articles/expo-database.md) has the details.
 
-No. AsyncStorage is an unencrypted key-value store without queries, indexes, or schemas. On Android its default total size limit is `6 MB` ([known limits](https://react-native-async-storage.github.io/async-storage/docs/limits/)), so storing your app's documents in it will bite back as soon as the dataset grows. Use it for settings and use a **[database](./rx-database.md)** for data.
+The RxDB core, the React hooks, and all replication plugins are open source under the Apache 2.0 license. The storages that are made for production in React Native, the [SQLite RxStorage](./rx-storage-sqlite.md) and the [Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md), are part of the paid [Premium Plugins](/premium/). The free trial storage is limited to `500` documents and is made for evaluation.
 
-MongoDB deprecated Realm in September 2024 and shut down its Device Sync service on September 30, 2025, so new projects should not be started on it. **[RxDB](./rx-database.md)** is the closest replacement because it is also a local, reactive, object-like database, and its [Sync Engine](./replication.md) works with your own backend instead of a proprietary cloud. The **[Realm migration guide](./articles/realm-to-rxdb-migration.md)** describes the migration path.
+No. AsyncStorage is an unencrypted key-value store without queries, indexes, or schemas. On Android its total storage size "is capped at 6 MB by default" ([known limits](https://react-native-async-storage.github.io/2.0/advanced/Limits/)), so storing your app's documents in it will bite back as soon as the dataset grows. Use it for settings and use a **[database](./rx-database.md)** for data.
 
-Yes. The RxDB [replication protocol](./replication.md) is backend-agnostic and only requires you to expose pull and push handlers, for example over the [simple HTTP replication](./replication-http.md). There are also prebuilt plugins for [Supabase](./replication-supabase.md), [Firestore](./replication-firestore.md), [GraphQL](./replication-graphql.md), and [CouchDB](./replication-couchdb.md).
+MongoDB deprecated the Atlas Device SDKs in September 2024 and removed Device Sync on September 30, 2025, so new projects should not be started on it. **[RxDB](./rx-database.md)** is the closest replacement because it is also a local, reactive, object-like database, and its [Sync Engine](./replication.md) works with your own backend instead of a proprietary cloud. The **[Realm migration guide](./articles/realm-to-rxdb-migration.md)** describes the migration path.
+
+Yes. The storages use libraries that are built for it: `react-native-nitro-sqlite` is a Nitro Module, and `expo-sqlite` and `expo-file-system` are Expo modules. This matters because React Native `0.82` is "the first React Native that runs entirely on the New Architecture" ([release post](https://reactnative.dev/blog/2025/10/08/react-native-0.82)).
+
+Yes. The RxDB [replication protocol](./replication.md) is backend-agnostic and only requires you to expose pull and push handlers, for example over the [simple HTTP replication](./replication-http.md). There are also prebuilt plugins for [Supabase](./replication-supabase.md), [Firestore](./replication-firestore.md), [MongoDB](./replication-mongodb.md), [GraphQL](./replication-graphql.md), and [CouchDB](./replication-couchdb.md).
 
 ---
 
 **Ready to start?**
-Check out the **[React Native Example Project](https://github.com/pubkey/rxdb/tree/master/examples/react-native)** or read the **[Quickstart Guide](./quickstart.md)**.
+Check out the **[React Native Example Project](https://github.com/pubkey/rxdb/tree/master/examples/react-native)**, the **[Expo database guide](./articles/expo-database.md)**, or read the **[Quickstart Guide](./quickstart.md)**.

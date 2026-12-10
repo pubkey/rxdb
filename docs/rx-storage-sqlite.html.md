@@ -1,6 +1,6 @@
 # RxDB SQLite RxStorage for Hybrid Apps
 
-> Unlock seamless persistence with SQLite RxStorage. Explore usage in hybrid apps, compare performance, and leverage advanced features like attachments.
+> The SQLite RxStorage stores RxDB data in SQLite on Node.js, Electron, React Native, and Capacitor. See the setup, the adapters, and the performance.
 
 import { PerformanceChart } from '@site/src/components/performance-chart';
 import { PERFORMANCE_DATA_NODE, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
@@ -11,9 +11,9 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # SQLite RxStorage
 
-This [RxStorage](./rx-storage.md) is based on [SQLite](https://www.sqlite.org/index.html) and is made to work with **Node.js**, [Electron](./electron-database.md), [React Native](./react-native-database.md) and [Capacitor](./capacitor-database.md) or SQLite via webassembly in the browser. It can be used with different so called `sqliteBasics` adapters to account for the differences in the various SQLite bundles and libraries that exist.
+The **SQLite RxStorage** is an [RxStorage](./rx-storage.md) that stores the data of [RxDB](https://rxdb.info/) in a [SQLite](https://www.sqlite.org/index.html) database. It is made to work with **Node.js**, [Electron](./electron-database.md), [React Native](./react-native-database.md) and [Capacitor](./capacitor-database.md) or SQLite via webassembly in the browser. It can be used with different so called `sqliteBasics` adapters to account for the differences in the various SQLite bundles and libraries that exist.
 
-SQLite is a natural fit for RxDB because most platforms - Android, iOS, Node.js, and beyond - already ship with a built-in SQLite engine, delivering robust performance and minimal setup overhead. Its proven reliability, having powered countless applications over the years, ensures a battle-tested foundation for local data. By placing RxDB on top of SQLite, you gain advanced features suited for building interactive, [offline-capable](./offline-first.md) UI apps: [real-time queries](./rx-query.md#observe), reactive state updates, [conflict handling](./transactions-conflicts-revisions.md), [data encryption](./encryption.md), and straightforward [schema management](./rx-schema.md). This combination offers a unified NoSQL-like experience without sacrificing the speed and broad availability that SQLite brings.
+SQLite fits RxDB because most platforms already ship with it. Android and iOS have a built-in SQLite engine and Node.js has the `node:sqlite` module, so you do not have to bundle another database engine into your app. On top of SQLite, RxDB adds what you need for interactive, [offline-capable](./offline-first.md) apps: [realtime queries](./rx-query.md#observe), [conflict handling](./transactions-conflicts-revisions.md), [data encryption](./encryption.md), [schema management](./rx-schema.md), and [replication](./replication.md) with your backend.
 
 ## Performance comparison with other storages
 

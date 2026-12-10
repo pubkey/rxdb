@@ -1,6 +1,6 @@
 # Encryption - Secure Local Data at Rest in JavaScript
 
-> Explore RxDB's 🔒 encryption plugin for enhanced data security in web and native apps, featuring password-based encryption and secure storage.
+> Encrypt document fields in RxDB before they are written to disk. Learn how the encryption plugin works with IndexedDB, OPFS, and SQLite, and where its limits are.
 
 import {Steps} from '@site/src/components/steps';
 import {PremiumBlock} from '@site/src/components/premium-block';
@@ -15,7 +15,7 @@ import {EncryptionLogo} from '@site/src/components/animations/encryption-logo';
 
 # Encrypted Local Storage with RxDB
 
-The RxDB encryption plugin empowers developers to fortify their applications' data security. It seamlessly integrates with [RxDB](https://rxdb.info/), allowing for the secure storage and retrieval of documents by **encrypting them with a password**. With encryption and decryption processes handled internally, it ensures that sensitive data remains confidential, making it a valuable tool for building robust, privacy-conscious applications. The encryption works on all RxDB supported devices types like the **[browser](./articles/browser-database.md)**, **[ReactNative](./react-native-database.md)** or **[Node.js](./nodejs-database.md)**.
+With the **encryption plugin**, [RxDB](https://rxdb.info/) encrypts the fields of a document **with a password** before they are written to the storage, and decrypts them when the document is read. You list the fields as `encrypted` in the [schema](./rx-schema.md) and set a `password` when you create the [RxDatabase](./rx-database.md). The data on the disk of the device is then not readable without the password. The encryption works on all platforms that RxDB supports, like the **[browser](./articles/browser-database.md)**, **[React Native](./react-native-database.md)**, or **[Node.js](./nodejs-database.md)**.
 
 Encrypting client-side stored data in RxDB offers numerous advantages:
 - **Enhanced Security**: In the unfortunate event of a user's device being stolen, the encrypted data remains safeguarded on the hard drive, inaccessible without the correct password.

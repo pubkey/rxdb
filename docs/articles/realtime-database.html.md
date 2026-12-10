@@ -26,7 +26,7 @@ Only the first one is a hard technical guarantee. The other two are architectura
 
 ## Realtime as in Realtime Computing
 
-When "normal" developers hear the word "realtime", they think of **Real-time computing (RTC)**. Real-time computing is a type of computer processing that **guarantees specific response times** for tasks or events, crucial in applications like industrial control, automotive systems, and aerospace. It relies on specialized operating systems (RTOS) to ensure predictability and low latency. Real-time responses are often understood to be in the order of milliseconds, and sometimes microseconds.
+When "normal" developers hear the word "realtime", they think of **Real-time computing (RTC)**. Real-time computing is a type of computer processing that **guarantees specific response times** for tasks or events. It is used in industrial control, automotive systems, and aerospace, and it relies on specialized operating systems (RTOS) to ensure predictability and low latency. Real-time responses are often understood to be in the order of milliseconds, and sometimes microseconds.
 
 The field splits the guarantee into three levels:
 
@@ -34,10 +34,10 @@ The field splits the guarantee into three levels:
 - **Firm real-time**: A missed deadline makes the result worthless, but the system survives it. A frame that arrives too late for the current video frame is dropped.
 - **Soft real-time**: A missed deadline degrades quality. Audio that stutters, a video call that lags.
 
-Consider the role of real-time computing in car airbags: sensors detect collision force, swiftly process the data, and immediately decide to deploy the airbags within milliseconds. Such rapid action is imperative for safeguarding passengers. The controlling chip has to **guarantee a certain response time**, so it has to operate in "realtime".
+Consider the role of real-time computing in car airbags: sensors detect the collision force, the controller processes the data, and it decides to deploy the airbags within milliseconds. A late decision is a failed one. The controlling chip has to **guarantee a certain response time**, so it has to operate in "realtime".
 
 But when people talk about **realtime databases**, especially in the web-development world, they almost never mean realtime as in realtime computing. They mean something else.
-In fact, with any programming language that runs on end user devices, it is not even possible to build a "real" realtime database. A program, like a JavaScript ([browser](./browser-database.md) or [Node.js](../nodejs-database.md)) process, can be halted by the operating system's task manager at any time and therefore it will never be able to guarantee specific response times.
+With any programming language that runs on end user devices, it is not even possible to build a "real" realtime database. A program, like a JavaScript ([browser](./browser-database.md) or [Node.js](../nodejs-database.md)) process, can be halted by the operating system's task manager at any time and therefore it will never be able to guarantee specific response times.
 
 In the browser the gap is even wider than the operating system's scheduler. Chrome throttles chained timers in hidden tabs to [one check per minute after the page has been hidden for five minutes](https://developer.chrome.com/blog/timer-throttling-in-chrome-88), and a garbage collection pause or a long task on the main thread can block your code for hundreds of milliseconds. To build a realtime computing database, you would need a realtime capable operating system.
 
@@ -160,7 +160,7 @@ await db.heroes.find({
 myDocument.firstName$.subscribe(newName => console.log('name is: ' + newName));
 ```
 
-A competent realtime application is engineered to offer feedback or results swiftly, ideally within milliseconds. A data modification should be processed in under **16 milliseconds** (since 1 second divided by 60 frames equals 16.66ms) to ensure users do not perceive any lag from input to visualization. RxDB uses the [EventReduce algorithm](https://github.com/pubkey/event-reduce) to stay below that budget. Instead of re-running the query against the storage on every write, EventReduce calculates the new result set from the previous result set plus the change event, using a [binary decision tree](https://github.com/pubkey/binary-decision-diagram). This works with `limit` and `skip` queries too. But it can never assure fixed response times as a "realtime computing database" would.
+A realtime application has to show the result of a change within milliseconds. A data modification should be processed in under **16 milliseconds** (since 1 second divided by 60 frames equals 16.66ms) to ensure users do not perceive any lag from input to visualization. RxDB uses the [EventReduce algorithm](https://github.com/pubkey/event-reduce) to stay below that budget. Instead of re-running the query against the storage on every write, EventReduce calculates the new result set from the previous result set plus the change event, using a [binary decision tree](https://github.com/pubkey/binary-decision-diagram). This works with `limit` and `skip` queries too. But it can never assure fixed response times as a "realtime computing database" would.
 
 The 16ms budget is also the reason why the two other meanings of realtime matter here. A query that has to cross the network can never hit it. This is what the [optimistic UI](./optimistic-ui.md) pattern and the [local-first](./local-first-future.md) architecture are about: the write goes to the local database first, the UI re-renders from local state, and the replication happens in the background.
 
@@ -256,7 +256,7 @@ This is not a Google-specific problem. Every managed realtime database shares th
 
 ## When a Hosted Realtime Backend Still Makes Sense
 
-Be honest about the cases where the hosted option wins:
+In these cases the hosted option wins:
 
 - **You need a backend today.** A managed service ships auth, hosting and functions with it. RxDB is a client-side database, and it expects you to have or build an endpoint to sync with.
 - **The data is not per-user.** A public leaderboard or a live dashboard read by many and written by few has little use for a full local database.
@@ -275,7 +275,13 @@ Check these five things before you commit, in this order:
 4. **The cost model.** Calculate the bill for the read pattern of your app, not for its storage size. Realtime listeners multiply reads.
 5. **The exit.** Check what it takes to move the data somewhere else, and whether the client code survives a backend change. With RxDB, [switching storages is a configuration change, not a rewrite](../rx-storage.md), and the backend is behind a handler function you wrote.
 
+## FAQ
+
 A realtime database is a database that pushes data changes to connected clients as they happen, instead of making the clients poll for updates. In modern web development the word does not refer to realtime computing with hard millisecond guarantees, but to push-based replication over a persistent connection such as a [WebSocket](./websockets-sse-polling-webrtc-webtransport.md). Architectures like the **[RxDB Sync Engine](../replication.md)** let frontends keep a live, reactive UI state without periodic HTTP polling.
+
+The client opens a persistent connection to the server, in most cases a [WebSocket](./websockets-sse-polling-webrtc-webtransport.md). When a document changes, the server sends an event over that connection, and the client updates its local state and the UI. A complete implementation also stores a checkpoint on the client, so that after a disconnect it can pull the changes it missed before it listens to live events again.
+
+It depends on where the query runs. A read against a hosted realtime database is a network round trip, unless the SDK has the data in its cache. A read against a local database like RxDB is a storage access on the device. In the [RxDB storage measurements](../rx-storage-performance.md), 50 lookups by id take 7.9 ms on IndexedDB, which is 0.16 ms per document.
 
 No. Real-time computing guarantees a maximum response time and needs a real-time operating system to do it. A realtime database in the web sense guarantees nothing about response times, it only promises that changes are streamed to clients instead of being polled. Any database that runs inside a JavaScript process can be paused by the operating system's scheduler or by garbage collection, so hard guarantees are not possible there.
 
@@ -298,4 +304,4 @@ No. WebSockets are the most common transport, but Server-Sent-Events, long-polli
 - Compare the [realtime transport protocols](./websockets-sse-polling-webrtc-webtransport.md)
 - Learn about the [downsides of offline-first](../downsides-of-offline-first.md) before you commit
 - Look at the [Firebase Realtime Database alternative](./firebase-realtime-database-alternative.md) and the [Firestore alternative](./firestore-alternative.md) pages
-- Join the conversation at [RxDB Chat](/chat/), and leave a star ⭐ at the [RxDB GitHub repo](/code/)
+- Join the conversation at [RxDB Chat](/chat/), and read the code at the [RxDB GitHub repo](/code/)

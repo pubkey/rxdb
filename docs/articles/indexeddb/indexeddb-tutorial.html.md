@@ -1,6 +1,6 @@
-# IndexedDB Tutorial - How to Use IndexedDB, Its Limits, and RxDB
+# IndexedDB Tutorial - How to Use the Browser Database API With Examples
 
-> Learn how to use IndexedDB with a step-by-step tutorial, understand where it falls short, and see how RxDB adds queries, reactivity, and sync on top.
+> IndexedDB tutorial with examples you can paste into the browser console. Open a database, create indexes, read and write records, and learn the limits.
 
 import {Steps} from '@site/src/components/steps';
 import {Faq, FaqItem} from '@site/src/components/faq';

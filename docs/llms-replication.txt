@@ -1961,6 +1961,7 @@ that runs in the cloud:
         videoId="bBA9rUdqmgY"
         title="Create MongoDB Atlas Server"
         duration="19:55"
+        uploadDate="2022-09-20"
     />
 </center>
 
@@ -3095,7 +3096,7 @@ import {ReplicationPushPull} from '@site/src/components/animations/replication-p
 
 ## RxDB's realtime Sync Engine for Local-First Apps
 
-The RxDB Sync Engine provides the ability to sync the database state in **realtime** between the clients and the server.
+The **RxDB Sync Engine** is the replication protocol of [RxDB](https://rxdb.info/). It syncs the database state in **realtime** between the clients and the server: writes on the client are pushed to the backend, and changes from the backend are pulled to the client.
 
 The backend server does not have to be an RxDB instance; you can build a replication with **any infrastructure**.
 For example you can replicate with a [custom GraphQL endpoint](./replication-graphql.md) or an [HTTP server](./replication-http.md) on top of a PostgreSQL or MongoDB database.

@@ -1,119 +1,175 @@
-# JSON-Based Databases - Why NoSQL and RxDB Simplify App Development
+# JSON-Based Databases - JSON vs SQL, Document Stores, and JSON Columns
 
-> Dive into how JSON-based databases power modern UI-centric apps, why NoSQL often outperforms SQL for dynamic data, how SQLite accommodates JSON, and why RxDB delivers a seamless offline-first solution for JavaScript with advanced JSON features.
+> What a JSON-based database is, how it differs from a JSON file and from SQL tables, how PostgreSQL, MySQL, SQLite and MongoDB store JSON, and how RxDB stores JSON documents on the client.
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {CenteredImage} from '@site/src/components/centered-image';
 
-# JSON-Based Databases: Why NoSQL and RxDB Simplify App Development
+# JSON-Based Databases
 
-Modern applications handle highly dynamic, often deeply nested data structures, commonly represented in **JSON**. Whether you're building a real-time dashboard or a fully offline mobile app, storing and querying data in a JSON-friendly way can reduce overhead and coding complexity. This is where **JSON-based databases** (often part of the **NoSQL** family) come into play, letting you store objects in the same format they're used in your code, eliminating the schema wrangling that can come with a strict relational design.
+A JSON-based database stores each record as a JSON document instead of a row in a table. A document can contain nested objects and arrays, so one record holds data that a relational database would spread over several tables. Most JSON-based databases are NoSQL document stores like MongoDB, CouchDB, or [RxDB](/). Relational databases like PostgreSQL, MySQL, and SQLite can store JSON as well, in a column next to their normal columns.
 
-Below, we explore why JSON-based databases naturally align with **NoSQL** principles, how relational engines (like PostgreSQL or SQLite) handle JSON columns, the pitfalls of storing data in a single plain JSON text file, and the ways [RxDB](https://rxdb.info/) stands out as an offline-first JSON solution for JavaScript developers, complete with advanced features like JSON-Schema and JSON-key-compression.
+This page explains the difference between a JSON file and a database, compares JSON documents with SQL tables, shows how the common databases store JSON, and shows how RxDB stores JSON documents inside of a JavaScript app.
 
-## Why JSON-Based Databases Are Typically NoSQL
+## What JSON Is
 
-### Document-Oriented by Nature
+JSON is a text format for data. It is defined in [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259) from December 2017, which states: "JSON can represent four primitive types (strings, numbers, booleans, and null) and two structured types (objects and arrays)." There is no date type, no binary type, and no reference from one document to another. A database that stores JSON has to add these things on top, or leave them to the application.
 
-When your data is stored as JSON, each record or document can hold nested arrays and sub-objects with no forced table schema. NoSQL solutions such as [MongoDB](../rx-storage-mongodb.md), [CouchDB](../replication-couchdb.md), [Firebase](../replication-firestore.md), and **RxDB** store and retrieve these documents in their “raw” JSON form. This model integrates smoothly with how front-end applications already handle data, minimizing transformations and improving developer productivity.
+## JSON vs. Database: Why a Plain JSON File is a Problem {#json-vs-database---why-a-plain-json-text-file-is-a-problem}
 
-### Flexible, Schema-Agnostic
+JSON is a data format. A database is a system that stores, indexes, and queries data. The two are not alternatives, because a database can use JSON as its format. The real comparison is between a plain JSON file and a database.
 
-Traditional SQL tables enforce rigid column definitions and demand explicit schema migrations when you add or rename a field. By contrast, NoSQL solutions accept more dynamic data structures, allowing changes on the fly. This means a front-end developer can add a new field to a JSON object for a new feature without the friction of redefining or migrating a database schema. While this is possible, it is often not recommended.
+Storing the whole state of an app in one JSON file works for a config file or a few hundred records. It stops working when the data grows:
 
-### Aligned With Evolving User Interfaces
+| | Plain JSON file | Database |
+| --- | --- | --- |
+| Read one record | Parse the whole file | Read one record by its key |
+| Find records by a field | Scan every record | Use an index |
+| Change one record | Rewrite the whole file | Write one record |
+| Two writers at the same time | The last write overwrites the other | Transactions or revisions |
+| Crash during a write | The whole file can be broken | The write is atomic |
+| Memory | The whole file is in memory | Only what the query returns |
 
-As modern UIs frequently manipulate deeply nested or changing data, developers find it easier to store whole objects directly, saving time that might otherwise be spent performing complex joins or normalizing data. For instance, frameworks like [React](./react-database.md), [Vue](./vue-database.md), or [Angular](./angular-database.md) are inherently comfortable with nested JSON structures, which map more directly toNoSQL’s “document” approach than to relational tables.
+The same is true for a JSON string in [localStorage](./localstorage.md). Each change stringifies and writes the full dataset again.
 
-## Is NoSQL “Better” Than SQL?
+## JSON Documents vs. SQL Tables {#why-json-based-databases-are-typically-nosql}
 
-It depends on your application. **SQL** remains exceptional for complex aggregations, enforced relationships, and sophisticated transaction handling. But **NoSQL** is often more intuitive and easier to maintain for “document-first” applications that:
+| | JSON document database (NoSQL) | Relational database (SQL) |
+| --- | --- | --- |
+| Unit of data | Document with nested objects and arrays | Row with flat columns |
+| Schema | Optional or defined per collection | Required per table |
+| Related data | Embedded in the document | Other tables, combined with joins |
+| Query language | Query objects or an API of the database | SQL |
+| Schema changes | New fields can be added per document | `ALTER TABLE` migration |
+| Constraints | Mostly in the application | Foreign keys, unique, check |
+| Fits | Data that is read and written as one object | Many relations and aggregations |
 
-- Thrive on flexible or rapidly evolving data models.
-- Rely on hierarchical or nested JSON objects.
-- Avoid multi-table joins.
-- Require easy horizontal scaling for large sets of documents.
+JSON-based databases are mostly NoSQL because of the first row. A document already is the nested structure that the application code works with. A user with an address and a list of orders is one document, where a relational schema needs three tables and two joins to build the same object. Frontend frameworks like [React](./react-database.md), [Vue](./vue-database.md), or [Angular](./angular-database.md) keep their state as nested objects, so a document maps to the state without a conversion step.
 
-Relational databases are still a top choice for many enterprise back-ends, especially when advanced analytics or strongly enforced referential integrity is needed. But if your application is predominantly storing and manipulating JSON documents (e.g., user profiles, real-time chat logs, embedded items), a JSON-based or document-oriented approach can greatly reduce friction during development.
+The flexibility has a price. When each document can have different fields, the checks move into the application code. Most document databases therefore add an optional schema, and using it is recommended.
 
-## When to Prefer SQL Instead of JSON/NoSQL
-NoSQL solutions such as JSON-based document stores provide a natural fit for flexible, nested data in UI-heavy applications. However, certain scenarios may benefit more from a **SQL** solution:
-1. **Complex Relationships**: If your data demands intricate joins across multiple entities (e.g., many-to-many relationships that can’t easily be embedded in a single document), a well-structured relational schema can simplify queries.
-2. **Strong Integrity and Constraints**: SQL excels at enforcing constraints such as foreign keys, unique constraints, and advanced triggers. If your system needs strict data validation and complex business logic within the database, SQL might prove more robust.
-3. **High-End Analytical Queries**: Relational databases can handle sophisticated aggregations, groupings, and joins more efficiently. If your app frequently runs advanced SQL queries, a NoSQL approach may complicate or slow down analytics.
-4. **Legacy Integration**: Many enterprise systems are built around existing relational schemas. A purely NoSQL approach might mean rewriting or bridging systems that are heavily reliant on SQL constraints and transformations.
-5. **Transaction Handling**: While many NoSQL solutions have improved transaction support, it can still lag behind well-established SQL transaction models. If ACID properties and multi-operation atomicity are paramount, you might prefer a tried-and-true relational engine.
+## When to Prefer SQL Instead of JSON {#when-to-prefer-sql-instead-of-jsonnosql}
 
-In short, if you prioritize advanced relational queries, robust constraints, or complex business rules at the database level, SQL remains a powerful, and possibly superior, choice. For user-centric, fast-evolving JSON data, though, NoSQL or JSON-based solutions often reduce the friction of frequent schema changes.
+Neither model is better in general. Prefer a relational schema when one of these points applies:
 
-## Storing JSON in Traditional SQL Databases
+1. **Many relations.** Many-to-many relationships that cannot be embedded in one document are easier to query with joins.
+2. **Constraints in the database.** Foreign keys, unique constraints, and triggers enforce rules that a document store leaves to the application.
+3. **Analytical queries.** Groupings and aggregations over many tables are what SQL engines are built for.
+4. **Existing systems.** When the rest of the company already runs on a relational schema, a second data model adds work.
+5. **Transactions over many records.** Relational engines have mature multi-statement transactions.
 
-### JSON Columns in PostgreSQL or MySQL
+Prefer JSON documents when the data is read and written as whole objects, when the structure changes often, or when the data has to be [synced to clients](../replication.md) and used [offline](../offline-first.md).
 
-To accommodate the demand for flexible data, several SQL engines (notably **PostgreSQL** and MySQL) introduced support for **JSON** columns. PostgreSQL offers the `JSON` and `JSONB` types, enabling developers to store raw JSON in a column. You can also index specific paths within the JSON to speed lookups on nested fields:
+## How Databases Store JSON {#storing-json-in-traditional-sql-databases}
+
+| Database | Type | How JSON is stored | Limit of one document |
+| --- | --- | --- | --- |
+| [MongoDB](https://www.mongodb.com/docs/manual/core/document/) | Document store, server | BSON, a binary representation of JSON with more data types | 16 mebibytes, 100 levels of nesting |
+| [PostgreSQL](https://www.postgresql.org/docs/current/datatype-json.html) | Relational, server | `json` (exact copy of the text) or `jsonb` (decomposed binary format) | not stated on the linked page |
+| [MySQL](https://dev.mysql.com/doc/refman/8.4/en/json.html) | Relational, server | Native `JSON` type in an internal binary format | Value of `max_allowed_packet` |
+| [SQLite](https://www.sqlite.org/json1.html) | Relational, embedded | Ordinary text, or a JSONB blob since version 3.45.0 | not stated on the linked page |
+| [RxDB](/) | Document store, client | JSON documents in a browser or device storage | Depends on the [storage](../rx-storage.md) |
+
+The sources are the linked documentation pages, checked on December 10, 2026.
+
+### JSON Columns in PostgreSQL
+
+PostgreSQL has two JSON types. The documentation describes the difference: "The `json` data type stores an exact copy of the input text", while "`jsonb` data is stored in a decomposed binary format". This makes `jsonb` "slightly slower to input due to added conversion overhead" and "significantly faster to process, since no reparsing is needed". Fields inside of a `jsonb` column can be indexed with a GIN index.
+
+To add JSON documents to an existing relational schema, add a `jsonb` column to the table:
 
 ```sql
-CREATE TABLE products (
-   id SERIAL PRIMARY KEY,
-   name TEXT,
-   details JSONB
-);
+ALTER TABLE products ADD COLUMN details JSONB;
 
--- Insert a record with JSON data
-INSERT INTO products (name, details) VALUES
-('Laptop', '{"brand": "BrandX", "features": ["Touchscreen", "SSD"]}');
+UPDATE products
+SET details = '{"brand": "BrandX", "features": ["Touchscreen", "SSD"]}'
+WHERE id = 1;
+
+-- query a field inside of the JSON
+SELECT name FROM products WHERE details->>'brand' = 'BrandX';
+
+-- index the JSON for containment queries
+CREATE INDEX products_details_idx ON products USING GIN (details);
 ```
 
-Although this approach merges the best of both worlds (SQL queries + flexible JSON fields), it can also create a “split personality” in your schema. You might store stable data in normal columns, while unpredictable or nested details live inside a JSONB field. Some projects flourish with this hybrid design, others find it a bit unwieldy.
+A common pattern is to keep stable fields with relations in normal columns and to put the fields that vary per record into one JSON column. The fixed columns keep their constraints, and the JSON column takes the flexible part.
+
+### JSON Columns in MySQL
+
+MySQL has a native `JSON` type. The value is validated when it is written and stored in an internal binary format, so the server can read one field without parsing the whole text. The size of one document is limited by the `max_allowed_packet` system variable.
+
+### Storing JSON in SQLite {#storing-json-in-sqlite}
 
 <center>
-        ![WASM SQLite](../files/icons/sqlite_text.svg)
+    ![SQLite](../files/icons/sqlite_text.svg)
 </center>
 
-## Storing JSON in SQLite
-SQLite also allows storing JSON data, typically as text columns, but with some additional features since **SQLite 3.9** (2015) including the [JSON1 extension](https://www.sqlite.org/json1.html). This extension can parse JSON text, perform queries on JSON fields, and do partial updates. However, storing JSON in SQLite does require you to ensure you’ve compiled SQLite with JSON1 support or to rely on a library that bundles it. While possible, you still won't get quite the same schema-agnostic ease as a full document store, but it’s a pragmatic solution for smaller or embedded needs on the server side or occasionally in the browser if you run SQLite via WebAssembly. RxDB uses this in its [SQLite storage](../rx-storage-sqlite.md).
+SQLite has no JSON column type. Its documentation states: "SQLite stores JSON as ordinary text." The JSON functions and the `->` and `->>` operators are built in by default since version 3.38.0 from February 22, 2022. Since version 3.45.0 from January 15, 2024, SQLite can also keep the parsed form of a JSON value in a blob, which it calls JSONB.
 
-## JSON vs. Database - Why a Plain JSON Text File is a Problem
+```sql
+CREATE TABLE products (id INTEGER PRIMARY KEY, details TEXT);
 
-Some developers consider storing everything in a single JSON file, typically read and written directly from disk or local storage. This approach, while seemingly simple, usually does not scale. Key issues include:
+INSERT INTO products (details)
+VALUES ('{"brand": "BrandX", "features": ["Touchscreen", "SSD"]}');
 
-- **No Concurrency**: If multiple parts of the application try to write to the same JSON file, you risk overwriting changes.
-- **No Indexes**: Finding or filtering items in large JSON text requires scanning everything. This is slow and quickly becomes unmanageable.
-- **No Partial Updates**: You often reload the entire file, modify it in memory, then write it back, which is highly inefficient for large data sets.
-- **Corruption Risk**: A single corrupted write or partial save might break the entire JSON file, losing all data.
-- **High Memory Usage**: The entire file may need to be parsed into memory, even if you only need a fraction of the data.
+SELECT id FROM products WHERE details->>'brand' = 'BrandX';
+```
 
-Both relational and NoSQL databases solve these issues by handling concurrency, enabling partial reads/writes, establishing indexes, and ensuring transactional integrity so you don’t lose everything if the process is interrupted mid-write.
+RxDB uses this approach in its [SQLite storage](../rx-storage-sqlite.md) , where each document is stored as JSON in a SQLite table.
 
-## RxDB: A JSON-Focused Database for JavaScript Apps
+## RxDB: A JSON Database for JavaScript Apps {#rxdb-a-json-focused-database-for-javascript-apps}
 
-Many NoSQL databases operate on the server, whereas RxDB is built for client-side usage in browsers, mobile apps, or [Node.js](../nodejs-database.md). It specializes in JSON documents and embraces an [offline-first](../offline-first.md) philosophy.
-
-### Key Characteristics
-1. **Local JSON Storage**
-
-RxDB stores each record as a JSON document, closely matching how front-end frameworks handle state. This eliminates complex transformations or manual JSON parsing before writing to a table.
-
-2. **Reactive Queries**
-
-Instead of complex SQL, RxDB uses JSON-based [query](../rx-query.md) definitions. You can subscribe to query results, letting your UI automatically refresh when data changes locally or from remote sync updates:
-
-3. **Offline-First Sync**
-
-Built-in replication plugins push/pull changes to or from a remote server. If your app is offline, updates get stored locally, then sync up seamlessly once a connection is available.
-
-4. **Optional JSON-Schema**
-
-Though it’s a document database, RxDB encourages you to define a JSON-based schema for clarity, indexing, and type validation. This helps maintain data consistency while still allowing a measure of flexibility for new fields.
-
-### Advanced JSON Features in RxDB
-
-- **JSON-Schema**: By specifying a JSON-Schema, you can define which fields exist, whether they are required, and their data types. This is invaluable for catching malformed documents early and imposing mild structure in a NoSQL setting.
-
-- **JSON Key-Compression**: Large, verbose field names can bloat storage usage. RxDB’s optional [key-compression plugin](../key-compression.md) automatically shortens field names in your JSON documents internally, reducing disk space and bandwidth:
+The databases above run on a server, or they are embedded with an SQL interface. [RxDB](/) is a JSON document database that runs inside of the JavaScript app itself: in the browser, in [React Native](../react-native-database.md), in [Electron](../electron-database.md), and in [Node.js](../nodejs-database.md). The app reads and writes local JSON documents, and the [Sync Engine](../replication.md) replicates them with a backend.
 
 ```ts
-// Example: how key-compression can transform your documents
+import { createRxDatabase } from 'rxdb/plugins/core';
+import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
+
+const db = await createRxDatabase({
+  name: 'shop',
+  storage: getRxStorageLocalstorage()
+});
+
+await db.addCollections({
+  products: {
+    schema: {
+      version: 0,
+      primaryKey: 'id',
+      type: 'object',
+      properties: {
+        id: { type: 'string', maxLength: 100 },
+        brand: { type: 'string', maxLength: 100 },
+        features: { type: 'array', items: { type: 'string' } }
+      },
+      required: ['id', 'brand'],
+      indexes: ['brand']
+    }
+  }
+});
+
+await db.products.insert({
+  id: 'laptop-1',
+  brand: 'BrandX',
+  features: ['Touchscreen', 'SSD']
+});
+
+// the query is a JSON object, the result updates on each change
+db.products.find({ selector: { brand: 'BrandX' } }).$.subscribe(products => {
+  console.log(products.length + ' products of BrandX');
+});
+```
+
+What RxDB adds on top of storing JSON:
+
+- **JSON Schema.** Each collection has a [schema](../rx-schema.md) in the [JSON Schema](https://json-schema.org/) standard. It defines the fields, the types, and the indexes. RxDB uses it to [validate](../schema-validation.md) writes and to infer the TypeScript types of the documents.
+- **JSON queries.** A [query](../rx-query.md) is a JSON object in the Mango syntax that MongoDB and CouchDB use, not an SQL string.
+- **Reactive results.** A query can be subscribed to. The result is emitted again when a matching document changes, from a local write or from the replication.
+
+- **Sync.** The replication plugins push and pull the documents to a backend. Writes made offline are stored locally and synced when the connection is back.
+- **Key compression.** JSON repeats the field names in each document. The [key-compression plugin](../key-compression.md) replaces them with short keys before the document is stored and restores them on read:
+
+```ts
+// what your code reads and writes
 const uncompressed = {
   "firstName": "Corrine",
   "lastName": "Ziemann",
@@ -123,6 +179,7 @@ const uncompressed = {
   ]
 };
 
+// what is stored
 const compressed = {
   "|e": "Corrine",
   "|g": "Ziemann",
@@ -133,26 +190,28 @@ const compressed = {
 };
 ```
 
-The user sees no difference in their code since RxDB automatically decompresses data on read, but the overhead is drastically reduced behind the scenes.
+## FAQ
 
-Yes, databases that store records as dynamic, nested JSON documents (like MongoDB, CouchDB, or **[RxDB](https://rxdb.info)**) are inherently categorized under the broader "NoSQL" (Not Only SQL) umbrella. This document-oriented approach fundamentally bypasses the strict columns, predetermined schema migrations, and rigid normalization rules enforced by traditional relational SQL databases, prioritizing development speed and seamless alignment with JavaScript application state.
+A database that stores each record as a JSON document with nested objects and arrays, instead of a row with flat columns. MongoDB, CouchDB, and RxDB are JSON document databases. PostgreSQL, MySQL, and SQLite are relational databases that can also store JSON in a column.
 
-MongoDB and Couchbase are robust commercial engines built deliberately around schema-less JSON storage. For open-source, Postgres and SQLite offer impressive hybrid solutions by embedding JSON/JSONB text columns natively. However, for client-side JavaScript applications operating entirely in the browser, **[RxDB](https://rxdb.info)** offers the most comprehensive open-source solution, acting as a fully reactive, Offline-First NoSQL database optimized exclusively for JSON workloads.
+No. JSON is a text format for data, defined in RFC 8259. A database stores, indexes, and queries data, and it can use JSON as the format of its records. A plain JSON file has no indexes, no partial writes, and no protection against concurrent writes.
 
-NoSQL is often faster for local JSON workloads because it stores entire document hierarchies contiguously. Unlike normalized SQL databases that must lock multiple tables and execute computationally expensive `JOIN` operations to reconstruct a nested object, a NoSQL database simply reads or writes the complete JSON Document in a single, atomic disk operation. This significantly reduces I/O wait times and maps flawlessly into local JavaScript application state.
+JSON itself is only a format. Databases that use JSON documents as their data model, like MongoDB, CouchDB, or RxDB, are NoSQL document stores. JSON stored in a `jsonb` column of PostgreSQL is still part of an SQL database.
 
-Using JSON as a schema format (specifically the [JSON-Schema standard](https://json-schema.org/)) provides robust type-safety without sacrificing the flexibility of a document store. Because JSON-Schema is machine-readable and heavily utilized by the web ecosystem, tools like [RxDB](../rx-database.md) can parse the schema at runtime to automatically validate document writes, infer TypeScript definitions, and securely compress document keys directly before saving to disk.
+Yes, that is their main feature. A document can contain objects and arrays inside of each other. MongoDB allows up to 100 levels of nesting and 16 mebibytes per document. Fields inside of nested objects can be queried and indexed.
+
+Add a JSON column to the table. In PostgreSQL use the `jsonb` type, in MySQL the `JSON` type, and in SQLite a text column with the built-in JSON functions. Keep the fields with relations and constraints in normal columns and put the flexible fields into the JSON column.
+
+MongoDB and CouchDB store JSON documents without a required schema. PostgreSQL, MySQL, and SQLite accept any valid JSON inside of a JSON column. RxDB stores JSON documents on the client and requires a JSON Schema per collection, which it uses for validation, indexes, and TypeScript types.
+
+It depends on where the data lives. On a server, a document store like MongoDB fits data that is read and written as whole documents, and PostgreSQL with `jsonb` fits a mix of relational and JSON data. Inside of a browser or mobile app, a client-side database like RxDB stores the JSON documents on the device and syncs them with the server.
+
+[JSON Schema](https://json-schema.org/) is a machine-readable standard, and the schema is JSON itself. A database can read it at runtime to validate writes and to create indexes. RxDB also uses it to infer TypeScript types and to compress the keys of the documents.
 
 ## Follow Up
 
-JSON-based databases naturally align with NoSQL because they accommodate evolving, nested data without rigid schemas. This makes them appealing for many UI-centric or offline-first applications where flexible documents and agile development cycles matter more than heavy relational queries or constraints.
-
-SQL can still store JSON, whether in PostgreSQL’s JSONB columns, MySQL’s JSON fields, or SQLite’s JSON1 extension. For some teams, a hybrid approach pairing SQL for relational data with JSON columns for more flexible fields works well. However, storing everything in a single monolithic JSON text file is rarely advisable for anything beyond trivial tasks because databases excel at concurrency, indexing, and partial writes.
-
-Tools like RxDB provide an even simpler [local-first](./local-first-future.md) take on JSON documents that is particularly well-suited for JavaScript projects. With offline [replication](../replication.md), reactive queries, optional JSON-Schema, and advanced optimizations such as key-compression, RxDB streamlines building dynamic, user-facing features while preserving the core benefits of a robust document database.
-
-To explore more about RxDB and its capabilities for browser database development, check out the following resources:
-
-- [RxDB GitHub Repository](/code/): Visit the official GitHub repository of RxDB to access the source code, documentation, and community support.
-- [RxDB Quickstart](../quickstart.md): Get started quickly with RxDB by following the provided quickstart guide, which offers step-by-step instructions for setting up and using RxDB in your projects.
-- [RxDB Examples](https://github.com/pubkey/rxdb/tree/master/examples): Browse official examples to see RxDB in action and learn best practices you can apply to your own project - even if jQuery isn't explicitly featured, the patterns are similar.
+- Read the related article about [RxDB as a JSON database](./json-database.md).
+- Compare the storage options in the browser in [localStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md).
+- Learn how the [RxDB schema](../rx-schema.md) and [queries](../rx-query.md) work.
+- Start with the [RxDB Quickstart](../quickstart.md).
+- The source code and the [examples](https://github.com/pubkey/rxdb/tree/master/examples) are on [GitHub](/code/).

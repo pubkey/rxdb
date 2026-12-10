@@ -1,232 +1,260 @@
-# RxDB - Firestore Alternative to Sync with Your Own Backend
+# Firestore Alternative - Local-First Database with Sync to Any Backend
 
-> Looking for a Firestore alternative? RxDB is a local-first, NoSQL database that syncs seamlessly with any backend, offers rich offline capabilities, advanced conflict resolution, and reduces vendor lock-in.
+> Compare Firestore with RxDB as a Firestore alternative. See the documented Firestore limits, the pricing math, and how RxDB syncs with your own backend.
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 
 # RxDB - The Firestore Alternative That Can Sync with Your Own Backend
 
-If you're seeking a **Firestore alternative**, you're likely looking for a way to:
-- **Avoid vendor lock-in** while still enjoying real-time replication.
-- **Reduce cloud usage costs** by reading data locally instead of constantly fetching from the server.
-- **Customize** how you store, query, and secure your data.
-- **Implement advanced conflict resolution** strategies beyond Firestore's last-write-wins approach.
+When you search for a **Firestore alternative**, you find two different kinds of products. The first kind replaces the Firestore **server**: hosted backends like Supabase, MongoDB Atlas, Appwrite, or Amazon DynamoDB. The second kind replaces the Firestore **client SDK**: a database that runs inside your app, stores the data on the device, and syncs with a backend of your choice.
 
-Enter **RxDB** (Reactive Database) - a [local-first](./local-first-future.md), NoSQL database for JavaScript applications that can sync in real time with **any** backend of your choice. Whether you're tired of the limitations and fees associated with Firebase Cloud Firestore or simply need more flexibility, RxDB might be the Firestore alternative you've been searching for.
+[RxDB](https://rxdb.info/) belongs to the second kind. It is a [local-first](./local-first-future.md) NoSQL database for JavaScript that runs in the [browser](./browser-database.md), in [React Native](../react-native-database.md), in [Electron](../electron-database.md), and in [Node.js](../nodejs-database.md). It can replicate with Firestore itself, with one of the hosted backends above, or with your own server. This page explains what Firestore is, where its documented limits are, and how RxDB works as an alternative.
 
-## What Makes RxDB a Great Firestore Alternative?
+## What is Firestore?
 
-Firestore is convenient for many projects, but it does lock you into Google's ecosystem. Below are some of the key advantages you gain by choosing RxDB:
+Cloud Firestore is the hosted document database of Firebase and Google Cloud. Your app talks to it through the Firebase SDK, which gives you realtime listeners, security rules, and an offline cache. There is no server to operate, which is why Firestore is a popular choice to get an app online fast.
 
-### 1. Fully Offline-First
-RxDB runs directly in your client application ([browser](./browser-database.md), [Node.js](../nodejs-database.md), [Electron](../electron-database.md), [React Native](../react-native-database.md), etc.). Data is stored locally, so your application **remains fully functional even when offline**. When the device returns online, RxDB's flexible replication protocol synchronizes your local changes with any remote endpoint.
+Firestore is a good product for that job. The trouble starts when your app has to work offline for long periods, when the read volume grows, or when you want to move to a different backend.
 
-### 2. Freedom to Use Any Backend
-Unlike Firestore, RxDB doesn't require a proprietary hosting service. You can:
-- Host your data on your own server (Node.js, Go, Python, etc.).
-- Use existing databases like [PostgreSQL](../replication-http.md), [CouchDB](../replication-couchdb.md), or [MongoDB with custom endpoints](../replication.md).
-- Implement a [custom GraphQL](../replication-graphql.md) or [REST-based](../replication-http.md) API for syncing.
+## Where Firestore Falls Short
 
-This **backend-agnostic** approach protects you from vendor lock-in. Your application's client-side data storage remains consistent; only your replication logic (or plugin) changes if you switch servers.
+All statements in this section are taken from the official Firebase documentation, checked on December 9, 2026.
 
-### 3. Advanced Conflict Resolution
-Firestore enforces a [last-write-wins](https://stackoverflow.com/a/47781502/3443137) conflict resolution strategy. This might cause issues if multiple users or devices update the same data in complex ways.
+### 1. Every Document Read Is Billed
 
-RxDB lets you:
-- Implement **custom conflict resolution** via [revisions](../transactions-conflicts-revisions.md#custom-conflict-handler).
-- Store partial merges, track versions, or preserve multiple user edits.
-- Fine-tune how your data merges to ensure consistency across distributed systems.
+Firestore charges for "the number of documents you read, write, and delete" ([Firestore pricing](https://firebase.google.com/docs/firestore/pricing)). In the Standard edition in `us-central1`, the list price is **$0.03** per `100,000` document reads and **$0.09** per `100,000` document writes, with a free quota of `50,000` reads and `20,000` writes per day ([Google Cloud pricing](https://cloud.google.com/firestore/pricing)).
 
-### 4. Reduced Cloud Costs
-Firestore queries often count as billable reads. With RxDB, queries run **locally** against your local state - no repeated network calls or extra charges. You pay only for the data actually synced, not every read. For **read-heavy** apps, using RxDB as a Firestore alternative can significantly reduce costs.
+Let's say your app shows a list of `500` documents and `10,000` users open it once per day. This means 5 million reads per day and about 150 million reads per month. After the free quota this costs about **$45 per month** for one list on one screen. Every additional screen, every reload, and every new listener adds to that number.
 
-### 5. No Limits on Query Features
-Firestore's query engine is limited by certain constraints (e.g., no advanced joins, limited indexing). With RxDB:
-- **NoSQL** data is stored locally, and you can define any indexes you need.
-- Perform [complex queries](../rx-query.md), run [full-text search](../fulltext-search.md), or do aggregated transformations or even [vector search](./javascript-vector-database.md).
-- Use [RxDB's reactivity](../rx-query.md#observe) to subscribe to query results in real time.
+Listeners are billed again after a connection loss. With offline persistence enabled, a listener that was "disconnected for more than 30 minutes" is charged "as if you had issued a brand-new query". Without offline persistence this happens on every reconnect ([Firestore pricing](https://firebase.google.com/docs/firestore/pricing)).
 
-### 6. True Offline-Start Support
-While Firestore does have offline caching, it often requires an online check at app initialization for authentication. RxDB is [truly offline-first](../offline-first.md); you can launch the app and write data even if the device never goes online initially. It's ready whenever the user is.
+### 2. The Offline Mode Is a Cache
 
-### 7. Cross-Platform: Any JavaScript Runtime
-RxDB is designed to run in **any environment** that can execute JavaScript. Whether you’re building a web app in the browser, an [Electron](../electron-database.md) desktop application, a [React Native](../react-native-database.md) mobile app, or a command-line tool with [Node.js](../nodejs-database.md), RxDB’s storage layer is swappable to fit your runtime’s capabilities.
-- In the **browser**, store data in [IndexedDB](../rx-storage-indexeddb.md) or [OPFS](../rx-storage-opfs.md).
-- In [Node.js](../nodejs-database.md), use LevelDB or other supported storages.
-- In [React Native](../react-native-database.md), pick from a range of adapters suited for mobile devices.
-- In [Electron](../electron-database.md), rely on fast local storage with zero changes to your application code.
+Firestore stores a copy of the documents that your app has already loaded. It is a cache of the server state and it has limits:
+
+- **Disabled on the web by default**: "For the web, offline persistence is disabled by default" and it is "supported only by the Chrome, Safari, and Firefox web browsers" ([offline data docs](https://firebase.google.com/docs/firestore/manage-data/enable-offline)).
+- **Size threshold**: The default cache size is `40 MB` on the web ([JS SDK reference](https://firebase.google.com/docs/reference/js/firestore_.persistentcachesettings)) and `100 MB` on Android and Apple platforms. When the cache grows beyond that, Firestore "periodically attempts to clean up older, unused documents".
+- **Slow offline queries**: "By default, the Firestore SDK scans all documents in a collection in its local cache when executing offline queries. With this default behavior, offline query performance can suffer when users are offline for long periods of time."
+- **Only cached data**: A query that runs offline only returns the documents that an earlier query has loaded while the device was online.
+
+### 3. Last Write Wins
+
+When two clients change the same document, Firestore does not merge them: "For multiple changes to the same document, it's last write wins" ([offline data docs](https://firebase.google.com/docs/firestore/manage-data/enable-offline)). The edit of the user who synced first is overwritten without a notice. You can prevent this with transactions, but "transactions will fail when the client is offline" ([transaction docs](https://firebase.google.com/docs/firestore/manage-data/transactions)).
+
+### 4. Query Limits
+
+The Standard edition has fixed query limits ([query docs](https://firebase.google.com/docs/firestore/query-data/queries)):
+
+- `or`, `in`, and `array-contains-any` queries are "limited to 30 disjunctions".
+- "Only a single `not-in` or `!=` is allowed per query", and `not-in` "supports up to 10 comparison values".
+- A document can have a maximum size of `1 MiB` ([quotas](https://firebase.google.com/docs/firestore/quotas)).
+
+Text search became generally available in October 2026, but it "requires a Firestore Enterprise edition database" ([text search docs](https://firebase.google.com/docs/firestore/solutions/search)). It runs through pipeline operations. "Pipeline operations don't have realtime and offline capabilities" ([pipeline docs](https://firebase.google.com/docs/firestore/pipelines/get-started-with-pipelines)).
+
+### 5. Your Client Code Is Bound to One Vendor
+
+The Firestore SDK only talks to Firestore. Queries, listeners, security rules, and the offline cache are all specific to that one service. You can export your data, and the "output of a managed export uses the LevelDB log format" ([export docs](https://firebase.google.com/docs/firestore/manage-data/export-import)). But the data is the small part of a migration. When you move to another backend, you have to rewrite the whole data layer of your client.
+
+## What RxDB Does Differently
+
+RxDB turns the architecture around. The database on the device is the **source of truth** for your app. All reads and writes go to the local database, and a [Sync Engine](../replication.md) replicates the changes with the backend in the background.
+
+### 1. Reads Are Local and Not Billed
+
+A query in RxDB runs against the local storage. It does not create a network request, so there is nothing to bill. The replication only transfers documents that have changed since the last [checkpoint](../replication.md). In the example from above, a user who opens the list of `500` documents every day causes `500` document reads once, and afterward only the changed documents are read from the server.
+
+### 2. Offline-First Instead of an Offline Cache
+
+The whole dataset of the user is stored on the device, with the indexes that you define in the [schema](../rx-schema.md). Queries use these indexes and return complete results without a connection. There is no cache threshold that removes documents. The app can also start [offline](../offline-first.md) and write data before it has ever reached the server.
+
+### 3. Custom Conflict Handling
+
+By default, RxDB keeps the server state on a conflict. You can replace that with your own [conflict handler](../transactions-conflicts-revisions.md) per collection. The handler gets both document states and returns the merged document.
+
+```ts
+import type { RxConflictHandler } from 'rxdb';
+
+type TodoDocType = {
+    id: string;
+    title: string;
+    notes: string;
+    updatedAt: number;
+};
+
+export const todoConflictHandler: RxConflictHandler<TodoDocType> = {
+    // conflicts are only resolved when the two states differ
+    isEqual(a, b) {
+        return a.updatedAt === b.updatedAt;
+    },
+    resolve(input) {
+        // keep the title from the server, but do not lose the notes of the user
+        return {
+            ...input.realMasterState,
+            notes: input.newDocumentState.notes
+        };
+    }
+};
+```
+
+### 4. Any Backend
+
+The replication protocol is not bound to a vendor. There are plugins for [Firestore](../replication-firestore.md), [Supabase](../replication-supabase.md), [MongoDB](../replication-mongodb.md), [Appwrite](../replication-appwrite.md), [CouchDB](../replication-couchdb.md), and [GraphQL](../replication-graphql.md). For your own server you implement two [HTTP endpoints](../replication-http.md). When you switch the backend, you replace the replication plugin. The schemas, queries, and UI code of your app stay the same.
+
+### 5. Queries Without Server Limits
+
+RxDB runs [Mango queries](../rx-query.md) on the device, so the query limits of a server do not apply. Each query can be [observed](../rx-query.md#observe), which re-renders your UI when the result changes. Local [full-text search](../fulltext-search.md) and [vector search](./javascript-vector-database.md) also work offline.
+
+### 6. Open Source
+
+The RxDB core is licensed under Apache 2.0 and developed in the open. As of December 9, 2026, the [RxDB repository](https://github.com/pubkey/rxdb) has `23,449` GitHub stars and the [`rxdb` npm package](https://www.npmjs.com/package/rxdb) was downloaded `560,926` times in the last 30 days.
+
+## Code Sample: Keep Firestore and Move the Reads to the Client
+
+You do not have to leave Firestore on day one. The [Firestore replication plugin](../replication-firestore.md) keeps Firestore as your backend while your app reads from and writes to RxDB.
+
+```ts
+import { createRxDatabase } from 'rxdb/plugins/core';
+import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
+import { replicateFirestore } from 'rxdb/plugins/replication-firestore';
+import { initializeApp } from 'firebase/app';
+import { getFirestore, collection } from 'firebase/firestore';
+
+const projectId = 'my-project-id';
+const app = initializeApp({ projectId /* ... */ });
+const firestoreDatabase = getFirestore(app);
+
+const db = await createRxDatabase({
+    name: 'mydb',
+    storage: getRxStorageLocalstorage()
+});
+
+await db.addCollections({
+    todos: {
+        schema: {
+            title: 'todo schema',
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: {
+                id: { type: 'string', maxLength: 100 },
+                title: { type: 'string' },
+                done: { type: 'boolean' }
+            },
+            required: ['id', 'title', 'done']
+        }
+    }
+});
+
+const replicationState = replicateFirestore({
+    replicationIdentifier: `https://firestore.googleapis.com/${projectId}`,
+    collection: db.todos,
+    firestore: {
+        projectId,
+        database: firestoreDatabase,
+        collection: collection(firestoreDatabase, 'todos')
+    },
+    pull: {},
+    push: {},
+    live: true
+});
+
+// This query runs on the device and is not billed by Firestore.
+db.todos.find({
+    selector: { done: false }
+}).$.subscribe(todos => {
+    console.log('open todos: ' + todos.length);
+});
+```
+
+Notice that existing Firestore documents need a `serverTimestamp` field before they can be replicated. The [plugin documentation](../replication-firestore.md#using-the-replication-with-an-already-existing-firestore-database-state) shows how to add it.
+
+## Code Sample: Sync with Your Own Backend
+
+When you want to leave Firestore completely, you replace the replication and keep everything else. The following example syncs the same collection with a custom HTTP server. The `pull` handler fetches the documents that have changed since the last checkpoint, and the `push` handler sends the local writes to the server.
+
+```ts
+import { replicateRxCollection } from 'rxdb/plugins/replication';
+
+const replicationState = replicateRxCollection({
+    collection: db.todos,
+    replicationIdentifier: 'my-todos-http-api',
+    pull: {
+        handler: async (lastCheckpoint, batchSize) => {
+            const url = 'https://example.com/api/todos/pull' +
+                '?checkpoint=' + encodeURIComponent(JSON.stringify(lastCheckpoint)) +
+                '&limit=' + batchSize;
+            const response = await fetch(url);
+            // must return { documents: [...], checkpoint: {...} }
+            return await response.json();
+        }
+    },
+    push: {
+        handler: async (changedRows) => {
+            const response = await fetch('https://example.com/api/todos/push', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(changedRows)
+            });
+            // must return the conflicting documents, or an empty array
+            return await response.json();
+        }
+    },
+    live: true
+});
+```
+
+The [HTTP replication guide](../replication-http.md) contains the matching server code.
+
+## When Firestore Still Makes Sense
+
+RxDB is not the better choice for every app.
+
+- **You have no backend team and your app is mostly online**: Firestore with security rules gives you a working backend without a server. RxDB does not replace your server, it needs one to sync with.
+- **Your dataset does not fit on the device**: A local-first database stores the data of the user on the device. When each user works on gigabytes of shared data, a cloud-first database or a [partial sync](../partial-sync.md) is the better fit.
+- **Your read volume is small**: When you stay inside the free quota, the read billing is not a problem that you have to solve.
+- **You need server-side text search or joins**: The Firestore Enterprise edition has both, as long as you do not need them offline.
+
+Also keep in mind that RxDB is a JavaScript database. For native Swift or Kotlin apps the Firebase SDKs are the right tool.
 
 ## FAQ
 
-While Firestore provides basic offline caching, it is fundamentally a cloud-first database. True [Offline-First](../offline-first.md) architectures demand that the [local database](./local-database.md) acts as the single source of truth, capable of advanced local querying, custom indexing, and deterministic conflict resolution without ever contacting a server. Firestore's heavy reliance on Google Cloud connections makes it unsuitable for applications that must operate reliably in zero-connectivity environments for extended periods.
+It depends on which part of Firestore you want to replace. When you want a different hosted backend, Supabase, MongoDB Atlas, and Appwrite are common choices. When you want offline-first storage on the client, local queries that are not billed, and the freedom to pick any backend, **[RxDB](https://rxdb.info/)** is the alternative to the Firestore client SDK. Both can be combined, because RxDB has replication plugins for [Supabase](../replication-supabase.md), [MongoDB](../replication-mongodb.md), and [Appwrite](../replication-appwrite.md).
 
----
+Yes, but only as a cache. Offline persistence is enabled by default on Android and Apple platforms and "disabled by default" on the web. The default cache size is `40 MB` on the web and `100 MB` on mobile, and offline queries scan all cached documents of a collection by default ([offline data docs](https://firebase.google.com/docs/firestore/manage-data/enable-offline)). For apps that have to work offline for days, an [offline-first](../offline-first.md) database is the safer choice.
 
-## How Does RxDB's Sync Work?
+Yes. The [Firestore replication plugin](../replication-firestore.md) runs a two-way realtime sync between RxDB on the client and Firestore on the server. Your app reads and writes locally, and Firestore stays your backend. This is also the easiest first step of a migration.
 
-RxDB replication is powered by its own [Sync Engine](../replication.md). This simple yet robust protocol enables:
-1. **Pull**: Fetch new or updated documents from the server.
-2. **Push**: Send local changes back to the server.
-3. **Live Real-Time**: Once you're caught up, you can opt for event-based streaming instead of continuous polling.
+Firestore bills each document that a query or listener reads. With RxDB the queries run against the local database, which is not billed. The replication reads each document from Firestore once and afterward only when it has changed. The effect is largest in read-heavy apps where the same documents are shown many times.
 
-Code Example: Sync RxDB with a Custom Backend
+Firestore uses last write wins: "For multiple changes to the same document, it's last write wins" ([offline data docs](https://firebase.google.com/docs/firestore/manage-data/enable-offline)). RxDB lets you define a [conflict handler](../transactions-conflicts-revisions.md) per collection that merges both document states.
 
-```ts
-import { createRxDatabase } from 'rxdb/plugins/core';
-import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
-import { replicateRxCollection } from 'rxdb/plugins/replication';
+Yes. The RxDB core, the replication plugins, and several storages are open source under the Apache 2.0 license. Some storages with higher performance, like the [IndexedDB](../rx-storage-indexeddb.md) and [SQLite](../rx-storage-sqlite.md) storage, are part of the paid [Premium Plugins](/premium/).
 
-async function initDB() {
-  const db = await createRxDatabase({
-    name: 'mydb',
-    storage: getRxStorageLocalstorage(),
-    multiInstance: true,
-    eventReduce: true
-  });
+## Comparison Table
 
-  await db.addCollections({
-    todos: {
-      schema: {
-        title: 'todo schema',
-        version: 0,
-        type: 'object',
-        primaryKey: 'id',
-        properties: {
-          id: { type: 'string', maxLength: 100 },
-          name: { type: 'string' },
-          done: { type: 'boolean', default: false }
-        },
-        required: ['id', 'name', 'done']
-      }
-    }
-  });
-
-  // Start a custom REST-based replication
-  replicateRxCollection({
-    collection: db.todos,
-    replicationIdentifier: 'my-todos-rest-api',
-    push: {
-      handler: async (documents) => {
-        // Send docs to your REST endpoint
-        const res = await fetch('https://myapi.com/push', {
-          method: 'POST',
-          body: JSON.stringify({ docs: documents })
-        });
-        // Return conflicts if any
-        return await res.json();
-      }
-    },
-    pull: {
-      handler: async (lastCheckpoint, batchSize) => {
-        // Fetch from your REST endpoint
-        const url = 'https://myapi.com/pull' +
-          `?checkpoint=${JSON.stringify(lastCheckpoint)}` +
-          `&limit=${batchSize}`;
-        const res = await fetch(url);
-        return await res.json();
-      }
-    },
-    live: true // keep watching for changes
-  });
-
-  return db;
-}
-```
-
-By swapping out the handler implementations or using an official plugin (e.g., [GraphQL](../replication-graphql.md), [CouchDB](../replication-couchdb.md), [Firestore replication](../replication-firestore.md), etc.), you can adapt to any backend or data source. RxDB thus becomes a flexible alternative to Firestore while maintaining [real-time capabilities](./realtime-database.md).
-
-## Getting Started with RxDB as a Firestore Alternative
-
-### Install RxDB:
-```bash
-npm install rxdb rxjs
-```
-
-### Create a Database:
-```ts
-import { createRxDatabase } from 'rxdb/plugins/core';
-import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
-
-const db = await createRxDatabase({
-  name: 'mydb',
-  storage: getRxStorageLocalstorage()
-});
-```
-
-### Define Collections:
-```ts
-await db.addCollections({
-  todos: {
-    schema: {
-      title: 'todo schema',
-      version: 0,
-      primaryKey: 'id',
-      type: 'object',
-      properties: {
-        id: { type: 'string', maxLength: 100 },
-        name: { type: 'string' },
-        done: { type: 'boolean', default: false }
-      },
-      required: ['id', 'name', 'done']
-    }
-  }
-});
-```
-
-### Sync
-Use a [Replication Plugin](../replication.md) to connect with a custom backend or existing database.
-
-For a Firestore-specific approach, RxDB [Firestore Replication](../replication-firestore.md) also exists if you want to combine local indexing and advanced queries with a Cloud Firestore backend. But if you really want to replace Firestore entirely - just point RxDB to your new backend.
-
-### Example: Start a WebRTC P2P Replication
-
-In addition to syncing with a central server, RxDB also supports pure peer-to-peer replication using [WebRTC](../replication-webrtc.md). This can be invaluable for scenarios where clients need to sync data directly without a master server.
-
-```ts
-import {
-  replicateWebRTC,
-  getConnectionHandlerSimplePeer,
-  createSimplePeerWrtc
-} from 'rxdb/plugins/replication-webrtc';
-
-const replicationPool = await replicateWebRTC({
-  collection: db.todos,
-  topic: 'my-p2p-room', // Clients with the same topic will sync with each other.
-  connectionHandlerCreator: getConnectionHandlerSimplePeer({
-    // Use your own or the official RxDB signaling server
-    signalingServerUrl: 'wss://signaling.rxdb.info/',
-
-    // Node.js requires a polyfill for WebRTC & WebSocket
-    wrtc: createSimplePeerWrtc(require('node-datachannel/polyfill')),
-    webSocketConstructor: require('ws').WebSocket
-  }),
-  pull: {}, // optional pull config
-  push: {}  // optional push config
-});
-
-// The replicationPool manages all connected peers
-replicationPool.error$.subscribe(err => {
-  console.error('P2P Sync Error:', err);
-});
-```
-
-This example sets up a live **P2P replication** where any new peers joining the same topic automatically sync local data with each other, eliminating the need for a dedicated central server for the actual data exchange.
-
-## Is RxDB Right for Your Project?
-
-- **You want offline-first**: If you need an offline-first app that starts offline, RxDB's local database approach and sync protocol excel at this.
-- **Your project is read-heavy**: Reading from Firestore for every query can get expensive. With RxDB, reads are free and local; you only pay for writes or sync overhead.
-- **You need advanced queries**: Firestore's query constraints may not suit complex data. With RxDB, you can define your own indexing logic or run arbitrary queries locally.
-- **You want no vendor lock-in**: Easily transition from Firestore to your own server or another vendor - just change the replication layer.
+| Feature | Firestore (Standard edition) | RxDB |
+|:--- |:--- |:--- |
+| **Runs on** | Google Cloud, accessed over the network | The device of the user |
+| **Backend** | Firestore only | Any: Firestore, Supabase, MongoDB, Appwrite, CouchDB, GraphQL, custom HTTP |
+| **Read billing** | Per document read | Local reads are not billed |
+| **Offline on the web** | ⚠️ Disabled by default, cache of `40 MB` by default | ✅ Local database is the source of truth |
+| **Offline queries** | ⚠️ Scan all cached documents of a collection by default | ✅ Use the indexes of the schema |
+| **Start the app offline** | ⚠️ Only with previously cached data | ✅ |
+| **Conflict handling** | Last write wins | Custom conflict handler |
+| **Query limits** | 30 disjunctions, one `not-in` or `!=` per query | No server limits, Mango queries run locally |
+| **Text search** | ❌ Enterprise edition only, not offline | ✅ Local [full-text search](../fulltext-search.md) (Premium) |
+| **Realtime updates** | ✅ Snapshot listeners | ✅ Observable queries |
+| **Hosted backend included** | ✅ | ❌ You bring your own |
+| **License** | Proprietary service | Apache 2.0 core |
 
 ## Follow Up
 
-If you've been searching for a Firestore alternative that gives you the freedom to sync your data with any backend, offers robust offline-first capabilities, and supports truly customizable conflict resolution and queries, RxDB is worth exploring. You can adopt it seamlessly, ensure local reads, reduce costs, and stay in complete control of your data layer.
-
-Ready to dive in? Check out the RxDB Quickstart Guide, join our Discord community, and experience how RxDB can be the perfect local-first, real-time database solution for your next project.
+Now that you know where the two differ, the fastest way to decide is to run RxDB next to your existing Firestore project with the replication plugin and compare the read counts in the Firebase console.
 
 More resources:
-- [RxDB Sync Engine](../replication.md)
+- [RxDB Quickstart](../quickstart.md)
 - [Firestore Replication Plugin](../replication-firestore.md)
+- [RxDB Sync Engine](../replication.md)
 - [Custom Conflict Resolution](../transactions-conflicts-revisions.md)
-- [RxDB GitHub Repository](/code/)
+- [Firebase Realtime Database Alternative](./firebase-realtime-database-alternative.md)
+- [RxDB GitHub Repository](/code/) (leave a star ⭐)

@@ -74,7 +74,7 @@ import {EncryptionLogo} from '@site/src/components/animations/encryption-logo';
 
 ## Encrypted Local Storage with RxDB
 
-The RxDB encryption plugin empowers developers to fortify their applications' data security. It seamlessly integrates with [RxDB](https://rxdb.info/), allowing for the secure storage and retrieval of documents by **encrypting them with a password**. With encryption and decryption processes handled internally, it ensures that sensitive data remains confidential, making it a valuable tool for building robust, privacy-conscious applications. The encryption works on all RxDB supported devices types like the **[browser](./articles/browser-database.md)**, **[ReactNative](./react-native-database.md)** or **[Node.js](./nodejs-database.md)**.
+With the **encryption plugin**, [RxDB](https://rxdb.info/) encrypts the fields of a document **with a password** before they are written to the storage, and decrypts them when the document is read. You list the fields as `encrypted` in the [schema](./rx-schema.md) and set a `password` when you create the [RxDatabase](./rx-database.md). The data on the disk of the device is then not readable without the password. The encryption works on all platforms that RxDB supports, like the **[browser](./articles/browser-database.md)**, **[React Native](./react-native-database.md)**, or **[Node.js](./nodejs-database.md)**.
 
 Encrypting client-side stored data in RxDB offers numerous advantages:
 - **Enhanced Security**: In the unfortunate event of a user's device being stolen, the encrypted data remains safeguarded on the hard drive, inaccessible without the correct password.
@@ -1735,7 +1735,7 @@ const myRxDatabase = await createRxDatabase({
 
 ---
 
-## Supercharged OPFS Database with RxDB
+## OPFS RxStorage - A Browser Database on the Origin Private File System
 
 import { PerformanceChart } from '@site/src/components/performance-chart';
 import { PERFORMANCE_DATA_BROWSER, PERFORMANCE_DATA_OPFS, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
@@ -2457,9 +2457,9 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 ## SQLite RxStorage
 
-This [RxStorage](./rx-storage.md) is based on [SQLite](https://www.sqlite.org/index.html) and is made to work with **Node.js**, [Electron](./electron-database.md), [React Native](./react-native-database.md) and [Capacitor](./capacitor-database.md) or SQLite via webassembly in the browser. It can be used with different so called `sqliteBasics` adapters to account for the differences in the various SQLite bundles and libraries that exist.
+The **SQLite RxStorage** is an [RxStorage](./rx-storage.md) that stores the data of [RxDB](https://rxdb.info/) in a [SQLite](https://www.sqlite.org/index.html) database. It is made to work with **Node.js**, [Electron](./electron-database.md), [React Native](./react-native-database.md) and [Capacitor](./capacitor-database.md) or SQLite via webassembly in the browser. It can be used with different so called `sqliteBasics` adapters to account for the differences in the various SQLite bundles and libraries that exist.
 
-SQLite is a natural fit for RxDB because most platforms - Android, iOS, Node.js, and beyond - already ship with a built-in SQLite engine, delivering robust performance and minimal setup overhead. Its proven reliability, having powered countless applications over the years, ensures a battle-tested foundation for local data. By placing RxDB on top of SQLite, you gain advanced features suited for building interactive, [offline-capable](./offline-first.md) UI apps: [real-time queries](./rx-query.md#observe), reactive state updates, [conflict handling](./transactions-conflicts-revisions.md), [data encryption](./encryption.md), and straightforward [schema management](./rx-schema.md). This combination offers a unified NoSQL-like experience without sacrificing the speed and broad availability that SQLite brings.
+SQLite fits RxDB because most platforms already ship with it. Android and iOS have a built-in SQLite engine and Node.js has the `node:sqlite` module, so you do not have to bundle another database engine into your app. On top of SQLite, RxDB adds what you need for interactive, [offline-capable](./offline-first.md) apps: [realtime queries](./rx-query.md#observe), [conflict handling](./transactions-conflicts-revisions.md), [data encryption](./encryption.md), [schema management](./rx-schema.md), and [replication](./replication.md) with your backend.
 
 ### Performance comparison with other storages
 
