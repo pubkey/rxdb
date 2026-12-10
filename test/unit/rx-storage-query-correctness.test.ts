@@ -3518,4 +3518,46 @@ describe('rx-storage-query-correctness.test.ts', () => {
             }
         ]
     });
+
+    testCorrectQueries<{ id: string; priority: number; tags: string[]; assignee: { name: string; }; }>({
+        testTitle: 'sort on an array or object field must use the next sort field for equal values',
+        data: [
+            { id: 'todo1', priority: 8, tags: ['rxdb'], assignee: { name: 'Alice' } },
+            { id: 'todo2', priority: 3, tags: ['rxdb'], assignee: { name: 'Alice' } },
+            { id: 'todo3', priority: 1, tags: ['home'], assignee: { name: 'Bob' } }
+        ],
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: {
+                id: { type: 'string', maxLength: 10 },
+                priority: { type: 'number', minimum: 0, maximum: 10, multipleOf: 1 },
+                tags: { type: 'array', items: { type: 'string' } },
+                assignee: {
+                    type: 'object',
+                    properties: { name: { type: 'string' } }
+                }
+            },
+            required: ['id', 'priority', 'tags', 'assignee'],
+            indexes: ['priority']
+        },
+        queries: [
+            {
+                info: 'sort by an array field',
+                query: { selector: {}, sort: [{ tags: 'desc' }, { id: 'asc' }], index: ['priority'] },
+                expectedResultDocIds: ['todo1', 'todo2', 'todo3']
+            },
+            {
+                info: 'sort by an array field with limit',
+                query: { selector: {}, sort: [{ tags: 'desc' }, { id: 'asc' }], index: ['priority'], limit: 1 },
+                expectedResultDocIds: ['todo1']
+            },
+            {
+                info: 'sort by an object field',
+                query: { selector: {}, sort: [{ assignee: 'asc' }, { id: 'asc' }], index: ['priority'] },
+                expectedResultDocIds: ['todo1', 'todo2', 'todo3']
+            }
+        ]
+    });
 });
