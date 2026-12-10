@@ -1,5 +1,5 @@
 ---
-title: Generic Prompts for GitHub Repos - Reusable Agent Prompts for Any Project
+title: Generic Prompts for GitHub Repos - Reusable Agent Prompts
 slug: generic-prompts.html
 description: Generic prompts you can give your AI agent to improve any GitHub or open source project, from build cleanup to bug fixes and performance.
 image: /headers/generic-prompts.jpg

@@ -1,5 +1,5 @@
 ---
-title: Electron Database - Storage adapters for SQLite, Filesystem and In-Memory
+title: Electron Database - SQLite, Filesystem and In-Memory Storage
 slug: electron-database.html
 description: Harness the database power of SQLite, Filesystem, and in-memory storage in Electron with RxDB. Build fast, offline-first apps that sync in real time.
 image: /headers/electron-database.jpg

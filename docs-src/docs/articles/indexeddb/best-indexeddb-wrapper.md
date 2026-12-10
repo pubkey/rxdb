@@ -1,5 +1,5 @@
 ---
-title: Best IndexedDB Wrapper - Compare Dexie, idb, localForage, PouchDB and RxDB
+title: Best IndexedDB Wrapper - Dexie, idb, localForage, PouchDB, RxDB
 slug: best-indexeddb-wrapper.html
 description: Compare the best IndexedDB wrappers for JavaScript. Features, performance, and a feature table for Dexie, idb, localForage, PouchDB, LokiJS and RxDB.
 image: /headers/best-indexeddb-wrapper.jpg

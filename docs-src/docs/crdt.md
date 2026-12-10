@@ -1,5 +1,5 @@
 ---
-title: CRDT - What Conflict-free Replicated Data Types Are and How RxDB Uses Them
+title: CRDT - Conflict-free Replicated Data Types in RxDB
 slug: crdt.html
 description: A CRDT (conflict-free replicated data type) is a data structure that several devices can change independently and merge without conflicts. Learn how the RxDB CRDT plugin stores CRDT operations in documents.
 image: /headers/crdt.jpg

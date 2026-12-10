@@ -1,5 +1,5 @@
 ---
-title: RxDB as an ElectricSQL Alternative for Local-First JavaScript Apps
+title: RxDB as an ElectricSQL Alternative for Local-First JS Apps
 slug: electricsql-alternative.html
 description: Electric Cloud has shut down. Compare ElectricSQL with RxDB, a local-first JavaScript database with read and write replication and a backend you control.
 image: /headers/electricsql-alternative.jpg

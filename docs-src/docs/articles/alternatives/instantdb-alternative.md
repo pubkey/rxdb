@@ -1,5 +1,5 @@
 ---
-title: RxDB as an InstantDB Alternative After the Instant Cloud Shutdown
+title: RxDB as an InstantDB Alternative After the Cloud Shutdown
 slug: instantdb-alternative.html
 description: Instant Cloud shuts down on August 31, 2027. Compare RxDB and InstantDB and learn how to move a local-first app to a backend you control.
 image: /headers/instantdb-alternative.jpg

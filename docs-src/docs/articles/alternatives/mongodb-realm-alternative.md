@@ -1,5 +1,5 @@
 ---
-title: RxDB as a MongoDB Realm Alternative After Atlas Device Sync Deprecation
+title: RxDB as a MongoDB Realm Alternative After Device Sync Ended
 slug: mongodb-realm-alternative.html
 description: Replace MongoDB Realm and Atlas Device SDK with RxDB, a JavaScript local-first database with offline support, reactive queries, and flexible replication.
 image: /headers/mongodb-realm-alternative.jpg

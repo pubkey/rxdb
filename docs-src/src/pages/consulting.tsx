@@ -79,9 +79,9 @@ export default function Consulting() {
 
                     <div className="block">
                         <div className="content">
-                            <h2 style={{
+                            <h1 style={{
                                 textAlign: 'center'
-                            }}>You've got <b>questions</b>?</h2>
+                            }}>You've got <b>questions</b>?</h1>
                             <div className="inner">
                                 <div className="half left" style={{}}>
                                     <p className='centered-mobile-p'>
