@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX a closed `RxPipeline` stayed referenced by the `onClose` and `onRemove` handlers of its source and destination collections, so creating and closing pipelines on open collections kept every closed pipeline in memory",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10045",
+            "linkText": "#TODO"
+        }
+    ],
+    "priority": 5
+}
