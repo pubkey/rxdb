@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `getLocalStorageMock()` of the localStorage RxStorage made `changeStream()` of other storage instances emit each event bulk twice",
+    "links": [],
+    "priority": 4
+}

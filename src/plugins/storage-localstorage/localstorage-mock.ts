@@ -1,5 +1,3 @@
-import { storageEventStream$ } from './rx-storage-instance-localstorage.ts';
-
 /**
  * This mocks the localstorage API
  * so we can run tests in node.js
@@ -9,11 +7,6 @@ export function getLocalStorageMock(): typeof localStorage {
     return {
         setItem: function (key: string, value: string) {
             storage[key] = value || '';
-            storageEventStream$.next({
-                fromStorageEvent: true,
-                key,
-                newValue: value
-            });
         },
         getItem: function (key: string) {
             return key in storage ? storage[key] : null;
