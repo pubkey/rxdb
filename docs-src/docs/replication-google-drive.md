@@ -1,5 +1,5 @@
 ---
-title: Google Drive Sync - Replicate an RxDB Database with the Google Drive API
+title: Google Drive Sync - Replicate RxDB with the Google Drive API
 slug: replication-google-drive.html
 description: Sync a client-side RxDB database to a folder in the Google Drive of the user. Cross-device sync for single users without your own backend server, built on the Google Drive API.
 image: /headers/replication-google-drive.jpg

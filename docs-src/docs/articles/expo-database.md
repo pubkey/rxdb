@@ -1,5 +1,5 @@
 ---
-title: Expo Database - Local Storage Options and Offline Sync for Expo Apps
+title: Expo Database - Local Storage Options and Offline Sync
 slug: expo-database.html
 description: Compare the Expo database options like expo-sqlite, AsyncStorage, and RxDB. Learn what runs in Expo Go and how to add offline sync to an Expo app.
 image: /headers/expo-database.jpg

@@ -1,5 +1,5 @@
 ---
-title: OPFS RxStorage - A Browser Database on the Origin Private File System
+title: OPFS RxStorage - A Database on the Origin Private File System
 slug: rx-storage-opfs.html
 description: The OPFS RxStorage stores RxDB data in the Origin Private File System of the browser. Learn how OPFS works, where its limits are, and how to set it up.
 image: /headers/rx-storage-opfs.jpg

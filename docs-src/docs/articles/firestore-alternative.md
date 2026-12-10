@@ -1,5 +1,5 @@
 ---
-title: Firestore Alternative - Local-First Database with Sync to Any Backend
+title: Firestore Alternative - Local-First with Sync to Any Backend
 slug: firestore-alternative.html
 description: Compare Firestore with RxDB as a Firestore alternative. See the documented Firestore limits, the pricing math, and how RxDB syncs with your own backend.
 image: /headers/firestore-alternative.jpg

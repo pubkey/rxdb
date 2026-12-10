@@ -1,5 +1,5 @@
 ---
-title: React Native Database - Compare the Options and Sync with Any Backend
+title: React Native Database - Options Compared, Sync with Any Backend
 slug: react-native-database.html
 description: Compare React Native database options like AsyncStorage, MMKV, SQLite, WatermelonDB, Realm, and RxDB. Learn which one fits your app and how to add sync.
 image: /headers/react-native-database.jpg

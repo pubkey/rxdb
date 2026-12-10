@@ -1,5 +1,5 @@
 ---
-title: React Storage - How to Store Data in localStorage, IndexedDB, and RxDB
+title: React Storage - localStorage, IndexedDB, and RxDB Compared
 slug: reactjs-storage.html
 description: How to store data in a React app. A useLocalStorage hook with useSyncExternalStore, the limits of localStorage, when to move to IndexedDB, and how RxDB adds queries, live updates, encryption, and sync.
 image: /headers/reactjs-storage.jpg

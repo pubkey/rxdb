@@ -1,5 +1,5 @@
 ---
-title: Offline-First Database for DDIL Environments - Sync Without a Network
+title: Offline-First Database for DDIL Environments
 slug: ddil-database.html
 description: In DDIL environments the network is denied, disrupted, intermittent, or limited. Learn how an offline-first database like RxDB keeps your app usable.
 image: /headers/ddil-database.jpg
