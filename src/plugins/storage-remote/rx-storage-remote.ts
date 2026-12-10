@@ -247,11 +247,21 @@ export class RxStorageInstanceRemote<RxDocType> implements RxStorageInstance<RxD
             return getMessageReturn(response);
         }
     }
-    bulkWrite(
+    async bulkWrite(
         documentWrites: BulkWriteRow<RxDocType>[],
         context: string
     ): Promise<RxStorageBulkWriteResponse<RxDocType>> {
-        return this.requestRemote('bulkWrite', [documentWrites, context]);
+        const result: RxStorageBulkWriteResponse<RxDocType> & {
+            changedAttachmentDigests?: [number, string, string][];
+        } = await this.requestRemote('bulkWrite', [documentWrites, context]);
+        /**
+         * The caller builds the state of the written documents from its own rows,
+         * so the digests that the remote storage has changed must be set on them.
+         */
+        (result.changedAttachmentDigests || []).forEach(([rowIndex, attachmentId, digest]) => {
+            documentWrites[rowIndex].document._attachments[attachmentId].digest = digest;
+        });
+        return { error: result.error };
     }
     findDocumentsById(ids: string[], deleted: boolean): Promise<RxDocumentData<RxDocType>[]> {
         return this.requestRemote('findDocumentsById', [ids, deleted]);

@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the remote RxStorage (also used by the WebSocket remote storage, Electron and the worker storages) returned compressed bytes or threw on `getData()` of an attachment when the storage on the remote side was wrapped with the attachments-compression plugin. The digest that the remote storage stored was not set on the write rows of the client, so after the next write of the document its attachment data could no longer be read",
+    "links": [],
+    "priority": 5
+}

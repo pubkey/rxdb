@@ -3,7 +3,10 @@ import assert from 'assert';
 
 import config from './config.ts';
 import {
+    addRxPlugin,
+    createBlob,
     createRxDatabase,
+    ensureNotFalsy,
     fillWithDefaultSettings,
     randomToken
 } from '../../plugins/core/index.mjs';
@@ -19,6 +22,8 @@ import {
     startRxStorageRemoteWebsocketServer
 } from '../../plugins/storage-remote-websocket/index.mjs';
 import { getRxStorageMemory } from '../../plugins/storage-memory/index.mjs';
+import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
+import { wrappedAttachmentsCompressionStorage } from '../../plugins/attachments-compression/index.mjs';
 import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
 import { assertThrows, wait, waitUntil } from 'async-test-util';
 import { nextPort } from '../helper/port-manager.ts';
@@ -45,6 +50,8 @@ import {
     indexedDB as fakeIndexedDB,
     IDBKeyRange as fakeIDBKeyRange
 } from 'fake-indexeddb';
+
+addRxPlugin(RxDBAttachmentsPlugin);
 
 describe('rx-storage-remote.test.ts', () => {
     /**
@@ -497,6 +504,77 @@ describe('rx-storage-remote.test.ts', () => {
             const docs = await database.humans.find().exec();
             assert.strictEqual(docs.length, 1);
             await database.close();
+            await server.serverState.close();
+        });
+    });
+    describe('storage wrappers on the remote side', () => {
+        it('should read the attachment data that was compressed on the remote side', async () => {
+            if (!config.storage.hasAttachments) {
+                return;
+            }
+            const port = await nextPort();
+            const server = startRxStorageRemoteWebsocketServer({
+                port,
+                storage: wrappedAttachmentsCompressionStorage({
+                    storage: config.storage.getStorage()
+                })
+            });
+            const storage = wrappedValidateAjvStorage({
+                storage: getRxStorageRemoteWebsocket({
+                    url: 'ws://localhost:' + port,
+                    mode: 'storage'
+                })
+            });
+            const schema = {
+                version: 0,
+                primaryKey: 'id',
+                type: 'object',
+                properties: {
+                    id: {
+                        type: 'string',
+                        maxLength: 100
+                    },
+                    name: {
+                        type: 'string'
+                    }
+                },
+                required: ['id'],
+                attachments: {
+                    compression: 'gzip'
+                }
+            } as const;
+            const dbName = randomToken(10);
+            const text = 'hello world hello world hello world';
+
+            const database = await createRxDatabase({
+                name: dbName,
+                storage
+            });
+            await database.addCollections({ docs: { schema } });
+            const doc = await database.docs.insert({ id: 'foobar', name: 'a' });
+            await doc.putAttachment({
+                id: 'file.txt',
+                data: createBlob(text, 'text/plain'),
+                type: 'text/plain'
+            });
+            const attachment = ensureNotFalsy(doc.getLatest().getAttachment('file.txt'));
+            assert.strictEqual(await attachment.getStringData(), text);
+
+            await doc.getLatest().incrementalPatch({ name: 'b' });
+            await database.close();
+
+            const database2 = await createRxDatabase({
+                name: dbName,
+                storage
+            });
+            await database2.addCollections({ docs: { schema } });
+            const doc2 = await database2.docs.findOne('foobar').exec(true);
+            assert.strictEqual(
+                await ensureNotFalsy(doc2.getAttachment('file.txt')).getStringData(),
+                text
+            );
+
+            await database2.close();
             await server.serverState.close();
         });
     });
