@@ -4362,10 +4362,15 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
         }
         it('should update the state on the other instance', async () => {
             const instances = await getMultiInstanceRxStorageInstance();
+            const emittedA: EventBulk<RxStorageChangeEvent<TestDocType>, any>[] = [];
+            const emittedB: EventBulk<RxStorageChangeEvent<TestDocType>, any>[] = [];
+            const subA = instances.a.changeStream().subscribe(ev => emittedA.push(ev));
+            const subB = instances.b.changeStream().subscribe(ev => emittedB.push(ev));
 
             await instances.a.bulkWrite([{
                 document: getWriteData({ key: 'a' })
             }], testContext);
+            await waitUntil(() => emittedA.length === 1 && emittedB.length === 1);
             await instances.b.bulkWrite([{
                 document: getWriteData({ key: 'b' })
             }], testContext);
@@ -4389,6 +4394,15 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
             assert.ok(resultB[0]);
             assert.ok(resultB[1]);
 
+            await waitUntil(() => emittedA.length === 2 && emittedB.length === 2);
+            assert.deepStrictEqual(
+                JSON.stringify(emittedA, null, 4),
+                JSON.stringify(emittedB, null, 4)
+            );
+            assert.strictEqual(emittedA.length, 2);
+
+            subA.unsubscribe();
+            subB.unsubscribe();
             await instances.a.close();
             await instances.b.close();
         });
