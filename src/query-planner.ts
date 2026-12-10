@@ -323,10 +323,6 @@ function roundToIndexStep(
         round(scaled) / multiplier;
 }
 
-/**
- * A query value of another type than the indexed field
- * never matches, but its index bound is not exact.
- */
 function getJsTypeOfSchemaType(schemaType: any): string {
     return schemaType === 'integer' ? 'number' : schemaType;
 }
