@@ -1,5 +1,6 @@
 import React from 'react';
 import { JsonLd } from './json-ld';
+import { OFFER_RETURN_POLICY, offerShippingDetails } from './offer-structured-data';
 
 const CURRENCY_CODES: Record<string, string> = {
     '€': 'EUR',
@@ -23,6 +24,8 @@ const PriceTag = ({ price, currency = '€', productName = 'RxDB Premium' }) => 
             priceCurrency,
             availability: 'https://schema.org/InStock',
             url: 'https://rxdb.info/premium/',
+            hasMerchantReturnPolicy: OFFER_RETURN_POLICY,
+            shippingDetails: offerShippingDetails(priceCurrency),
         },
     };
     const styles: Record<string, React.CSSProperties> = {
