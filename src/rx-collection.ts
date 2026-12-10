@@ -75,6 +75,7 @@ import type {
     MangoQueryNoLimit,
     RxCacheReplacementPolicy,
     RxStorageWriteError,
+    RxStorageWriteErrorConflict,
     RxDocumentData,
     RxStorageInstanceCreationParams,
     BulkWriteRow,
@@ -1358,16 +1359,12 @@ function _incrementalUpsertEnsureRxDocumentExists<RxDocType>(
                         inserted: true
                     }))
                     .catch((err) => {
-                        /**
-                         * If the insert fails with a conflict error,
-                         * it means another concurrent operation already
-                         * inserted a document with the same primary key
-                         * between our findOne() and insert() calls.
-                         * Re-run the whole function which will now find the
-                         * existing document via cache or query.
-                         */
                         if ((err as any).code === 'CONFLICT') {
-                            return _incrementalUpsertEnsureRxDocumentExists(rxCollection, primary, json, beforeInsert);
+                            const writeError: RxStorageWriteErrorConflict<RxDocType> = err.parameters.writeError;
+                            return {
+                                doc: rxCollection._docCache.getCachedRxDocument(writeError.documentInDb),
+                                inserted: false
+                            };
                         }
                         throw err;
                     });

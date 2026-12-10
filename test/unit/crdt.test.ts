@@ -1,5 +1,5 @@
 import assert from 'assert';
-import AsyncTestUtil, { clone } from 'async-test-util';
+import AsyncTestUtil, { clone, waitUntil } from 'async-test-util';
 
 import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
 import {
@@ -242,6 +242,50 @@ describe('crdt.test.ts', () => {
             assert.strictEqual(doc1.getLatest().optional_value, undefined);
 
             collection.database.close();
+        });
+        it('should update the document that another instance inserted after a query of this instance', async () => {
+            if (!config.storage.hasMultiInstance) {
+                return;
+            }
+            const name = randomToken(10);
+            const createDb = async () => {
+                const db = await createRxDatabase<{ docs: RxCollection<WithCRDTs<HumanDocumentType>>; }>({
+                    name,
+                    storage: config.storage.getStorage(),
+                    multiInstance: true,
+                    ignoreDuplicate: true
+                });
+                await db.addCollections({
+                    docs: {
+                        schema: enableCRDTinSchema(schemas.human)
+                    }
+                });
+                return db;
+            };
+            const dbA = await createDb();
+            const dbB = await createDb();
+            const writeData = schemaObjects.humanData('foobar', 1);
+
+            assert.strictEqual(await dbB.docs.findOne(writeData.passportId).exec(), null);
+            await dbA.docs.insertCRDT({
+                ifMatch: {
+                    $set: writeData
+                }
+            });
+
+            const doc = await dbB.docs.insertCRDT({
+                ifMatch: {
+                    $set: Object.assign({}, writeData, { firstName: 'changed' })
+                }
+            });
+            assert.strictEqual(doc.getLatest().firstName, 'changed');
+            await waitUntil(async () => {
+                const found = await dbA.docs.findOne(writeData.passportId).exec(true);
+                return found.firstName === 'changed';
+            });
+
+            await dbA.close();
+            await dbB.close();
         });
         it('should respect the if-else logic', async () => {
             const collection = await getCRDTCollection();

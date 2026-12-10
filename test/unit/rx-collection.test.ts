@@ -2729,6 +2729,40 @@ describe('rx-collection.test.ts', () => {
                     assert.strictEqual(firstError.message, 'simulated transient storage failure');
                     collection.database.close();
                 });
+                it('should update the document that another instance inserted after a query of this instance', async () => {
+                    if (!config.storage.hasMultiInstance) {
+                        return;
+                    }
+                    const name = randomToken(10);
+                    const createDb = async () => {
+                        const db = await createRxDatabase<{ humans: RxCollection<HumanDocumentType>; }>({
+                            name,
+                            storage: config.storage.getStorage(),
+                            multiInstance: true,
+                            ignoreDuplicate: true
+                        });
+                        await db.addCollections({
+                            humans: { schema: schemas.human }
+                        });
+                        return db;
+                    };
+                    const dbA = await createDb();
+                    const dbB = await createDb();
+                    const docData = schemaObjects.humanData('foobar', 1);
+
+                    assert.strictEqual(await dbB.humans.findOne(docData.passportId).exec(), null);
+                    await dbA.humans.insert(docData);
+
+                    const upserted = await dbB.humans.incrementalUpsert({ ...docData, age: 2 });
+                    assert.strictEqual(upserted.age, 2);
+                    await waitUntil(async () => {
+                        const found = await dbA.humans.findOne(docData.passportId).exec(true);
+                        return found.age === 2;
+                    });
+
+                    await dbA.close();
+                    await dbB.close();
+                });
             });
         });
         describe('.remove()', () => {

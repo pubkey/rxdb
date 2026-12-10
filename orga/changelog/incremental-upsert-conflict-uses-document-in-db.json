@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `incrementalUpsert()` and `insertCRDT()` read the document again through a cached query when their insert got a conflict because another instance had inserted the document. When the change event of the other instance had not arrived yet, `insertCRDT()` threw `QU10` and `incrementalUpsert()` retried the insert in a loop, which blocked the whole Node.js process with storages whose writes resolve within microtasks. Both now use the document from the conflict error",
+    "links": [],
+    "priority": 5
+}
