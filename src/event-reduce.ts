@@ -127,7 +127,7 @@ export function getQueryParams<RxDocType>(
                 limit: normalizedMangoQuery.limit,
                 sortFields: getSortFieldsOfQuery(primaryKey, normalizedMangoQuery) as string[],
                 sortComparator: useSortComparator,
-                queryMatcher: useQueryMatcher
+                queryMatcher: (docData: RxDocumentData<RxDocType>) => !docData._deleted && useQueryMatcher(docData)
             };
             return ret;
         }

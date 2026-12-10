@@ -514,6 +514,31 @@ describe('event-reduce.test.js', () => {
 
             col.database.close();
         });
+        it('should not move the result window when an already deleted document is removed again', async () => {
+            const col = await createCollection(true);
+            await col.bulkInsert(new Array(6).fill(0).map((_v, i) => schemaObjects.humanData('doc-' + i, 20 + i)));
+            const query = col.find({
+                selector: {},
+                sort: [{ age: 'asc' }],
+                skip: 3,
+                limit: 3
+            });
+            const emitted: string[][] = [];
+            const sub = query.$.subscribe(results => emitted.push(results.map(d => d.primary)));
+            assert.deepStrictEqual((await query.exec()).map(d => d.primary), ['doc-3', 'doc-4', 'doc-5']);
+
+            const staleDoc = await col.findOne('doc-0').exec(true);
+            await col.bulkRemove(['doc-0']);
+            assert.deepStrictEqual((await query.exec()).map(d => d.primary), ['doc-4', 'doc-5']);
+
+            // the RxDocument is outdated, so this writes the deleted document again
+            await staleDoc.incrementalRemove();
+            assert.deepStrictEqual((await query.exec()).map(d => d.primary), ['doc-4', 'doc-5']);
+            assert.deepStrictEqual(emitted[emitted.length - 1], ['doc-4', 'doc-5']);
+
+            sub.unsubscribe();
+            col.database.close();
+        });
         /**
          * Wraps a storage so that bulkWrite() commits the documents
          * but emits their change events only after openGate() is called.
