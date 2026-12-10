@@ -1950,6 +1950,51 @@ describe('rx-collection.test.ts', () => {
                     c.database.close();
                 });
             });
+            describe('skip and limit', () => {
+                it('must respect skip and limit', async () => {
+                    const c = await humansCollection.create(10);
+                    assert.strictEqual(await c.count({ limit: 3 }).exec(), 3);
+                    assert.strictEqual(await c.count({ limit: 20 }).exec(), 10);
+                    assert.strictEqual(await c.count({ limit: 0 }).exec(), 0);
+                    assert.strictEqual(await c.count({ selector: {}, skip: 8 }).exec(), 2);
+                    assert.strictEqual(await c.count({ skip: 3, limit: 4 }).exec(), 4);
+                    assert.strictEqual(await c.count({ skip: 8, limit: 4 }).exec(), 2);
+                    assert.strictEqual(await c.count({ skip: 20 }).exec(), 0);
+                    assert.strictEqual(await c.count().limit(3).exec(), 3);
+                    assert.strictEqual(await c.count().skip(8).exec(), 2);
+                    assert.strictEqual(await c.count().skip(3).limit(4).exec(), 4);
+                    c.database.close();
+                });
+                it('count().$ must emit the correct value on writes', async () => {
+                    const c = await humansCollection.create(0);
+                    const emitted: number[] = [];
+                    const sub = c.count({ skip: 1, limit: 3 }).$.subscribe(v => emitted.push(v));
+                    await waitUntil(() => emitted.length === 1);
+                    assert.strictEqual(emitted[0], 0);
+
+                    await c.insert(schemaObjects.humanData('a'));
+                    await c.insert(schemaObjects.humanData('b'));
+                    await waitUntil(() => lastOfArray(emitted) === 1);
+
+                    await c.bulkInsert([
+                        schemaObjects.humanData('c'),
+                        schemaObjects.humanData('d'),
+                        schemaObjects.humanData('e'),
+                        schemaObjects.humanData('f')
+                    ]);
+                    await waitUntil(() => lastOfArray(emitted) === 3);
+                    assert.strictEqual(await c.count({ skip: 1, limit: 3 }).exec(), 3);
+
+                    const docs = await c.find().exec();
+                    await c.bulkRemove(docs.slice(0, 4).map(d => d.primary));
+                    await waitUntil(() => lastOfArray(emitted) === 1);
+                    assert.strictEqual(await c.count({ skip: 1, limit: 3 }).exec(), 1);
+
+                    assert.ok(emitted.every(v => v >= 0 && v <= 3), JSON.stringify(emitted));
+                    sub.unsubscribe();
+                    c.database.close();
+                });
+            });
             describe('disallowed usage', () => {
                 it('must throw when query has property of selectorSatisfiedByIndex=false', async () => {
                     const c = await humansCollection.create(0);
@@ -1964,29 +2009,6 @@ describe('rx-collection.test.ts', () => {
                         'RxError',
                         'QU14'
                     );
-                    c.database.close();
-                });
-                /**
-                 * Count queries must not use limit or skip.
-                 * The storage.count() returns the total number of matching documents
-                 * and is designed to ignore limit/skip by contract.
-                 * @intentional This is correct behavior, not a bug.
-                 */
-                it('must throw on limit and skip', async () => {
-                    const c = await humansCollection.create(0);
-                    const query = c.count();
-                    await AsyncTestUtil.assertThrows(
-                        () => query.limit(11),
-                        'RxError',
-                        'QU15'
-                    );
-
-                    await AsyncTestUtil.assertThrows(
-                        () => query.skip(11),
-                        'RxError',
-                        'QU15'
-                    );
-
                     c.database.close();
                 });
             });

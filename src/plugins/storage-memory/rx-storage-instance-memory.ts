@@ -8,6 +8,7 @@ import {
 } from '../../custom-index.ts';
 import { getPrimaryFieldOfPrimaryKey } from '../../rx-schema-helper.ts';
 import {
+    applySkipAndLimitToCount,
     categorizeBulkWriteRows
 } from '../../rx-storage-helper.ts';
 import type {
@@ -470,7 +471,7 @@ export class RxStorageInstanceMemory<RxDocType> implements RxStorageInstance<
 
             const count = Math.max(0, indexOfUpper - indexOfLower + 1);
             return Promise.resolve({
-                count,
+                count: applySkipAndLimitToCount(count, preparedQuery.query),
                 mode: 'fast'
             });
         }
@@ -520,7 +521,7 @@ export class RxStorageInstanceMemory<RxDocType> implements RxStorageInstance<
         }
 
         return Promise.resolve({
-            count,
+            count: applySkipAndLimitToCount(count, preparedQuery.query),
             mode: 'fast' as const
         });
     }

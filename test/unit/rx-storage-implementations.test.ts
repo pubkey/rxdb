@@ -2389,7 +2389,101 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
                     await storageInstance.remove();
                 }
             });
+            it('must return the same amount as query().documents.length with skip and limit', async () => {
+                type AgeDocType = { id: string; age: number; };
+                const schema = fillWithDefaultSettings<AgeDocType>({
+                    version: 0,
+                    primaryKey: 'id',
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string', maxLength: 100 },
+                        age: {
+                            type: 'integer',
+                            minimum: 0,
+                            maximum: 150,
+                            multipleOf: 1
+                        }
+                    },
+                    required: ['id', 'age'],
+                    indexes: ['age']
+                });
+                const storageInstance = await config.storage
+                    .getStorage()
+                    .createStorageInstance<AgeDocType>({
+                        databaseInstanceToken: randomToken(10),
+                        databaseName: randomToken(12),
+                        collectionName: randomToken(12),
+                        schema,
+                        options: {},
+                        multiInstance: false,
+                        devMode: true
+                    });
+                await storageInstance.bulkWrite(
+                    new Array(10).fill(0).map((_, i) => ({
+                        document: {
+                            id: 'doc-' + i,
+                            age: 20 + i,
+                            _deleted: false,
+                            _attachments: {},
+                            _rev: EXAMPLE_REVISION_1,
+                            _meta: { lwt: now() }
+                        }
+                    })),
+                    testContext
+                );
 
+                const selectors: { selector: any; satisfiedByIndex: boolean; }[] = [
+                    {
+                        selector: { _deleted: { $eq: false }, age: { $gte: 20 } },
+                        satisfiedByIndex: true
+                    },
+                    {
+                        selector: { _deleted: { $eq: false }, age: { $gte: 20 }, id: { $regex: '^doc-' } },
+                        satisfiedByIndex: false
+                    }
+                ];
+                const skipAndLimits: { skip?: number; limit?: number; expected: number; }[] = [
+                    { expected: 10 },
+                    { limit: 3, expected: 3 },
+                    { limit: 0, expected: 0 },
+                    { limit: 20, expected: 10 },
+                    { skip: 8, expected: 2 },
+                    { skip: 3, limit: 4, expected: 4 },
+                    { skip: 8, limit: 4, expected: 2 },
+                    { skip: 10, expected: 0 },
+                    { skip: 15, limit: 3, expected: 0 }
+                ];
+                for (const { selector, satisfiedByIndex } of selectors) {
+                    for (const { skip, limit, expected } of skipAndLimits) {
+                        const mangoQuery: any = {
+                            selector,
+                            sort: [
+                                { _deleted: 'asc' },
+                                { age: 'asc' },
+                                { id: 'asc' }
+                            ]
+                        };
+                        if (typeof skip === 'number') {
+                            mangoQuery.skip = skip;
+                        }
+                        if (typeof limit === 'number') {
+                            mangoQuery.limit = limit;
+                        }
+                        const preparedQuery = prepareQuery<AgeDocType>(
+                            schema,
+                            normalizeMangoQuery(schema, mangoQuery)
+                        );
+                        assert.strictEqual(preparedQuery.queryPlan.selectorSatisfiedByIndex, satisfiedByIndex);
+                        const queryResult = await storageInstance.query(preparedQuery);
+                        const countResult = await storageInstance.count(preparedQuery);
+                        const info = JSON.stringify({ satisfiedByIndex, skip, limit });
+                        assert.strictEqual(queryResult.documents.length, expected, 'query ' + info);
+                        assert.strictEqual(countResult.count, expected, 'count ' + info);
+                    }
+                }
+
+                storageInstance.remove();
+            });
         });
         describe('.findDocumentsById()', () => {
             it('should find the documents', async () => {
