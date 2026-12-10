@@ -1,4 +1,4 @@
-import { filter, finalize, mergeMap, tap } from 'rxjs/operators';
+import { concatMap, filter, finalize, tap } from 'rxjs/operators';
 import { getPrimaryFieldOfPrimaryKey } from './rx-schema-helper.ts';
 import { WrappedRxStorageInstance } from './rx-storage-helper.ts';
 import type {
@@ -330,7 +330,7 @@ export function wrapRxStorageInstance<RxDocType>(
             };
             return instance.changeStream().pipe(
                 tap(() => changeProcessingCount(1)),
-                mergeMap(async (eventBulk: EventBulk<RxStorageChangeEvent<RxDocType>, any>) => {
+                concatMap(async (eventBulk: EventBulk<RxStorageChangeEvent<RxDocType>, any>) => {
                     const useEvents = await Promise.all(
                         eventBulk.events.map(async (event: RxStorageChangeEvent<RxDocType>) => {
                             const [

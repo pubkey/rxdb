@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `changeStream()` of storage wrappers with an asynchronous transformation of the documents, like the premium `encryption-web-crypto` plugin, emitted the event bulks out of order when one bulk took longer to transform than the next one",
+    "links": [],
+    "priority": 5
+}
