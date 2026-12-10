@@ -241,7 +241,7 @@ const signals = db.todos.find().$$; // Returns a Signal<Doc[]>
 
 ## Sync with Backend
 
-A local database alone is useful. But most real-world apps also have to sync their data with a backend.
+A [local database](./articles/local-database.md) alone is useful. But most real-world apps also have to sync their data with a backend.
 RxDB has a [replication](./replication.md) protocol that can sync with **any backend**.
 
 It has dedicated plugins for popular backend solutions:

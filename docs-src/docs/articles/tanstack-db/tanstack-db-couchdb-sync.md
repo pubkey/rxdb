@@ -295,7 +295,7 @@ Local mutations are persisted to RxDB and pushed to CouchDB in the background. C
 - **HTTP replication** when you already have a backend and want sync to run through your existing API, auth, and database.
 - **RxServer** when your backend is JavaScript anyway and you want replication endpoints with auth, per-user filtering, and write validation out of the box.
 
-All three keep the client code identical above the replication layer. The TanStack DB collection, the live queries, and the mutations do not change when you switch from CouchDB to a REST API or to RxServer. The offline behavior also stays the same: writes go to the local database first, and replication resumes from a checkpoint when the client comes back online, as described in [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md).
+All three keep the client code identical above the replication layer. The TanStack DB collection, the live queries, and the mutations do not change when you switch from CouchDB to a REST API or to RxServer. The offline behavior also stays the same: writes go to the [local database](../local-database.md) first, and replication resumes from a checkpoint when the client comes back online, as described in [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md).
 
 ## FAQ
 

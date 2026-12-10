@@ -163,7 +163,7 @@ RxDB champions an offline-first approach: data is kept locally so that your Vue 
 ## Advanced RxDB Features and Techniques
 
 ### Offline-First Approach
-Vue applications can seamlessly function offline by leveraging RxDB's local database storage. The moment the network is restored, all unsynced data is pushed to the server. This capability is particularly beneficial for Progressive Web Apps (PWAs) and scenarios with spotty connectivity.
+Vue applications can seamlessly function offline by leveraging RxDB's [local database](./local-database.md) storage. The moment the network is restored, all unsynced data is pushed to the server. This capability is particularly beneficial for Progressive Web Apps (PWAs) and scenarios with spotty connectivity.
 
 ### Observable Queries and Change Streams
 Beyond simply returning data, RxDB queries emit observables that respond to any change in the underlying documents. This real-time approach can drastically simplify state management, since updates flow directly into your Vue components without additional manual wiring.
@@ -200,7 +200,7 @@ Here are some recommendations to get the most out of RxDB in your Vue projects:
 <Faq>
 <FaqItem question="How to safely access LocalStorage or IndexedDB in a Vue.js project?">
 
-Accessing raw standard LocalStorage or IndexedDB inside Vue components directly creates synchronization and lifecycle vulnerabilities. Instead, you safely access browser storage by initializing a specialized local-first database like **[RxDB](https://rxdb.info)**. RxDB provides cross-tab synchronization bindings, robust event routing, and integrates flawlessly into Vue 3's Composition API by exposing query results as reactive arrays you can strictly monitor with local `ref()` variables.
+Accessing raw standard LocalStorage or IndexedDB inside Vue components directly creates synchronization and lifecycle vulnerabilities. Instead, you safely access [browser storage](./browser-storage.md) by initializing a specialized local-first database like **[RxDB](https://rxdb.info)**. RxDB provides cross-tab synchronization bindings, robust event routing, and integrates flawlessly into Vue 3's Composition API by exposing query results as reactive arrays you can strictly monitor with local `ref()` variables.
 
 </FaqItem>
 </Faq>

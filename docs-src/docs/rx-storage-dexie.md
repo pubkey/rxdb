@@ -1,7 +1,7 @@
 ---
-title: RxDB Dexie.js Database - Fast, Reactive, Sync with Any Backend
+title: Dexie.js RxStorage - Store RxDB Data in IndexedDB with Dexie.js
 slug: rx-storage-dexie.html
-description: Use Dexie.js to power RxDB in the browser. Enjoy quick setup, Dexie addons, and reliable storage for small apps or prototypes.
+description: Dexie.js is a wrapper library around IndexedDB. The Dexie.js RxStorage runs RxDB on top of it and adds schemas, reactive queries and sync with any backend. It is free and fits prototypes and small apps.
 image: /headers/rx-storage-dexie.jpg
 ---
 

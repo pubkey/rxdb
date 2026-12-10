@@ -16,7 +16,7 @@ An **offline-first** app with **TanStack DB** keeps working when the network is 
 
 ## What Offline-First Means for TanStack DB
 
-[Offline-first](../../offline-first.md) is a software paradigm where the app stores data locally on the client's device and must work as well offline as it does online. Notice that offline-first is not about having no internet connection. The same pattern removes loading spinners, makes multi-tab usage consistent, and gives you [realtime](../realtime-database.md) UI updates out of the box, because every read and write goes against a local database instead of a remote server.
+[Offline-first](../../offline-first.md) is a software paradigm where the app stores data locally on the client's device and must work as well offline as it does online. Notice that offline-first is not about having no internet connection. The same pattern removes loading spinners, makes multi-tab usage consistent, and gives you [realtime](../realtime-database.md) UI updates out of the box, because every read and write goes against a [local database](../local-database.md) instead of a remote server.
 
 A plain TanStack DB collection covers the reactive part of this. It runs live queries in memory and applies mutations optimistically, so the UI never waits for the network. But two gaps remain:
 
@@ -219,7 +219,7 @@ The localStorage storage is limited to a few megabytes and is meant for small da
 Offline-first is not the right approach for every app, and it would be dishonest to skip its costs. The [downsides of offline-first](../../downsides-of-offline-first.md) page covers them in depth. The short version:
 
 - **Conflicts**: When two users, or two devices of the same user, edit the same document while offline, the replication produces a conflict. The default handler in RxDB drops the local state and keeps the server state, so a client that was offline for weeks does not overwrite newer changes. When that is not acceptable, you have to write a custom [conflict handler](./tanstack-db-conflict-resolution.md) that merges the states.
-- **Storage limits**: Browser storage is capped, and the cap differs per browser and device. localStorage holds only a few megabytes, IndexedDB reaches from hundreds of megabytes to many gigabytes. You cannot predict the exact limit for a given user, so offline-first only works when the dataset per user stays small enough to fit and to be downloaded on first start.
+- **Storage limits**: [Browser storage](../browser-storage.md) is capped, and the cap differs per browser and device. localStorage holds only a few megabytes, IndexedDB reaches from hundreds of megabytes to many gigabytes. You cannot predict the exact limit for a given user, so offline-first only works when the dataset per user stays small enough to fit and to be downloaded on first start.
 - **Storage is not guaranteed to persist**: Browsers can evict local data, and Safari deletes it when the site was not used for 7 days. The backend stays the durable copy, and the app must be able to rebuild its local state through replication.
 - **Eventual consistency**: While a client is offline, its data diverges from the server. Users can act on stale state. For most apps this is fine, but data like financial transactions is too important to be eventually consistent. Show the sync state in the UI when it matters.
 

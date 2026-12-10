@@ -1,7 +1,7 @@
 ---
-title: Build Smarter Offline-First Angular Apps - How RxDB Beats IndexedDB Alone
+title: IndexedDB in Angular - Offline-First Apps with RxDB
 slug: angular-indexeddb.html
-description: Discover how to harness IndexedDB in Angular with RxDB for robust offline apps. Learn reactive queries, advanced features, and more.
+description: How to use IndexedDB in an Angular app. See what the raw IndexedDB API lacks and how RxDB adds reactive queries, schemas, encryption and sync on top of it.
 image: /headers/angular-indexeddb.jpg
 ---
 
@@ -331,7 +331,7 @@ While IndexedDB works well for many use cases, it does have a few constraints:
 
 Depending on your needs, you might explore:
 
-- **Origin Private File System (OPFS)**: A newer browser storage mechanism that can offer better performance. RxDB supports [OPFS storage](../rx-storage-opfs.md).
+- **Origin Private File System (OPFS)**: A newer [browser storage](./browser-storage.md) mechanism that can offer better performance. RxDB supports [OPFS storage](../rx-storage-opfs.md).
 
 - **SQLite**: When building a mobile or hybrid app (e.g., with [Capacitor](../capacitor-database.md) or [Ionic](./ionic-database.md)), you can use SQLite locally. See [RxDB with SQLite](../rx-storage-sqlite.md).
 

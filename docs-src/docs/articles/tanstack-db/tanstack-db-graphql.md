@@ -331,7 +331,7 @@ One GraphQL-specific detail: GraphQL returns `null` for optional fields that do 
 
 ## Offline Behavior
 
-All reads and writes go against the local database first, so the app keeps working without a connection. Mutations made through TanStack DB are persisted to the local [RxStorage](../../rx-storage.md) immediately. When the client is offline, the push simply fails and is retried after `retryTime`, and the retry is skipped when an offline-to-online switch is detected. After reconnecting, the replication catches up through checkpoint iteration, so no server change is lost even when the websocket missed events.
+All reads and writes go against the [local database](../local-database.md) first, so the app keeps working without a connection. Mutations made through TanStack DB are persisted to the local [RxStorage](../../rx-storage.md) immediately. When the client is offline, the push simply fails and is retried after `retryTime`, and the retry is skipped when an offline-to-online switch is detected. After reconnecting, the replication catches up through checkpoint iteration, so no server change is lost even when the websocket missed events.
 
 Conflicts are resolved on the client. When the server rejects a push because another client changed the same document, the conflicting server state is returned by `pushTodo` and RxDB runs the collection's [conflict handler](../../transactions-conflicts-revisions.md). The broader offline pattern is described in [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md), and multi-tab behavior in [Multi-Tab Sync for TanStack DB](./tanstack-db-multi-tab.md).
 

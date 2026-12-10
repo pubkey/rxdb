@@ -19,7 +19,7 @@ import {EncryptionLogo} from '@site/src/components/animations/encryption-logo';
 # <HeadlineWithIcon h1 icon={<IconEncryption />}>Encrypted Local Storage with RxDB</HeadlineWithIcon>
 
 <!-- keywords:
-encrypted browser storage
+encrypted [browser storage](./articles/browser-storage.md)
 secure web storage
 encrypt local storage
 indexeddb encryption

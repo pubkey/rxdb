@@ -6,7 +6,7 @@ description: Learn how RxDB uses the EventReduce algorithm and the result window
 
 # EventReduce
 
-One big benefit of having a realtime database is that big performance optimizations can be done when the database knows a query is observed and the updated results are needed continuously. RxDB uses the [EventReduce Algorithm](https://github.com/pubkey/event-reduce) to optimize observed or recurring queries. When a document is written, RxDB calculates the new results of a query from the old results and the change event, instead of running the query against the storage again.
+One big benefit of having a [realtime database](./articles/realtime-database.md) is that big performance optimizations can be done when the database knows a query is observed and the updated results are needed continuously. RxDB uses the [EventReduce Algorithm](https://github.com/pubkey/event-reduce) to optimize observed or recurring queries. When a document is written, RxDB calculates the new results of a query from the old results and the change event, instead of running the query against the storage again.
 
 EventReduce is enabled by default. It is configured with the `eventReduce` option of [createRxDatabase()](./rx-database.md#eventreduce): `true` (the default) uses the default options, `false` disables EventReduce and an object sets your own options.
 

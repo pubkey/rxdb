@@ -36,7 +36,7 @@ The facts that matter for a React app:
 
 ## Why Use IndexedDB in React
 
-- **Instant UI**: Reading from a local database takes a few milliseconds instead of a network round trip, so you can render data without loading spinners. See [zero-latency local-first apps](./zero-latency-local-first.md).
+- **Instant UI**: Reading from a [local database](./local-database.md) takes a few milliseconds instead of a network round trip, so you can render data without loading spinners. See [zero-latency local-first apps](./zero-latency-local-first.md).
 - **Offline support**: The app keeps working without a connection. This is the base of every [local-first](./local-first-future.md) and [progressive web app](./progressive-web-app-database.md).
 - **Larger data than localStorage**: Thousands of documents, images, and files fit into IndexedDB. localStorage stops at about 5 MB and stores strings only.
 - **Less server load**: Queries run on the client. When you [replicate](../replication.md) the data once, the server no longer answers every filter and sort request of the UI.

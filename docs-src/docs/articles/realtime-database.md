@@ -171,7 +171,7 @@ myDocument.firstName$.subscribe(newName => console.log('name is: ' + newName));
 
 A realtime application has to show the result of a change within milliseconds. A data modification should be processed in under **16 milliseconds** (since 1 second divided by 60 frames equals 16.66ms) to ensure users do not perceive any lag from input to visualization. RxDB uses the [EventReduce algorithm](https://github.com/pubkey/event-reduce) to stay below that budget. Instead of re-running the query against the storage on every write, EventReduce calculates the new result set from the previous result set plus the change event, using a [binary decision tree](https://github.com/pubkey/binary-decision-diagram). This works with `limit` and `skip` queries too. But it can never assure fixed response times as a "realtime computing database" would.
 
-The 16ms budget is also the reason why the two other meanings of realtime matter here. A query that has to cross the network can never hit it. This is what the [optimistic UI](./optimistic-ui.md) pattern and the [local-first](./local-first-future.md) architecture are about: the write goes to the local database first, the UI re-renders from local state, and the replication happens in the background.
+The 16ms budget is also the reason why the two other meanings of realtime matter here. A query that has to cross the network can never hit it. This is what the [optimistic UI](./optimistic-ui.md) pattern and the [local-first](./local-first-future.md) architecture are about: the write goes to the [local database](./local-database.md) first, the UI re-renders from local state, and the replication happens in the background.
 
 ## Managed, Self-Hosted and Local-First Realtime
 

@@ -260,7 +260,7 @@ A cache stores temporary copies of server responses and treats the server as the
 </FaqItem>
 <FaqItem question="Is IndexedDB an offline database?">
 
-No, not on its own. [IndexedDB](../rx-storage-indexeddb.md) is a low-level browser storage API without sync, observable queries, or a schema. An offline database builds these features on top of a storage. RxDB uses IndexedDB as one of several [RxStorage](../rx-storage.md) options and adds replication, reactivity, encryption, and Mango queries.
+No, not on its own. [IndexedDB](../rx-storage-indexeddb.md) is a low-level [browser storage](./browser-storage.md) API without sync, observable queries, or a schema. An offline database builds these features on top of a storage. RxDB uses IndexedDB as one of several [RxStorage](../rx-storage.md) options and adds replication, reactivity, encryption, and Mango queries.
 
 </FaqItem>
 <FaqItem question="How does an offline database sync data with the server?">

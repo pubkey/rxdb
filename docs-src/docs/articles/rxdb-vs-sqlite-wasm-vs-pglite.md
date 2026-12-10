@@ -83,7 +83,7 @@ RxDB itself is plain JavaScript. With a storage that uses a native browser API (
 
 ### 3. Write and Read Latency
 
-WASM cannot access browser storage directly. Every write has to leave the WASM module, go through JavaScript, and land in IndexedDB or OPFS. In the [same benchmark](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md#latency-of-small-writes) a single small write took **0.17 ms** with IndexedDB and **3.17 ms** with WASM SQLite persisting to IndexedDB. That is about 18 times slower.
+WASM cannot access [browser storage](./browser-storage.md) directly. Every write has to leave the WASM module, go through JavaScript, and land in IndexedDB or OPFS. In the [same benchmark](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md#latency-of-small-writes) a single small write took **0.17 ms** with IndexedDB and **3.17 ms** with WASM SQLite persisting to IndexedDB. That is about 18 times slower.
 
 For bulk operations the gap shrinks because the data crosses the WASM boundary only once. Writing 200 documents took 13.41 ms with IndexedDB and 37.12 ms with WASM SQLite on IndexedDB. Notice that these numbers measure plain key-value writes. When your workload is heavy relational queries with joins over large tables, a SQL engine can win back that overhead. For the typical app workload of many small reads and writes, the WASM boundary is the bottleneck. You can compare the RxDB storages in the [RxStorage performance](../rx-storage-performance.md) page.
 
