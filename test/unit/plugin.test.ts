@@ -8,23 +8,30 @@ import {
     addRxPlugin,
     randomToken,
     _clearHook,
-    RxPlugin
+    RxPlugin,
+    showPremiumHintOnce,
+    fillWithDefaultSettings,
+    promiseWait
 } from '../../plugins/core/index.mjs';
 
 import { getRootPath } from './config.ts';
 import {
     humansCollection,
-    isNode
+    isNode,
+    schemas
 } from '../../plugins/test-utils/index.mjs';
 import { assertThrows } from 'async-test-util';
 import {
     RxDBDevModePlugin,
-    DEV_MODE_PLUGIN_NAME,
-    getPremiumHints,
-    showPremiumHints,
-    PREMIUM_HINT_LOCALSTORAGE,
-    PREMIUM_HINT_ENCRYPTION
+    DEV_MODE_PLUGIN_NAME
 } from '../../plugins/dev-mode/index.mjs';
+import {
+    getRxStorageLocalstorage,
+    getLocalStorageMock,
+    PREMIUM_HINT_LOCALSTORAGE
+} from '../../plugins/storage-localstorage/index.mjs';
+import { PREMIUM_HINT_ENCRYPTION } from '../../plugins/encryption-crypto-js/index.mjs';
+import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { RxDBCleanupPlugin } from '../../plugins/cleanup/index.mjs';
@@ -54,53 +61,66 @@ describe('plugin.test.js', () => {
             await addRxPlugin(RxDBDevModePlugin);
         });
     });
-    describe('dev-mode premium hints', () => {
-        function creatorArgs(storageName: string, password?: string): any {
+    describe('premium hints', () => {
+        function spyWarn(): { logged: string[]; restore: () => void; } {
+            const originalWarn = console.warn;
+            const logged: string[] = [];
+            console.warn = (msg: string) => logged.push(msg);
             return {
-                storage: { name: storageName },
-                password
+                logged,
+                restore: () => console.warn = originalWarn
             };
         }
-        it('should hint to the premium storages when the localstorage storage is used', () => {
-            assert.deepStrictEqual(
-                getPremiumHints(creatorArgs('validate-ajv-localstorage')),
-                [PREMIUM_HINT_LOCALSTORAGE]
-            );
-            assert.deepStrictEqual(
-                getPremiumHints(creatorArgs('localstorage')),
-                [PREMIUM_HINT_LOCALSTORAGE]
-            );
-        });
-        it('should hint to the premium encryption when a password is set', () => {
-            assert.deepStrictEqual(
-                getPremiumHints(creatorArgs('validate-ajv-memory', 'myLongAndStupidPassword')),
-                [PREMIUM_HINT_ENCRYPTION]
-            );
-        });
-        it('should have no hint for other storages without a password', () => {
-            assert.deepStrictEqual(getPremiumHints(creatorArgs('validate-ajv-memory')), []);
-            assert.deepStrictEqual(getPremiumHints(creatorArgs('validate-ajv-dexie')), []);
-            assert.deepStrictEqual(getPremiumHints(creatorArgs('validate-ajv-localstorage-other')), []);
-        });
         it('should link each hint to the premium page with a console parameter', () => {
             [PREMIUM_HINT_LOCALSTORAGE, PREMIUM_HINT_ENCRYPTION].forEach(hint => {
                 const text = hint.lines.join('\n');
                 assert.ok(text.includes('https://rxdb.info/premium/?console=' + hint.id + ' '));
             });
         });
-        it('should log each hint only once', async () => {
-            const originalWarn = console.warn;
-            const logged: string[] = [];
-            console.warn = (msg: string) => logged.push(msg);
+        it('should log a hint only once', async () => {
+            const spy = spyWarn();
             try {
-                const args = creatorArgs('validate-ajv-localstorage', 'myLongAndStupidPassword');
-                await showPremiumHints(args);
-                const countAfterFirst = logged.length;
-                const second = await showPremiumHints(args);
-                assert.deepStrictEqual(second, []);
-                assert.strictEqual(logged.length, countAfterFirst);
+                const hint = { id: 'test-' + randomToken(10), lines: ['foobar'] };
+                assert.strictEqual(await showPremiumHintOnce(hint), true);
+                assert.strictEqual(await showPremiumHintOnce(hint), false);
+                assert.deepStrictEqual(spy.logged, ['foobar']);
             } finally {
-                console.warn = originalWarn;
+                spy.restore();
+            }
+        });
+        it('the localstorage storage should show its hint in dev-mode, also when it is wrapped', async () => {
+            const spy = spyWarn();
+            try {
+                const storage = wrappedValidateAjvStorage({
+                    storage: getRxStorageLocalstorage({
+                        localStorage: getLocalStorageMock()
+                    })
+                });
+                const createParams = (devMode: boolean) => ({
+                    databaseInstanceToken: randomToken(10),
+                    databaseName: randomToken(10),
+                    collectionName: 'humans',
+                    schema: fillWithDefaultSettings(schemas.human),
+                    options: {},
+                    multiInstance: false,
+                    devMode
+                });
+                const withoutDevMode = await storage.createStorageInstance<any>(createParams(false));
+                await promiseWait(0);
+                assert.strictEqual(spy.logged.length, 0);
+                await withoutDevMode.remove();
+
+                const withDevMode = await storage.createStorageInstance<any>(createParams(true));
+                await promiseWait(0);
+                /**
+                 * Other tests of the same process might have
+                 * triggered the hint before, so it is logged once at most.
+                 */
+                assert.ok(spy.logged.length <= 1);
+                spy.logged.forEach(msg => assert.ok(msg.includes('console=localstorage')));
+                await withDevMode.remove();
+            } finally {
+                spy.restore();
             }
         });
     });

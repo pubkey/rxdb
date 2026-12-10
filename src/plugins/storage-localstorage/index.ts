@@ -8,7 +8,11 @@ import {
     RxStorageInstanceLocalstorage,
     createLocalstorageStorageInstance
 } from './rx-storage-instance-localstorage.ts';
-import { RX_STORAGE_NAME_LOCALSTORAGE } from './localstorage-helper.ts';
+import {
+    PREMIUM_HINT_LOCALSTORAGE,
+    RX_STORAGE_NAME_LOCALSTORAGE
+} from './localstorage-helper.ts';
+import { showPremiumHintOnce } from '../utils/index.ts';
 export * from './localstorage-mock.ts';
 export * from './localstorage-helper.ts';
 
@@ -27,6 +31,9 @@ export class RxStorageLocalstorage implements RxStorage<
         params: RxStorageInstanceCreationParams<RxDocType, LocalstorageInstanceCreationOptions>
     ): Promise<RxStorageInstanceLocalstorage<RxDocType>> {
         ensureRxStorageInstanceParamsAreCorrect(params);
+        if (params.devMode) {
+            showPremiumHintOnce(PREMIUM_HINT_LOCALSTORAGE);
+        }
         const useSettings = Object.assign(
             {},
             this.settings,

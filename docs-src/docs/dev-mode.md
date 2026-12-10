@@ -116,8 +116,6 @@ import { disableWarnings } from 'rxdb/plugins/dev-mode';
 disableWarnings();
 ```
 
-The dev-mode also prints a hint when a [Premium Plugin](/premium/) fits the way you create the database, for example when you use the [LocalStorage RxStorage](./rx-storage-localstorage.md) or an [encrypted](./encryption.md) database. Each hint is printed once. `disableWarnings()` has to be called before the database is created to disable these hints, and they are never shown when the premium flag is set.
-
 
 ## Reset a collection when its schema changes
 
