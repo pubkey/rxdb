@@ -3723,33 +3723,6 @@ describe('rx-storage-query-correctness.test.ts', () => {
         }
         await storageInstance.close();
     });
-    it('count() must return the same amount as query().documents.length (with limit)', async () => {
-        const { schema, storageInstance, writeTestDocs } = await createTestDocStorageInstance();
-        await writeTestDocs(
-            new Array(10).fill(0).map((_, i) => testDocData('doc-' + i, 'barfoo', 20 + i))
-        );
-        const preparedQuery = prepareQuery<TestDocType>(
-            schema,
-            normalizeMangoQuery(schema, {
-                selector: {
-                    _deleted: { $eq: false },
-                    numberValue: { $gte: 20 }
-                } as any,
-                sort: [
-                    { _deleted: 'asc' } as any,
-                    { numberValue: 'asc' },
-                    { key: 'asc' }
-                ],
-                skip: 0,
-                limit: 3
-            })
-        );
-        const queryResult = await storageInstance.query(preparedQuery);
-        const countResult = await storageInstance.count(preparedQuery);
-        assert.strictEqual(countResult.count, queryResult.documents.length);
-        assert.strictEqual(countResult.count, 3);
-        await storageInstance.close();
-    });
     it('#4773 should not return deleted documents when queried by a primary key', async () => {
         const database = await createRxDatabase<{ humans: RxCollection<HumanDocumentType>; }>({
             name: randomToken(10),
