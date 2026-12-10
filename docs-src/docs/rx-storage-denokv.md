@@ -20,7 +20,7 @@ On October 9, 2026, the Deno team [announced that it is joining Cloudflare](http
 </DeprecatedBlock>
 
 
-<CenteredImage src="./files/icons/deno.svg" alt="DenoKV Database" width={160} />
+<CenteredImage src="./files/icons/deno.svg" alt="DenoKV Database" width={160} height={160} />
 
 ## What is DenoKV
 

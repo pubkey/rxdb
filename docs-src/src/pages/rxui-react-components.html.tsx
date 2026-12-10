@@ -412,8 +412,8 @@ const GROUPS: ComponentGroup[] = [
                 className: 'rxui-centered-image',
                 name: 'CenteredImage',
                 file: 'centered-image.tsx',
-                code: '<CenteredImage src="/files/logo/logo_text_white.svg" alt="RxDB logo" width={240} />',
-                demo: <CenteredImage src="/files/logo/logo_text_white.svg" alt="RxDB logo" width={240} />
+                code: '<CenteredImage src="/files/logo/logo_text_white.svg" alt="RxDB logo" width={240} height={85} />',
+                demo: <CenteredImage src="/files/logo/logo_text_white.svg" alt="RxDB logo" width={240} height={85} />
             },
             {
                 className: 'rxui-rxdb-logo',

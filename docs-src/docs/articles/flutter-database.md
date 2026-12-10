@@ -24,7 +24,7 @@ You can find the source code for an example RxDB Flutter Application [at the git
 Flutter is an open-source UI software development kit created by Google that allows developers to build high-performance [mobile](./mobile-database.md) applications for iOS and Android platforms using a single codebase. Flutter's framework provides a wide range of widgets and tools that enable developers to create visually appealing and responsive applications.
 
 
-<CenteredImage src="../files/icons/flutter.svg" alt="Flutter" width={60} />
+<CenteredImage src="../files/icons/flutter.svg" alt="Flutter" width={60} height={73} />
 
 ### Importance of Databases in Flutter Applications
 Databases play a vital role in Flutter applications by providing a persistent and reliable storage solution for storing and retrieving data. Whether it's user profiles, app settings, or complex data structures, a database helps in efficiently managing and organizing the application's data. Choosing the right database for a Flutter application can significantly impact the performance, scalability, and user experience of the app.

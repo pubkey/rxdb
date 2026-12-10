@@ -45,7 +45,7 @@ But RxDB is a client-side database that runs **inside** of the application. Ther
 SQL is `string` based and therefore you need additional IDE tooling to ensure that your written database code is valid.
 Using the Mango Query syntax instead, TypeScript can be used validate the queries and to autocomplete code and knows which fields do exist and which do not. By doing so, the correctness of queries can be ensured at compile-time instead of run-time.
 
-<CenteredImage src="./files/typescript-query-validation.png" alt="TypeScript Query Validation" />
+<CenteredImage src="./files/typescript-query-validation.png" alt="TypeScript Query Validation" width={1726} height={234} />
 
 
 ### Composeable queries

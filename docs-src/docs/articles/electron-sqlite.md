@@ -78,7 +78,7 @@ This works for a prototype, but several problems show up as the app grows:
 - **Compression**: Reduce storage size with [key compression](../key-compression.md).
 - **TypeScript support**: Typed documents, typed queries and typed results out of the box.
 
-<CenteredImage src="../files/logo/rxdb_javascript_database.svg" alt="RxDB Electron SQLite" width={220} href="https://rxdb.info/" />
+<CenteredImage src="../files/logo/rxdb_javascript_database.svg" alt="RxDB Electron SQLite" width={220} height={109} href="https://rxdb.info/" />
 
 ## Why you should use the RxDB SQLite storage instead of SQLite by itself
 
@@ -225,7 +225,7 @@ Because the [storage layer](../rx-storage.md) is swappable, none of your applica
 
 Local SQLite data becomes more useful when it replicates, and [SQLite sync](./sqlite-sync.md) explains which approaches exist for that. With the RxDB [Sync Engine](../replication.md) your Electron app pulls and pushes changes in realtime and keeps working offline. Writes land in SQLite first, the UI updates instantly and the replication catches up whenever the network allows it. Conflicts are detected and resolved with a [conflict handler](../transactions-conflicts-revisions.md) that you control.
 
-<CenteredImage src="../files/database-replication.png" alt="SQLite replication Electron" width={200} />
+<CenteredImage src="../files/database-replication.png" alt="SQLite replication Electron" width={200} height={200} />
 
 A basic [HTTP replication](../replication-http.md) needs two endpoints on your server: one to pull document changes after a given checkpoint and one to push local change rows. On the client you wire them into `replicateRxCollection`:
 

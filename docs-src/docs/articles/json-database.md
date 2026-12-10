@@ -78,7 +78,7 @@ RxDB offers versatile storage solutions for browser-based applications:
 
 - **Observable Queries**: With RxDB, you can create observable [queries](../rx-query.md) that work seamlessly across multiple browser tabs, providing real-time updates and synchronization.
 
-<CenteredImage src="../files/multiwindow.gif" alt="multi tab support" width={450} />
+<CenteredImage src="../files/multiwindow.gif" alt="multi tab support" width={450} height={284} />
 
 ## RxDB JSON Database Performance
 

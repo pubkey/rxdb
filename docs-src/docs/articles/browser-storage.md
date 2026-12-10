@@ -115,7 +115,7 @@ RxDB provides built-in support for [handling schema changes](../migration-schema
 ### Built-In Multi-Tab Support
 For applications requiring multi-tab support, RxDB natively handles data consistency across different browser tabs, streamlining data synchronization.
 
-<CenteredImage src="../files/multiwindow.gif" alt="multi tab support for browser storage" width={450} />
+<CenteredImage src="../files/multiwindow.gif" alt="multi tab support for browser storage" width={450} height={284} />
 
 ### Storing Documents Compressed
 Efficient data storage is achieved through [document compression](../key-compression.md), reducing storage space requirements and enhancing overall performance.
@@ -123,7 +123,7 @@ Efficient data storage is achieved through [document compression](../key-compres
 ### Replication Algorithm for Compatibility with Any Backend
 RxDB's [Replication Algorithm](../replication.md) facilitates compatibility with various backend systems, ensuring seamless data synchronization between the browser and server.
 
-<CenteredImage src="../files/database-replication.png" alt="database replication" width={200} />
+<CenteredImage src="../files/database-replication.png" alt="database replication" width={200} height={200} />
 
 
 ## Summary

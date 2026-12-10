@@ -46,7 +46,7 @@ await db.heroes.find({
 #### Multi-Tab Support
 RxDB extends its prowess to multi-tab scenarios, guaranteeing data consistency across different tabs or windows of the same PWA. This feature promotes a seamless transition between various sections of the application, while minimizing data conflicts.
 
-<CenteredImage src="../files/multiwindow.gif" alt="multi tab support" width={450} />
+<CenteredImage src="../files/multiwindow.gif" alt="multi tab support" width={450} height={284} />
 
 
 ### Using RxDB in a Progressive Web App

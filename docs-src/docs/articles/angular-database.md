@@ -41,7 +41,7 @@ To begin our journey with RxDB, let's understand its key concepts and features.
 ### Reactive Data Handling
 At the core of RxDB is the concept of reactive data handling. RxDB leverages observables and reactive streams to enable real-time updates and data synchronization. With RxDB, you can easily subscribe to data changes and react to them in a reactive and efficient manner.
 
-<CenteredImage src="../files/animations/realtime.gif" alt="realtime ui updates" width={700} />
+<CenteredImage src="../files/animations/realtime.gif" alt="realtime ui updates" width={700} height={257} />
 
 ### Offline-First Approach
 One of the standout features of RxDB is its offline-first approach. It allows you to build applications that can work seamlessly in offline scenarios. RxDB stores data locally and automatically synchronizes changes with the server when the network becomes available. This capability is particularly useful for applications that need to function in low-connectivity or unreliable network environments.
@@ -55,7 +55,7 @@ RxDB offers a powerful querying mechanism with support for [observable queries](
 ### Multi-Tab Support
 RxDB provides out-of-the-box support for multi-tab scenarios. This means that if your Angular application is running in multiple browser tabs, RxDB automatically keeps the data in sync across all tabs. It ensures that changes made in one tab are immediately reflected in others, providing a seamless user experience.
 
-<CenteredImage src="../files/multiwindow.gif" alt="multi tab support" width={450} />
+<CenteredImage src="../files/multiwindow.gif" alt="multi tab support" width={450} height={284} />
 
 ### RxDB vs. Other Angular Database Options
 While there are other database options available for Angular applications, RxDB stands out with its reactive programming model, offline-first approach, and built-in synchronization capabilities. Unlike traditional SQL databases, RxDB's NoSQL-like structure and observables-based API make it well-suited for real-time applications and complex data scenarios.
@@ -124,7 +124,7 @@ You can choose the storage layer that best suits your application's requirements
 
 Data replication between an Angular application and a server is a common requirement. RxDB simplifies this process and provides built-in support for data synchronization. Let's explore how to replicate data between an Angular application and a server using RxDB.
 
-<CenteredImage src="../files/database-replication.png" alt="database replication" width={200} />
+<CenteredImage src="../files/database-replication.png" alt="database replication" width={200} height={200} />
 
 ### Offline-First Approach
 One of the key strengths of RxDB is its [offline-first approach](../offline-first.md). It allows Angular applications to function seamlessly even in offline scenarios. RxDB stores data locally and automatically synchronizes changes with the server when the network becomes available. This capability is particularly useful for applications that need to operate in low-connectivity or unreliable network environments.

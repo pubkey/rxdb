@@ -7,6 +7,75 @@
     font-display: swap;
 }
 
+/**
+ * Fallback fonts with the same character width as "Atkinson Hyperlegible Mono".
+ * The web font has an advance width of 0.632em, which is wider than the local
+ * monospace fonts (0.55em to 0.60em). Without the size-adjust, the text is first
+ * rendered in the narrower local font and wraps again when the web font is ready,
+ * which moves the whole page down (Cumulative Layout Shift).
+ * A face whose local() font is not installed is skipped by the browser.
+ */
+@font-face {
+    font-family: "AHM Fallback Menlo";
+    src: local("Menlo Regular");
+    font-weight: 100 500;
+    size-adjust: 105%;
+}
+@font-face {
+    font-family: "AHM Fallback Menlo";
+    src: local("Menlo Bold");
+    font-weight: 600 900;
+    size-adjust: 105%;
+}
+@font-face {
+    font-family: "AHM Fallback Consolas";
+    src: local("Consolas");
+    font-weight: 100 500;
+    size-adjust: 115%;
+}
+@font-face {
+    font-family: "AHM Fallback Consolas";
+    src: local("Consolas Bold");
+    font-weight: 600 900;
+    size-adjust: 115%;
+}
+@font-face {
+    font-family: "AHM Fallback Liberation";
+    src: local("Liberation Mono");
+    font-weight: 100 500;
+    size-adjust: 105.3%;
+}
+@font-face {
+    font-family: "AHM Fallback Liberation";
+    src: local("Liberation Mono Bold");
+    font-weight: 600 900;
+    size-adjust: 105.3%;
+}
+@font-face {
+    font-family: "AHM Fallback DejaVu";
+    src: local("DejaVu Sans Mono");
+    font-weight: 100 500;
+    size-adjust: 105%;
+}
+@font-face {
+    font-family: "AHM Fallback DejaVu";
+    src: local("DejaVu Sans Mono Bold");
+    font-weight: 600 900;
+    size-adjust: 105%;
+}
+@font-face {
+    font-family: "AHM Fallback Courier";
+    src: local("Courier New");
+    font-weight: 100 500;
+    size-adjust: 105.3%;
+}
+@font-face {
+    font-family: "AHM Fallback Courier";
+    src: local("Courier New Bold");
+    font-weight: 600 900;
+    size-adjust: 105.3%;
+}
+
 /* You can override the default Infima variables here. */
 :root {
     --ifm-color-primary: #ED168F;
@@ -34,8 +103,8 @@ pre code {
 
 :root {
     color-scheme: dark;
-    --ifm-font-family-base: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace;
-    --ifm-font-family-monospace: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace;
+    --ifm-font-family-base: "Atkinson Hyperlegible Mono", "AHM Fallback Menlo", "AHM Fallback Consolas", "AHM Fallback Liberation", "AHM Fallback DejaVu", "AHM Fallback Courier", monospace;
+    --ifm-font-family-monospace: "Atkinson Hyperlegible Mono", "AHM Fallback Menlo", "AHM Fallback Consolas", "AHM Fallback Liberation", "AHM Fallback DejaVu", "AHM Fallback Courier", monospace;
 
     --ifm-heading-margin-bottom: 40px;
 

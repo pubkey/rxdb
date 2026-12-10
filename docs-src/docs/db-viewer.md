@@ -16,7 +16,7 @@ In a local-first app the data lives on the user's device and not on a server whe
 
 <BetaBlock since="17.7.0" />
 
-<CenteredImage src="./files/dbviewer.png" alt="RxDB database viewer devtool" width={760} zoomable />
+<CenteredImage src="./files/dbviewer.png" alt="RxDB database viewer devtool" width={760} height={484} zoomable />
 
 ## Quick Start
 
@@ -59,11 +59,11 @@ All three show the same UI.
 
 Live activity map:
 
-<CenteredImage src="./files/dbviewer-live-map.png" alt="RxDB database viewer live activity map" width={760} zoomable />
+<CenteredImage src="./files/dbviewer-live-map.png" alt="RxDB database viewer live activity map" width={760} height={484} zoomable />
 
 Explain view:
 
-<CenteredImage src="./files/dbviewer-explain.png" alt="RxDB database viewer query explain view" width={760} zoomable />
+<CenteredImage src="./files/dbviewer-explain.png" alt="RxDB database viewer query explain view" width={760} height={484} zoomable />
 
 ### Maintain
 
@@ -73,7 +73,7 @@ Explain view:
 
 Cleanup tool:
 
-<CenteredImage src="./files/dbviewer-cleanup.png" alt="RxDB database viewer cleanup tool" width={760} zoomable />
+<CenteredImage src="./files/dbviewer-cleanup.png" alt="RxDB database viewer cleanup tool" width={760} height={484} zoomable />
 
 ## Usage
 
@@ -372,7 +372,7 @@ await viewer.close();
 
 The url contains the room id and the signaling server in its hash, so the page connects as soon as it is opened. When you open the page without a hash, it shows a form where you enter the values by hand. A room id must have at least 6 characters, otherwise [`DVW3`](./errors.md#DVW3) is thrown.
 
-<CenteredImage src="./files/dbviewer-connect.png" alt="RxDB database viewer WebRTC connect form" width={760} zoomable />
+<CenteredImage src="./files/dbviewer-connect.png" alt="RxDB database viewer WebRTC connect form" width={760} height={484} zoomable />
 
 All features work over WebRTC because it uses the same bridge protocol as the iframe mount. The signaling server only brokers the connection, the data flows directly between your browser and the device. You can run your own signaling server with `startSignalingServerSimplePeer()` as described in the [WebRTC replication docs](./replication-webrtc.md).
 

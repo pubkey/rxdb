@@ -32,7 +32,7 @@ Frontend databases provide an alternative to traditional state management librar
 ### Low-latency local queries
 Frontend databases enable low-latency queries that run entirely on the client's device. Instead of relying on server round-trips for each query, the database executes queries locally, resulting in faster response times. This is particularly beneficial for applications that require real-time updates or frequent data retrieval.
 
-<CenteredImage src="../files/latency-london-san-franzisco.png" alt="latency london san franzisco" width={300} />
+<CenteredImage src="../files/latency-london-san-franzisco.png" alt="latency london san franzisco" width={300} height={145} />
 
 
 ### Building realtime applications with local data
@@ -57,7 +57,7 @@ SQL databases typically rely on a push/pull model, where the server pushes data 
 ### Initialization time and performance
 SQL databases designed for server-side usage tend to have larger build sizes and initialization times, making them less efficient for [browser-based](./browser-database.md) applications. Frontend databases, on the other hand, directly leverage browser APIs like [IndexedDB](../rx-storage-indexeddb.md), [OPFS](../rx-storage-opfs.md), and  [WebWorker](../rx-storage-worker.md), resulting in leaner builds and faster initialization times. Often the queries are such fast, that it is not even necessary to implement a loading spinner.
 
-<CenteredImage src="../files/loading-spinner-not-needed.gif" alt="loading spinner not needed" width={300} />
+<CenteredImage src="../files/loading-spinner-not-needed.gif" alt="loading spinner not needed" width={300} height={198} />
 
 ### Build size considerations
 Server-side SQL databases typically come with a significant build size, which can be impractical for browser applications where code size optimization is crucial. Frontend databases, on the other hand, are specifically designed to operate within the constraints of browser environments, ensuring efficient resource utilization and smaller build sizes.
@@ -73,7 +73,7 @@ RxDB is designed and optimized for JavaScript applications. Built using JavaScri
 ### NoSQL (JSON) documents for UIs
 RxDB adopts a [NoSQL approach](./in-memory-nosql-database.md), using [JSON documents as its primary data structure](./json-database.md). This aligns well with the JavaScript ecosystem, as JavaScript natively works with JSON objects. By using NoSQL documents, RxDB provides a more natural and intuitive data model for UI-centric applications.
 
-<CenteredImage src="../files/no-sql.png" alt="NoSQL Documents" width={120} />
+<CenteredImage src="../files/no-sql.png" alt="NoSQL Documents" width={120} height={120} />
 
 ### Better TypeScript support compared to SQL
 TypeScript has become increasingly popular for building frontend applications. RxDB provides excellent [TypeScript support](../tutorials/typescript.md), allowing developers to leverage static typing and benefit from enhanced code quality and tooling. This is particularly advantageous when compared to SQL databases, which often have limited TypeScript support.
@@ -81,7 +81,7 @@ TypeScript has become increasingly popular for building frontend applications. R
 ### [Observable Queries](../rx-query.md) for automatic UI updates
 RxDB introduces the concept of observable queries, powered by RxJS. Observable queries automatically update the UI whenever there are changes in the underlying data. This reactive approach eliminates the need for manual UI updates and ensures that the frontend remains synchronized with the database state.
 
-<CenteredImage src="../files/animations/realtime.gif" alt="realtime ui updates" width={700} />
+<CenteredImage src="../files/animations/realtime.gif" alt="realtime ui updates" width={700} height={257} />
 
 
 ### Optimized observed queries with the EventReduce Algorithm
@@ -115,13 +115,13 @@ RxDB provides the option to store documents in a [compressed format](../key-comp
 ### Built-in Multi-tab support
 RxDB offers built-in multi-tab support, allowing data synchronization and state management across multiple browser tabs. This feature ensures consistent data access and synchronization, enabling users to work seamlessly across different tabs without conflicts or data inconsistencies.
 
-<CenteredImage src="../files/multiwindow.gif" alt="multi tab support" width={450} />
+<CenteredImage src="../files/multiwindow.gif" alt="multi tab support" width={450} height={284} />
 
 
 ### Replication Algorithm can be made compatible with any backend
 RxDB's [realtime replication algorithm](../replication.md) is designed to be flexible and compatible with various backend systems. Whether you're using your own servers, [Firebase](../replication-firestore.md), [CouchDB](../replication-couchdb.md), [NATS](../replication-nats.md), [WebSocket](../replication-websocket.md), or any other backend, RxDB can be seamlessly integrated and synchronized with the backend system of your choice.
 
-<CenteredImage src="../files/database-replication.png" alt="database replication" width={200} />
+<CenteredImage src="../files/database-replication.png" alt="database replication" width={200} height={200} />
 
 ### Flexible storage layer for code reuse
 RxDB provides a [flexible storage layer](../rx-storage.md) that enables code reuse across different platforms. Whether you're building applications with [Electron.js](../electron-database.md), [React Native](../react-native-database.md), hybrid apps using [Capacitor.js](../capacitor-database.md), or traditional web browsers, RxDB allows you to reuse the same codebase and leverage the power of a frontend database across different environments.

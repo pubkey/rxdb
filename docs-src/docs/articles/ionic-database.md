@@ -13,7 +13,7 @@ import {CenteredImage} from '@site/src/components/centered-image';
 In the fast-paced world of mobile app development, **hybrid applications** have emerged as a versatile solution, offering the best of both worlds - the web and native app experiences. One key challenge these apps face is efficiently storing and querying data on the **client's device**. Enter [RxDB](https://rxdb.info/), a powerful client-side database tailored for ionic hybrid applications. In this article, we'll explore how RxDB addresses the requirements of storing and querying data in ionic apps, and why it stands out as a preferred choice.
 
 
-<CenteredImage src="../files/icons/ionic.svg" alt="Ionic Database Storage" width={120} href="https://rxdb.info/" />
+<CenteredImage src="../files/icons/ionic.svg" alt="Ionic Database Storage" width={120} height={120} href="https://rxdb.info/" />
 
 ## What are Ionic Hybrid Apps?
 
@@ -41,7 +41,7 @@ The [local-first](../offline-first.md) approach adopted by RxDB is a game-change
 ### Observable Queries
 One of RxDB's standout features is its implementation of [observable queries](../rx-query.md). This concept allows your app's user interface to be dynamically updated in real time as data changes within the database. RxDB's observables create a bridge between your database and user interface, keeping them in sync effortlessly.
 
-<CenteredImage src="../files/animations/realtime.gif" alt="realtime ui updates" width={700} />
+<CenteredImage src="../files/animations/realtime.gif" alt="realtime ui updates" width={700} height={257} />
 
 ### NoSQL Query Engine
 RxDB's NoSQL query engine empowers you to perform powerful queries on your app's data, without the constraints imposed by traditional relational databases. This flexibility is particularly valuable when dealing with unstructured or semi-structured data. With the NoSQL query engine, you can retrieve, filter, and manipulate data according to your app's unique requirements.

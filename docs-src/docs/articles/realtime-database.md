@@ -60,7 +60,7 @@ The core idea is the removal of polling. Take 10,000 connected clients that need
 
 In short, when replicating data between databases, instead of polling, we use a [websocket connection](./websockets-sse-polling-webrtc-webtransport.md) to live-stream all changes between the server and the clients, and this is labeled as "realtime database". The same thing can be done with RxDB and the [RxDB Replication Plugins](../replication.md).
 
-<CenteredImage src="../files/database-replication.png" alt="realtime database replication" width={100} href="https://rxdb.info/replication.html" />
+<CenteredImage src="../files/database-replication.png" alt="realtime database replication" width={100} height={100} href="https://rxdb.info/replication.html" />
 
 The transport itself is interchangeable. WebSockets, [Server-Sent-Events, long-polling, WebRTC and WebTransport](./websockets-sse-polling-webrtc-webtransport.md) all move a change event from the server to the client. WebSockets are the default because they are bidirectional and widely supported, Server-Sent-Events are easier to run through corporate proxies because they are plain HTTP.
 
@@ -146,7 +146,7 @@ The backend does not have to be an RxDB instance or any specific product. It can
 
 In the context of realtime client-side applications, "realtime" refers to the immediate or near-instantaneous processing and response to events or data inputs. When data changes, the application has to directly update to reflect the new data state, without any user interaction or delay. Notice that the change to the data could have come from any source, like a user action, an operation in another browser tab, or an operation from another device that has been replicated to the client.
 
-<CenteredImage src="../files/multiwindow.gif" alt="realtime applications" width={400} />
+<CenteredImage src="../files/multiwindow.gif" alt="realtime applications" width={400} height={252} />
 
 In contrast to push-pull based databases (e.g., MySQL or MongoDB servers), a realtime database contains **features which make it easy to build realtime applications**. For example with RxDB you can not only fetch query results once, but instead you can subscribe to a query and directly update the HTML dom tree whenever the query has a new result set:
 

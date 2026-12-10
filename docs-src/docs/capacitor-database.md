@@ -18,7 +18,7 @@ It is developed by the Ionic Team and provides a great alternative to create hyb
 
 To read and write persistent data in Capacitor, there are multiple solutions which are shown in the following.
 
-<CenteredImage src="./files/icons/capacitor.svg" alt="Capacitor" width={50} />
+<CenteredImage src="./files/icons/capacitor.svg" alt="Capacitor" width={50} height={50} />
 
 
 
