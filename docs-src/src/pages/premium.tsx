@@ -10,6 +10,7 @@ import { Faq, FaqItem } from '../components/faq';
 import { CheckedList } from '../components/checked-list';
 import { PartnerTrophy } from '../components/trophy';
 import { PERFORMANCE_BROWSER_DEXIE, PERFORMANCE_BROWSER_INDEXEDDB, PERFORMANCE_OPFS_WORKER } from '../components/performance-data';
+import { OFFER_RETURN_POLICY, offerShippingDetails } from '../components/offer-structured-data';
 
 
 
@@ -59,6 +60,8 @@ const PRODUCT_JSON_LD = {
             'priceCurrency': 'USD',
             'url': 'https://rxdb.info/premium/',
             'availability': 'https://schema.org/InStock',
+            'hasMerchantReturnPolicy': OFFER_RETURN_POLICY,
+            'shippingDetails': offerShippingDetails('USD'),
         },
         {
             '@type': 'Offer',
@@ -69,6 +72,8 @@ const PRODUCT_JSON_LD = {
             'priceSpecification': monthlyBilledAnnually(PRICE_PRO_MONTHLY),
             'url': 'https://rxdb.info/premium/',
             'availability': 'https://schema.org/InStock',
+            'hasMerchantReturnPolicy': OFFER_RETURN_POLICY,
+            'shippingDetails': offerShippingDetails('USD'),
         },
         {
             '@type': 'Offer',
@@ -79,6 +84,8 @@ const PRODUCT_JSON_LD = {
             'priceSpecification': monthlyBilledAnnually(PRICE_PRO_PLUS_MONTHLY),
             'url': 'https://rxdb.info/premium/',
             'availability': 'https://schema.org/InStock',
+            'hasMerchantReturnPolicy': OFFER_RETURN_POLICY,
+            'shippingDetails': offerShippingDetails('USD'),
         },
         {
             '@type': 'Offer',
@@ -99,6 +106,8 @@ const PRODUCT_JSON_LD = {
             },
             'url': 'https://rxdb.info/premium/',
             'availability': 'https://schema.org/InStock',
+            'hasMerchantReturnPolicy': OFFER_RETURN_POLICY,
+            'shippingDetails': offerShippingDetails('USD'),
         },
     ],
 };
