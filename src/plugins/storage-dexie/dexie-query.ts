@@ -68,13 +68,33 @@ export function getKeyRangeByQueryPlan(
         })
         .map(mapKeyForKeyRange);
 
+    const isSingleFieldIndex = queryPlan.index.length === 1;
     const keyRange = IDBKeyRange.bound(
-        startKeys,
-        endKeys,
+        isSingleFieldIndex ? startKeys[0] : startKeys,
+        isSingleFieldIndex ? endKeys[0] : endKeys,
         !queryPlan.inclusiveStart,
         !queryPlan.inclusiveEnd
     );
     return keyRange;
+}
+
+/**
+ * Dexie.js stores the primary key as key of the object store
+ * and creates single field indexes without brackets.
+ */
+export function getIndexByQueryPlan(
+    store: any,
+    primaryPath: string,
+    queryPlanFields: string[]
+) {
+    const dexieFields = queryPlanFields.map(field => dexieReplaceIfStartsWithPipe(field));
+    if (dexieFields.length > 1) {
+        return store.index('[' + dexieFields.join('+') + ']');
+    } else if (queryPlanFields[0] === primaryPath) {
+        return store;
+    } else {
+        return store.index(dexieFields[0]);
+    }
 }
 
 
@@ -151,16 +171,7 @@ export async function dexieQuery<RxDocType>(
             // const trans = nativeIndexedDB.transaction([DEXIE_DOCS_TABLE_NAME], 'readonly');
 
             const store = tx.objectStore(DEXIE_DOCS_TABLE_NAME);
-            let index: any;
-            let indexName: string;
-            indexName = '[' +
-                queryPlanFields
-                    .map(field => dexieReplaceIfStartsWithPipe(field))
-                    .join('+')
-                + ']';
-            index = store.index(indexName);
-
-
+            const index = getIndexByQueryPlan(store, instance.primaryPath, queryPlanFields);
             const cursorReq = index.openCursor(keyRange);
             await new Promise<void>(res => {
                 cursorReq.onsuccess = function (e: any) {
@@ -259,14 +270,7 @@ export async function dexieCount<RxDocType>(
         async (dexieTx: any) => {
             const tx = (dexieTx as any).idbtrans;
             const store = tx.objectStore(DEXIE_DOCS_TABLE_NAME);
-            let index: any;
-            let indexName: string;
-            indexName = '[' +
-                queryPlanFields
-                    .map(field => dexieReplaceIfStartsWithPipe(field))
-                    .join('+')
-                + ']';
-            index = store.index(indexName);
+            const index = getIndexByQueryPlan(store, instance.primaryPath, queryPlanFields);
             const request = index.count(keyRange);
             count = await new Promise<number>((res, rej) => {
                 request.onsuccess = function () {
