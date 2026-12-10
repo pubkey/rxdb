@@ -1,7 +1,7 @@
 ---
-title: Browser Storage - RxDB as a Database for Browsers
+title: Browser Storage - Types, Limits, Security, and RxDB as a Browser Database
 slug: browser-storage.html
-description: Explore RxDB for browser storage its advantages, limitations, and why it outperforms SQL databases in web applications for enhanced efficiency
+description: Browser storage is the set of APIs a website uses to store data on the user's device. Compare cookies, localStorage, sessionStorage, IndexedDB, the Cache API, and OPFS by size, speed, and security.
 image: /headers/browser-storage.jpg
 ---
 
@@ -10,154 +10,177 @@ import {CenteredImage} from '@site/src/components/centered-image';
 
 # Browser Storage - RxDB as a Database for Browsers
 
-**Storing Data in the Browser**
+Browser storage is the set of APIs that a website can use to store data on the device of the user, inside of the browser. The data stays there between page loads, so the site can read it again without a request to a server. The browser separates the data by origin, which means a website can only read what it stored itself.
 
-When it comes to building web applications, one essential aspect is the storage of data. Two common methods of storing data directly within the user's web browser are LocalStorage and [IndexedDB](../rx-storage-indexeddb.md). These browser-based storage options serve various purposes and cater to different needs in web development.
+There are six storage APIs in current browsers: cookies, localStorage, sessionStorage, IndexedDB, the Cache API, and the Origin Private File System (OPFS). They differ in how much data they hold, what kind of data they store, and where they can be used.
 
 <RxdbLogo alt="JavaScript Browser Storage" />
 
+## Types of Browser Storage
 
-### LocalStorage
-[LocalStorage](./localstorage.md) is a straightforward way to store small amounts of data in the user's web browser. It operates on a simple key-value basis and is relatively easy to use. While it has limitations, it is suitable for basic data storage requirements.
+| Storage | Data model | Size limit | API | Works in workers | Use it for |
+| --- | --- | --- | --- | --- | --- |
+| Cookies | Small strings, sent to the server with each request | About 4 KB per cookie | Sync | No | Session ids that the server has to read |
+| [localStorage](./localstorage.md) | Key-value pairs of strings | 5 MiB per origin | Sync | No | Settings and small values |
+| sessionStorage | Key-value pairs of strings, per tab | 5 MiB per origin | Sync | No | State of one tab that should end with it |
+| [IndexedDB](../rx-storage-indexeddb.md) | Objects with indexes | Up to 60% of the disk | Async | Yes | Application data, large datasets |
+| Cache API | HTTP request and response pairs | Shares the quota of IndexedDB | Async | Yes | Offline copies of files and API responses |
+| [OPFS](../rx-storage-opfs.md) | Files | Shares the quota of IndexedDB | Async, sync in workers | Yes | Binary data and database files |
 
-### IndexedDB
-IndexedDB, on the other hand, offers a more robust and structured approach to browser-based data storage. It can handle larger datasets and complex queries, making it a valuable choice for more advanced web applications.
+The size limits are from the MDN page [Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria), checked on December 10, 2026. The 60% applies to Chrome, Edge, and Safari. Firefox allows 10% of the disk with a cap of 10 GiB. The details are in the article about the [IndexedDB storage limit](./indexeddb-max-storage-limit.md).
+
+### LocalStorage {#localstorage}
+
+[LocalStorage](./localstorage.md) stores key-value pairs of strings. It has four methods and needs no setup. It is synchronous, so each call blocks the main thread, and it has no indexes and no queries. It fits settings and other small values.
+
+### IndexedDB {#indexeddb}
+
+[IndexedDB](../rx-storage-indexeddb.md) is the database of the browser. MDN defines it as ["a low-level API for client-side storage of significant amounts of structured data, including files/blobs"](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API). It stores JavaScript objects, has indexes and transactions, and works in workers. Its API is low-level, which is why most apps use it through a library. See the [IndexedDB tutorial](./indexeddb/indexeddb-tutorial.md).
+
+### Cookies, sessionStorage, Cache API, and OPFS
+
+- **Cookies** are the only storage that the server receives with each HTTP request. This makes them the place for session ids, and a bad place for anything else.
+- **sessionStorage** has the same API as localStorage, but each tab has its own data and the data is deleted when the tab is closed.
+- **The Cache API** stores HTTP responses by request. Service workers use it to serve a web app without a network.
+- **OPFS** gives each origin a private file system. In a worker it has a synchronous file handle, which makes it the fastest persistent storage in the browser.
+
+A comparison with measured read and write times is in [LocalStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md).
 
 ## Why Store Data in the Browser
-Now that we've explored the methods of storing data in the browser, let's delve into why this is a beneficial strategy for web developers:
 
-1. **Caching**:
-Storing data in the browser allows you to cache frequently used information. This means that your web application can access essential data more quickly because it doesn't need to repeatedly fetch it from a server. This results in a smoother and more responsive user experience.
+1. **Caching.** Data that is already on the device does not have to be fetched again.
+2. **Offline access.** The user can open the app and work with the saved data without a connection.
+3. **Faster interactions.** A query against local data has no network latency. See [zero latency local-first](./zero-latency-local-first.md).
+4. **Faster start.** An app that renders from local data can show content before the first response of the server arrives.
+5. **Less server load.** A query that runs on the device is a query that the server does not have to answer.
+6. **Privacy.** Data that is processed in the browser does not have to be sent to a server.
 
-2. **Offline Access**:
-One significant advantage of browser storage is that data becomes portable and remains accessible even when the user is offline. This feature ensures that users can continue to use your application, view their saved information, and make changes, irrespective of their internet connection status.
+## Is Browser Storage Secure
 
-3. **Faster Real-time Applications**:
-For real-time applications, having data stored locally in the browser significantly enhances performance. Local data allows your application to respond faster to user interactions, creating a more seamless and responsive user interface.
+Browser storage is isolated per origin, so another website cannot read it. Inside of the origin there is no protection:
 
-4. **Low-Latency Queries**:
-When you run queries locally within the browser, you minimize the latency associated with network requests. This results in near-instant access to data, which is particularly crucial for applications that require rapid data retrieval.
+- **All scripts on the page can read it.** A cross-site scripting bug or a compromised third-party script has access to localStorage, sessionStorage, IndexedDB, and OPFS. The [OWASP HTML5 Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html#local-storage) says: "Do not store session identifiers in local storage as the data is always accessible by JavaScript."
+- **The data is stored unencrypted on the disk.** Anyone with access to the files of the browser profile can read it.
+- **Cookies are the exception for session ids.** A cookie with the `HttpOnly` flag cannot be read by JavaScript, and the `Secure` flag limits it to HTTPS.
 
-5. **Faster Initial Application Start Time**:
-By preloading essential data into browser storage, you can reduce the initial load time of your web application. Users can start using your application more swiftly, which is essential for making a positive first impression.
-
-6. **Store Local Data with Encryption**:
-For applications that deal with sensitive data, browser storage allows you to implement [encryption](../encryption.md) to secure the stored information. This ensures that even if data is stored on the user's device, it remains confidential and protected.
-
-In summary, storing data in the browser offers several advantages, including improved performance, offline access, and enhanced user experiences. LocalStorage and IndexedDB are two valuable tools that developers can utilize to leverage these benefits and create web applications that are more responsive and user-friendly.
-
-
+For data that has to be protected on the device, encrypt it before it is written. RxDB has an [encryption plugin](../encryption.md) that encrypts the fields you mark in the schema. See also [IndexedDB encryption](./indexeddb/indexeddb-encryption.md).
 
 ## Browser Storage Limitations
-While browser storage, such as LocalStorage and IndexedDB, offers many advantages, it's important to be aware of its limitations:
 
-- **Slower Performance Compared to Native Databases**: Browser-based storage solutions can't match the [performance](../rx-storage-performance.md) of native server-side databases. They may experience slower data retrieval and processing, especially for large datasets or complex operations.
-
-- **Storage Space Limitations**: Browsers [impose restrictions on the amount of data that can be stored locally](./indexeddb-max-storage-limit.md). This limitation can be problematic for applications with extensive data storage requirements, potentially necessitating creative solutions to manage data effectively.
+- **The storage can be deleted.** The browser evicts data when the disk is full, and Safari deletes script-written data after seven days of browser use without interaction with the site. See [how long data stays in IndexedDB](./indexeddb-max-storage-limit.md#is-there-a-time-limit-for-data-stored-in-indexeddb).
+- **The size is limited.** The [quota](./indexeddb-max-storage-limit.md) depends on the browser and the size of the disk.
+- **It is slower than a native database.** The storage APIs run inside of the browser sandbox. The [RxDB storage performance](../rx-storage-performance.md) page compares them.
+- **There is no sync.** None of the storage APIs sends data to a server or to another device.
+- **There are no queries.** Only IndexedDB has indexes, and it has no query language.
 
 ## Why SQL Databases Like SQLite Aren't a Good Fit for the Browser
-SQL databases like [SQLite](../rx-storage-sqlite.md), while powerful in server environments, may not be the best choice for browser-based applications due to various reasons:
 
-### Push/Pull Based vs. Reactive
-SQL databases often use a push/pull model for data synchronization. This approach is less reactive and may not align well with the real-time nature of web applications, where immediate updates to the user interface are crucial.
+SQLite can run in the browser when it is compiled to WebAssembly. It works, with these costs:
 
-### Build Size of Server-Side Databases
-Server-side databases like SQLite have a significant build size, which can increase the initial load time of web applications. This can result in a suboptimal user experience, particularly for users with slower internet connections.
+- **Download size.** The compiled WebAssembly file of SQLite has [about 938.9 kB](https://sqlite.org/download.html), which the browser has to download and parse on the first page load.
+- **Startup time.** In the [measurements of the storage comparison](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md), downloading and parsing WASM SQLite and creating one table takes about half a second in Chrome 128.
+- **No reactivity.** SQLite answers a query once. It does not tell the UI when the result of a query has changed, so the app has to run queries again after each write.
+- **Data crosses a boundary.** WebAssembly cannot access the storage APIs directly. The data is passed between the WebAssembly code and JavaScript on each read and write.
 
-### Initialization Time and Performance
-SQL databases are optimized for server environments, and their initialization processes and performance characteristics may not align with the needs of web applications. They might not offer the swift performance required for seamless user interactions.
-
-
+SQLite is the right choice on mobile and desktop, where it runs natively. RxDB uses it there through the [SQLite storage](../rx-storage-sqlite.md) <PremiumIcon />.
 
 ## Why RxDB Is a Good Fit as Browser Storage
-RxDB is an excellent choice for browser-based storage due to its numerous features and advantages:
 
-<RxdbLogo alt="JavaScript Browser Storage" />
+[RxDB](/) is a database that runs on top of the browser storage APIs. You pick the [storage](../rx-storage.md), for example localStorage, IndexedDB, or OPFS, and RxDB adds what the raw APIs do not have.
 
-### Flexible Storage Layer for Various Platforms
-RxDB offers a flexible storage layer that can seamlessly integrate with different platforms, making it versatile and adaptable to various application needs.
+```ts
+import { createRxDatabase } from 'rxdb/plugins/core';
+import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
 
-
-### NoSQL JSON Documents Are a Better Fit for UIs
-NoSQL [JSON documents](./json-database.md), used by [RxDB](https://rxdb.info/), are well-suited for user interfaces. They provide a natural and efficient way to structure and display data in web applications.
-
-### NoSQL Has Better TypeScript Support Compared to SQL
-RxDB boasts robust TypeScript support, which is beneficial for developers who prefer type safety and code predictability in their projects.
-
-### Observable Document Fields
-RxDB enables developers to observe individual document fields, offering fine-grained control over data tracking and updates.
-
-### Made in JavaScript, Optimized for JavaScript Applications
-Being built in JavaScript and optimized for JavaScript applications, RxDB seamlessly integrates into web development stacks, minimizing compatibility issues.
-
-### Observable Queries (rxjs) to Automatically Update the UI on Changes
-RxDB's support for Observable Queries allows the user interface to update automatically in real-time when data changes. This [reactivity](../reactivity.md) enhances the user experience and simplifies UI development.
-
-```typescript
-const query = myCollection.find({
-    selector: {
-        age: {
-            $gt: 21
-        }
-    }
+const db = await createRxDatabase({
+  name: 'mydb',
+  storage: getRxStorageLocalstorage()
 });
-const querySub = query.$.subscribe(results => {
-    console.log('got results: ' + results.length);
+
+await db.addCollections({
+  users: {
+    schema: {
+      version: 0,
+      primaryKey: 'id',
+      type: 'object',
+      properties: {
+        id: { type: 'string', maxLength: 100 },
+        name: { type: 'string' },
+        age: { type: 'number' }
+      },
+      required: ['id', 'name', 'age']
+    }
+  }
+});
+
+const query = db.users.find({
+  selector: { age: { $gt: 21 } }
+});
+
+// emits the result again when a matching document changes
+query.$.subscribe(results => {
+  console.log('got results: ' + results.length);
 });
 ```
 
-### Optimized Observed Queries with the EventReduce Algorithm
-RxDB's [EventReduce Algorithm](https://github.com/pubkey/event-reduce) ensures efficient data handling and rendering, improving overall performance and responsiveness.
-
-### Handling of Schema Changes
-RxDB provides built-in support for [handling schema changes](../migration-schema.md), simplifying database management when updates are required.
-
-### Built-In Multi-Tab Support
-For applications requiring multi-tab support, RxDB natively handles data consistency across different browser tabs, streamlining data synchronization.
+- **Queries.** [Queries](../rx-query.md) are written as JSON objects and use the indexes of the schema.
+- **Observable queries and fields.** A query or a single field of a document can be subscribed to, and the UI updates when the data changes. See [reactivity](../reactivity.md). The [EventReduce algorithm](https://github.com/pubkey/event-reduce) calculates the new result from the old result and the change, so the query is not run again.
+- **JSON documents.** The data is stored as [JSON documents](./json-database.md), the same shape that the UI code works with, with TypeScript types inferred from the schema.
+- **Multi-tab support.** All tabs of the same origin share one state.
 
 <CenteredImage src="../files/multiwindow.gif" alt="multi tab support for browser storage" width={450} height={284} />
 
-### Storing Documents Compressed
-Efficient data storage is achieved through [document compression](../key-compression.md), reducing storage space requirements and enhancing overall performance.
-
-### Replication Algorithm for Compatibility with Any Backend
-RxDB's [Replication Algorithm](../replication.md) facilitates compatibility with various backend systems, ensuring seamless data synchronization between the browser and server.
+- **Schema migrations.** When the schema changes, RxDB [migrates](../migration-schema.md) the stored documents.
+- **Compression.** The [key-compression](../key-compression.md) plugin shortens the field names of the stored documents.
+- **Sync with any backend.** The [Sync Engine](../replication.md) replicates the data with your server over HTTP, GraphQL, WebSockets, or WebRTC.
 
 <CenteredImage src="../files/database-replication.png" alt="database replication" width={200} height={200} />
 
-
-## Summary
-
-In conclusion, RxDB is a powerful and feature-rich solution for browser-based storage. Its adaptability, real-time capabilities, TypeScript support, and optimization for JavaScript applications make it an ideal choice for modern web development projects, addressing the limitations of traditional SQL databases in the browser. Developers can harness RxDB to create efficient, responsive, and user-friendly web applications that leverage the full potential of browser storage.
-
+- **A storage layer that can be swapped.** The same code runs on localStorage, IndexedDB, OPFS, and on SQLite in mobile apps. Changing the storage is a configuration change.
 
 ## FAQ
 
 <Faq>
-<FaqItem question="Does chrome.storage.local.get return a promise?">
+<FaqItem question="What is browser storage?">
 
-Yes, in modern browser extension development (Manifest V3), the `chrome.storage.local` methods, including `.get()`, `.set()`, and `.remove()`, natively return JavaScript Promises. This allows developers to use clean `await` syntax. This is a significant improvement over standard `localStorage`, which is fully synchronous, and over legacy Chrome APIs that only supported callback functions.
+Browser storage is the set of APIs that lets a website store data on the device of the user, inside of the browser. The APIs are cookies, localStorage, sessionStorage, IndexedDB, the Cache API, and OPFS. The data is separated per origin and stays available between page loads.
+
+</FaqItem>
+<FaqItem question="What are the types of browser storage?">
+
+Cookies for small values that the server has to read. localStorage and sessionStorage for key-value pairs of strings up to 5 MiB. IndexedDB for structured application data. The Cache API for HTTP responses. OPFS for files.
+
+</FaqItem>
+<FaqItem question="Which browser storage should I use?">
+
+Use a cookie with the `HttpOnly` flag for the session id. Use localStorage for a few settings. Use IndexedDB or OPFS for application data, because they hold much more data, do not block the main thread, and work in workers. Use the Cache API for files that have to be available offline.
 
 </FaqItem>
 <FaqItem question="Is browser local storage considered secure for sensitive data?">
 
-No. Data stored in standard browser native technologies like [LocalStorage](./localstorage.md), [IndexedDB](../rx-storage-indexeddb.md), or Cookies is stored in plain text on the user's hard drive. It can be easily accessed by anyone with physical access to the device or by malicious scripts executing under the same origin (XSS attacks). To store sensitive user information, you must implement [Encryption](../encryption.md) at the application layer before writing data to the browser storage APIs. See [IndexedDB encryption](./indexeddb/indexeddb-encryption.md) for how to do this on top of IndexedDB.
+No. Data in [localStorage](./localstorage.md), [IndexedDB](../rx-storage-indexeddb.md), and OPFS is stored unencrypted on the disk, and each script that runs on the origin can read it. A cross-site scripting bug exposes all of it. Store session ids in `HttpOnly` cookies, and [encrypt](../encryption.md) sensitive data before it is written.
+
+</FaqItem>
+<FaqItem question="How much data can browser storage hold?">
+
+Cookies hold about 4 KB each, localStorage and sessionStorage 5 MiB per origin. IndexedDB, the Cache API, and OPFS share one quota per origin: up to 60% of the total disk size in Chrome, Edge, and Safari, and 10% with a cap of 10 GiB in Firefox.
+
+</FaqItem>
+<FaqItem question="Does chrome.storage.local.get return a promise?">
+
+Yes. In browser extensions with Manifest V3, the methods of `chrome.storage.local`, including `get()`, `set()`, and `remove()`, return promises when no callback is passed. `chrome.storage` is an API for extensions and is not available to normal websites.
 
 </FaqItem>
 <FaqItem question="What is the role of browser storage in modern web applications?">
 
-Browser storage has evolved from merely storing tiny session tokens in Cookies into the backbone of **[Local-First](../offline-first.md)** architecture. Modern web applications utilize powerful APIs like [IndexedDB](../rx-storage-indexeddb.md) or [OPFS](../rx-storage-opfs.md) to store gigabytes of application state directly on the client. This allows applications to offer zero-latency UI interactions, fully function offline, and systematically synchronize changes to a backend only when network conditions permit.
-
-</FaqItem>
-<FaqItem question="Which enterprise databases offer native JSON storage for browser environments?">
-
-While traditional enterprise databases like PostgreSQL or SQL Server run on backend servers, you can achieve enterprise-grade JSON storage natively in the browser using robust client-side databases. **[RxDB](../rx-database.md)** is specifically engineered to provide a fully reactive, NoSQL [document-oriented JSON database](./json-database.md) directly in the browser, capable of interacting seamlessly with various storage endpoints like [IndexedDB](../rx-storage-indexeddb.md) or even bridging to [SQLite via WebAssembly](../rx-storage-sqlite.md).
+It is the base of [local-first](../offline-first.md) apps. The app stores its data in IndexedDB or OPFS, renders the UI from that local data, works offline, and syncs the changes with a backend in the background.
 
 </FaqItem>
 </Faq>
 
 ## Follow Up
-To explore more about RxDB and leverage its capabilities for browser storage, check out the following resources:
 
-- [RxDB GitHub Repository](https://github.com/pubkey/rxdb): Visit the official GitHub repository of RxDB to access the source code, documentation, and community support.
-- [RxDB Quickstart](../quickstart.md): Get started quickly with RxDB by following the provided quickstart guide, which provides step-by-step instructions for setting up and using RxDB in your projects.
+- Compare the storage APIs with measured numbers in [LocalStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md).
+- Read about the [IndexedDB storage limit](./indexeddb-max-storage-limit.md) and about [localStorage](./localstorage.md).
+- Start with the [RxDB Quickstart](../quickstart.md).
+- The source code is on [GitHub](/code/).
