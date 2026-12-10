@@ -10,8 +10,21 @@
  * instantly, a human reviews each order first, which
  * takes about 6 hours. Google only accepts days as the
  * unit, so the handling time is 0 to 1 day.
+ *
+ * RxDB Premium is sold worldwide. Google has no value
+ * for 'all countries' and accepts at most 50 country
+ * codes for the return policy, so this is a list of
+ * 50 countries and not the full list of where we sell.
  */
-const OFFER_COUNTRIES = ['US', 'DE'];
+const OFFER_COUNTRIES = [
+    'US', 'CA', 'MX', 'BR', 'AR', 'CL', 'CO',
+    'GB', 'IE', 'DE', 'AT', 'CH', 'FR', 'BE', 'NL', 'LU',
+    'ES', 'PT', 'IT', 'GR', 'DK', 'SE', 'NO', 'FI', 'IS',
+    'PL', 'CZ', 'SK', 'HU', 'RO', 'BG', 'HR', 'SI',
+    'EE', 'LV', 'LT', 'TR', 'IL', 'AE', 'SA', 'ZA',
+    'IN', 'SG', 'JP', 'KR', 'TW', 'HK', 'ID',
+    'AU', 'NZ'
+];
 
 export const OFFER_RETURN_POLICY = {
     '@type': 'MerchantReturnPolicy',
