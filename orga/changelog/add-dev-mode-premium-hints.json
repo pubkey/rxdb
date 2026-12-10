@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "ADD the LocalStorage RxStorage and the `encryption-crypto-js` plugin print a hint to the fitting Premium Plugin in dev-mode. Each hint is shown once and not at all when the premium flag is set",
+    "links": [],
+    "priority": 3
+}

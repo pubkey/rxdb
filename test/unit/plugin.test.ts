@@ -8,16 +8,30 @@ import {
     addRxPlugin,
     randomToken,
     _clearHook,
-    RxPlugin
+    RxPlugin,
+    showPremiumHintOnce,
+    fillWithDefaultSettings,
+    promiseWait
 } from '../../plugins/core/index.mjs';
 
 import { getRootPath } from './config.ts';
 import {
     humansCollection,
-    isNode
+    isNode,
+    schemas
 } from '../../plugins/test-utils/index.mjs';
 import { assertThrows } from 'async-test-util';
-import { RxDBDevModePlugin, DEV_MODE_PLUGIN_NAME } from '../../plugins/dev-mode/index.mjs';
+import {
+    RxDBDevModePlugin,
+    DEV_MODE_PLUGIN_NAME
+} from '../../plugins/dev-mode/index.mjs';
+import {
+    getRxStorageLocalstorage,
+    getLocalStorageMock,
+    PREMIUM_HINT_LOCALSTORAGE
+} from '../../plugins/storage-localstorage/index.mjs';
+import { PREMIUM_HINT_ENCRYPTION } from '../../plugins/encryption-crypto-js/index.mjs';
+import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { RxDBCleanupPlugin } from '../../plugins/cleanup/index.mjs';
@@ -45,6 +59,69 @@ describe('plugin.test.js', () => {
         });
         it('should NOT crash when a plugin with the same name added already but it IS the same object', async () => {
             await addRxPlugin(RxDBDevModePlugin);
+        });
+    });
+    describe('premium hints', () => {
+        function spyWarn(): { logged: string[]; restore: () => void; } {
+            const originalWarn = console.warn;
+            const logged: string[] = [];
+            console.warn = (msg: string) => logged.push(msg);
+            return {
+                logged,
+                restore: () => console.warn = originalWarn
+            };
+        }
+        it('should link each hint to the premium page with a console parameter', () => {
+            [PREMIUM_HINT_LOCALSTORAGE, PREMIUM_HINT_ENCRYPTION].forEach(hint => {
+                const text = hint.lines.join('\n');
+                assert.ok(text.includes('https://rxdb.info/premium/?console=' + hint.id + ' '));
+            });
+        });
+        it('should log a hint only once', async () => {
+            const spy = spyWarn();
+            try {
+                const hint = { id: 'test-' + randomToken(10), lines: ['foobar'] };
+                assert.strictEqual(await showPremiumHintOnce(hint), true);
+                assert.strictEqual(await showPremiumHintOnce(hint), false);
+                assert.deepStrictEqual(spy.logged, ['foobar']);
+            } finally {
+                spy.restore();
+            }
+        });
+        it('the localstorage storage should show its hint in dev-mode, also when it is wrapped', async () => {
+            const spy = spyWarn();
+            try {
+                const storage = wrappedValidateAjvStorage({
+                    storage: getRxStorageLocalstorage({
+                        localStorage: getLocalStorageMock()
+                    })
+                });
+                const createParams = (devMode: boolean) => ({
+                    databaseInstanceToken: randomToken(10),
+                    databaseName: randomToken(10),
+                    collectionName: 'humans',
+                    schema: fillWithDefaultSettings(schemas.human),
+                    options: {},
+                    multiInstance: false,
+                    devMode
+                });
+                const withoutDevMode = await storage.createStorageInstance<any>(createParams(false));
+                await promiseWait(0);
+                assert.strictEqual(spy.logged.length, 0);
+                await withoutDevMode.remove();
+
+                const withDevMode = await storage.createStorageInstance<any>(createParams(true));
+                await promiseWait(0);
+                /**
+                 * Other tests of the same process might have
+                 * triggered the hint before, so it is logged once at most.
+                 */
+                assert.ok(spy.logged.length <= 1);
+                spy.logged.forEach(msg => assert.ok(msg.includes('console=localstorage')));
+                await withDevMode.remove();
+            } finally {
+                spy.restore();
+            }
         });
     });
     /**

@@ -35,3 +35,33 @@ export async function hasPremiumFlag() {
 
     return hasPremiumPromise;
 }
+
+
+export type PremiumHint = {
+    id: string;
+    lines: string[];
+};
+
+export const PREMIUM_HINT_FOOTER = [
+    'If you already purchased premium access you can disable this log by calling the setPremiumFlag() function from rxdb-premium/plugins/shared.',
+    '---------------------------------------------------------------------'
+];
+
+const shownPremiumHints = new Set<string>();
+
+/**
+ * Logs a hint to the premium plugins once per JavaScript runtime.
+ * Logs nothing when the premium flag is set.
+ * Returns true when the hint was logged.
+ */
+export async function showPremiumHintOnce(hint: PremiumHint): Promise<boolean> {
+    if (shownPremiumHints.has(hint.id)) {
+        return false;
+    }
+    shownPremiumHints.add(hint.id);
+    if (await hasPremiumFlag()) {
+        return false;
+    }
+    console.warn(hint.lines.join('\n'));
+    return true;
+}

@@ -26,8 +26,11 @@ import {
     flatClone,
     getProperty,
     setProperty,
-    setOwnProperty
+    setOwnProperty,
+    showPremiumHintOnce,
+    PREMIUM_HINT_FOOTER
 } from '../../plugins/utils/index.ts';
+import type { PremiumHint } from '../../plugins/utils/index.ts';
 
 export const MINIMUM_PASSWORD_LENGTH: 8 = 8;
 
@@ -60,6 +63,19 @@ export type InternalStorePasswordDocType = InternalStoreDocType<{
     hash: string;
 }>;
 
+export const PREMIUM_HINT_ENCRYPTION: PremiumHint = {
+    id: 'encryption',
+    lines: [
+        '-------------- RxDB Premium hint: encryption ------------------------',
+        'You are using the encryption-crypto-js plugin https://rxdb.info/encryption.html?console=encryption ',
+        'It is based on the discontinued crypto-js library and stores unauthenticated AES-CBC.',
+        'Do not use it for security relevant data.',
+        'The encryption-web-crypto plugin from the Premium Plugins uses the native Web Crypto API',
+        'with authenticated AES-GCM and has faster document inserts:',
+        ' https://rxdb.info/premium/?console=encryption '
+    ].concat(PREMIUM_HINT_FOOTER)
+};
+
 export function wrappedKeyEncryptionCryptoJsStorage<Internals, InstanceCreationOptions>(
     args: {
         storage: RxStorage<Internals, InstanceCreationOptions>;
@@ -89,6 +105,9 @@ export function wrappedKeyEncryptionCryptoJsStorage<Internals, InstanceCreationO
                     });
                 }
                 const password = params.password;
+                if (params.devMode) {
+                    showPremiumHintOnce(PREMIUM_HINT_ENCRYPTION);
+                }
 
                 const schemaWithoutEncrypted: RxJsonSchema<RxDocumentData<RxDocType>> = clone(params.schema);
                 delete schemaWithoutEncrypted.encrypted;
