@@ -492,6 +492,9 @@ jobs:
       - name: check code block line length
         run: node ./scripts/check-code-block-line-length.js
 
+      - name: check docs titles and h1 headings
+        run: node ./scripts/check-docs-titles.js
+
       - name: npm run docs:build
         run: |
           npm -v

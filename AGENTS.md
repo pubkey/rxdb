@@ -51,7 +51,7 @@ This guide is derived from an analysis of all existing pages in `docs-src/docs/`
 - Exactly four fields, always in this order: `title`, `slug`, `description`, `image`. No other fields.
 - `slug`: kebab-case filename plus `.html`, for example `slug: partial-sync.html`.
 - `image`: `/headers/<slug-basename>.jpg`. Alternative articles use `/headers/alternatives/<slug-basename>.jpg`.
-- `title`: Title Case, 40 to 80 chars, keyword first. Use a plain hyphen `-` as separator, never an em dash or `|`. Two modes: plain feature name for reference pages ("Key Compression", "RxQuery") or keyword phrase for articles ("RxDB as a Dexie.js Alternative with Mango Queries and Replication"). The H1 may differ slightly from the title.
+- `title`: Title Case, 40 to 63 chars, keyword first. The limit is 63 because the site appends ` | RxDB` and search engines flag a `<title>` of more than 70 characters. `node scripts/check-docs-titles.js` checks this and that a page has only one `# ` heading. Use a plain hyphen `-` as separator, never an em dash or `|`. Two modes: plain feature name for reference pages ("Key Compression", "RxQuery") or keyword phrase for articles ("RxDB as a Dexie.js Alternative with Mango Queries and Replication"). The H1 may differ slightly from the title.
 - `description`: 1 to 2 sentences, about 120 to 160 chars, contains the primary keyword. Openers like "Compare X with RxDB." or "Learn how ...". Do not use the banned words even though older descriptions contain them.
 
 ### Page structure
