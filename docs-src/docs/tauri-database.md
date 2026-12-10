@@ -1,5 +1,5 @@
 ---
-title: Tauri Database - SQLite, Storage Options and Sync for Tauri Desktop Apps
+title: Tauri Database - Storage Options for Tauri Desktop Apps
 slug: tauri-database.html
 description: Which database to use in a Tauri desktop app. Compare the Tauri SQL plugin, the Store plugin, SQLite in Rust and RxDB, with a step by step SQLite setup, reactive queries and sync.
 image: /headers/tauri-database.jpg
