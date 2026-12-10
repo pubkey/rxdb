@@ -951,7 +951,7 @@ export function OfferCard(props: {
  * only loads after the click, so the page stays fast.
  */
 
-export function SemVideo(props: { videoId: string; title: string; duration: string; startAt?: number; thumbnail?: string; }) {
+export function SemVideo(props: { videoId: string; title: string; duration: string; uploadDate: string; startAt?: number; thumbnail?: string; }) {
     return <VideoBox
         className="rxui-video"
         dark={false}
@@ -960,6 +960,7 @@ export function SemVideo(props: { videoId: string; title: string; duration: stri
         videoId={props.videoId}
         title={props.title}
         duration={props.duration}
+        uploadDate={props.uploadDate}
         startAt={props.startAt}
         thumbnail={props.thumbnail}
         onOpen={() => triggerTrackingEvent('sem_video_open', 0.4)}

@@ -70,7 +70,7 @@ WebMCP introduces massive structural advantages over traditional browser automat
 
 <center>
 <br />
-<VideoBox videoId="d2B009ZTDxY" title="Expose your apps to AI with WebMCP" duration="1:46" />
+<VideoBox videoId="d2B009ZTDxY" uploadDate="2026-02-18" title="Expose your apps to AI with WebMCP" duration="1:46" />
 <br />
 <br />
 </center>

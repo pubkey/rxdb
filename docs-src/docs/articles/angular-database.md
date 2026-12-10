@@ -26,7 +26,7 @@ RxDB stands for Reactive Database and is built on the principles of reactive pro
 
 
 <center>
-    <VideoBox videoId="qHWrooWyCYg" title="This solved a problem I've had in Angular for years" duration="3:45" />
+    <VideoBox videoId="qHWrooWyCYg" uploadDate="2023-08-09" title="This solved a problem I've had in Angular for years" duration="3:45" />
 </center>
 
 

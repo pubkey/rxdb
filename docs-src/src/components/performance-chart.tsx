@@ -73,6 +73,7 @@ function DatasetJsonLd({ data, metrics, title }: { data: PerformanceDataPoint[];
             name: 'RxDB',
             url: 'https://rxdb.info/'
         },
+        license: 'https://github.com/pubkey/rxdb/blob/master/LICENSE.txt',
         isAccessibleForFree: true,
         variableMeasured: metrics.map(metric => ({
             '@type': 'PropertyValue',

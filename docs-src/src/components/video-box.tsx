@@ -13,8 +13,12 @@ export type VideoBoxProps = {
     startAt?: number;
     // (optional) longer description of the video, used for the VideoObject JSON-LD
     description?: string;
-    // (optional) ISO 8601 date the video was published, for example '2024-05-01'
-    uploadDate?: string;
+    /**
+     * Date the video was published, for example '2024-05-01'.
+     * Required because Google reports a VideoObject
+     * without an uploadDate as invalid.
+     */
+    uploadDate: string;
     /**
      * (optional) Language code like 'en' for videos that are spoken in another language.
      * The embedded player then uses this language for its interface and its
@@ -42,6 +46,15 @@ export type VideoBoxProps = {
     onOpen?: () => void;
     className?: string;
 };
+
+/**
+ * Google requires the uploadDate of a VideoObject as a full ISO 8601
+ * date and time with a timezone. A date without a time, like '2024-05-01',
+ * is reported as invalid, so it is set to midnight UTC of that day.
+ */
+function toIsoUploadDate(uploadDate: string): string {
+    return /^\d{4}-\d{2}-\d{2}$/.test(uploadDate) ? uploadDate + 'T00:00:00Z' : uploadDate;
+}
 
 /**
  * Converts a human duration like '3:45' or '1:02:30' into the ISO 8601
@@ -146,6 +159,14 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
     const [isOpen, setIsOpen] = useState(false);
 
     const isoDuration = toIsoDuration(duration);
+    if (!uploadDate) {
+        /**
+         * Thrown at build time so that a video
+         * without an upload date cannot be deployed.
+         */
+        throw new Error('VideoBox: uploadDate is required (' + videoId + ')');
+    }
+    const isoUploadDate = toIsoUploadDate(uploadDate);
     const videoJsonLd = {
         '@context': 'https://schema.org',
         '@type': 'VideoObject',
@@ -155,7 +176,7 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
         contentUrl: `https://www.youtube.com/watch?v=${videoId}`,
         embedUrl: `https://www.youtube.com/embed/${videoId}`,
         ...(isoDuration ? { duration: isoDuration } : {}),
-        ...(uploadDate ? { uploadDate } : {}),
+        uploadDate: isoUploadDate,
     };
 
     return (

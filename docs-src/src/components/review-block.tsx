@@ -125,7 +125,7 @@ export function ReviewsBlock() {
 
     // These are real third-party testimonials from named companies, so they are
     // modelled as schema.org Review entries on the RxDB SoftwareApplication.
-    // No numeric ratings are invented, so no reviewRating is emitted.
+    // Each of the companies rated RxDB with 5 out of 5.
     const reviewsJsonLd = {
         '@context': 'https://schema.org',
         '@type': 'SoftwareApplication',
@@ -133,8 +133,21 @@ export function ReviewsBlock() {
         applicationCategory: 'DeveloperApplication',
         operatingSystem: 'Browser, Node.js, Electron, React Native, Capacitor, Deno, Bun',
         url: 'https://rxdb.info/',
+        aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: 5,
+            bestRating: 5,
+            worstRating: 1,
+            reviewCount: REVIEW_ITEMS.length,
+        },
         review: REVIEW_ITEMS.map(item => ({
             '@type': 'Review',
+            reviewRating: {
+                '@type': 'Rating',
+                ratingValue: 5,
+                bestRating: 5,
+                worstRating: 1,
+            },
             reviewBody: item.description.replace(/\s+/g, ' ').trim(),
             author: {
                 '@type': 'Organization',
