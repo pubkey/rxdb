@@ -581,7 +581,10 @@ function _pushArr(opts: any, field: string, value: any) {
 
 
 function isOperatorObject(value: any): boolean {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
+    return typeof value === 'object' &&
+        value !== null &&
+        !Array.isArray(value) &&
+        Object.keys(value).every(key => key.startsWith('$'));
 }
 
 /**
