@@ -607,6 +607,30 @@ describe('rx-schema.test.ts', () => {
                         }
                     }), 'RxError', 'SC1');
                 });
+                it('should not allow a minus in fieldnames and must not name it as allowed in the error message', () => {
+                    let error: any;
+                    try {
+                        checkSchema({
+                            title: 'schema',
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                'my-field': {
+                                    type: 'string'
+                                }
+                            }
+                        });
+                    } catch (err) {
+                        error = err;
+                    }
+                    assert.strictEqual(error.code, 'SC1');
+                    assert.ok(error.message.includes('must start with a letter'), error.message);
+                });
                 it('should not allow square brackets in fieldnames', async () => {
                     await assertThrows(() => checkSchema({
                         title: 'schema',
