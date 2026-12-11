@@ -586,6 +586,28 @@ describe('attachments.test.ts', () => {
             assert.strictEqual(dataString, dat);
             c.database.remove();
         });
+        it('should settle when it is called after the database was closed', async () => {
+            const c = await humansCollection.createAttachments(1);
+            let doc = await c.findOne().exec(true);
+            await doc.putAttachment({
+                id: 'cat.txt',
+                data: createBlob('meow', 'text/plain'),
+                type: 'text/plain'
+            });
+            doc = await c.findOne().exec(true);
+            const attachment = ensureNotFalsy(doc.getAttachment('cat.txt'));
+            await c.database.close();
+
+            let timeout: ReturnType<typeof setTimeout> | undefined;
+            const settled = await Promise.race([
+                attachment.getData().then(() => true, () => true),
+                new Promise<boolean>(res => {
+                    timeout = setTimeout(() => res(false), 2000);
+                })
+            ]);
+            clearTimeout(timeout);
+            assert.strictEqual(settled, true, 'getData() must settle');
+        });
     });
     describe('RxAttachment.getStringData()', () => {
         it('should get the data as string', async () => {

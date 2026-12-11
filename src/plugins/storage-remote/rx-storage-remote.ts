@@ -24,6 +24,7 @@ import {
     randomToken
 } from '../../plugins/utils/index.ts';
 import { getPrimaryFieldOfPrimaryKey } from '../../rx-schema-helper.ts';
+import { newRxError } from '../../rx-error.ts';
 import type {
     MessageFromRemote,
     MessageToRemote,
@@ -224,6 +225,15 @@ export class RxStorageInstanceRemote<RxDocType> implements RxStorageInstance<RxD
         methodName: keyof RxStorageInstance<any, any, any>,
         params: any
     ) {
+        if (this.closed && methodName !== 'close' && methodName !== 'remove') {
+            throw newRxError('RM3', {
+                collection: this.collectionName,
+                args: {
+                    databaseName: this.databaseName,
+                    method: methodName
+                }
+            });
+        }
         const requestId = this.storage.getRequestId();
         const responsePromise = firstValueFrom(
             this.messages$.pipe(

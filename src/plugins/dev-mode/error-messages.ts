@@ -1364,6 +1364,12 @@ export const ERROR_MESSAGES = {
         fix: 'Close the clients before you close the exposed RxDatabase, or create a new connection after the remote exposed a new RxDatabase.',
         docs: 'https://rxdb.info/rx-storage-remote.html?console=errors&code=RM2'
     },
+    RM3: {
+        message: 'The remote storage instance is closed already',
+        cause: 'A method of the remote storage instance was called after its close() or remove() was called, for example to read the data of an attachment of a closed RxCollection.',
+        fix: 'Do not use documents, attachments, or collections after their RxCollection or RxDatabase was closed. Create a new RxDatabase instead.',
+        docs: 'https://rxdb.info/rx-storage-remote.html?console=errors&code=RM3'
+    },
 
     // plugins/replication-mongodb
     MG1: {
