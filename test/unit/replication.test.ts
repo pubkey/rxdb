@@ -1416,24 +1416,35 @@ describe('replication.test.ts', () => {
         });
         describe('.awaitInSync() and .awaitInitialReplication() with onCancel', () => {
             type Settled = 'resolved' | 'pending' | string;
-            async function getSettled(promise: Promise<any>): Promise<Settled> {
+            function trackSettled(promise: Promise<any>): () => Settled {
                 let settled: Settled = 'pending';
                 promise.then(
                     () => settled = 'resolved',
                     (err: any) => settled = 'rejected:' + err.code
                 );
-                await wait(isFastMode() ? 200 : 500);
-                return settled;
+                return () => settled;
             }
+            /**
+             * Calls awaitFn() once per onCancel value, then runs beforeWait()
+             * and only afterwards waits for the promises to settle,
+             * so that a slow beforeWait() (like remove() on a slow storage)
+             * does not use up the time in which the promises can settle.
+             */
             async function getSettledByOnCancel(
-                awaitFn: (onCancel?: ReplicationAwaitOnCancel) => Promise<any>
+                awaitFn: (onCancel?: ReplicationAwaitOnCancel) => Promise<any>,
+                beforeWait?: () => Promise<any>
             ) {
-                const [defaultResult, resolveResult, rejectResult, pendingResult] = await Promise.all([
-                    getSettled(awaitFn()),
-                    getSettled(awaitFn('resolve')),
-                    getSettled(awaitFn('reject')),
-                    getSettled(awaitFn('pending'))
-                ]);
+                const getters = [
+                    trackSettled(awaitFn()),
+                    trackSettled(awaitFn('resolve')),
+                    trackSettled(awaitFn('reject')),
+                    trackSettled(awaitFn('pending'))
+                ];
+                if (beforeWait) {
+                    await beforeWait();
+                }
+                await wait(isFastMode() ? 200 : 500);
+                const [defaultResult, resolveResult, rejectResult, pendingResult] = getters.map(getSettled => getSettled());
                 return {
                     default: defaultResult,
                     resolve: resolveResult,
@@ -1513,10 +1524,13 @@ describe('replication.test.ts', () => {
                     await localCollection.insert(schemaObjects.humanWithTimestampData());
                     await firstValueFrom(replicationState.error$);
 
-                    const awaitedBeforeStop = getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel));
-                    await replicationState[stopMethod]();
-
-                    assert.deepStrictEqual(await awaitedBeforeStop, CANCELED_AFTER_INITIAL);
+                    assert.deepStrictEqual(
+                        await getSettledByOnCancel(
+                            onCancel => replicationState.awaitInSync(onCancel),
+                            () => replicationState[stopMethod]()
+                        ),
+                        CANCELED_AFTER_INITIAL
+                    );
                     assert.deepStrictEqual(
                         await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
                         CANCELED_AFTER_INITIAL
@@ -1535,11 +1549,16 @@ describe('replication.test.ts', () => {
                         pull: { handler: getPullHandler(remoteCollection) },
                         push: { handler: () => new Promise<any>(() => { }) }
                     });
-                    const awaitedBeforeStop = getSettledByOnCancel(onCancel => replicationState.awaitInitialReplication(onCancel));
-                    await wait(50);
-                    await replicationState[stopMethod]();
-
-                    assert.deepStrictEqual(await awaitedBeforeStop, CANCELED_BEFORE_INITIAL);
+                    assert.deepStrictEqual(
+                        await getSettledByOnCancel(
+                            onCancel => replicationState.awaitInitialReplication(onCancel),
+                            async () => {
+                                await wait(50);
+                                await replicationState[stopMethod]();
+                            }
+                        ),
+                        CANCELED_BEFORE_INITIAL
+                    );
                     assert.deepStrictEqual(
                         await getSettledByOnCancel(onCancel => replicationState.awaitInitialReplication(onCancel)),
                         CANCELED_BEFORE_INITIAL
