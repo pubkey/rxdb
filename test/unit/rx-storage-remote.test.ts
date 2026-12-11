@@ -582,6 +582,73 @@ describe('rx-storage-remote.test.ts', () => {
             await database2.close();
             await server.serverState.close();
         });
+        it('should not compress the attachment twice when a deleted document is inserted again', async () => {
+            if (!config.storage.hasAttachments) {
+                return;
+            }
+            const port = await nextPort();
+            const server = startRxStorageRemoteWebsocketServer({
+                port,
+                storage: wrappedAttachmentsCompressionStorage({
+                    storage: config.storage.getStorage()
+                })
+            });
+            const storage = wrappedValidateAjvStorage({
+                storage: getRxStorageRemoteWebsocket({
+                    url: 'ws://localhost:' + port,
+                    mode: 'storage'
+                })
+            });
+            const schema = {
+                version: 0,
+                primaryKey: 'id',
+                type: 'object',
+                properties: {
+                    id: {
+                        type: 'string',
+                        maxLength: 100
+                    }
+                },
+                required: ['id'],
+                attachments: {
+                    compression: 'deflate'
+                }
+            } as const;
+            const dbName = randomToken(10);
+            const database = await createRxDatabase({
+                name: dbName,
+                storage,
+                multiInstance: false
+            });
+            await database.addCollections({ docs: { schema } });
+            const firstDoc = await database.docs.insert({ id: 'foobar' });
+            await firstDoc.remove();
+
+            const text = 'hello world hello world hello world';
+            await database.docs.insert({
+                id: 'foobar',
+                _attachments: [{
+                    id: 'file.txt',
+                    type: 'text/plain',
+                    data: createBlob(text, 'text/plain')
+                }]
+            });
+            await database.close();
+
+            const database2 = await createRxDatabase({
+                name: dbName,
+                storage,
+                multiInstance: false
+            });
+            await database2.addCollections({ docs: { schema } });
+            const doc = await database2.docs.findOne('foobar').exec(true);
+            const attachment = doc.getAttachment('file.txt');
+            assert.ok(attachment);
+            assert.strictEqual(await attachment.getStringData(), text);
+
+            await database2.close();
+            await server.serverState.close();
+        });
     });
     describe('electron storages with different keys', () => {
         type IpcListener = (event: any, message: any) => void;
