@@ -1163,6 +1163,12 @@ describe('other', () => {
                     });
                     assert.ok(createDatabase);
                 });
+                it('should not require consistencyLevel in the DenoKV settings', () => {
+                    const storage = getRxStorageDenoKV({
+                        openKvPath: './foobar'
+                    });
+                    assert.ok(storage);
+                });
             });
             describe('conflict handler', () => {
                 type ConflictDocType = {
