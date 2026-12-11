@@ -1100,7 +1100,7 @@ describe('migration-schema.test.ts', function () {
                 weakRefs.push(await addAndRemoveCollection());
             }
             assert.strictEqual(db.onClose.length, databaseOnCloseBefore);
-            assert.deepStrictEqual(await firstValueFrom(db.migrationStates()), []);
+            assert.strictEqual((await firstValueFrom(db.migrationStates())).length, 0);
 
             const gc = global.gc;
             if (gc && !config.storage.name.includes('random-delay')) {
