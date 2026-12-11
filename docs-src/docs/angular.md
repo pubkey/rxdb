@@ -216,7 +216,7 @@ Writes are done with the normal [RxCollection](./rx-collection.md) and RxDocumen
 
 ```ts
 // insert a document
-await this.dbService.db.todos.insert({
+const todo = await this.dbService.db.todos.insert({
     id: 'todo1',
     name: 'Learn RxDB',
     done: false,
