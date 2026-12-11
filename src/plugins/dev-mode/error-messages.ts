@@ -808,12 +808,7 @@ export const ERROR_MESSAGES = {
         fix: 'Observe the whole array instead.',
         docs: 'https://rxdb.info/rx-local-document.html?console=errors&code=LD3'
     },
-    LD4: {
-        message: 'cannot observe primary path',
-        cause: 'You tried to observe the primary path of a local document.',
-        fix: 'Observe the document data instead.',
-        docs: 'https://rxdb.info/rx-local-document.html?console=errors&code=LD4'
-    },
+    // removed in 17.7.0 - LD4: 'cannot observe primary path',
     LD5: {
         message: 'RxDocument.set() id cannot be modified',
         cause: 'You tried to modify the ID of a local document.',
