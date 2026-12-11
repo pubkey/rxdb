@@ -252,11 +252,11 @@ const foundDocuments = await myDatabase.todos.find({
 
 ### Update a Document
 
-In the first found document, set `done` to `true`:
+In the first found document, set `done` to `true`. RxDocuments are immutable, so `patch()` returns the new state of the document:
 
 ```ts
 const firstDocument = foundDocuments[0];
-await firstDocument.patch({
+const updatedDocument = await firstDocument.patch({
     done: true
 });
 ```
@@ -266,7 +266,7 @@ await firstDocument.patch({
 Delete the document so that it can no longer be found in queries:
 
 ```ts
-await firstDocument.remove();
+await updatedDocument.remove();
 ```
 
 ### Observe a Query

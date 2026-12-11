@@ -400,10 +400,10 @@ const openTodos = await db.todos.find({
 
 // update
 const doc = await db.todos.findOne('todo1').exec();
-await doc?.incrementalPatch({ done: true });
+const updatedDoc = await doc?.incrementalPatch({ done: true });
 
 // delete
-await doc?.remove();
+await updatedDoc?.remove();
 ```
 
 ### Signals Instead of Hooks

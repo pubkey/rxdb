@@ -225,10 +225,10 @@ await this.dbService.db.todos.insert({
 });
 
 // update a document
-await todo.incrementalPatch({ done: true });
+const updatedTodo = await todo.incrementalPatch({ done: true });
 
 // delete a document
-await todo.remove();
+await updatedTodo.remove();
 ```
 
 </Steps>
