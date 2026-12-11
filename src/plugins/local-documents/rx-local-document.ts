@@ -166,9 +166,6 @@ const RxLocalDocumentPrototype: any = {
                     objPath
                 });
             }
-            if (objPath === this.primaryPath) {
-                throw newRxError('LD4');
-            }
         }
         return this.$
             .pipe(
