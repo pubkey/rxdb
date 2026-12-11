@@ -60,29 +60,29 @@ export async function queryFoundationDB<RxDocType>(
         indexForName,
         upperBound
     );
-    /**
-     * When the index does not provide the sort order,
-     * only the first skip+limit documents in sort order are kept
-     * while iterating over the range.
-     */
-    const collector = mustManuallyResort
-        ? createTopKDocumentsCollector<RxDocumentData<RxDocType>>(
-            getSortComparator(instance.schema, preparedQuery.query),
-            skip,
-            query.limit
-        )
-        : undefined;
-    let result: RxDocumentData<RxDocType>[] = await dbs.root.doTransaction(async (tx: any) => {
+    if (!queryPlan.inclusiveStart) {
+        lowerBoundString = changeIndexableStringByOneQuantum(lowerBoundString, 1);
+    }
+    if (queryPlan.inclusiveEnd) {
+        upperBoundString = changeIndexableStringByOneQuantum(upperBoundString, +1);
+    }
+    const sortComparator = mustManuallyResort ? getSortComparator(instance.schema, preparedQuery.query) : undefined;
+    const result: RxDocumentData<RxDocType>[] = await dbs.root.doTransaction(async (tx: any) => {
         const innerResult: RxDocumentData<RxDocType>[] = [];
+        /**
+         * When the index does not provide the sort order,
+         * only the first skip+limit documents in sort order are kept
+         * while iterating over the range.
+         */
+        const collector = sortComparator
+            ? createTopKDocumentsCollector<RxDocumentData<RxDocType>>(
+                sortComparator,
+                skip,
+                query.limit
+            )
+            : undefined;
         const indexTx = tx.at(indexDB.subspace);
         const mainTx = tx.at(dbs.main.subspace);
-
-        if (!queryPlan.inclusiveStart) {
-            lowerBoundString = changeIndexableStringByOneQuantum(lowerBoundString, 1);
-        }
-        if (queryPlan.inclusiveEnd) {
-            upperBoundString = changeIndexableStringByOneQuantum(upperBoundString, +1);
-        }
 
         const range = indexTx.getRangeBatch(
             lowerBoundString,
@@ -145,14 +145,8 @@ export async function queryFoundationDB<RxDocType>(
                 }
             });
         }
-        return innerResult;
+        return collector ? collector.getResult() : innerResult.slice(skip, skipPlusLimit);
     });
-    if (collector) {
-        result = collector.getResult();
-    } else {
-        // apply skip and limit boundaries.
-        result = result.slice(skip, skipPlusLimit);
-    }
 
     return {
         documents: result
