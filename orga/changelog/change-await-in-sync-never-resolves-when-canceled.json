@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "CHANGE `RxReplicationState.awaitInSync()` no longer resolves when the replication is canceled or removed, because a stopped replication is never in sync. Before, it resolved with `true` in some of these cases, for example when the replication was canceled while a push was retried and the document was never pushed. A non-live replication that has finished its run still resolves",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10165",
+            "linkText": "#10165"
+        }
+    ],
     "priority": 7
 }
