@@ -43,7 +43,7 @@ The `conflictHandler` that resolves the conflicts of `conflict$` is explained in
 
 ## awaitInitialReplication()
 
-With `awaitInitialReplication()` you can await the initial replication that is done when a full replication cycle was successfully finished for the first time. The returned promise will never resolve if you cancel the replication before the initial replication can be done.
+With `awaitInitialReplication()` you can await the initial replication that is done when a full replication cycle was successfully finished for the first time. The returned promise will never resolve when you cancel or remove the replication before the initial replication is done.
 
 The promise resolves only when **both directions** have finished their first cycle:
 
@@ -63,6 +63,8 @@ Returns a `Promise` that resolves when:
 - `awaitInitialReplication()` has emitted.
 - All local data is replicated with the remote.
 - No replication cycle is running or in retry-state.
+
+A canceled or removed replication is never in sync. So the promise of `awaitInSync()` never resolves when you call [cancel()](#cancel) or [remove()](#remove) before or while you await it. The only exception is a non-live replication that has finished its run, because it is canceled automatically afterwards. Same as `awaitInitialReplication()`, the promise also never resolves when the replication is canceled or removed before the initial replication is done.
 
 ```ts
 await myRxReplicationState.awaitInSync();

@@ -451,7 +451,7 @@ describe('replication-websocket.test.ts', () => {
         assert.strictEqual(database.onClose.length, onCloseLengthBefore);
         await database.close();
     });
-    it('awaitInSync() must resolve when the replication was canceled while a push waited for the connection', async () => {
+    it('awaitInSync() must not resolve when the replication was canceled while a push waited for the connection', async () => {
         const { localCollection, remoteCollection } = await getTestCollections({
             local: 0,
             remote: 0
@@ -480,9 +480,9 @@ describe('replication-websocket.test.ts', () => {
 
         const inSync = await Promise.race([
             replicationState.awaitInSync().then(() => true),
-            wait(3000).then(() => false)
+            wait(500).then(() => false)
         ]);
-        assert.strictEqual(inSync, true);
+        assert.strictEqual(inSync, false);
         assert.deepStrictEqual(errors, []);
 
         await localCollection.database.close();

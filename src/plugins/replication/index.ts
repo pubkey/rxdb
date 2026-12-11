@@ -597,6 +597,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
             if (!hasFinished) {
                 return;
             }
+            this.nonLiveRunFinished = true;
             await this._cancel();
         }
         this.callOnStart();
@@ -661,6 +662,12 @@ export class RxReplicationState<RxDocType, CheckpointType> {
      * - All local data is replicated with the remote
      * - No replication cycle is running or in retry-state
      *
+     * A canceled or removed replication is never in sync,
+     * so the promise never resolves when the replication
+     * is canceled before or while it is awaited.
+     * Only a non-live replication that has finished its run,
+     * and was canceled automatically because of that, stays in sync.
+     *
      * WARNING: Using this function directly in a multi-tab browser application
      * is dangerous because only the leading instance will ever be replicated,
      * so this promise will not resolve in the other tabs.
@@ -693,6 +700,9 @@ export class RxReplicationState<RxDocType, CheckpointType> {
             await awaitRxStorageReplicationInSync(ensureNotFalsy(this.internalReplicationState));
         }
 
+        if (this.isStopped() && !this.nonLiveRunFinished) {
+            return new Promise<true>(() => { });
+        }
         return true;
     }
 
@@ -861,6 +871,12 @@ export class RxReplicationState<RxDocType, CheckpointType> {
      * The meta instance must then stay open until remove() has deleted its data.
      */
     private removeRequested = false;
+
+    /**
+     * True when a non-live replication has finished its run
+     * and was canceled automatically because of that.
+     */
+    private nonLiveRunFinished = false;
 
     async _cancel(doNotClose = false): Promise<any> {
         if (this.isStopped()) {

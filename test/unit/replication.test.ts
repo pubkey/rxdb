@@ -1412,6 +1412,105 @@ describe('replication.test.ts', () => {
                 remoteCollection.database.close();
             });
         });
+        describe('.awaitInSync() and .awaitInitialReplication() on a stopped replication', () => {
+            async function isPending(promise: Promise<any>): Promise<boolean> {
+                let settled = false;
+                promise.then(() => settled = true, () => settled = true);
+                await wait(isFastMode() ? 200 : 500);
+                return !settled;
+            }
+            const stopMethods: ('cancel' | 'remove')[] = ['cancel', 'remove'];
+            stopMethods.forEach(stopMethod => {
+                it('awaitInSync() must not resolve after ' + stopMethod + '() when the replication was in sync before', async () => {
+                    const { localCollection, remoteCollection } = await getTestCollections({ local: 1, remote: 1 });
+                    const replicationState = replicateRxCollection({
+                        collection: localCollection,
+                        replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                        live: true,
+                        pull: { handler: getPullHandler(remoteCollection) },
+                        push: { handler: getPushHandler(remoteCollection) }
+                    });
+                    await replicationState.awaitInSync();
+                    await replicationState[stopMethod]();
+
+                    assert.strictEqual(await isPending(replicationState.awaitInSync()), true);
+                    await replicationState.awaitInitialReplication();
+
+                    await localCollection.database.close();
+                    await remoteCollection.database.close();
+                });
+                it('awaitInSync() must not resolve after ' + stopMethod + '() while a push is retried', async () => {
+                    const { localCollection, remoteCollection } = await getTestCollections({ local: 0, remote: 0 });
+                    let pushFails = false;
+                    const pushHandler = getPushHandler(remoteCollection);
+                    const replicationState = replicateRxCollection<TestDocType, any>({
+                        collection: localCollection,
+                        replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                        live: true,
+                        retryTime: 50,
+                        pull: { handler: getPullHandler(remoteCollection) },
+                        push: {
+                            handler: (rows) => {
+                                if (pushFails) {
+                                    return Promise.reject(new Error('push failed'));
+                                }
+                                return pushHandler(rows);
+                            }
+                        }
+                    });
+                    await replicationState.awaitInSync();
+                    pushFails = true;
+                    await localCollection.insert(schemaObjects.humanWithTimestampData());
+                    await firstValueFrom(replicationState.error$);
+                    const awaitedBefore = replicationState.awaitInSync();
+                    await replicationState[stopMethod]();
+
+                    assert.strictEqual(await isPending(awaitedBefore), true);
+                    assert.strictEqual(await isPending(replicationState.awaitInSync()), true);
+
+                    await localCollection.database.close();
+                    await remoteCollection.database.close();
+                });
+                it('awaitInitialReplication() and awaitInSync() must not resolve after ' + stopMethod + '() when the first push never finished', async () => {
+                    const { localCollection, remoteCollection } = await getTestCollections({ local: 1, remote: 0 });
+                    const replicationState = replicateRxCollection({
+                        collection: localCollection,
+                        replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                        live: true,
+                        retryTime: 50,
+                        pull: { handler: getPullHandler(remoteCollection) },
+                        push: { handler: () => new Promise<any>(() => { }) }
+                    });
+                    await wait(50);
+                    await replicationState[stopMethod]();
+
+                    assert.strictEqual(await isPending(replicationState.awaitInitialReplication()), true);
+                    assert.strictEqual(await isPending(replicationState.awaitInSync()), true);
+
+                    await localCollection.database.close();
+                    await remoteCollection.database.close();
+                });
+                it('awaitInitialReplication() and awaitInSync() must not resolve after ' + stopMethod + '() when the first pull always fails', async () => {
+                    const { localCollection, remoteCollection } = await getTestCollections({ local: 0, remote: 1 });
+                    const replicationState = replicateRxCollection({
+                        collection: localCollection,
+                        replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                        live: true,
+                        retryTime: 50,
+                        pull: { handler: () => Promise.reject(new Error('pull failed')) },
+                        push: { handler: getPushHandler(remoteCollection) }
+                    });
+                    await firstValueFrom(replicationState.error$);
+                    await replicationState[stopMethod]();
+
+                    assert.strictEqual(await isPending(replicationState.awaitInitialReplication()), true);
+                    assert.strictEqual(await isPending(replicationState.awaitInSync()), true);
+
+                    await localCollection.database.close();
+                    await remoteCollection.database.close();
+                });
+            });
+        });
         describe('.awaitDocumentPushed()', () => {
             it('should resolve after the document was pushed to the master', async () => {
                 const { localCollection, remoteCollection } = await getTestCollections({ local: 0, remote: 0 });
@@ -3338,7 +3437,11 @@ describe('replication.test.ts', () => {
             assert.strictEqual(errors.length, 1);
             assert.strictEqual(errors[0].code, 'RC_PULL');
             await replicationState.awaitInitialReplication();
-            await replicationState.awaitInSync();
+            const inSync = await Promise.race([
+                replicationState.awaitInSync().then(() => true),
+                wait(isFastMode() ? 200 : 500).then(() => false)
+            ]);
+            assert.strictEqual(inSync, false, 'a stopped replication is never in sync');
             await replicationState.cancel();
 
             // a later stream event is not written, even when the modifier works again
