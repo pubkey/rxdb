@@ -23,7 +23,8 @@ import {
     now,
     defaultHashSha256,
     getChangedDocumentsSince,
-    RxDocumentData
+    RxDocumentData,
+    RxDocumentWriteData
 } from '../../plugins/core/index.mjs';
 import { RxDBMigrationSchemaPlugin } from '../../plugins/migration-schema/index.mjs';
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
@@ -496,14 +497,16 @@ modes.forEach(mode => {
                         _attachments: {}
                     }
                 );
-                const withAttachment = getDocData('a', lwt);
                 const textData = 'compress me '.repeat(30);
-                (withAttachment as any)._attachments = {
-                    'a.txt': {
-                        type: 'text/plain',
-                        length: textData.length,
-                        digest: await defaultHashSha256(textData),
-                        data: createBlob(textData, 'text/plain')
+                const withAttachment: RxDocumentWriteData<HumanDocumentType> = {
+                    ...getDocData('a', lwt),
+                    _attachments: {
+                        'a.txt': {
+                            type: 'text/plain',
+                            length: textData.length,
+                            digest: await defaultHashSha256(textData),
+                            data: createBlob(textData, 'text/plain')
+                        }
                     }
                 };
                 const firstWrite = storageInstance.bulkWrite([{ document: withAttachment }], 'test');
