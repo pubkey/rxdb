@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the input schema of the WebMCP query and count tools offered `$not` as a top level operator, which the query rejects, instead of as a field operator like `{ age: { $not: { $gte: 65 } } }`",
+    "links": [],
+    "priority": 3
+}
