@@ -18,7 +18,13 @@ import {
     blobToString,
     CompressionMode,
     ensureNotFalsy,
-    addRxPlugin
+    addRxPlugin,
+    fillWithDefaultSettings,
+    now,
+    defaultHashSha256,
+    getChangedDocumentsSince,
+    RxDocumentData,
+    RxDocumentWriteData
 } from '../../plugins/core/index.mjs';
 import { RxDBMigrationSchemaPlugin } from '../../plugins/migration-schema/index.mjs';
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
@@ -463,6 +469,56 @@ modes.forEach(mode => {
                 const attachmentData = await ensureNotFalsy(migratedDoc.getAttachment('a.txt')).getStringData();
                 assert.strictEqual(attachmentData, textData);
                 await db2.close();
+            });
+            it('must not reorder bulkWrite() calls so that getChangedDocumentsSince() does not miss a document', async () => {
+                const storage = wrappedAttachmentsCompressionStorage({
+                    storage: config.storage.getStorage()
+                });
+                const schemaJson = clone(schemas.human);
+                schemaJson.attachments = {
+                    compression: mode
+                };
+                const storageInstance = await storage.createStorageInstance<HumanDocumentType>({
+                    databaseInstanceToken: randomToken(10),
+                    databaseName: randomToken(10),
+                    collectionName: randomToken(10),
+                    schema: fillWithDefaultSettings(schemaJson),
+                    options: {},
+                    multiInstance: false,
+                    devMode: false
+                });
+                const lwt = now();
+                const getDocData = (passportId: string, time: number): RxDocumentData<HumanDocumentType> => Object.assign(
+                    schemaObjects.humanData(passportId),
+                    {
+                        _deleted: false,
+                        _rev: '1-aaaaaaaaaa',
+                        _meta: { lwt: time },
+                        _attachments: {}
+                    }
+                );
+                const textData = 'compress me '.repeat(30);
+                const withAttachment: RxDocumentWriteData<HumanDocumentType> = {
+                    ...getDocData('a', lwt),
+                    _attachments: {
+                        'a.txt': {
+                            type: 'text/plain',
+                            length: textData.length,
+                            digest: await defaultHashSha256(textData),
+                            data: createBlob(textData, 'text/plain')
+                        }
+                    }
+                };
+                const firstWrite = storageInstance.bulkWrite([{ document: withAttachment }], 'test');
+                await storageInstance.bulkWrite([{ document: getDocData('b', lwt + 1) }], 'test');
+                const changesBefore = await getChangedDocumentsSince(storageInstance, 10);
+                await firstWrite;
+                const changesAfter = await getChangedDocumentsSince(storageInstance, 10, changesBefore.checkpoint);
+
+                const returnedIds = changesBefore.documents.concat(changesAfter.documents).map(d => d.passportId);
+                assert.deepStrictEqual(returnedIds, ['a', 'b']);
+
+                await storageInstance.remove();
             });
         });
 

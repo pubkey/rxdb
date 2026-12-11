@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX storage wrappers with an asynchronous transformation of the documents, like the `attachments-compression` plugin, passed a later `bulkWrite()` to the storage before an earlier one, so that `getChangedDocumentsSince()` and an `RxPipeline` skipped the earlier write",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10133",
+            "linkText": "#10133"
+        }
+    ],
+    "priority": 6
+}
