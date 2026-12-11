@@ -45,7 +45,6 @@ import {
     ClientSession
 } from 'mongodb';
 import { applySkipAndLimitToCount, categorizeBulkWriteRows } from '../../rx-storage-helper.ts';
-import { getQueryMatcher, getSortComparator } from '../../rx-query-helper.ts';
 import {
     MONGO_ID_SUBSTITUTE_FIELDNAME,
     MONGO_OPTIONS_DRIVER_INFO,
@@ -365,68 +364,20 @@ export class RxStorageInstanceMongoDB<RxDocType> implements RxStorageInstance<
             this.runningOperations.next(this.runningOperations.getValue() - 1);
             return { documents: [] };
         }
-        const skip = preparedQuery.query.skip ? preparedQuery.query.skip : 0;
-        const limit = typeof preparedQuery.query.limit === 'number' ? preparedQuery.query.limit : Infinity;
         let query = mongoCollection.find(preparedQuery.mongoSelector);
-        let documents: RxDocumentData<RxDocType>[];
-        try {
-            if (preparedQuery.selectorExact && preparedQuery.sortExact) {
-                if (skip) {
-                    query = query.skip(skip);
-                }
-                if (limit !== Infinity) {
-                    query = query.limit(limit);
-                }
-                if (preparedQuery.query.sort) {
-                    query = query.sort(preparedQuery.mongoSort);
-                }
-                const resultDocs = await query.toArray();
-                documents = resultDocs.map((d: any) => swapMongoToRxDoc(d));
-            } else if (preparedQuery.sortExact) {
-                /**
-                 * MongoDB sorts the documents and the query matcher
-                 * filters them until enough documents are found.
-                 */
-                const queryMatcher = getQueryMatcher(this.schema, preparedQuery.query);
-                const skipPlusLimit = skip + limit;
-                if (preparedQuery.query.sort) {
-                    query = query.sort(preparedQuery.mongoSort);
-                }
-                documents = [];
-                try {
-                    for await (const mongoDoc of query) {
-                        const doc = swapMongoToRxDoc<RxDocType>(mongoDoc);
-                        if (queryMatcher(doc)) {
-                            documents.push(doc);
-                            if (documents.length >= skipPlusLimit) {
-                                break;
-                            }
-                        }
-                    }
-                } finally {
-                    await query.close();
-                }
-                documents = documents.slice(skip);
-            } else {
-                /**
-                 * MongoDB cannot sort the documents in the correct order,
-                 * so all matching documents must be fetched and sorted here.
-                 */
-                const resultDocs = await query.toArray();
-                documents = resultDocs.map((d: any) => swapMongoToRxDoc<RxDocType>(d));
-                if (!preparedQuery.selectorExact) {
-                    const queryMatcher = getQueryMatcher(this.schema, preparedQuery.query);
-                    documents = documents.filter(d => queryMatcher(d));
-                }
-                documents = documents
-                    .sort(getSortComparator(this.schema, preparedQuery.query))
-                    .slice(skip, skip + limit);
-            }
-        } finally {
-            this.runningOperations.next(this.runningOperations.getValue() - 1);
+        if (preparedQuery.query.skip) {
+            query = query.skip(preparedQuery.query.skip);
         }
+        if (typeof preparedQuery.query.limit === 'number') {
+            query = query.limit(preparedQuery.query.limit);
+        }
+        if (preparedQuery.query.sort) {
+            query = query.sort(preparedQuery.mongoSort);
+        }
+        const resultDocs = await query.toArray();
+        this.runningOperations.next(this.runningOperations.getValue() - 1);
         return {
-            documents
+            documents: resultDocs.map((d: any) => swapMongoToRxDoc(d))
         };
     }
 
@@ -437,21 +388,8 @@ export class RxStorageInstanceMongoDB<RxDocType> implements RxStorageInstance<
         this.runningOperations.next(this.runningOperations.getValue() + 1);
         await this.writeQueue;
         const mongoCollection = await this.mongoCollectionPromise;
-        let count = 0;
-        try {
-            if (preparedQuery.selectorExact) {
-                count = await mongoCollection.countDocuments(preparedQuery.mongoSelector);
-            } else {
-                const queryMatcher = getQueryMatcher(this.schema, preparedQuery.query);
-                for await (const mongoDoc of mongoCollection.find(preparedQuery.mongoSelector)) {
-                    if (queryMatcher(swapMongoToRxDoc<RxDocType>(mongoDoc))) {
-                        count++;
-                    }
-                }
-            }
-        } finally {
-            this.runningOperations.next(this.runningOperations.getValue() - 1);
-        }
+        const count = await mongoCollection.countDocuments(preparedQuery.mongoSelector);
+        this.runningOperations.next(this.runningOperations.getValue() - 1);
         return {
             count: applySkipAndLimitToCount(count, originalPreparedQuery.query),
             mode: 'fast'
