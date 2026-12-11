@@ -1,6 +1,5 @@
 import {
     shallowRef,
-    triggerRef,
     onScopeDispose,
     Ref
 } from 'vue';
@@ -33,7 +32,6 @@ export const VueRxReactivityFactory: RxReactivityFactory<VueRefReactivityLambda>
         const ref = shallowRef(initialValue);
         const sub = obs.subscribe((value: Data) => {
             ref.value = value;
-            triggerRef(ref);
         });
         onScopeDispose(() => {
             sub.unsubscribe();

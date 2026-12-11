@@ -25,6 +25,8 @@ import {
 import { RxDBQueryBuilderPlugin } from '../../plugins/query-builder/index.mjs';
 import { RxDBLocalDocumentsPlugin } from '../../plugins/local-documents/index.mjs';
 import { PREACT_SIGNAL_STATE, PreactSignalReactivityLambda, PreactSignalsRxReactivityFactory } from '../../plugins/reactivity-preact-signals/index.mjs';
+import { VueRefReactivityLambda, VueRxReactivityFactory } from '../../plugins/reactivity-vue/index.mjs';
+import { effectScope, watch } from 'vue';
 addRxPlugin(RxDBQueryBuilderPlugin);
 addRxPlugin(RxDBLocalDocumentsPlugin);
 
@@ -211,6 +213,34 @@ describe('reactivity.test.ts', () => {
         });
     });
     describe('issues', () => {
+        it('reactivity-vue must trigger a watcher only once per emitted value', async () => {
+            const db = await createRxDatabase<{ docs: RxCollection<SimpleHumanAgeDocumentType, {}, {}, {}, VueRefReactivityLambda>; }, any, any, VueRefReactivityLambda>({
+                name: randomToken(10),
+                storage: getConfig().storage.getStorage(),
+                reactivity: VueRxReactivityFactory
+            });
+            await db.addCollections({
+                docs: {
+                    schema: schemas.simpleHuman
+                }
+            });
+            const doc = await db.docs.insert(schemaObjects.simpleHumanAge({ age: '1' }));
+
+            const emitted: [string, string][] = [];
+            const scope = effectScope();
+            scope.run(() => {
+                watch(doc.age$$, (newValue, oldValue) => {
+                    emitted.push([oldValue, newValue]);
+                }, { flush: 'sync' });
+            });
+
+            await doc.incrementalPatch({ age: '2' });
+            await waitUntil(() => emitted.length > 0);
+            assert.deepStrictEqual(emitted, [['1', '2']]);
+
+            scope.stop();
+            await db.close();
+        });
         it('RxDocument.$$ and RxLocalDocument.$$ must pass a document instance as initial value', async () => {
             const collection = await getReactivityCollection();
             const doc = await collection.findOne().exec(true);

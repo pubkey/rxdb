@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `reactivity-vue` triggered each Vue ref two times per emitted value, so `flush: 'sync'` watchers ran twice, the second time with the new value as old value",
+    "links": [],
+    "priority": 4
+}
