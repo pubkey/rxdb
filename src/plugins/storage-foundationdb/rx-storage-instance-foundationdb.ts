@@ -148,7 +148,6 @@ export class RxStorageInstanceFoundationDB<RxDocType> implements RxStorageInstan
                     writeBatch,
                     context
                 );
-                ret.error = ret.error.concat(categorized.errors);
 
                 // INSERTS
                 categorized.bulkInsertDocs.forEach(writeRow => {
@@ -203,6 +202,7 @@ export class RxStorageInstanceFoundationDB<RxDocType> implements RxStorageInstan
                 });
             });
             categorized = ensureNotFalsy(categorized);
+            ret.error = ret.error.concat(categorized.errors);
             /**
              * The events must be emitted AFTER the transaction
              * has finished.
@@ -313,8 +313,8 @@ export class RxStorageInstanceFoundationDB<RxDocType> implements RxStorageInstan
                 maxDeletionTime
             ]
         );
-        let noMoreUndeleted: boolean = true;
-        await dbs.root.doTransaction(async (tx: any) => {
+        return dbs.root.doTransaction(async (tx: any) => {
+            let noMoreUndeleted = true;
             const batchSize = ensureNotFalsy(this.settings.batchSize);
             const indexTx = tx.at(indexMeta.db.subspace);
             const mainTx = tx.at(dbs.main.subspace);
@@ -343,9 +343,8 @@ export class RxStorageInstanceFoundationDB<RxDocType> implements RxStorageInstan
                     });
                 });
             docIds.forEach((id: string) => mainTx.delete(id));
+            return noMoreUndeleted;
         });
-
-        return noMoreUndeleted;
     }
     async close() {
         if (this.closed) {

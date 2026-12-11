@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX FoundationDB RxStorage `bulkWrite()` returned the same `409` conflict error twice, and `cleanup()` could return a wrong result, when FoundationDB retried a transaction that conflicted with a parallel write",
+    "links": [],
+    "priority": 5
+}
