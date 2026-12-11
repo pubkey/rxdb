@@ -1096,6 +1096,60 @@ describe(testContext + ' (implementation: ' + config.storage.name + ')', () => {
 
             cleanUp(replicationState, masterInstance);
         });
+        it('masterChangeStream$ must not error when a later write removed the attachment of an emitted document', async () => {
+            const masterInstance = await createRxStorageInstance(0, undefined, undefined, true);
+            const replicationHandler = rxStorageInstanceToReplicationHandler(masterInstance, THROWING_CONFLICT_HANDLER, randomToken(10));
+            const emitted: RxDocumentData<HumanDocumentType>[] = [];
+            const errors: any[] = [];
+            const sub = replicationHandler.masterChangeStream$.subscribe({
+                next: ev => {
+                    if (ev !== 'RESYNC') {
+                        emitted.push(...ev.documents as any);
+                    }
+                },
+                error: err => errors.push(err)
+            });
+
+            const insertData = getDocData({
+                _attachments: {
+                    'a.txt': await getAttachmentWriteData()
+                }
+            });
+            await masterInstance.bulkWrite([{ document: insertData }], testContext);
+            const inserted = (await masterInstance.findDocumentsById([insertData.passportId], true))[0];
+            await waitUntil(() => emitted.length === 1);
+
+            const writeErrors: number[] = [];
+            let previous = inserted;
+            for (let i = 0; i < 5; i++) {
+                const updated = Object.assign(clone(previous), {
+                    age: ensureNotFalsy(previous.age) + 1,
+                    _rev: createRevision(randomToken(10), previous),
+                    _meta: { lwt: now() }
+                });
+                const result = await masterInstance.bulkWrite([{ previous, document: updated }], testContext);
+                writeErrors.push(result.error.length);
+                previous = updated;
+            }
+            const withoutAttachment = Object.assign(clone(previous), {
+                age: ensureNotFalsy(previous.age) + 1,
+                _attachments: {},
+                _rev: createRevision(randomToken(10), previous),
+                _meta: { lwt: now() }
+            });
+            const lastResult = await masterInstance.bulkWrite([{ previous, document: withoutAttachment }], testContext);
+            writeErrors.push(lastResult.error.length);
+            assert.deepStrictEqual(writeErrors, [0, 0, 0, 0, 0, 0]);
+
+            await waitUntil(() => errors.length > 0 || emitted.some(d => d.age === withoutAttachment.age));
+            assert.deepStrictEqual(errors.map(err => err.message), []);
+            const last = ensureNotFalsy(emitted[emitted.length - 1]);
+            assert.strictEqual(last.age, withoutAttachment.age);
+            assert.deepStrictEqual(last._attachments, {});
+
+            sub.unsubscribe();
+            await masterInstance.remove();
+        });
     });
     describe('stability', () => {
         let updateId = 0;

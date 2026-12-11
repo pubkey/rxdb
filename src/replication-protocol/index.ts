@@ -201,9 +201,9 @@ export function rxStorageInstanceToReplicationHandler<RxDocType, MasterCheckpoin
             concatMap(async (eventBulk: EventBulk<RxStorageChangeEvent<RxDocType>, MasterCheckpointType>) => {
                 const ret: DocumentsWithCheckpoint<RxDocType, MasterCheckpointType> = {
                     checkpoint: eventBulk.checkpoint,
-                    documents: await Promise.all(
+                    documents: (await Promise.all(
                         eventBulk.events.map(async (event: RxStorageChangeEvent<RxDocType>) => {
-                            let docData = writeDocToDocState(event.documentData, hasAttachments, keepMeta);
+                            let docData: WithDeleted<RxDocType> | undefined = writeDocToDocState(event.documentData, hasAttachments, keepMeta);
                             if (hasAttachments) {
                                 docData = await fillWriteDataForAttachmentsChange(
                                     primaryPath,
@@ -215,11 +215,17 @@ export function rxStorageInstanceToReplicationHandler<RxDocType, MasterCheckpoin
                                      * Therefore we always send all attachments data.
                                      */
                                     undefined
-                                );
+                                ).catch(async (err) => {
+                                    const [current] = await instance.findDocumentsById([event.documentId], true);
+                                    if (current && current._rev !== event.documentData._rev) {
+                                        return undefined;
+                                    }
+                                    throw err;
+                                });
                             }
                             return docData;
                         })
-                    )
+                    )).filter(docData => !!docData) as WithDeleted<RxDocType>[]
                 };
                 return ret;
             })
