@@ -935,3 +935,14 @@ Todo:
 - Decide whether `incrementalModify()` that sets `_deleted: true` should run the remove hooks instead, because with the change above it runs no hooks at all.
 - Test: `incrementalRemove()` runs the same hooks as `remove()` (`['preRemove', 'postRemove']`).
 - Breaking: collections whose `preSave` or `postSave` hooks run side effects or throw no longer get them on `incrementalRemove()`.
+
+## Web Crypto encryption: `AES-CTR` must not reuse the same counter block
+
+The premium `encryption-web-crypto` plugin encrypts every value with `AES-CTR` under the same counter block. `getSettingsForAlgoritm()` in `src/plugins/encryption-web-crypto/helpers.ts` returns `counter: new Uint8Array(16)` (all zeros) for every encryption and stores no counter with the cipher text. With the same key and the same counter, every value is XORed with the same keystream. Anyone who can read the stored data can XOR two encrypted values and get the XOR of the two plain texts, and one known plain text reveals the keystream for all other values of the same length. `AES-GCM` and `AES-CBC` are not affected because they use a random `iv` per value. The example in `encryption.md` uses `algorithm: 'AES-CTR'`.
+
+Todo:
+- Use a random counter block per encryption for `AES-CTR` (for example 8 random nonce bytes and `length: 64`) and store it with the cipher text in the same way as the `iv` of `AES-GCM` and `AES-CBC`, in `encryptString()` and `encryptBuffer()`.
+- Values without a stored counter (written by released versions) must still decrypt with the all-zero counter, and should get the new format on their next write.
+- Change the example in `encryption.md` to `AES-GCM`, and say in the docs that `AES-GCM` is the recommended algorithm.
+- Test: encrypting the same value twice with `AES-CTR` gives different cipher texts, and both decrypt to the value. A value written with the all-zero counter still decrypts.
+- Breaking: the stored cipher text format of `AES-CTR` changes, so values written by the new version cannot be read by older versions, for example by an older app version on another device or another tab during an update.
