@@ -1386,6 +1386,146 @@ describe('migration-schema.test.ts', function () {
                 await db2.close();
             }
         });
+        it('should migrate the assumed master state of an attachment that the strategy has changed to an attachment stub', async () => {
+            if (!config.storage.hasAttachments) {
+                return;
+            }
+            if (isDeno && config.storage.name === 'dexie') {
+                return;
+            }
+            type TodoDocType = {
+                id: string;
+                name: string;
+            };
+            const getTodoSchema = (version: number): RxJsonSchema<TodoDocType> => ({
+                version,
+                primaryKey: 'id',
+                type: 'object',
+                properties: {
+                    id: {
+                        type: 'string',
+                        maxLength: 100
+                    },
+                    name: {
+                        type: 'string'
+                    }
+                },
+                required: ['id', 'name'],
+                attachments: {}
+            });
+
+            const remoteDb = await createRxDatabase<{ todos: RxCollection<TodoDocType>; }>({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            await remoteDb.addCollections({
+                todos: {
+                    schema: getTodoSchema(0)
+                }
+            });
+            const remoteHandler = rxStorageInstanceToReplicationHandler(
+                remoteDb.todos.storageInstance,
+                remoteDb.todos.conflictHandler,
+                remoteDb.token
+            );
+            const pushedRows: any[] = [];
+            const startReplication = (collection: RxCollection<TodoDocType>) => {
+                const repState = replicateRxCollection<TodoDocType, any>({
+                    collection,
+                    replicationIdentifier: 'migrate-assumed-master-state-attachments',
+                    live: false,
+                    waitForLeadership: false,
+                    pull: {
+                        handler: remoteHandler.masterChangesSince
+                    },
+                    push: {
+                        handler: (rows) => {
+                            pushedRows.push(...rows);
+                            return remoteHandler.masterWrite(rows);
+                        }
+                    }
+                });
+                ensureReplicationHasNoErrors(repState);
+                return repState;
+            };
+
+            const name = randomToken(10);
+            const db = await createRxDatabase<{ todos: RxCollection<TodoDocType>; }>({
+                name,
+                storage: config.storage.getStorage()
+            });
+            await db.addCollections({
+                todos: {
+                    schema: getTodoSchema(0)
+                }
+            });
+            const doc = await db.todos.insert({ id: 'todo1', name: 'Learn RxDB' });
+            await doc.putAttachment({
+                id: 'file.txt',
+                data: createBlob('old', 'text/plain'),
+                type: 'text/plain'
+            });
+            const repStateBeforeMigration = startReplication(db.todos);
+            await repStateBeforeMigration.awaitInitialReplication();
+            await repStateBeforeMigration.cancel();
+            await db.close();
+
+            /**
+             * The server runs the same migration.
+             */
+            const newData = 'new data of the attachment';
+            const remoteDoc = await remoteDb.todos.findOne('todo1').exec(true);
+            await remoteDoc.putAttachment({
+                id: 'file.txt',
+                data: createBlob(newData, 'text/plain'),
+                type: 'text/plain'
+            });
+            const remoteAttachment = ensureNotFalsy(
+                (await remoteDb.todos.findOne('todo1').exec(true)).getAttachment('file.txt')
+            );
+
+            const db2 = await createRxDatabase<{ todos: RxCollection<TodoDocType>; }>({
+                name,
+                storage: config.storage.getStorage()
+            });
+            await db2.addCollections({
+                todos: {
+                    schema: getTodoSchema(1),
+                    migrationStrategies: {
+                        1: async (oldDoc: any) => {
+                            oldDoc._attachments['file.txt'].data = await createBlob(newData, 'text/plain');
+                            return oldDoc;
+                        }
+                    }
+                }
+            });
+            const doc2 = await db2.todos.findOne('todo1').exec(true);
+            await doc2.incrementalPatch({ name: 'changed locally' });
+
+            pushedRows.length = 0;
+            const repStateAfterMigration = startReplication(db2.todos);
+            await repStateAfterMigration.awaitInitialReplication();
+            await repStateAfterMigration.cancel();
+
+            assert.strictEqual(pushedRows.length, 1);
+            assert.deepStrictEqual(
+                pushedRows[0].assumedMasterState._attachments,
+                {
+                    'file.txt': {
+                        digest: remoteAttachment.digest,
+                        length: remoteAttachment.length,
+                        type: 'text/plain'
+                    }
+                }
+            );
+            assert.strictEqual(
+                (await remoteDb.todos.findOne('todo1').exec(true)).name,
+                'changed locally'
+            );
+
+            await db2.close();
+            await remoteDb.close();
+        });
         /**
          * @link https://github.com/pubkey/rxdb/pull/7204
          */

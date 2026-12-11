@@ -53,6 +53,7 @@ import type {
 import {
     getSingleDocument,
     hasEncryption,
+    stripAttachmentsDataFromDocument,
     observeSingle,
     writeSingle
 } from '../../rx-storage-helper.ts';
@@ -785,7 +786,7 @@ export class RxMigrationState {
                                         };
                                     }
                                 }
-                                const migratedDocData: RxReplicationWriteToMasterRow<any> = await migrateDocumentData(
+                                let migratedDocData = await migrateDocumentData(
                                     this.collection,
                                     oldStorage.schema.version,
                                     newDocData
@@ -801,16 +802,18 @@ export class RxMigrationState {
 
                                 /**
                                  * The replication protocol stores the assumed master state
-                                 * without the _attachments field when the collection has no attachments.
+                                 * with attachment stubs without the attachment data,
+                                 * or without the _attachments field when the collection has no attachments.
                                  * The migrated assumed master state must have the same shape
                                  * because it is sent to the push handler which might compare it
                                  * with the master document.
                                  */
-                                if (
-                                    newStorage.schema.title === META_INSTANCE_SCHEMA_TITLE &&
-                                    !this.collection.schema.jsonSchema.attachments
-                                ) {
-                                    delete (migratedDocData as any)._attachments;
+                                if (newStorage.schema.title === META_INSTANCE_SCHEMA_TITLE) {
+                                    if (this.collection.schema.jsonSchema.attachments) {
+                                        migratedDocData = stripAttachmentsDataFromDocument(migratedDocData);
+                                    } else {
+                                        delete (migratedDocData as any)._attachments;
+                                    }
                                 }
 
                                 const newRow: RxReplicationWriteToMasterRow<any> = {
