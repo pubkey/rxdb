@@ -115,6 +115,7 @@ export class RxMigrationState {
      */
     public openStorageInstances = new Set<RxStorageInstance<any, any, any>>();
     public canceled: boolean = false;
+    private replicationsStopped: Promise<unknown> = PROMISE_RESOLVE_TRUE;
     private resolveCanceled: () => void = () => { };
     /**
      * Resolves when the migration is canceled,
@@ -274,6 +275,7 @@ export class RxMigrationState {
         } finally {
             this.stopHeartbeat();
             if (this.canceled) {
+                await this.replicationsStopped;
                 await this.closeOpenStorageInstances();
             }
             /**
@@ -432,6 +434,9 @@ export class RxMigrationState {
                         connectedInstance.newStorage,
                         batchSize
                     );
+                    if (this.canceled) {
+                        return;
+                    }
                     this.openStorageInstances.delete(connectedInstance.newStorage);
                     await connectedInstance.newStorage.close();
                 })
@@ -924,7 +929,7 @@ export class RxMigrationState {
         this.stopHeartbeat();
         const interrupted = this.collection.migrationInProgress;
         this.collection.migrationInProgress = false;
-        await Promise.all(
+        this.replicationsStopped = Promise.all(
             Array.from(this.replicationStates.values())
                 .map(async (state) => {
                     await cancelRxStorageReplication(state).catch(() => { });
@@ -947,6 +952,7 @@ export class RxMigrationState {
                     }
                 })
         );
+        await this.replicationsStopped;
         await this.updateStatusQueue.catch(() => { });
 
         /**

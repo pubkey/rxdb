@@ -4289,6 +4289,45 @@ describe('migration-schema.test.ts', function () {
 
                 await ensureMigrationContinuesAfterReopen(dbName, storage);
             });
+            it('must settle close() when the database is closed while the replication state of the collection is migrated', async () => {
+                const dbName = randomToken(10);
+                const storage = config.storage.getStorage();
+                await createClosingTestState(dbName, storage);
+
+                const dbWithReplication = await createRxDatabase({
+                    name: dbName,
+                    storage
+                });
+                await dbWithReplication.addCollections({
+                    items: { schema: schema0 }
+                });
+                const replicationState = replicateRxCollection<any, any>({
+                    collection: dbWithReplication.items,
+                    replicationIdentifier: 'close-during-migration',
+                    live: false,
+                    waitForLeadership: false,
+                    push: {
+                        handler: () => Promise.resolve([])
+                    }
+                });
+                ensureReplicationHasNoErrors(replicationState);
+                await replicationState.awaitInitialReplication();
+                await replicationState.cancel();
+                await dbWithReplication.close();
+
+                const state = await openWithHeldStrategy(dbName, storage);
+                const startPromise = state.db.items.startMigration();
+                startPromise.catch(() => { });
+                await state.started;
+
+                const closePromise = state.db.close();
+                await Promise.race([closePromise, wait(100)]);
+                state.release();
+                assert.strictEqual(await isSettled(closePromise), true, 'close() must settle');
+                assert.strictEqual(await isSettled(startPromise), true, 'startMigration() must settle');
+
+                await ensureMigrationContinuesAfterReopen(dbName, storage);
+            });
         });
         ['constructor', 'toString', 'hasOwnProperty', 'valueOf', '__proto__'].forEach(docId => {
             it('should migrate a document with the primary key "' + docId + '"', async () => {
