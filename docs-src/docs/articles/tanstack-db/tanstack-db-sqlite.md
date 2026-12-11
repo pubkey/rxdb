@@ -159,7 +159,7 @@ import {
 } from 'rxdb-premium/plugins/storage-sqlite';
 
 import SQLiteESMFactory from 'wa-sqlite/dist/wa-sqlite-async.mjs';
-import SQLite from 'wa-sqlite';
+import * as SQLite from 'wa-sqlite';
 const sqliteModule = await SQLiteESMFactory();
 const sqlite3 = SQLite.Factory(sqliteModule);
 
