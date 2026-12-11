@@ -66,14 +66,13 @@ import { createRxDatabase } from 'rxdb';
 import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
 
 //> npm install fake-indexeddb --save
-const fakeIndexedDB = require('fake-indexeddb');
-const fakeIDBKeyRange = require('fake-indexeddb/lib/FDBKeyRange');
+import { indexedDB, IDBKeyRange } from 'fake-indexeddb';
 
 const db = await createRxDatabase({
     name: 'exampledb',
     storage: getRxStorageIndexedDB({
-        indexedDB: fakeIndexedDB,
-        IDBKeyRange: fakeIDBKeyRange
+        indexedDB,
+        IDBKeyRange
     })
 });
 

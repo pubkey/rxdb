@@ -163,9 +163,9 @@ import {
  * @link https://www.npmjs.com/package/wa-sqlite
  */
 import SQLiteESMFactory from 'wa-sqlite/dist/wa-sqlite-async.mjs';
-import SQLite from 'wa-sqlite';
+import * as SQLite from 'wa-sqlite';
 const sqliteModule = await SQLiteESMFactory();
-const sqlite3 = SQLite.Factory(module);
+const sqlite3 = SQLite.Factory(sqliteModule);
 
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
@@ -227,7 +227,7 @@ const storage = getRxStorageSQLite({
 For Expo apps, the **[Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md)** exists and has significantly better performance compared to SQLite.
 :::
 
-Notice that [expo-sqlite](https://www.npmjs.com/package/expo-sqlite) cannot be used on android (but it works on iOS) if you use Expo SDK version 50 or older. Please update to Version 50 or newer to use it.
+Notice that [expo-sqlite](https://www.npmjs.com/package/expo-sqlite) cannot be used on android (but it works on iOS) if you use an Expo SDK version older than 50. Please update to version 50 or newer to use it.
 
 In the latest expo SDK version, use the `getSQLiteBasicsExpoSQLiteAsync()` method:
 
