@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX typings of `RxConflictHandler.resolve()` required a `Promise`, so a typed conflict handler that returns the resolved document directly, like the default conflict handler and the examples in the docs, did not compile",
+    "links": [],
+    "priority": 4
+}
