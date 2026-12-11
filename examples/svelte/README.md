@@ -10,6 +10,10 @@ It runs on Svelte 5 and uses runes:
 - `src/main.js` starts the app with `mount()` instead of `new App()`.
 
 ```sh
+# in the root folder of the RxDB repo
+npm install && npm run build
+
+# in this folder
 npm run preinstall && npm i && npm run dev
 ```
 

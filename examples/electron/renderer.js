@@ -3,7 +3,7 @@ const renderTest = require('./test/render.test.js');
 const electron = require('electron');
 const { getRxStorageMemory } = require('rxdb/plugins/storage-memory');
 const { wrappedValidateAjvStorage } = require('rxdb/plugins/validate-ajv');
-const { getRxStorageIpcRenderer } = require('../../plugins/electron');
+const { getRxStorageIpcRenderer } = require('rxdb/plugins/electron');
 
 
 const heroesList = document.querySelector('#heroes-list');

@@ -23,7 +23,6 @@ const _create = async () => {
         }),
       })
     }),
-    ignoreDuplicate: true,
     password: 'foooooobaaaaar',
     multiInstance: true
   });
@@ -31,4 +30,5 @@ const _create = async () => {
   return database;
 };
 
-export const db = () => _create();
+let dbPromise: ReturnType<typeof _create> | undefined;
+export const db = () => dbPromise ? dbPromise : (dbPromise = _create());

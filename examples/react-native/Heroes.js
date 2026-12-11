@@ -11,7 +11,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
-import { useRxCollection, useRxQuery } from 'rxdb/plugins/react';
+import { useRxCollection, useLiveRxQuery } from 'rxdb/plugins/react';
 import { HeroesCollectionName } from "./initializeDb";
 
 const { width } = Dimensions.get('window');
@@ -22,7 +22,6 @@ const query = {
         selector: {},
         sort: [{ name: 'asc' }],
     },
-    live: true,
 };
 
 const getRandomColor = () => {
@@ -34,7 +33,7 @@ const getRandomColor = () => {
 
 export const Heroes = () => {
     const [ name, setName ] = useState('');
-    const { results } = useRxQuery(query);
+    const { results } = useLiveRxQuery(query);
     const collection = useRxCollection(HeroesCollectionName);
 
     const addHero = async () => {
@@ -57,12 +56,7 @@ export const Heroes = () => {
                 {
                     text: 'OK',
                     onPress: async () => {
-                        const doc = db[HeroesCollectionName].findOne({
-                            selector: {
-                                name: hero.get('name'),
-                            },
-                        });
-                        await doc.remove();
+                        await hero.remove();
                     },
                 },
             ]

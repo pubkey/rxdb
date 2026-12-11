@@ -4,7 +4,7 @@ This is an example usage of RxDB with [Create React App](https://github.com/face
 # Try it out
 1. clone the whole [RxDB-repo](https://github.com/pubkey/rxdb)
 2. go into project `cd rxdb`
-3. run `npm install`
+3. run `npm install && npm run build`
 4. go to this folder `cd examples/react`
 5. run `npm run preinstall && npm install`
 6. run `npm start`

@@ -4,7 +4,7 @@ import {
     ChangeDetectionStrategy,
     ChangeDetectorRef
 } from '@angular/core';
-import { ensureNotFalsy, RxError } from 'rxdb';
+import type { RxError } from 'rxdb';
 import { DatabaseService } from '../../services/database.service';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
@@ -64,12 +64,15 @@ export class HeroInsertComponent {
             console.error('hero-insert.submit(): error:');
             console.dir(err);
 
-            const innerError = ensureNotFalsy((err as RxError).parameters.errors)[0];
-            const errorField = (innerError as any).instancePath.substring(1);
-            console.log('errorField ' + errorField);
-            (this.errors as any)[errorField] = innerError.message;
-            console.dir(this.errors);
-            this.cdr.detectChanges();
+            const writeError = (err as RxError).parameters?.writeError;
+            if (writeError && writeError.status === 422) {
+                const innerError = writeError.validationErrors[0];
+                const errorField = (innerError as any).instancePath.substring(1);
+                console.log('errorField ' + errorField);
+                (this.errors as any)[errorField] = innerError.message;
+                console.dir(this.errors);
+                this.cdr.detectChanges();
+            }
             throw err;
         }
 

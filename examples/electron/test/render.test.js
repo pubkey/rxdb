@@ -3,6 +3,7 @@ const {
     createRxDatabase,
     addRxPlugin,
     getBroadcastChannelReference,
+    removeBroadcastChannelReference,
     createBlob
 } = require('rxdb');
 const { RxDBLeaderElectionPlugin } = require('rxdb/plugins/leader-election');
@@ -32,15 +33,18 @@ module.exports = (function () {
 
             await db.waitForLeadership();
 
+            const broadcastChannelRef = {};
             const broadcastChannel = getBroadcastChannelReference(
+                db.storage.name,
                 db.token,
                 db.name,
-                {}
+                broadcastChannelRef
             );
 
             if (broadcastChannel.method.type !== 'native') {
-                throw new Error('wrong BroadcastChannel-method chosen: ' + db.broadcastChannel.method.type);
+                throw new Error('wrong BroadcastChannel-method chosen: ' + broadcastChannel.method.type);
             }
+            removeBroadcastChannelReference(db.token, broadcastChannelRef);
 
             await db.addCollections({
                 heroes: {
