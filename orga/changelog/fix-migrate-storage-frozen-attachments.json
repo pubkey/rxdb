@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `migrateStorage()` threw `Cannot assign to read only property` in dev-mode when the old database had read the documents with attachments before, because it changed the documents of the old storage",
+    "links": [],
+    "priority": 5
+}

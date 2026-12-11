@@ -606,6 +606,65 @@ testStorages.forEach(storages => {
 
                 await db.remove();
             });
+            it('should migrate the attachments of documents that the old database has read before', async () => {
+                if (!config.storage.hasAttachments) {
+                    return;
+                }
+                const schemaWithAttachments = Object.assign({}, human, {
+                    attachments: {}
+                });
+                const oldDatabaseName = DB_PREFIX + randomToken(12);
+                const oldStorage = storages.old();
+                const openOldDb = async () => {
+                    const ret = await (storages.createRxDatabaseOld as any)({
+                        name: oldDatabaseName,
+                        storage: oldStorage as any,
+                        multiInstance: false
+                    });
+                    await ret.addCollections({
+                        col1: {
+                            schema: schemaWithAttachments as any
+                        }
+                    });
+                    return ret;
+                };
+                const oldDb = await openOldDb();
+                const oldDoc = await oldDb.col1.insert(schemaObjects.humanData('alice'));
+                await oldDoc.putAttachment({
+                    id: 'text.txt',
+                    data: createBlob('foobar', 'text/plain'),
+                    type: 'text/plain'
+                });
+                await destroyOrClose(oldDb);
+
+                const oldDbReopened = await openOldDb();
+                const oldDocs = await oldDbReopened.col1.find().exec();
+                assert.strictEqual(oldDocs.length, 1);
+                await destroyOrClose(oldDbReopened);
+
+                const db = await storages.createRxDatabaseNew({
+                    name: DB_PREFIX + randomToken(12),
+                    storage: storages.new(),
+                    multiInstance: false
+                });
+                await db.addCollections({
+                    col1: {
+                        schema: schemaWithAttachments
+                    }
+                });
+
+                await migrateStorage({
+                    database: db,
+                    oldDatabaseName,
+                    oldStorage
+                });
+
+                const doc = await db.col1.findOne('alice').exec(true);
+                const attachment = ensureNotFalsy(doc.getAttachment('text.txt'));
+                assert.strictEqual(await attachment.getStringData(), 'foobar');
+
+                await db.remove();
+            });
         });
     });
 });
