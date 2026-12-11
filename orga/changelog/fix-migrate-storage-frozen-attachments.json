@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `migrateStorage()` threw `Cannot assign to read only property` in dev-mode when the old database had read the documents with attachments before, because it changed the documents of the old storage",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10123",
+            "linkText": "#10123"
+        }
+    ],
+    "priority": 5
+}

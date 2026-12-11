@@ -10,7 +10,8 @@ import {
     prepareQuery,
     PreparedQuery,
     FilledMangoQuery,
-    createBlobFromBase64
+    createBlobFromBase64,
+    flatClone
 } from '../../index.ts';
 
 export type RxStorageOld<A, B> = RxStorage<A, B> | any;
@@ -132,7 +133,13 @@ export async function migrateCollection<RxDocType>(
          * Get a batch of documents
          */
         const queryResult = await oldStorageInstance.query(preparedQuery);
-        const docs = queryResult.documents;
+        const docs = queryResult.documents.map((doc: any) => {
+            const docClone = flatClone(doc);
+            if (doc._attachments) {
+                docClone._attachments = flatClone(doc._attachments);
+            }
+            return docClone;
+        });
         if (docs.length === 0) {
             /**
              * No more documents to migrate
