@@ -146,9 +146,9 @@ describe('replication-multiinstance.test.ts', () => {
         }
 
         // stop first replication and check again
-        await replicationStates[0].cancel();
+        replicationStates[0].cancel();
         await Promise.all(localCollections.map(localCollection => localCollection.insert(schemaObjects.humanWithTimestampData())));
-        await Promise.all(replicationStates.slice(1).map(replicationState => replicationState.awaitInSync()));
+        await Promise.all(replicationStates.map(replicationState => replicationState.awaitInSync()));
         await Promise.all(
             localCollections.map(async (localCollection) => {
                 await awaitCollectionsHaveEqualState(localCollection, remoteCollection, 'after cancel first replication');

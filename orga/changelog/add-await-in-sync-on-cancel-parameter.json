@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "ADD `onCancel` parameter to `RxReplicationState.awaitInSync()` and `awaitInitialReplication()` that defines whether the promise resolves, rejects with `RC_CANCELED` or stays pending when the replication is canceled or removed. The defaults keep the current behavior: `'resolve'` for `awaitInSync()` and `'pending'` for `awaitInitialReplication()`",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10165",
+            "linkText": "#10165"
+        }
+    ],
+    "priority": 6
+}

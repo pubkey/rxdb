@@ -62,6 +62,7 @@ import {
 } from '../../plugins/replication/index.mjs';
 
 import type {
+    ReplicationAwaitOnCancel,
     ReplicationPullHandlerResult,
     RxConflictHandler,
     RxReplicationConflict,
@@ -1412,16 +1413,54 @@ describe('replication.test.ts', () => {
                 remoteCollection.database.close();
             });
         });
-        describe('.awaitInSync() and .awaitInitialReplication() on a stopped replication', () => {
-            async function isPending(promise: Promise<any>): Promise<boolean> {
-                let settled = false;
-                promise.then(() => settled = true, () => settled = true);
+        describe('.awaitInSync() and .awaitInitialReplication() with onCancel', () => {
+            type Settled = 'resolved' | 'pending' | string;
+            async function getSettled(promise: Promise<any>): Promise<Settled> {
+                let settled: Settled = 'pending';
+                promise.then(
+                    () => settled = 'resolved',
+                    (err: any) => settled = 'rejected:' + err.code
+                );
                 await wait(isFastMode() ? 200 : 500);
-                return !settled;
+                return settled;
             }
+            async function getSettledByOnCancel(
+                awaitFn: (onCancel?: ReplicationAwaitOnCancel) => Promise<any>
+            ) {
+                const [defaultResult, resolveResult, rejectResult, pendingResult] = await Promise.all([
+                    getSettled(awaitFn()),
+                    getSettled(awaitFn('resolve')),
+                    getSettled(awaitFn('reject')),
+                    getSettled(awaitFn('pending'))
+                ]);
+                return {
+                    default: defaultResult,
+                    resolve: resolveResult,
+                    reject: rejectResult,
+                    pending: pendingResult
+                };
+            }
+            const CANCELED_IN_SYNC = {
+                default: 'resolved',
+                resolve: 'resolved',
+                reject: 'rejected:RC_CANCELED',
+                pending: 'pending'
+            };
+            const CANCELED_INITIAL = {
+                default: 'pending',
+                resolve: 'resolved',
+                reject: 'rejected:RC_CANCELED',
+                pending: 'pending'
+            };
+            const ALL_RESOLVED = {
+                default: 'resolved',
+                resolve: 'resolved',
+                reject: 'resolved',
+                pending: 'resolved'
+            };
             const stopMethods: ('cancel' | 'remove')[] = ['cancel', 'remove'];
             stopMethods.forEach(stopMethod => {
-                it('awaitInSync() must not resolve after ' + stopMethod + '() when the replication was in sync before', async () => {
+                it('should follow onCancel after ' + stopMethod + '() when the replication was in sync before', async () => {
                     const { localCollection, remoteCollection } = await getTestCollections({ local: 1, remote: 1 });
                     const replicationState = replicateRxCollection({
                         collection: localCollection,
@@ -1433,13 +1472,19 @@ describe('replication.test.ts', () => {
                     await replicationState.awaitInSync();
                     await replicationState[stopMethod]();
 
-                    assert.strictEqual(await isPending(replicationState.awaitInSync()), true);
-                    await replicationState.awaitInitialReplication();
+                    assert.deepStrictEqual(
+                        await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
+                        CANCELED_IN_SYNC
+                    );
+                    assert.deepStrictEqual(
+                        await getSettledByOnCancel(onCancel => replicationState.awaitInitialReplication(onCancel)),
+                        ALL_RESOLVED
+                    );
 
                     await localCollection.database.close();
                     await remoteCollection.database.close();
                 });
-                it('awaitInSync() must not resolve after ' + stopMethod + '() while a push is retried', async () => {
+                it('should follow onCancel after ' + stopMethod + '() while a push is retried', async () => {
                     const { localCollection, remoteCollection } = await getTestCollections({ local: 0, remote: 0 });
                     let pushFails = false;
                     const pushHandler = getPushHandler(remoteCollection);
@@ -1462,16 +1507,20 @@ describe('replication.test.ts', () => {
                     pushFails = true;
                     await localCollection.insert(schemaObjects.humanWithTimestampData());
                     await firstValueFrom(replicationState.error$);
-                    const awaitedBefore = replicationState.awaitInSync();
+
+                    const awaitedBeforeStop = getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel));
                     await replicationState[stopMethod]();
 
-                    assert.strictEqual(await isPending(awaitedBefore), true);
-                    assert.strictEqual(await isPending(replicationState.awaitInSync()), true);
+                    assert.deepStrictEqual(await awaitedBeforeStop, CANCELED_IN_SYNC);
+                    assert.deepStrictEqual(
+                        await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
+                        CANCELED_IN_SYNC
+                    );
 
                     await localCollection.database.close();
                     await remoteCollection.database.close();
                 });
-                it('awaitInitialReplication() and awaitInSync() must not resolve after ' + stopMethod + '() when the first push never finished', async () => {
+                it('should follow onCancel after ' + stopMethod + '() when the first push never finished', async () => {
                     const { localCollection, remoteCollection } = await getTestCollections({ local: 1, remote: 0 });
                     const replicationState = replicateRxCollection({
                         collection: localCollection,
@@ -1481,16 +1530,24 @@ describe('replication.test.ts', () => {
                         pull: { handler: getPullHandler(remoteCollection) },
                         push: { handler: () => new Promise<any>(() => { }) }
                     });
+                    const awaitedBeforeStop = getSettledByOnCancel(onCancel => replicationState.awaitInitialReplication(onCancel));
                     await wait(50);
                     await replicationState[stopMethod]();
 
-                    assert.strictEqual(await isPending(replicationState.awaitInitialReplication()), true);
-                    assert.strictEqual(await isPending(replicationState.awaitInSync()), true);
+                    assert.deepStrictEqual(await awaitedBeforeStop, CANCELED_INITIAL);
+                    assert.deepStrictEqual(
+                        await getSettledByOnCancel(onCancel => replicationState.awaitInitialReplication(onCancel)),
+                        CANCELED_INITIAL
+                    );
+                    assert.deepStrictEqual(
+                        await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
+                        CANCELED_IN_SYNC
+                    );
 
                     await localCollection.database.close();
                     await remoteCollection.database.close();
                 });
-                it('awaitInitialReplication() and awaitInSync() must not resolve after ' + stopMethod + '() when the first pull always fails', async () => {
+                it('should follow onCancel after ' + stopMethod + '() when the first pull always fails', async () => {
                     const { localCollection, remoteCollection } = await getTestCollections({ local: 0, remote: 1 });
                     const replicationState = replicateRxCollection({
                         collection: localCollection,
@@ -1503,12 +1560,62 @@ describe('replication.test.ts', () => {
                     await firstValueFrom(replicationState.error$);
                     await replicationState[stopMethod]();
 
-                    assert.strictEqual(await isPending(replicationState.awaitInitialReplication()), true);
-                    assert.strictEqual(await isPending(replicationState.awaitInSync()), true);
+                    assert.deepStrictEqual(
+                        await getSettledByOnCancel(onCancel => replicationState.awaitInitialReplication(onCancel)),
+                        CANCELED_INITIAL
+                    );
+                    assert.deepStrictEqual(
+                        await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
+                        CANCELED_IN_SYNC
+                    );
 
                     await localCollection.database.close();
                     await remoteCollection.database.close();
                 });
+                it('should follow onCancel after ' + stopMethod + '() when the replication was never started', async () => {
+                    const { localCollection, remoteCollection } = await getTestCollections({ local: 0, remote: 0 });
+                    const replicationState = replicateRxCollection({
+                        collection: localCollection,
+                        replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                        live: true,
+                        autoStart: false,
+                        pull: { handler: getPullHandler(remoteCollection) },
+                        push: { handler: getPushHandler(remoteCollection) }
+                    });
+                    await replicationState[stopMethod]();
+
+                    assert.deepStrictEqual(
+                        await getSettledByOnCancel(onCancel => replicationState.awaitInitialReplication(onCancel)),
+                        CANCELED_INITIAL
+                    );
+                    assert.deepStrictEqual(
+                        await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
+                        CANCELED_IN_SYNC
+                    );
+
+                    await localCollection.database.close();
+                    await remoteCollection.database.close();
+                });
+            });
+            it('should resolve awaitInSync() with every onCancel on a non-live replication that has finished its run', async () => {
+                const { localCollection, remoteCollection } = await getTestCollections({ local: 1, remote: 1 });
+                const replicationState = replicateRxCollection({
+                    collection: localCollection,
+                    replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                    live: false,
+                    pull: { handler: getPullHandler(remoteCollection) },
+                    push: { handler: getPushHandler(remoteCollection) }
+                });
+                await replicationState.awaitInitialReplication();
+                await waitUntil(() => replicationState.isStopped());
+
+                assert.deepStrictEqual(
+                    await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
+                    ALL_RESOLVED
+                );
+
+                await localCollection.database.close();
+                await remoteCollection.database.close();
             });
         });
         describe('.awaitDocumentPushed()', () => {
@@ -3437,11 +3544,7 @@ describe('replication.test.ts', () => {
             assert.strictEqual(errors.length, 1);
             assert.strictEqual(errors[0].code, 'RC_PULL');
             await replicationState.awaitInitialReplication();
-            const inSync = await Promise.race([
-                replicationState.awaitInSync().then(() => true),
-                wait(isFastMode() ? 200 : 500).then(() => false)
-            ]);
-            assert.strictEqual(inSync, false, 'a stopped replication is never in sync');
+            await replicationState.awaitInSync();
             await replicationState.cancel();
 
             // a later stream event is not written, even when the modifier works again

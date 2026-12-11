@@ -875,3 +875,12 @@ Options:
 
 Todo:
 - Make a decision on how strings with emojis are sorted.
+
+## `awaitInSync()` must not resolve on a canceled replication by default
+
+A canceled or removed replication is never in sync. But `RxReplicationState.awaitInSync()` resolves with `true` when `cancel()` or `remove()` is called before or while it is awaited. For now the new `onCancel` parameter (`'resolve' | 'reject' | 'pending'`) lets you choose the behavior, and its default is `'resolve'` so that existing apps keep working. See https://github.com/pubkey/rxdb/pull/10165
+
+In the next major:
+- Change the default of `onCancel` in `awaitInSync()` from `'resolve'` to `'pending'`, the same default that `awaitInitialReplication()` has.
+- Update the tests that await `awaitInSync()` of a canceled replication without passing `onCancel`, and the docs in `rx-replication-state.md`.
+- Breaking: code that awaits `awaitInSync()` after `cancel()` or `remove()` then waits forever.

@@ -43,7 +43,7 @@ The `conflictHandler` that resolves the conflicts of `conflict$` is explained in
 
 ## awaitInitialReplication()
 
-With `awaitInitialReplication()` you can await the initial replication that is done when a full replication cycle was successfully finished for the first time. The returned promise will never resolve when you cancel or remove the replication before the initial replication is done.
+With `awaitInitialReplication()` you can await the initial replication that is done when a full replication cycle was successfully finished for the first time. When you call [cancel()](#cancel) or [remove()](#remove) before the initial replication is done, the `onCancel` parameter defines what the promise does. It is `'pending'` by default, so the promise never resolves. Use `'resolve'` to let it resolve or `'reject'` to let it reject with [`RC_CANCELED`](./errors.md#RC_CANCELED). When the initial replication was done before the cancel, the promise always resolves.
 
 The promise resolves only when **both directions** have finished their first cycle:
 
@@ -64,11 +64,24 @@ Returns a `Promise` that resolves when:
 - All local data is replicated with the remote.
 - No replication cycle is running or in retry-state.
 
-A canceled or removed replication is never in sync. So the promise of `awaitInSync()` never resolves when you call [cancel()](#cancel) or [remove()](#remove) before or while you await it. The only exception is a non-live replication that has finished its run, because it is canceled automatically afterwards. Same as `awaitInitialReplication()`, the promise also never resolves when the replication is canceled or removed before the initial replication is done.
+A canceled or removed replication is never in sync. The `onCancel` parameter defines what the promise does when you call [cancel()](#cancel) or [remove()](#remove) before or while you await it:
+
+- `'resolve'` (default): the promise resolves with `true`.
+- `'pending'`: the promise never resolves.
+- `'reject'`: the promise rejects with [`RC_CANCELED`](./errors.md#RC_CANCELED).
+
+A non-live replication that has finished its run is canceled automatically afterwards. It stays in sync, so the promise resolves with every `onCancel` value.
 
 ```ts
 await myRxReplicationState.awaitInSync();
+
+// reject when the replication is canceled or removed
+await myRxReplicationState.awaitInSync('reject');
 ```
+
+:::note
+The default of `onCancel` will change from `'resolve'` to `'pending'` in the next major version.
+:::
 
 :::warning
 When `multiInstance: true` and `waitForLeadership: true` and another tab is already running the replication, `awaitInSync()` will not resolve until the other tab is closed and the replication starts in this tab.
