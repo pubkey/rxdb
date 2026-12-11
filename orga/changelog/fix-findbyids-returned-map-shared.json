@@ -3,8 +3,8 @@
     "text": "FIX changing the `Map` that `findByIds().exec()` or `findByIds().$` returned changed the result of later `findByIds()` calls with the same ids",
     "links": [
         {
-            "url": "https://rxdb.info/rx-collection.html#findbyids",
-            "linkText": "findByIds()"
+            "url": "https://github.com/pubkey/rxdb/pull/10159",
+            "linkText": "#10159"
         }
     ],
     "priority": 3
