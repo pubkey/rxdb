@@ -22,6 +22,7 @@ The storage is made to work with any plain MongoDB Server, [MongoDB Replica Set]
 - Multiple Node.js servers using the same MongoDB database is currently not supported
 - [RxAttachments](./rx-attachment.md) are currently not supported
 - Doing non-RxDB writes on the MongoDB database is not supported. RxDB expects all writes to come from RxDB which update the required metadata. Doing non-RxDB writes can confuse the RxDatabase and lead to undefined behavior. But you can perform read-queries on the MongoDB storage from the outside at any time.
+- Query results are the same as on the other RxStorages. MongoDB evaluates some operators in another way than RxDB does, for example `$type`, `$mod`, `$eq` with an object value, or `$gte` with `null`. For a query that uses them, only the other parts of the selector are sent to MongoDB and RxDB filters the returned documents in JavaScript. Such a query cannot use a MongoDB index for that part of the selector.
 
 
 ## Using the MongoDB RxStorage

@@ -11,7 +11,10 @@ import {
 } from 'mongodb';
 import { RXDB_VERSION, flatClone } from '../utils/index.ts';
 import { MongoDBPreparedQuery, MongoQuerySelector } from './mongodb-types.ts';
-import { getPrimaryFieldOfPrimaryKey } from '../../rx-schema-helper.ts';
+import {
+    getPrimaryFieldOfPrimaryKey,
+    getSchemaByObjectPath
+} from '../../rx-schema-helper.ts';
 export const RX_STORAGE_NAME_MONGODB = 'mongodb';
 
 export const MONGO_OPTIONS_DRIVER_INFO = {
@@ -62,16 +65,175 @@ export function prepareMongoDBQuery<RxDocType>(
     mutateableQuery: FilledMangoQuery<RxDocType>
 ) {
     const primaryKey = getPrimaryFieldOfPrimaryKey(schema.primaryKey) as any;
+    const superset = getMongoDBSelectorSuperset(mutateableQuery.selector);
     const preparedQuery: MongoDBPreparedQuery<RxDocType> = {
         query: mutateableQuery,
         mongoSelector: primarySwapMongoDBQuerySelector(
             primaryKey,
-            mutateableQuery.selector
+            superset.selector
         ),
-        mongoSort: swapToMongoSort(mutateableQuery.sort)
+        mongoSort: swapToMongoSort(mutateableQuery.sort),
+        selectorExact: superset.exact,
+        sortExact: isMongoDBSortExact(schema, mutateableQuery.sort)
     };
     return preparedQuery;
 };
+
+function isPlainValue(value: any): boolean {
+    const type = typeof value;
+    return type === 'string' || type === 'number' || type === 'boolean';
+}
+
+function isOperatorObject(value: any): boolean {
+    return !!value &&
+        typeof value === 'object' &&
+        !Array.isArray(value) &&
+        Object.keys(value).length > 0 &&
+        Object.keys(value).every(key => key.startsWith('$'));
+}
+
+/**
+ * Returns true if MongoDB evaluates the operator
+ * with the given value in the same way as the RxDB query matcher.
+ * Known differences are:
+ * - $eq, $ne, $in and $nin with an object value: MongoDB also compares the order of the object keys.
+ * - $gte and $lte with null: MongoDB also matches documents where the field is missing.
+ * - $type: MongoDB also matches arrays that contain a value of the type.
+ * - $mod: MongoDB truncates decimal numbers before the division.
+ * Operators that are not listed here are handled as not exact
+ * so that the query matcher decides about them.
+ */
+function isExactMongoDBOperator(
+    operator: string,
+    value: any,
+    operators: any
+): boolean {
+    switch (operator) {
+        case '$eq':
+        case '$ne':
+            return value === null || isPlainValue(value);
+        case '$in':
+        case '$nin':
+            return Array.isArray(value) && value.every(v => v === null || isPlainValue(v));
+        case '$gt':
+        case '$gte':
+        case '$lt':
+        case '$lte':
+            return isPlainValue(value);
+        case '$exists':
+            return typeof value === 'boolean';
+        case '$size':
+            return typeof value === 'number';
+        case '$regex':
+            return typeof value === 'string';
+        case '$options':
+            return typeof value === 'string' && typeof operators.$regex === 'string';
+        case '$not':
+            return isExactMongoDBCondition(value);
+        case '$elemMatch':
+            return isOperatorObject(value) ?
+                isExactMongoDBCondition(value) :
+                !!value && typeof value === 'object' && getMongoDBSelectorSuperset(value).exact;
+        default:
+            return false;
+    }
+}
+
+function isExactMongoDBCondition(operators: any): boolean {
+    return isOperatorObject(operators) &&
+        Object.entries(operators).every(([operator, value]) => isExactMongoDBOperator(operator, value, operators));
+}
+
+/**
+ * MongoDB and the RxDB query matcher do not evaluate all operators in the same way.
+ * To get the same query results on all RxStorages, only the parts of the selector
+ * that MongoDB evaluates in the same way are sent to MongoDB.
+ * The other parts are removed so that the returned selector matches the same documents or more.
+ * If exact is false, the query matcher must run on the documents that MongoDB returns.
+ */
+export function getMongoDBSelectorSuperset<RxDocType>(
+    selector: MangoQuerySelector<RxDocType>
+): {
+    selector: MangoQuerySelector<RxDocType>;
+    exact: boolean;
+} {
+    const ret: any = {};
+    let exact = true;
+    Object.entries(selector as any).forEach(([key, value]: [string, any]) => {
+        if (key === '$and' || key === '$or') {
+            /**
+             * A document that matches all (or one) of the sub-selectors
+             * also matches all (or one) of their supersets.
+             */
+            const parts = (value as any[]).map(part => getMongoDBSelectorSuperset(part));
+            if (!parts.every(part => part.exact)) {
+                exact = false;
+            }
+            ret[key] = parts.map(part => part.selector);
+        } else if (key === '$nor') {
+            if ((value as any[]).every(part => getMongoDBSelectorSuperset(part).exact)) {
+                ret[key] = value;
+            } else {
+                exact = false;
+            }
+        } else if (key.startsWith('$')) {
+            exact = false;
+        } else if (value === null || isPlainValue(value)) {
+            ret[key] = value;
+        } else if (isOperatorObject(value)) {
+            const exactOperators: any = {};
+            Object.entries(value).forEach(([operator, operatorValue]) => {
+                if (isExactMongoDBOperator(operator, operatorValue, value)) {
+                    exactOperators[operator] = operatorValue;
+                } else {
+                    exact = false;
+                }
+            });
+            if (Object.keys(exactOperators).length > 0) {
+                ret[key] = exactOperators;
+            }
+        } else {
+            exact = false;
+        }
+    });
+    return {
+        selector: ret,
+        exact
+    };
+}
+
+/**
+ * MongoDB handles a missing field like null when it sorts,
+ * the RxDB sort comparator puts missing fields before null values.
+ * So MongoDB can only sort the documents when
+ * no sort field can be missing in one document and null in another one.
+ */
+export function isMongoDBSortExact<RxDocType>(
+    schema: RxJsonSchema<RxDocumentData<RxDocType>>,
+    sort?: MangoQuerySortPart<RxDocType>[]
+): boolean {
+    if (!sort) {
+        return true;
+    }
+    const primaryKey = getPrimaryFieldOfPrimaryKey(schema.primaryKey) as any;
+    return sort.every(sortPart => {
+        const key = Object.keys(sortPart)[0];
+        if (key === primaryKey) {
+            return true;
+        }
+        const schemaPart = getSchemaByObjectPath(schema, key);
+        if (!schemaPart || !schemaPart.type) {
+            return false;
+        }
+        const types = (Array.isArray(schemaPart.type) ? schemaPart.type : [schemaPart.type]) as string[];
+        if (!types.includes('null')) {
+            return true;
+        }
+        return !key.includes('.') &&
+            !!schema.required &&
+            (schema.required as string[]).includes(key);
+    });
+}
 
 
 export function swapMongoToRxDoc<RxDocType>(

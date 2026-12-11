@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the MongoDB RxStorage returned other query and count results than the other RxStorages when MongoDB evaluates a part of the query in another way than the RxDB query matcher: `$eq`, `$ne`, `$in` and `$nin` with an object value (MongoDB compares the order of the object keys), `$gte` and `$lte` with `null` (MongoDB also matches documents where the field is missing), `$type` (MongoDB also matches arrays that contain a value of the type), `$mod` on decimal numbers, and a sort on a field that is missing in one document and `null` in another one. Only the parts of the selector that MongoDB evaluates in the same way are now sent to MongoDB, the query matcher and the sort comparator of RxDB run on the result for the other parts",
+    "links": [],
+    "priority": 5
+}
