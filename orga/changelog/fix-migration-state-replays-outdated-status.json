@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxMigrationState.getStatus()` and new subscribers of `RxMigrationState.$` could get an outdated `RUNNING` status after `migratePromise()` had already resolved with `DONE`",
+    "links": [],
+    "priority": 4
+}

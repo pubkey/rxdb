@@ -176,6 +176,12 @@ export class RxMigrationState {
              */
             distinctUntilChanged((a, b) => deepEqual(a, b)),
             /**
+             * The replay must be placed before the async concatMap(),
+             * otherwise a new subscriber would get the previous status replayed
+             * while the newer status still waits inside of the concatMap().
+             */
+            shareReplay(RXJS_SHARE_REPLAY_DEFAULTS),
+            /**
              * When another instance has finished the migration,
              * the write block must be released before the DONE status
              * reaches any subscriber, so that writes directly after
@@ -184,8 +190,7 @@ export class RxMigrationState {
             concatMap(async (status) => {
                 await this.releaseWriteBlockWhenDoneElsewhere(status);
                 return status;
-            }),
-            shareReplay(RXJS_SHARE_REPLAY_DEFAULTS)
+            })
         );
     }
 
