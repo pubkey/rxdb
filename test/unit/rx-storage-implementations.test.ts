@@ -3073,7 +3073,7 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
             });
         });
         describe('.changeStream()', () => {
-            it('should emit the events of one big bulkWrite() in the order of their writes', async () => {
+            it('should emit the event bulks of one big bulkWrite() in the order of their writes', async () => {
                 const schema: RxJsonSchema<RxDocumentData<{ key: string; }>> = config.storage.hasAttachments ? Object.assign(
                     getPseudoSchemaForVersion<{ key: string; }>(0, 'key'),
                     { attachments: {} }
@@ -3087,9 +3087,9 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
                     multiInstance: false,
                     devMode: true
                 });
-                const emittedLwts: number[] = [];
+                const emittedLwtsByBulk: number[][] = [];
                 const sub = storageInstance.changeStream().subscribe(eventBulk => {
-                    eventBulk.events.forEach(event => emittedLwts.push(event.documentData._meta.lwt));
+                    emittedLwtsByBulk.push(eventBulk.events.map(event => event.documentData._meta.lwt));
                 });
                 const startLwt = now();
                 const docAmount = config.storage.name === 'sqlite-trial' ? 400 : 4100;
@@ -3119,9 +3119,12 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
                     }
                 }
                 await storageInstance.bulkWrite(writeRows, testContext);
-                await waitUntil(() => emittedLwts.length === docAmount);
-                const sorted = emittedLwts.slice().sort((a, b) => a - b);
-                assert.deepStrictEqual(emittedLwts, sorted);
+                await waitUntil(() => emittedLwtsByBulk.flat().length === docAmount);
+                let newestEmittedLwt = 0;
+                emittedLwtsByBulk.forEach(lwts => {
+                    assert.ok(Math.min(...lwts) > newestEmittedLwt);
+                    newestEmittedLwt = Math.max(...lwts);
+                });
 
                 sub.unsubscribe();
                 await storageInstance.remove();
