@@ -602,7 +602,7 @@
     "is-my-json-valid": "2.20.6",
     "js-base64": "3.9.8",
     "jsonschema-key-compression": "2.1.0",
-    "mingo": "7.2.8",
+    "mingo": "7.2.7",
     "nostr-tools": "2.26.1",
     "oblivious-set": "2.0.0",
     "simple-peer": "9.11.1",
