@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX typings of the DenoKV RxStorage: with `strict` TypeScript, `createRxDatabase({ storage: getRxStorageDenoKV() })` did not compile",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10136",
+            "linkText": "#10136"
+        }
+    ],
     "priority": 4
 }
