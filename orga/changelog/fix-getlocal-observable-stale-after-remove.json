@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `getLocal$()` emitted the removed local document as last value when the document was removed right after the subscription",
+    "links": [],
+    "priority": 5
+}

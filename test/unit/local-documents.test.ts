@@ -457,6 +457,25 @@ describe('local-documents.test.ts', () => {
             }
             c.database.close();
         });
+        it('should emit null as last value when the document is removed right after the subscription', async () => {
+            const c = await humansCollection.create(0);
+            const parents = [c, c.database];
+            for (const parent of parents) {
+                const localDoc = await parent.insertLocal<{ nr: number; }>(id, { nr: 1 });
+                const emitted: (number | null)[] = [];
+                const sub = parent.getLocal$<{ nr: number; }>(id).subscribe(doc => {
+                    emitted.push(doc ? doc.toJSON().data.nr : null);
+                });
+                await localDoc.remove();
+
+                await waitUntil(() => emitted.includes(null));
+                await wait(isFastMode() ? 50 : 150);
+                assert.strictEqual(emitted[emitted.length - 1], null, JSON.stringify(emitted));
+
+                sub.unsubscribe();
+            }
+            c.database.close();
+        });
     });
     describe('.upsertLocal()', () => {
         describe('positive', () => {

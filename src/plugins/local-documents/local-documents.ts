@@ -19,7 +19,7 @@ import {
     filter,
     map,
     startWith,
-    mergeMap
+    concatMap
 } from 'rxjs';
 import { Observable } from 'rxjs';
 
@@ -173,7 +173,7 @@ export function getLocal$<DocData = any, Reactivity = unknown>(this: RxCollectio
     const parentIsDatabase = isRxDatabase(this);
     return this.$.pipe(
         startWith(null),
-        mergeMap(async (cE: RxChangeEvent<RxLocalDocumentData> | null) => {
+        concatMap(async (cE: RxChangeEvent<RxLocalDocumentData> | null) => {
             if (cE) {
                 return {
                     changeEvent: cE
@@ -185,7 +185,7 @@ export function getLocal$<DocData = any, Reactivity = unknown>(this: RxCollectio
                 };
             }
         }),
-        mergeMap(async (changeEventOrDoc: { changeEvent?: RxChangeEvent<RxLocalDocumentData>; doc?: any }) => {
+        concatMap(async (changeEventOrDoc: { changeEvent?: RxChangeEvent<RxLocalDocumentData>; doc?: any }) => {
             if (changeEventOrDoc.changeEvent) {
                 const cE = changeEventOrDoc.changeEvent;
                 if (
