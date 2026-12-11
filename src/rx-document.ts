@@ -567,6 +567,7 @@ const HAS_OWN_PROPERTY = Object.prototype.hasOwnProperty;
  */
 function getNestedPath(objPath: string, property: string): string {
     if (
+        property === '' ||
         property.includes('.') ||
         property.includes('[') ||
         property.includes('\\')
