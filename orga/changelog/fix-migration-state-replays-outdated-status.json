@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxMigrationState.getStatus()` and new subscribers of `RxMigrationState.$` could get an outdated `RUNNING` status after `migratePromise()` had already resolved with `DONE`",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10186",
+            "linkText": "#10186"
+        }
+    ],
+    "priority": 4
+}
