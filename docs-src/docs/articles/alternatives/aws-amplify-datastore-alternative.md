@@ -253,14 +253,21 @@ const replicationState = await replicateGraphQL({
                 limit
             }
         }),
-        responseModifier: (response) => {
+        // response is the syncTodos object of the GraphQL result
+        responseModifier: (response, origin, requestCheckpoint) => {
+            const items = response.items;
             return {
-                documents: response.data.syncTodos.items,
-                checkpoint: { updatedAt: Date.now() }
+                // fields that start with an underscore are reserved by RxDB
+                documents: items.map(({ _lastChangedAt, ...doc }) => doc),
+                checkpoint: items.length === 0 ? requestCheckpoint : {
+                    updatedAt: Math.max(...items.map(item => item._lastChangedAt))
+                }
             };
         }
     },
     push: {
+        // the mutation writes one todo per request
+        batchSize: 1,
         queryBuilder: (rows) => ({
             query: `
                 mutation CreateOrUpdateTodo($input: CreateTodoInput!) {
@@ -268,7 +275,9 @@ const replicationState = await replicateGraphQL({
                 }
             `,
             variables: { input: rows[0].newDocumentState }
-        })
+        }),
+        // createTodo returns the written todo and no conflicts
+        responseModifier: () => []
     },
     live: true
 });

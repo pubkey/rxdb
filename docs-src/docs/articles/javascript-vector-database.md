@@ -96,8 +96,10 @@ Vector embeddings from different machine learning models or versions are not com
 To store the embeddings, first we have to create our [RxDB Database](../rx-database.md) with the [localstorage storage](../rx-storage-localstorage.md) that stores data in the browsers [localstorage](./localstorage.md). For more advanced projects, you can use any other [RxStorage](../rx-storage.md).
 
 ```ts
-import { createRxDatabase } from 'rxdb';
+import { createRxDatabase, addRxPlugin } from 'rxdb';
 import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
+import { RxDBPipelinePlugin } from 'rxdb/plugins/pipeline';
+addRxPlugin(RxDBPipelinePlugin);
 
 const db = await createRxDatabase({
     name: 'mydatabase',
@@ -159,7 +161,7 @@ await db.addCollections({
             embedding: {
                 type: 'array',
                 items: {
-                    type: 'string'
+                    type: 'number'
                 }
             }
         },
@@ -583,11 +585,15 @@ const schemaV1 = {
 In the migration handler we recreate the new embeddings and index values.
 
 ```ts
+import { addRxPlugin } from 'rxdb';
+import { RxDBMigrationSchemaPlugin } from 'rxdb/plugins/migration-schema';
+addRxPlugin(RxDBMigrationSchemaPlugin);
+
 await myDatabase.addCollections({
   vectors: {
     schema: schemaV1,
     migrationStrategies: {
-      1: function(docData){
+      1: async function(docData){
         const embedding = await getEmbedding(docData.body);
         new Array(5).fill(0).map((_, idx) => {
             docData['idx' + idx] = euclideanDistance(mySampleVectors[idx], embedding);

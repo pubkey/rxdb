@@ -58,10 +58,14 @@ RxDB offers two [encryption plugins](../encryption.md):
 Below is an example showing how to set up RxDB using the CryptoJS plugin. This example uses the [in-memory storage](../rx-storage-memory.md) for testing purposes. In a real production scenario, you would use a persistent storage adapter, mostly the [SQLite-based storage](../rx-storage-sqlite.md).
 
 ```js
-import { createRxDatabase } from 'rxdb';
+import { createRxDatabase, addRxPlugin } from 'rxdb';
 import {
     wrappedKeyEncryptionCryptoJsStorage
 } from 'rxdb/plugins/encryption-crypto-js';
+import { RxDBAttachmentsPlugin } from 'rxdb/plugins/attachments';
+
+// needed for the encrypted attachments of the schema below
+addRxPlugin(RxDBAttachmentsPlugin);
 
 /*
  * For testing, we use the in-memory storage of RxDB.

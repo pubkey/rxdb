@@ -99,7 +99,10 @@ The CouchDB replication plugin points at any CouchDB-compatible URL, including a
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';
-import { replicateCouchDB } from 'rxdb/plugins/replication-couchdb';
+import {
+  replicateCouchDB,
+  getFetchWithCouchDBAuthorization
+} from 'rxdb/plugins/replication-couchdb';
 
 const db = await createRxDatabase({
   name: 'mydb',
@@ -128,7 +131,9 @@ await db.addCollections({
 const replicationState = replicateCouchDB({
   replicationIdentifier: 'cloudant-todos-replication',
   collection: db.todos,
-  url: 'https://USER:PASSWORD@my-account.cloudantnosqldb.appdomain.cloud/todos/',
+  url: 'https://my-account.cloudantnosqldb.appdomain.cloud/todos/',
+  // fetch() does not accept credentials inside of the url
+  fetch: getFetchWithCouchDBAuthorization('USER', 'PASSWORD'),
   live: true,
   pull: {},
   push: {}
