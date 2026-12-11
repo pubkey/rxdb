@@ -18,7 +18,7 @@ Vertical Scaling aka "scaling up" has the goal to get more power out of a single
 ### Run multiple JavaScript processes
 To utilize more compute power of your server, the first step is to scale vertically by running the RxDB server on **multiple processes** in parallel.
 RxDB itself is already build to support multiInstance-usage on the client, like when the user has opened multiple browser tabs at once. The same method works also on the server side in Node.js. You can spawn multiple JavaScript processes that use the same [RxDatabase](./rx-database.md) and the instances will automatically communicate with each other and distribute their data and events with the [BroadcastChannel](https://github.com/pubkey/broadcast-channel).
-By default the [multiInstance param](./rx-database.md#multiinstance) is set to `true` when calling `createRxDatabase()`, so you do not have to change anything. To make all processes accessible through the same endpoint, you can put a load-balancer like [nginx](https://nginx.org/en/docs/http/load_balancing.html) in front of them.
+By default the [multiInstance param](./rx-database.md#multiinstance) is set to `true` when calling `createRxDatabase()`, so you do not have to change anything. This only works with an [RxStorage](./rx-storage.md) that supports access from multiple processes. The [Filesystem Node RxStorage](./rx-storage-filesystem-node.md) and the [memory mapped](./rx-storage-memory-mapped.md) storage do not support it. To make all processes accessible through the same endpoint, you can put a load-balancer like [nginx](https://nginx.org/en/docs/http/load_balancing.html) in front of them.
 
 
 ### Using workers to split up the load
