@@ -884,3 +884,16 @@ In the next major:
 - Make `'pending'` the default of `onCancel` in `awaitInSync()`, the same default that `awaitInitialReplication()` has, and remove the code path without `onCancel` in `awaitInSync()`.
 - Update the tests that await `awaitInSync()` of a canceled replication without passing `onCancel`, and the docs in `rx-replication-state.md`.
 - Breaking: code that awaits `awaitInSync()` after `cancel()` or `remove()` then waits forever.
+
+## Filesystem Node RxStorage: support multiple processes on one database folder
+
+A database folder of the [Filesystem Node RxStorage](https://rxdb.info/rx-storage-filesystem-node.html) (premium) must only be used by one Node.js process at a time. The storage coordinates its writes with a lock (`web-locks`) and with in-memory index states that are synced over the global `BroadcastChannel`, and both only work inside a single JavaScript process. When multiple processes write to the same folder, their writes are not coordinated and the files can get corrupted. For now this is documented, see https://github.com/pubkey/rxdb/pull/10160
+
+`broadcast-channel` does not help as a lock here: on Node.js it has no `navigator.locks` and uses the message-based leader election, which can elect two leaders for a short time.
+
+Todo:
+- Add a cross-process write lock per database folder, for example a `mkdir` based lock file like `proper-lockfile`. A review of `@bybrave/proper-lockfile2` 5.1.0 showed that it can hand out the lock twice for about one second when a process stalls during the stale reclaim, so the writes also need a generation marker that the writer checks.
+- Let a process catch up from disk (index states and changes) when another process has written to the folder, and emit the change events across processes, for example with `broadcast-channel`.
+- Add tests that write from multiple processes to the same folder.
+- Update `rx-storage-filesystem-node.md` and `rx-server-scaling.md`, which now say that only one process may use a folder.
+- Breaking: the files of a database folder get a lock file and a generation marker, which changes the folder layout.
