@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX closed collections stayed in memory when the cleanup plugin of a database instance that is not the leader waited for the leadership",
+    "links": [],
+    "priority": 3
+}

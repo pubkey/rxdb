@@ -1052,7 +1052,7 @@ export function replicateRxCollection<RxDocType, CheckpointType>(
 
 
 const WAITING_FOR_LEADERSHIP_BY_DATABASE: WeakMap<RxDatabase, Set<() => void>> = new WeakMap();
-function getWaitingForLeadership(database: RxDatabase): Set<() => void> {
+export function getWaitingForLeadership(database: RxDatabase): Set<() => void> {
     return getFromMapOrCreate(
         WAITING_FOR_LEADERSHIP_BY_DATABASE,
         database,
