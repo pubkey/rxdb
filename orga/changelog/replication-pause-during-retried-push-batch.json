@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX When a replication was paused while one push batch was retried after a failed push handler call, the other batches of the same cycle that had already reached the backend were treated as not sent. After `start()` they were pushed again with the old `assumedMasterState`, so the backend reported a conflict for the client's own write and `conflict$` emitted it",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10002",
+            "linkText": "#10002"
+        }
+    ],
+    "priority": 5
+}

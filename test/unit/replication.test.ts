@@ -2991,6 +2991,71 @@ describe('replication.test.ts', () => {
 
             await collection.database.close();
         });
+        it('should not report a conflict for its own write when the replication was paused while another push batch was retried', async () => {
+            const collection = await humansCollection.createHumanWithTimestamp(0, undefined, false);
+            const server = new Map<string, WithDeleted<TestDocType>>();
+
+            let failPushOf: string | undefined;
+            const pushedIds: string[] = [];
+            const replicationState = replicateRxCollection<TestDocType, any>({
+                collection,
+                replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                live: true,
+                retryTime: 20,
+                push: {
+                    batchSize: 1,
+                    handler: (rows) => {
+                        if (rows.some(row => row.newDocumentState.id === failPushOf)) {
+                            return Promise.reject(new Error('push failed'));
+                        }
+                        const conflicts: WithDeleted<TestDocType>[] = [];
+                        rows.forEach(row => {
+                            pushedIds.push(row.newDocumentState.id);
+                            const masterState = server.get(row.newDocumentState.id);
+                            if (
+                                masterState &&
+                                (
+                                    !row.assumedMasterState ||
+                                    masterState.updatedAt !== row.assumedMasterState.updatedAt
+                                )
+                            ) {
+                                conflicts.push(masterState);
+                            } else {
+                                server.set(row.newDocumentState.id, row.newDocumentState);
+                            }
+                        });
+                        return Promise.resolve(conflicts);
+                    }
+                }
+            });
+            await replicationState.awaitInSync();
+
+            const conflictIds: string[] = [];
+            replicationState.conflict$.subscribe(conflict => conflictIds.push(conflict.input.newDocumentState.id));
+            let pushErrors = 0;
+            replicationState.error$.subscribe(() => pushErrors++);
+
+            failPushOf = 'bbb';
+            await collection.bulkInsert([
+                schemaObjects.humanWithTimestampData({ id: 'aaa' }),
+                schemaObjects.humanWithTimestampData({ id: 'bbb' })
+            ]);
+            await waitUntil(() => pushErrors > 0 && pushedIds.includes('aaa'));
+
+            await replicationState.pause();
+            await wait(100);
+            failPushOf = undefined;
+            await replicationState.start();
+            await replicationState.awaitInSync();
+            await wait(isFastMode() ? 100 : 300);
+            await replicationState.awaitInSync();
+
+            assert.deepStrictEqual(conflictIds, []);
+            assert.deepStrictEqual(pushedIds.sort(), ['aaa', 'bbb']);
+            assert.deepStrictEqual(Array.from(server.keys()).sort(), ['aaa', 'bbb']);
+
+            await collection.database.close();
+        });
         it('should not push an outdated state of a document whose push conflict was resolved after a restart', async () => {
             type ServerCheckpoint = { id: string; updatedAt: number; };
             const collection = await humansCollection.createHumanWithTimestamp(0, undefined, false);
