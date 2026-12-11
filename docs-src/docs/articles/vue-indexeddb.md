@@ -5,6 +5,7 @@ description: Learn how RxDB simplifies IndexedDB in Vue, offering reactive queri
 image: /headers/vue-indexeddb.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import { PerformanceChart } from '@site/src/components/performance-chart';
 import { PERFORMANCE_DATA_BROWSER, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
 import {CenteredImage} from '@site/src/components/centered-image';
@@ -240,6 +241,31 @@ Depending on your application's requirements, there are [alternative storage sol
 Here is a performance overview of the various browser-based storage implementations of RxDB:
 
 <PerformanceChart title="Browser Storages" data={PERFORMANCE_DATA_BROWSER} metrics={PERFORMANCE_METRICS} />
+
+## FAQ
+
+<Faq>
+<FaqItem question="Can I use IndexedDB in a Vue app?">
+
+Yes. IndexedDB is a browser API and works in each Vue app that runs in a browser. Vue does not know when data in IndexedDB changes, so you have to update the reactive state after each write, or use a library that does it.
+
+</FaqItem>
+<FaqItem question="How do I make IndexedDB data reactive in Vue?">
+
+Plain IndexedDB has no change events for queries. RxDB queries are observables. You subscribe to a query and write each result into a `ref`, as shown in the section [Reactive Queries and Live Updates](#reactive-queries-and-live-updates), or you use the [Vue reactivity](../reactivity.md) of RxDB to get refs directly.
+
+</FaqItem>
+<FaqItem question="Should I use localStorage or IndexedDB in Vue?">
+
+localStorage fits small values like a theme setting. It is limited to about 5 MB, stores only strings, and blocks the main thread. IndexedDB stores structured data with indexes and has a much higher limit. For lists of records that are queried, IndexedDB is the right storage.
+
+</FaqItem>
+<FaqItem question="Does IndexedDB work with Nuxt and server-side rendering?">
+
+IndexedDB only exists in the browser. In Nuxt, the database has to be created on the client side, for example inside `onMounted()` or in a client-only plugin.
+
+</FaqItem>
+</Faq>
 
 ## Follow Up
 - Learn how to use RxDB with the [RxDB Quickstart](../quickstart.md) for a guided introduction.

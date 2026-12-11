@@ -5,6 +5,7 @@ description: Looking for an IndexedDB alternative? Discover why RxDB offers supe
 image: /headers/indexeddb-alternative.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 
 # IndexedDB Alternatives
@@ -188,3 +189,28 @@ If you are building a toy project, `localStorage` or a simple wrappers like `idb
 But if you are building a **production application** that needs to be fast, reliable, and maintainable, relying on raw IndexedDB is a premature optimization that costs you development time.
 
 **RxDB** is the "Battery Included" alternative that handles the hard parts of local data (sync, reactivity, queries) so you can focus on building your product. For further reading, check out [Why Local-First Software Is the Future](../articles/local-first-future.md) or [RxDB as a Database for Browsers](../articles/browser-database.md).
+
+## FAQ
+
+<Faq>
+<FaqItem question="What are the alternatives to IndexedDB?">
+
+In the browser there are three kinds of alternatives. Other storage APIs: localStorage for small key-value data and the Origin Private File System (OPFS) for files. Wrappers that keep IndexedDB but replace its API: Dexie.js, idb, and localForage. Databases that add queries, reactivity, and sync: RxDB, PouchDB, and SQLite compiled to WebAssembly. The [comparison table](#comparison) shows the differences.
+
+</FaqItem>
+<FaqItem question="Is IndexedDB available in all browsers?">
+
+Yes. All current versions of Chrome, Firefox, Safari, and Edge support IndexedDB, also inside Web Workers and Service Workers. Private browsing modes can limit the storage size or clear the data when the window is closed.
+
+</FaqItem>
+<FaqItem question="Is OPFS faster than IndexedDB?">
+
+For many workloads, yes. OPFS gives a Web Worker synchronous access to a file, without the transaction handling of IndexedDB. The [storage comparison](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md) contains measurements, and the RxDB [OPFS RxStorage](../rx-storage-opfs.md) uses this API.
+
+</FaqItem>
+<FaqItem question="Should I use IndexedDB directly?">
+
+For a few records it works. The API is based on callbacks and transactions, it has no query language, and it does not notify you when data changes. A wrapper or a database on top of IndexedDB removes most of that code. RxDB uses IndexedDB as one of its [storages](../rx-storage.md) and adds a schema, queries, and replication.
+
+</FaqItem>
+</Faq>

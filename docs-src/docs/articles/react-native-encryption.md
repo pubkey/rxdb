@@ -5,6 +5,7 @@ description: Secure your React Native app with RxDB encryption. Learn why it mat
 image: /headers/react-native-encryption.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {Steps} from '@site/src/components/steps';
 
 # React Native Encryption and Encrypted Database/Storage
@@ -204,6 +205,31 @@ const attachment = await doc.putAttachment({
   - If you're synchronizing data to a server, ensure the data is also encrypted in transit. RxDB's [replication plugins](../replication.md) can work with secure endpoints to keep data consistent.
 
 - **SSL Pinning**: Consider SSL Pinning if you want to prevent man-in-the-middle attacks. SSL Pinning ensures the device trusts only the pinned certificate, preventing attackers from swapping out valid certificates with their own.
+
+## FAQ
+
+<Faq>
+<FaqItem question="What is react-native-encrypted-storage?">
+
+`react-native-encrypted-storage` is a key-value library that stores strings in the Keychain on iOS and in EncryptedSharedPreferences on Android. It fits small secrets like tokens. It has no queries and no sync.
+
+</FaqItem>
+<FaqItem question="What is the difference between an encrypted key-value storage and an encrypted database?">
+
+An encrypted key-value storage reads and writes one value per key. An encrypted database stores many documents, queries them through indexes, and encrypts chosen fields. A common setup uses both: the database password is stored in the Keychain or Keystore, and the data is stored in the encrypted database.
+
+</FaqItem>
+<FaqItem question="Where should I store the encryption password in React Native?">
+
+In the secure storage of the operating system, which is the Keychain on iOS and the Keystore on Android. Libraries like `react-native-keychain` or `expo-secure-store` give access to it. Do not put the password into the source code or into AsyncStorage. The [best practices](#best-practices-for-react-native-encryption) section shows an example.
+
+</FaqItem>
+<FaqItem question="Is AsyncStorage encrypted?">
+
+No. AsyncStorage stores its data unencrypted. The article about [React Native storage](./react-native-storage.md) compares it with the secure storage options.
+
+</FaqItem>
+</Faq>
 
 ## Follow Up
 

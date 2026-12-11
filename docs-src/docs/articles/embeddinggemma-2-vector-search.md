@@ -5,6 +5,8 @@ description: Learn how to run Google's EmbeddingGemma 2 with transformers.js and
 image: /headers/embeddinggemma-2-vector-search.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
+
 # EmbeddingGemma 2 Vector Search in the Browser with RxDB
 
 On October 6, 2026, Google DeepMind released [**EmbeddingGemma 2**](https://blog.google/innovation-and-ai/technology/developers-tools/embeddinggemma-2/), an open embedding model under the Apache 2.0 license that turns text, code, images, video, and audio into vectors in one shared 768-dimensional space. The text part of the model has 270M parameters and runs on-device, which makes it a good fit for a [local vector database](./javascript-vector-database.md) built with [RxDB](https://rxdb.info/). This page explains what changed in EmbeddingGemma 2, how to generate the embeddings with transformers.js in the browser, and how to store and query them in an [RxCollection](../rx-collection.md) so that your [semantic search works offline](../offline-first.md).
@@ -288,40 +290,33 @@ When the client is too slow, compute the embeddings on the server with the same 
 
 ## FAQ
 
-<details>
-<summary>Can EmbeddingGemma 2 run in the browser?</summary>
+<Faq>
+<FaqItem question="Can EmbeddingGemma 2 run in the browser?">
 
 Yes. Google lists transformers.js and WebGPU as supported runtimes, and the ONNX export `onnx-community/embeddinggemma-2-ONNX` loads with the `feature-extraction` pipeline. With `q4` quantization the text model is about 175 MB. Store the resulting vectors in **[RxDB](../rx-database.md)** to search them offline.
 
-</details>
-
-<details>
-<summary>How many dimensions should I store for EmbeddingGemma 2 in a local database?</summary>
+</FaqItem>
+<FaqItem question="How many dimensions should I store for EmbeddingGemma 2 in a local database?">
 
 256 dimensions are a good default. According to the model card, the MTEB English score drops from 68.46 at 768 dimensions to 67.78 at 256 dimensions, while the stored vectors are three times smaller. Always L2-normalize the vector again after truncating it. The **[RxDB vector plugin](./javascript-vector-database.md)** provides `cosineSimilarity()` and `euclideanDistance()` to compare them.
 
-</details>
-
-<details>
-<summary>Is EmbeddingGemma 2 better than all-MiniLM-L6-v2 for search?</summary>
+</FaqItem>
+<FaqItem question="Is EmbeddingGemma 2 better than all-MiniLM-L6-v2 for search?">
 
 Yes, for quality. In our SciFact benchmark EmbeddingGemma 2 reached an nDCG@10 of `0.853`, compared to `0.658` for `all-MiniLM-L6-v2`. But with the `q4` weights it embeds a query in `38` ms instead of `3` ms and indexes documents 12x slower on the CPU. The **[benchmark section](#embeddinggemma-2-vs-other-embedding-models-benchmark)** compares seven models.
 
-</details>
-
-<details>
-<summary>Do I need a server-side vector database for semantic search?</summary>
+</FaqItem>
+<FaqItem question="Do I need a server-side vector database for semantic search?">
 
 No. For datasets with thousands to tens of thousands of documents, a client-side database with a distance-to-samples index is fast enough. **[RxDB](../rx-database.md)** stores the embeddings in IndexedDB or OPFS and keeps them up to date with the **[RxPipeline](../rx-pipeline.md)**.
 
-</details>
-
-<details>
-<summary>Do I have to recreate my embeddings when I switch to EmbeddingGemma 2?</summary>
+</FaqItem>
+<FaqItem question="Do I have to recreate my embeddings when I switch to EmbeddingGemma 2?">
 
 Yes. Vectors from different models, and from the same model with different dimensions, are not comparable. Use a new pipeline identifier in RxDB so that all documents are processed again.
 
-</details>
+</FaqItem>
+</Faq>
 
 ## Follow Up
 

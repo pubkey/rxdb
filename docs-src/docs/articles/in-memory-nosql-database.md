@@ -5,6 +5,8 @@ description: Discover how RxDB's in-memory NoSQL engine delivers blazing speed f
 image: /headers/in-memory-nosql-database.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
+
 # RxDB as In-memory NoSQL Database: Empowering Real-Time Applications
 
 Real-time applications have become increasingly popular in today's digital landscape. From instant messaging to collaborative editing tools, the demand for responsive and interactive software is on the rise. To meet these requirements, developers need powerful and efficient database solutions that can handle large amounts of data in real-time. [RxDB](https://rxdb.info/), an javascript NoSQL database, is revolutionizing the way developers build and scale their applications by offering exceptional speed, flexibility, and scalability.
@@ -54,3 +56,28 @@ RxDB's capabilities make it well-suited for various real-time applications. Some
 
 
 In conclusion, RxDB serves as a powerful in-memory NoSQL database that empowers developers to build real-time applications with exceptional speed, flexibility, and scalability. Its ability to leverage in-memory storage, eliminate disk I/O bottlenecks, and provide persistence options make it an attractive choice for a wide range of real-time use cases. Whether it's chat applications, collaborative document editors, or real-time analytics dashboards, RxDB provides the foundation for building responsive and interactive software that meets the demands of today's users.
+
+## FAQ
+
+<Faq>
+<FaqItem question="What is an in-memory NoSQL database?">
+
+An in-memory NoSQL database keeps its documents in the RAM of the process instead of on a disk. Reads and writes do not wait for disk access, which makes them faster than a persistent storage. Redis and Memcached are in-memory key-value stores on the server. RxDB with the [memory RxStorage](../rx-storage-memory.md) is an in-memory document database inside a JavaScript runtime.
+
+</FaqItem>
+<FaqItem question="Is the data lost when the process ends?">
+
+Yes, with a pure in-memory storage. The memory RxStorage keeps nothing after a page reload or a restart of the Node.js process. To get the read speed of memory and still keep the data, the [memory-mapped RxStorage](../rx-storage-memory-mapped.md) holds the data in memory and writes it to a persistent storage in the background.
+
+</FaqItem>
+<FaqItem question="Which in-memory database can I use in Node.js?">
+
+For a database inside the Node.js process, RxDB with `getRxStorageMemory()` stores JSON documents with indexes and Mango queries. SQLite has an in-memory mode with the `:memory:` file name. Redis is an option when several processes have to share the data, but it runs as a separate server.
+
+</FaqItem>
+<FaqItem question="What is an in-memory database used for?">
+
+Typical uses are caches, session data, unit tests, and data that is rebuilt on each start. In RxDB the memory storage is often used in tests, because each test gets a fresh database without cleanup of files.
+
+</FaqItem>
+</Faq>

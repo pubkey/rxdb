@@ -5,6 +5,7 @@ description: Discover how RxDB supercharges Progressive Web Apps with real-time 
 image: /headers/progressive-web-app-database.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {CenteredImage} from '@site/src/components/centered-image';
 
 # RxDB as a Database for Progressive Web Apps (PWA)
@@ -88,6 +89,26 @@ RxDB introduces change streams, enabling PWAs to react to data changes in real t
 ## Conclusion
 In the ever-evolving landscape of web application development, Progressive Web Apps continue to redefine user experiences. RxDB emerges as a pivotal player, seamlessly integrating with PWAs and enhancing their capabilities. With features like the local-first approach, observable queries, replication mechanisms, and advanced [encryption](../encryption.md), RxDB empowers developers to create responsive, offline-capable, and data-driven PWAs. As the demand for sophisticated PWAs continues to surge, RxDB remains an indispensable tool for developers aiming to push the boundaries of innovation and redefine the standards of user engagement. By embracing RxDB, developers ensure their PWAs remain at the forefront of the digital revolution, offering seamless and immersive experiences to users around the world.
 
+
+## FAQ
+
+<Faq>
+<FaqItem question="Which database can I use in a Progressive Web App?">
+
+A PWA runs in the browser, so it uses the browser storage. IndexedDB is the storage for structured data and is also available in the Service Worker. localStorage is not available in a Service Worker. RxDB stores its data in IndexedDB or OPFS and adds queries and [replication](../replication.md).
+
+</FaqItem>
+<FaqItem question="Does a PWA database work offline?">
+
+Yes. The data is stored on the device, so reads and writes work without a connection. The Service Worker caches the application files, and the database holds the application data. When the device is online again, the replication sends the local changes to the server.
+
+</FaqItem>
+<FaqItem question="How much data can a PWA store?">
+
+The limit depends on the browser and the free disk space and is far above the 5 MB of localStorage. A PWA can call `navigator.storage.persist()` to ask the browser not to evict its data. The article about the [IndexedDB storage limit](./indexeddb-max-storage-limit.md) lists the limits per browser.
+
+</FaqItem>
+</Faq>
 
 ## Follow Up
 To explore more about RxDB and leverage its capabilities for browser database development, check out the following resources:

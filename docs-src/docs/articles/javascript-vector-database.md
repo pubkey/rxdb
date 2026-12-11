@@ -5,6 +5,7 @@ description: Create a blazing-fast vector database in JavaScript. Leverage RxDB 
 image: /headers/javascript-vector-database.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {DocsAnimation} from '@site/src/components/docs-animation';
 import {VectorDatabase} from '@site/src/components/animations/vector-database';
 
@@ -627,6 +628,31 @@ For now our vector database works and we are good to go. However there are some 
 - **WebGPU** is [not fully supported](https://caniuse.com/webgpu) yet. When this changes, creating embeddings in the browser have the potential to become faster. You can check if your current chrome supports WebGPU by opening `chrome://gpu/`. Notice that WebGPU has been reported to sometimes be [even slower](https://github.com/huggingface/transformers.js/issues/894) compared to WASM but likely it will be faster in the long term.
 - **Cross-Modal AI Models**: While progress is being made, AI models that can understand and integrate multiple modalities are still in development. For example you could query for an **image** together with a **text** prompt to get a more detailed output.
 - **Multi-Step queries**: In this article we only talked about having a single query as input and an ordered list of outputs. But there is big potential in chaining models or queries together where you take the results of one query and input them into a different model with different embeddings or outputs.
+
+## FAQ
+
+<Faq>
+<FaqItem question="Is there a vector database that runs without a server?">
+
+Yes. A vector database can run inside the application when the embeddings are stored in a local database and compared in JavaScript. This article stores the embeddings in RxDB and builds the index with normal database indexes, so no server and no native extension is needed.
+
+</FaqItem>
+<FaqItem question="Can vector search work offline?">
+
+Yes, when the embedding model and the vectors are both on the device. With transformers.js the model is downloaded once and then cached by the browser. After that, creating embeddings and searching them work without a network connection.
+
+</FaqItem>
+<FaqItem question="How do I run a vector database locally for tests and CI?">
+
+Use a database that runs in the test process. RxDB with the [memory storage](../rx-storage-memory.md) starts without a container or a service, and the test creates a fresh database on each run. The embedding model can run in Node.js with transformers.js as well.
+
+</FaqItem>
+<FaqItem question="How many vectors can a local vector database handle?">
+
+The [benchmarks](#performance-benchmarks) in this article were measured on a dataset of about 10,000 embeddings. With an index, a query only reads a part of the vectors instead of all of them. For millions of vectors, a server-side vector database is the better fit.
+
+</FaqItem>
+</Faq>
 
 ## Follow Up
 - Shared/Like my [announcement tweet](https://x.com/rxdbjs/status/1833429569434427494)

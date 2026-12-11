@@ -5,6 +5,7 @@ description: Level up your jQuery-based projects with RxDB. Build real-time, res
 image: /headers/jquery-database.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {VideoBox} from '@site/src/components/video-box';
 import {CenteredImage} from '@site/src/components/centered-image';
 
@@ -208,6 +209,26 @@ If your data model has large or repetitive field names, [JSON key compression](.
 - Handle Subscriptions: If you create subscriptions in a single-page context, ensure you don't re-subscribe endlessly or create memory leaks. Clean them up if you're navigating away or removing DOM elements.
 - Offline Testing: Thoroughly test how your jQuery app behaves without a network connection. Simulate offline states in your browser's dev tools or with flight mode to ensure the user experience remains smooth.
 - Performance Profiling: For large data sets or frequent data updates, add indexes and carefully measure query performance. Optimize only where needed.
+
+## FAQ
+
+<Faq>
+<FaqItem question="Can jQuery connect to a database?">
+
+Not directly. jQuery is a library for DOM handling and Ajax requests and has no database driver. A jQuery application either sends requests to a backend with `$.ajax()`, or it uses a client-side database like RxDB that runs in the browser next to jQuery.
+
+</FaqItem>
+<FaqItem question="How do I store data in a jQuery application?">
+
+For a few values, `localStorage` is enough. For structured data, a client-side database stores JSON documents in the browser and can query them. With RxDB you subscribe to a query and update the DOM with jQuery each time the result changes, as shown in the section [Updating the DOM with jQuery](#updating-the-dom-with-jquery).
+
+</FaqItem>
+<FaqItem question="Does RxDB work without a framework?">
+
+Yes. RxDB is a plain JavaScript library and does not depend on React, Angular, or Vue. Its queries return RxJS observables, which can be used from jQuery code or from code without any library.
+
+</FaqItem>
+</Faq>
 
 ## Follow Up
 To explore more about RxDB and leverage its capabilities for browser database development, check out the following resources:
