@@ -38,7 +38,7 @@ In angular we use [Angular Signals](https://angular.dev/guide/signals) as custom
 
 ```ts
 import { createReactivityFactory } from 'rxdb/plugins/reactivity-angular';
-import { Injectable, inject } from '@angular/core';
+import { Injector, inject } from '@angular/core';
 ```
 
 #### Set the reactivity factory
@@ -70,7 +70,7 @@ import { DbService } from '../db.service';
       <ul>
         <li
           *ngFor="let t of todosSignal();"
-        >{{ t.title }}</li>
+        >{{ t.name }}</li>
       </ul>
   `,
 })
@@ -144,7 +144,7 @@ export function TodosList() {
     <ul>
       {todos.map((doc: any) => (
         <li key={doc.primary}>
-            {doc.title}
+            {doc.name}
         </li>
       ))}
     </ul>
@@ -193,7 +193,7 @@ const todosSignal = db.todos.find().$$;
 <template>
   <ul>
     <li v-for="t in todosSignal" :key="t.primary">
-      <label>{{ t.title }}</label>
+      <label>{{ t.name }}</label>
     </li>
   </ul>
 </template>

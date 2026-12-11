@@ -20,7 +20,7 @@ RxDB can persist data in various ways. One of the simplest methods is using the 
 
 1. **Simplicity**: No complicated configurations or external dependencies - LocalStorage is already built into the browser.
 2. **Fast for small Datasets**: Writing and Reading small sets of data from localStorage is really fast as shown in [these benchmarks](./articles/localstorage-indexeddb-cookies-opfs-sqlite-wasm.md#performance-comparison).
-4.  **Ease of Setup**: Just import the plugin, import it, and pass `getRxStorageLocalstorage()` into `createRxDatabase()`. That’s it!
+3. **Ease of Setup**: Just import the plugin and pass `getRxStorageLocalstorage()` into `createRxDatabase()`. That’s it!
 
 ## Limitations
 

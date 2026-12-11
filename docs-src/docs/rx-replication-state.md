@@ -91,13 +91,13 @@ For example if you want to block clients from using the app if they have not bee
 // ensure flag exists
 await myCollection.insertLocal(
     'last-in-sync', { time: 0 }
-).catch();
+).catch(() => { /* the flag exists already */ });
 myReplicationState.active$.pipe(
     mergeMap(async() => {
         await myReplicationState.awaitInSync();
         await myCollection.upsertLocal('last-in-sync', { time: Date.now() })
     })
-);
+).subscribe();
 
 // observe the flag and toggle loading spinner
 await showLoadingSpinner();
