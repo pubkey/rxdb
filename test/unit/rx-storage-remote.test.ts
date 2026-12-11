@@ -861,6 +861,91 @@ describe('rx-storage-remote.test.ts', () => {
             await dbLocal.close();
             await colServer.database.close();
         });
+        it('should store the revision of the client so that a document can be patched after the insert', async () => {
+            const port = await nextPort();
+            const colServer = await humansCollection.create(0, undefined, false, false, memoryStorageWithValidation);
+            await startRxStorageRemoteWebsocketServer({
+                port,
+                database: colServer.database
+            });
+            const colClient = await humansCollection.create(
+                0, undefined, false, false,
+                wrappedValidateAjvStorage({
+                    storage: getRxStorageRemoteWebsocket({
+                        url: 'ws://localhost:' + port,
+                        mode: 'storage'
+                    })
+                })
+            );
+
+            const doc = await colClient.insert(schemaObjects.humanData('foobar'));
+            const docOnServer = await colServer.findOne('foobar').exec(true);
+            assert.strictEqual(docOnServer.revision, doc.revision);
+
+            const patched = await doc.patch({ firstName: 'Alice' });
+            assert.strictEqual(patched.firstName, 'Alice');
+            const patchedOnServer = await colServer.findOne('foobar').exec(true);
+            assert.strictEqual(patchedOnServer.firstName, 'Alice');
+            assert.strictEqual(patchedOnServer.revision, patched.revision);
+
+            await colClient.database.close();
+            await colServer.database.close();
+        });
+        it('should not let requestIdlePromise() of the exposed RxDatabase resolve while a write of the client is running', async () => {
+            const colServer = await humansCollection.create(
+                0, undefined, false, false,
+                wrappedValidateAjvStorage({
+                    storage: getRxStorageDexie({
+                        indexedDB: fakeIndexedDB,
+                        IDBKeyRange: fakeIDBKeyRange
+                    })
+                })
+            );
+            const toRemote$ = new Subject<MessageToRemote>();
+            const fromRemote$ = new Subject<MessageFromRemote>();
+            const answeredRequestIds = new Set<string>();
+            const checks: Promise<boolean>[] = [];
+            exposeRxStorageRemote({
+                database: colServer.database,
+                messages$: toRemote$,
+                send(msg) {
+                    answeredRequestIds.add(msg.answerTo);
+                    fromRemote$.next(msg);
+                }
+            });
+            const colClient = await humansCollection.create(
+                0, undefined, false, false,
+                wrappedValidateAjvStorage({ storage: getRxStorageRemote({
+                    identifier: 'in-process-' + randomToken(10),
+                    mode: 'storage',
+                    messageChannelCreator: () => Promise.resolve({
+                        messages$: fromRemote$,
+                        send(msg) {
+                            toRemote$.next(msg);
+                            if (msg.method === 'bulkWrite') {
+                                checks.push(
+                                    colServer.database.requestIdlePromise()
+                                        .then(() => answeredRequestIds.has(msg.requestId))
+                                );
+                            }
+                        },
+                        close() {
+                            return Promise.resolve();
+                        }
+                    })
+                }) })
+            );
+
+            await colClient.bulkInsert(
+                new Array(500).fill(0).map(() => schemaObjects.humanData())
+            );
+            const writeDoneBeforeIdle = await Promise.all(checks);
+            assert.ok(writeDoneBeforeIdle.length > 0);
+            assert.ok(writeDoneBeforeIdle.every(done => done));
+
+            await colClient.database.close();
+            await colServer.database.close();
+        });
     });
     describe('mode setting with RemoteMessageChannel reuse', () => {
         const getStorage = (port: number) => wrappedValidateAjvStorage({

@@ -85,7 +85,9 @@ export function exposeRxStorageRemote(settings: RxStorageRemoteExposeSettings): 
                     existingSchema: storageInstance.schema
                 }));
             }
-            return Promise.resolve(storageInstance);
+            return Promise.resolve(Object.assign({}, storageInstance, {
+                bulkWrite: ensureNotFalsy(storageInstance.bulkWriteUnchanged)
+            }));
         } else {
             throw new Error('no base given');
         }
