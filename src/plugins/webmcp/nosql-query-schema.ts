@@ -110,26 +110,17 @@ export const NOSQL_QUERY_JSON_SCHEMA = {
                             { "deleted": true }
                         ]
                     ]
-                },
-                "$not": {
-                    "$ref": "#/$defs/expression",
-                    "examples": [
-                        { "age": { "$lt": 18 } },
-                        { "name": { "$regex": "^test" } }
-                    ]
                 }
             },
             "anyOf": [
                 { "required": ["$and"] },
                 { "required": ["$or"] },
-                { "required": ["$nor"] },
-                { "required": ["$not"] }
+                { "required": ["$nor"] }
             ],
             "examples": [
                 { "$and": [{ "status": "active" }, { "age": { "$gte": 21 } }] },
                 { "$or": [{ "tier": "pro" }, { "trial": true }] },
-                { "$nor": [{ "deleted": true }, { "blocked": true }] },
-                { "$not": { "age": { "$gte": 65 } } }
+                { "$nor": [{ "deleted": true }, { "blocked": true }] }
             ]
         },
 
@@ -264,6 +255,14 @@ export const NOSQL_QUERY_JSON_SCHEMA = {
                         { "qty": { "$gte": 10 } },
                         { "type": "book" }
                     ]
+                },
+
+                "$not": {
+                    "$ref": "#/$defs/fieldOperatorExpression",
+                    "examples": [
+                        { "$gte": 65 },
+                        { "$regex": "^test" }
+                    ]
                 }
             },
 
@@ -281,7 +280,8 @@ export const NOSQL_QUERY_JSON_SCHEMA = {
                 { "$type": "string" },
                 { "$size": 3 },
                 { "$mod": [4, 0] },
-                { "$elemMatch": { "qty": { "$gte": 10 } } }
+                { "$elemMatch": { "qty": { "$gte": 10 } } },
+                { "$not": { "$gte": 65 } }
             ]
         },
 

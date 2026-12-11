@@ -765,6 +765,43 @@ describe('webmcp.test.ts', () => {
         assert.strictEqual(toolNames.length, 7);
     });
 
+    it('should run every selector example of the query tool input schema', async () => {
+        const collections = await db.addCollections({
+            accounts: {
+                schema: {
+                    version: 0,
+                    primaryKey: 'id',
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string', maxLength: 100 },
+                        age: { type: 'number' },
+                        status: { type: 'string' },
+                        tier: { type: 'string' },
+                        trial: { type: 'boolean' },
+                        blocked: { type: 'boolean' },
+                        tags: { type: 'array', items: { type: 'string' } },
+                        company: { type: 'object', properties: { name: { type: 'string' } } },
+                        address: { type: 'object', properties: { country: { type: 'string' } } }
+                    },
+                    required: ['id']
+                }
+            }
+        });
+        await collections.accounts.insert({ id: 'a', age: 70, status: 'active', tags: ['vip'] });
+        const queryTool: any = getWebMCPTools(getWebMCPTargetFromCollection(collections.accounts))
+            .find(t => t.name.startsWith('rxdb_query_'));
+        const defs = queryTool.inputSchema.$defs;
+        const selectors: any[] = [
+            ...queryTool.inputSchema.properties.query.examples.map((example: any) => example.selector),
+            ...defs.logicalExpression.examples,
+            ...defs.fieldExpression.examples,
+            ...defs.fieldOperatorExpression.examples.map((example: any) => ({ age: example }))
+        ];
+        for (const selector of selectors) {
+            await queryTool.execute({ query: { selector } });
+        }
+    });
+
     describe('custom targets', () => {
         /**
          * A target that is not backed by an RxCollection at all.
