@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX changing the `Map` that `findByIds().exec()` or `findByIds().$` returned changed the result of later `findByIds()` calls with the same ids",
+    "links": [
+        {
+            "url": "https://rxdb.info/rx-collection.html#findbyids",
+            "linkText": "findByIds()"
+        }
+    ],
+    "priority": 3
+}

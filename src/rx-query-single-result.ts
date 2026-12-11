@@ -107,7 +107,7 @@ export class RxQuerySingleResult<RxDocType> {
                 return doc;
             }
         } else if (op === 'findByIds') {
-            return this.docsMap;
+            return new Map(this.docsMap);
         } else {
             // find()-queries emit RxDocument[]
             // Flat copy the array so it won't matter if the user modifies it.
