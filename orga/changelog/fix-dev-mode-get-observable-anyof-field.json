@@ -1,0 +1,15 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX dev-mode threw `DOC4` on `get$()` of a field inside of an object that is defined in `anyOf`, `oneOf` or `allOf` of the schema",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10153",
+            "linkText": "#10153"
+        },
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/9940",
+            "linkText": "#9940"
+        }
+    ],
+    "priority": 3
+}

@@ -391,6 +391,81 @@ describe('reactive-document.test.js', () => {
 
                 await db.close();
             });
+            it('should observe a field of an object that is defined inside of anyOf, oneOf or allOf', async () => {
+                const db = await createRxDatabase<{ todos: RxCollection<{ id: string; assignee: any; reviewer: any; owner: any; }>; }>({
+                    name: randomToken(10),
+                    storage: config.storage.getStorage(),
+                });
+                const personSchema = {
+                    type: 'object',
+                    properties: {
+                        name: {
+                            type: 'string'
+                        }
+                    }
+                } as const;
+                const cols = await db.addCollections({
+                    todos: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                assignee: {
+                                    anyOf: [
+                                        personSchema,
+                                        {
+                                            type: 'string'
+                                        }
+                                    ]
+                                },
+                                reviewer: {
+                                    oneOf: [
+                                        personSchema,
+                                        {
+                                            type: 'string'
+                                        }
+                                    ]
+                                },
+                                owner: {
+                                    allOf: [
+                                        personSchema
+                                    ]
+                                }
+                            },
+                            required: ['id']
+                        }
+                    }
+                });
+                const doc = await cols.todos.insert({
+                    id: 'todo1',
+                    assignee: {
+                        name: 'Alice'
+                    },
+                    reviewer: {
+                        name: 'Bob'
+                    },
+                    owner: {
+                        name: 'Carol'
+                    }
+                });
+
+                assert.strictEqual(await firstValueFrom(doc.get$('assignee.name')), 'Alice');
+                assert.strictEqual(await firstValueFrom(doc.get$('reviewer.name')), 'Bob');
+                assert.strictEqual(await firstValueFrom(doc.get$('owner.name')), 'Carol');
+
+                await AsyncTestUtil.assertThrows(
+                    () => doc.get$('assignee.nmae'),
+                    'RxError',
+                    'DOC4'
+                );
+
+                await db.close();
+            });
             it('should observe a field inside of a nested object field named item', async () => {
                 const db = await createRxDatabase<{ orders: RxCollection<{ id: string; order: { item: { name: string; }; }; }>; }>({
                     name: randomToken(10),

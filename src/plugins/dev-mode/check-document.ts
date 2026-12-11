@@ -200,12 +200,22 @@ export function checkWriteRows<RxDocType>(
 
 /**
  * Returns true when the path points into an object of the schema
- * that allows keys which are not defined in its properties.
+ * that allows keys which are not defined in its properties,
+ * or when the path exists in one of the anyOf, oneOf or allOf sub-schemas.
  */
 function isInFreeFormObject(jsonSchema: JsonSchema, path: string): boolean {
     const parts = path.split('.');
     let current: JsonSchema | undefined = jsonSchema;
     for (let i = 0; i < parts.length && current; i++) {
+        const subSchemas = [
+            ...(current.anyOf || []),
+            ...(current.oneOf || []),
+            ...(current.allOf || [])
+        ];
+        const restPath = parts.slice(i).join('.');
+        if (subSchemas.some(subSchema => isInFreeFormObject(subSchema, restPath))) {
+            return true;
+        }
         if (current.properties && !current.additionalProperties) {
             const part = parts[i];
             current = Object.prototype.hasOwnProperty.call(current.properties, part)
