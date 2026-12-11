@@ -103,8 +103,10 @@ await myDatabase.addCollections({
 // Reactive query: emits whenever the result set changes,
 // across tabs and after replication updates.
 const openTodos$ = myDatabase.todos
-    .find({ selector: { done: false } })
-    .sort({ dueAt: 'asc' })
+    .find({
+        selector: { done: false },
+        sort: [{ dueAt: 'asc' }]
+    })
     .$;
 
 openTodos$.subscribe(todos => {

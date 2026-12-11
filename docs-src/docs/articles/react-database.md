@@ -82,7 +82,7 @@ const db = await createRxDatabase({
   storage: getRxStorageLocalstorage(),       // <- RxStorage
   password: 'myPassword',             // <- password (optional)
   multiInstance: true,                // <- multiInstance (optional, default: true)
-  eventReduce: true,                  // <- eventReduce (optional, default: false)
+  eventReduce: true,                  // <- eventReduce (optional, default: true)
   cleanupPolicy: {}                   // <- custom cleanup policy (optional) 
 });
 ```
@@ -92,7 +92,9 @@ The [rxdb-hooks](https://github.com/cvara/rxdb-hooks) package provides a set of 
 
 ```ts
 const collection = useRxCollection('characters');
-const query = collection.find().where('affiliation').equals('Jedi');
+const query = collection.find({
+  selector: { affiliation: 'Jedi' }
+});
 const {
   result: characters,
   isFetching,

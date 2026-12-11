@@ -254,9 +254,11 @@ To find documents in your collection, use this method. [See RxQuery.find()](./rx
 ```js
 // find all todos with a priority greater than 5
 const importantTodos = await myDatabase.todos
-    .find()
-    .where('priority')
-    .gt(5)
+    .find({
+        selector: {
+            priority: { $gt: 5 }
+        }
+    })
     .exec(); // execute
 // > [RxDocument[todo1], RxDocument[todo3]]
 ```

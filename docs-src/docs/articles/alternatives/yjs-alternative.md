@@ -43,7 +43,7 @@ Yjs was designed as a CRDT runtime, not a database. The following gaps appear on
 
 ### No Query Engine
 
-Yjs ships shared types like `Y.Map` and `Y.Array`, but there is no query language. Filtering, sorting, joining, or paginating data means iterating over shared types in JavaScript and building the result set by hand. There is no equivalent of `collection.find({ status: 'open' }).sort({ updatedAt: -1 })`.
+Yjs ships shared types like `Y.Map` and `Y.Array`, but there is no query language. Filtering, sorting, joining, or paginating data means iterating over shared types in JavaScript and building the result set by hand. There is no equivalent of `collection.find({ selector: { done: false }, sort: [{ dueAt: 'desc' }] })`.
 
 ### No Schema or Validation
 
@@ -118,8 +118,10 @@ await myDatabase.todos.insert({
 });
 
 const openTodos$ = myDatabase.todos
-  .find({ selector: { done: false } })
-  .sort({ dueAt: 'asc' })
+  .find({
+    selector: { done: false },
+    sort: [{ dueAt: 'asc' }]
+  })
   .$;
 
 openTodos$.subscribe(todos => {
