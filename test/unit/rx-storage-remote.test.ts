@@ -29,6 +29,7 @@ import { assertThrows, wait, waitUntil } from 'async-test-util';
 import { nextPort } from '../helper/port-manager.ts';
 import { Subject } from 'rxjs';
 import {
+    closeMessageChannel,
     exposeRxStorageRemote,
     getRxStorageRemote
 } from '../../plugins/storage-remote/index.mjs';
@@ -808,7 +809,7 @@ describe('rx-storage-remote.test.ts', () => {
             exposeIpcMainRxStorage({ key, storage: getRxStorageMemory(), ipcMain });
             const openInstancesBefore = OPEN_MEMORY_INSTANCES.size;
             const rendererStorage = getRxStorageIpcRenderer({ key, ipcRenderer });
-            await rendererStorage.createStorageInstance<HumanDocumentType>({
+            const rendererInstance = await rendererStorage.createStorageInstance<HumanDocumentType>({
                 databaseInstanceToken: randomToken(10),
                 databaseName: randomToken(10),
                 collectionName: randomToken(10),
@@ -821,6 +822,12 @@ describe('rx-storage-remote.test.ts', () => {
 
             destroyRenderer();
             await waitUntil(() => OPEN_MEMORY_INSTANCES.size === openInstancesBefore, 2000);
+
+            /**
+             * The message channel of the renderer side would be gone
+             * together with the destroyed renderer process.
+             */
+            await closeMessageChannel(rendererInstance.internals.messageChannel);
         });
     });
     if (config.storage.name !== 'remote') {
