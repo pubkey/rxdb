@@ -2,7 +2,6 @@ import {
     addRxPlugin,
     createRxDatabase,
     createBlob,
-    getBlobSize,
     blobToBase64String
 } from 'rxdb';
 import fetch from 'cross-fetch';
@@ -86,8 +85,6 @@ async function initialize(withReplication, storage = STORAGE_SQLITE) {
     // console.log('attachment test 1');
     // const attachmentData = createBlob('meowmeow', 'text/plain');
     // console.log('attachment test 2');
-    // // const dataSize = getBlobSize(attachmentData.data);
-    // console.log('attachment test 2.1');
     // const dataString = await blobToBase64String(attachmentData.data);
     // console.log('attachment test 2.2');
     // const digest = await db.hashFunction(dataString);
@@ -110,6 +107,7 @@ async function initialize(withReplication, storage = STORAGE_SQLITE) {
         try {
             console.log('Start sync...');
             const replicationState = replicateCouchDB({
+                replicationIdentifier: 'my-couchdb-replication',
                 collection: db[HeroesCollectionName],
                 url: `${syncURL}/${HeroesCollectionName}/`,
                 fetch: fetch,
