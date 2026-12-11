@@ -637,5 +637,19 @@ export function checkSchema(jsonSchema: RxJsonSchema<any>) {
                 }
             });
         });
+
+        if (typeof jsonSchema.primaryKey === 'object') {
+            jsonSchema.primaryKey.fields.forEach(field => {
+                const isEncrypted = jsonSchema.encrypted!.some(
+                    encryptedPath => field === encryptedPath || field.startsWith(encryptedPath + '.')
+                );
+                if (isEncrypted) {
+                    throw newRxError('SC47', {
+                        field,
+                        schema: jsonSchema
+                    });
+                }
+            });
+        }
     }
 }

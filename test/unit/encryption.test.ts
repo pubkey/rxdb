@@ -901,6 +901,38 @@ describe('encryption.test.ts', () => {
             await db.remove();
         });
     });
+    it('should not allow an encrypted field to be part of the composite primary key', async () => {
+        const db = await createRxDatabase({
+            name: randomToken(10),
+            storage: getEncryptedStorage(),
+            password: await getPassword()
+        });
+        await AsyncTestUtil.assertThrows(
+            () => db.addCollections({
+                accounts: {
+                    schema: {
+                        version: 0,
+                        type: 'object',
+                        primaryKey: {
+                            key: 'id',
+                            fields: ['secret', 'n'],
+                            separator: '|'
+                        },
+                        properties: {
+                            id: { type: 'string', maxLength: 100 },
+                            secret: { type: 'string', maxLength: 50 },
+                            n: { type: 'string', maxLength: 10 }
+                        },
+                        required: ['id', 'secret', 'n'],
+                        encrypted: ['secret']
+                    }
+                }
+            }),
+            'RxError',
+            'SC47'
+        );
+        await db.remove();
+    });
     describe('SECURITY', () => {
         it('should not expose the database password as an enumerable property', async () => {
             const useStorage = getEncryptedStorage();
