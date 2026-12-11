@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX example apps that no longer worked with the current API: angular validation error handlers, react-native live hero list and hero removal, vue hp edit, electron plugin import and render test, vite database created on every call, missing `replicationIdentifier` in the react and graphql examples, and missing build steps in the example READMEs",
+    "links": [],
+    "priority": 2
+}

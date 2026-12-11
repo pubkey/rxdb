@@ -18,7 +18,7 @@ The app uses:
 2. Go into the project `cd rxdb`
 3. Run `npm install && npm run build`
 4. Go to this folder `cd examples/ionic`
-5. Run `npm install`
+5. Run `npm run preinstall && npm install`
 6. Run `npm run dev`
 7. Open [http://localhost:8100/](http://localhost:8100/)
 

@@ -13,7 +13,7 @@ For database replication and syncing you will need to input a public ip address 
 1. go into project `cd rxdb`
 1. run `npm install && npm run build`
 1. go to this folder `cd examples/react-native`
-1. run `npx yarn install`
+1. run `npm run preinstall && npm install`
 1. run `npm start`
    * to run on ios or android specific emulators use `npm run ios` and `npm run android` respectively
 
