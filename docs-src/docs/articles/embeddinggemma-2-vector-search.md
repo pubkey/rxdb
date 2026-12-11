@@ -97,8 +97,10 @@ The `vectors` schema also gets five index fields `idx0` to `idx4`. They implemen
 
 ```ts
 // database.ts
-import { createRxDatabase } from 'rxdb/plugins/core';
+import { createRxDatabase, addRxPlugin } from 'rxdb/plugins/core';
 import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';
+import { RxDBPipelinePlugin } from 'rxdb/plugins/pipeline';
+addRxPlugin(RxDBPipelinePlugin);
 
 const indexSchema = { type: 'string', maxLength: 10 } as const;
 

@@ -159,7 +159,7 @@ const replicationState = replicateCouchDB({
     replicationIdentifier: 'my-couchdb-replication',
     collection: db.todos,
     // url to the CouchDB database
-    url: 'http://example.com/db/todos',
+    url: 'http://example.com/db/todos/',
     live: true,
     pull: {},
     push: {}
