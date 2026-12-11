@@ -303,6 +303,7 @@ That depends on the backend. The client side is one call to `replicateRxCollecti
 ## Follow Up
 
 - Read the full protocol in the [HTTP replication tutorial](../replication-http.md).
+- Build the same app for mobile: [How to Build an Offline-First React Native App](./offline-first-react-native-app.md).
 - Learn the basics of RxDB in the [Quickstart](../quickstart.md).
 - Run the [quickstart project](https://github.com/pubkey/rxdb-quickstart), a to-do app with peer-to-peer sync.
 - Read about the idea and its limits in [Why Local-First Software Is the Future and its Limitations](./local-first-future.md).
