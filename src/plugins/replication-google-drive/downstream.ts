@@ -64,33 +64,41 @@ export async function fetchChangesFiles(
         q: queryParts.join(' '),
         pageSize: (batchSize + OVERFETCH_AMOUNT) + '',
         orderBy: "modifiedTime asc,name asc",
-        fields: "files(id,name,mimeType,parents,modifiedTime,size)",
+        fields: "nextPageToken,files(id,name,mimeType,parents,modifiedTime,size)",
         supportsAllDrives: "true",
         includeItemsFromAllDrives: "true",
     });
     applyDriveSpace(googleDriveOptions, params);
 
-    const url =
-        googleDriveOptions.apiEndpoint +
-        "/drive/v3/files?" +
-        params.toString();
+    let files: DriveFileMetadata[] = [];
+    let pageToken: string | undefined;
+    do {
+        if (pageToken) {
+            params.set('pageToken', pageToken);
+        }
+        const url =
+            googleDriveOptions.apiEndpoint +
+            "/drive/v3/files?" +
+            params.toString();
 
-    const res = await fetch(url, {
-        headers: {
-            Authorization: `Bearer ${googleDriveOptions.authToken}`,
-        },
-    });
-    if (!res.ok) {
-        throw await newRxFetchError(res);
-    }
+        const res = await fetch(url, {
+            headers: {
+                Authorization: `Bearer ${googleDriveOptions.authToken}`,
+            },
+        });
+        if (!res.ok) {
+            throw await newRxFetchError(res);
+        }
 
-    const data: { files: DriveFileMetadata[] } = await res.json();
-
-    let files = data.files;
-    if (checkpoint) {
-        files = files
-            .filter(file => !(file.modifiedTime === checkpoint.modifiedTime && checkpoint.docIdsWithSameModifiedTime.includes(file.name)));
-    }
+        const data: { files: DriveFileMetadata[], nextPageToken?: string } = await res.json();
+        let pageFiles = data.files;
+        if (checkpoint) {
+            pageFiles = pageFiles
+                .filter(file => !(file.modifiedTime === checkpoint.modifiedTime && checkpoint.docIdsWithSameModifiedTime.includes(file.name)));
+        }
+        files = files.concat(pageFiles);
+        pageToken = data.nextPageToken;
+    } while (pageToken && files.length < batchSize);
     files = files.slice(0, batchSize);
     const first = files[0];
 
