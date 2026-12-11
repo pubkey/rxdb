@@ -1,4 +1,5 @@
 import type { WithDeleted } from './rx-storage.d.ts';
+import type { MaybePromise } from './util.d.ts';
 
 /**
  * Notice that the conflict handler input/output
@@ -54,5 +55,5 @@ export type RxConflictHandler<RxDocType> = {
     resolve: (
         i: RxConflictHandlerInput<RxDocType>,
         context: string
-    ) => Promise<WithDeleted<RxDocType>>;
+    ) => MaybePromise<WithDeleted<RxDocType>>;
 };
