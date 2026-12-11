@@ -15,5 +15,5 @@ export type DenoKVIndexMeta<RxDocType> = {
     indexId: string;
     indexName: string;
     index: string[];
-    getIndexableString: (doc: RxDocumentData<RxDocType>) => string;
+    getIndexableString(doc: RxDocumentData<RxDocType>): string;
 };

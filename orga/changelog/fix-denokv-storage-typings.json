@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX typings of the DenoKV RxStorage: with `strict` TypeScript, `createRxDatabase({ storage: getRxStorageDenoKV() })` did not compile",
+    "links": [],
+    "priority": 4
+}
