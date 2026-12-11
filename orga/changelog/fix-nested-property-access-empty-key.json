@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX nested property access of an RxDocument returned the parent object instead of the value of an empty key `''` inside of a free-form object, which made `JSON.stringify()` of that object throw",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10137",
+            "linkText": "#10137"
+        }
+    ],
+    "priority": 4
+}

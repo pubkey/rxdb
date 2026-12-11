@@ -561,12 +561,13 @@ function getNestedDocumentProperty(doc: RxDocument, objPath: string, valueObj: a
 const HAS_OWN_PROPERTY = Object.prototype.hasOwnProperty;
 
 /**
- * Property names that contain path syntax characters
+ * Property names that are empty or contain path syntax characters
  * are escaped so that their path and cache key
  * point to this key and not to a value of another path.
  */
 function getNestedPath(objPath: string, property: string): string {
     if (
+        property === '' ||
         property.includes('.') ||
         property.includes('[') ||
         property.includes('\\')

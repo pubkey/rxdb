@@ -291,6 +291,47 @@ describe('rx-document.test.js', () => {
             assert.strictEqual(other.meta.a.b, 'nested');
             await db.close();
         });
+        it('nested property access must return the value of an empty key and not its parent object', async () => {
+            type DocType = {
+                id: string;
+                meta: Record<string, any>;
+            };
+            const db = await createRxDatabase<{ docs: RxCollection<DocType>; }>({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            const collections = await db.addCollections({
+                docs: {
+                    schema: {
+                        version: 0,
+                        primaryKey: 'id',
+                        type: 'object',
+                        properties: {
+                            id: {
+                                type: 'string',
+                                maxLength: 100
+                            },
+                            meta: {
+                                type: 'object'
+                            }
+                        }
+                    }
+                }
+            });
+            const doc = await collections.docs.insert({
+                id: 'foobar',
+                meta: {
+                    '': { x: 1, '': { y: 2 } },
+                    other: 'value'
+                }
+            });
+            assert.deepStrictEqual(doc.meta[''], { x: 1, '': { y: 2 } });
+            assert.strictEqual(doc.meta[''].x, 1);
+            assert.deepStrictEqual(doc.meta[''][''], { y: 2 });
+            assert.deepStrictEqual(JSON.parse(JSON.stringify(doc.meta)), doc.toJSON().meta);
+            assert.deepStrictEqual(await firstValueFrom(doc.meta['$']), { x: 1, '': { y: 2 } });
+            await db.close();
+        });
         it('get undefined on undefined value', async () => {
             const c = await humansCollection.createNested(5);
             const doc = await c.findOne().exec(true);
