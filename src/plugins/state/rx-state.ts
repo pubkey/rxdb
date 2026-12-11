@@ -303,13 +303,12 @@ export class RxStateBase<T, Reactivity = unknown> {
                          */
                         this._mergedAhead.delete(nextId);
                         /**
-                         * The insert has replaced an operations document that the cleanup
-                         * of another instance has deleted. Its operations are part of a
-                         * merged operation with a higher id, which would overwrite this write,
-                         * so the write must run again on top of the newer operations.
+                         * The insert replaced an operations document that the cleanup
+                         * of another instance had deleted and merged into a higher id.
                          */
                         if (getHeightOfRevision(insertedDoc.revision) > 1) {
                             await this._mergeMissingOperations();
+                            this._mergedAhead.delete(nextId);
                             continue;
                         }
                         /**
