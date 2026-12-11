@@ -5,6 +5,7 @@ description: The best Ionic storage solution? RxDB empowers your hybrid apps wit
 image: /headers/ionic-storage.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {CenteredImage} from '@site/src/components/centered-image';
 
 # RxDB - Local Ionic Storage with Encryption, Compression & Sync
@@ -194,6 +195,31 @@ With `keyCompression: true`, RxDB shortens field names internally, significantly
 - [Offline-first](../offline-first.md) [sync](../replication.md)
 - Encryption & key compression out of the box
 - RxDB stands out by delivering all these capabilities in a unified library.
+
+## FAQ
+
+<Faq>
+<FaqItem question="What is Ionic Storage?">
+
+Ionic Storage (`@ionic/storage`) is a key-value storage library from the Ionic team. In a browser it stores the data in IndexedDB or localStorage. In a native app it can use SQLite when a SQLite plugin is installed. It stores and loads values by key and has no queries and no sync.
+
+</FaqItem>
+<FaqItem question="Is Ionic Storage encrypted?">
+
+Not in the open source version. The Ionic documentation offers encryption through Ionic Secure Storage, which is a commercial product. RxDB encrypts chosen document fields with its [encryption plugin](../encryption.md) on each storage.
+
+</FaqItem>
+<FaqItem question="What is the difference between Ionic Storage and localStorage?">
+
+localStorage is a browser API that is limited to about 5 MB of strings and blocks the main thread. Ionic Storage has an asynchronous API and picks IndexedDB or SQLite as its engine, so it can hold more data. Both are key-value stores. For queries over many records you need a database.
+
+</FaqItem>
+<FaqItem question="Which database should I use in an Ionic app?">
+
+For settings and small values, Ionic Storage or the Capacitor Preferences API is enough. For structured data, SQLite through a Capacitor plugin is the common choice. For data that has to work offline and sync with a backend, RxDB runs on [Capacitor](../capacitor-database.md) with observable queries and a [Sync Engine](../replication.md).
+
+</FaqItem>
+</Faq>
 
 ## Follow Up
 

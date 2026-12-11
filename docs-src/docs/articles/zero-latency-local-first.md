@@ -5,6 +5,7 @@ description: Build blazing-fast, zero-latency local first apps with RxDB. Gain i
 image: /headers/zero-latency-local-first.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {CenteredImage} from '@site/src/components/centered-image';
 
 # Zero Latency Local First Apps with RxDB - Sync, Encryption and Compression
@@ -230,6 +231,31 @@ In a browser environment, you can move database operations into a Web Worker usi
 ### Sharding or Memory-Mapped Storages
 
 For large datasets or high concurrency, advanced techniques like [sharding](../rx-storage-sharding.md) collections across multiple storages or leveraging a [memory-mapped](../rx-storage-memory-mapped.md) variant can further boost performance. By splitting data into smaller subsets or streaming it only as needed, you can scale to handle complex usage scenarios without compromising on the zero-latency user experience.
+
+## FAQ
+
+<Faq>
+<FaqItem question="What does zero latency mean in a local-first app?">
+
+Reads and writes go to a database on the device, so the UI does not wait for a network request. The result is visible within the time of a local storage operation. The sync with the server runs in the background and does not block the user.
+
+</FaqItem>
+<FaqItem question="What is the difference between optimistic UI and local-first?">
+
+An [optimistic UI](./optimistic-ui.md) shows the expected result of a request before the server has answered and rolls it back when the request fails. In a local-first app the local database is the source of truth for the UI. A write is stored locally, and the replication sends it to the server later, also after a restart of the app.
+
+</FaqItem>
+<FaqItem question="Does a local-first app still need a server?">
+
+Yes, for sync, backups, and sharing data between users and devices. The server no longer answers each read of the UI. It receives changes and sends changes of other clients through the [replication](../replication.md).
+
+</FaqItem>
+<FaqItem question="How are conflicts handled when two devices change the same data?">
+
+The server detects that a write is based on an outdated document state and the client runs a conflict handler. The default handler of RxDB keeps the server state. A custom handler can merge the two versions. See [conflict handling](../transactions-conflicts-revisions.md).
+
+</FaqItem>
+</Faq>
 
 ## Follow Up
 

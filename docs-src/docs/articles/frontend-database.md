@@ -5,6 +5,7 @@ description: Discover how RxDB, a powerful JavaScript frontend database, boosts 
 image: /headers/frontend-database.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {CenteredImage} from '@site/src/components/centered-image';
 
 # RxDB JavaScript Frontend Database: Efficient Data Storage in Frontend Applications
@@ -128,6 +129,31 @@ RxDB provides a [flexible storage layer](../rx-storage.md) that enables code reu
 
 ### Handling schema changes in distributed environments
 In distributed environments where data is stored on multiple client devices, handling schema changes can be challenging. RxDB tackles this challenge by providing robust mechanisms for [handling schema changes](../migration-schema.md). It ensures that schema updates propagate smoothly across devices, maintaining data integrity and enabling seamless schema evolution.
+
+## FAQ
+
+<Faq>
+<FaqItem question="What is a frontend database?">
+
+A frontend database stores data on the client, inside the browser or the app, instead of on a server. The UI reads from it and writes to it directly, so it does not wait for a network request. A [Sync Engine](../replication.md) keeps the frontend database and the backend database in the same state.
+
+</FaqItem>
+<FaqItem question="Can frontend JavaScript write to a database directly?">
+
+Not to a server database with its real credentials, because everything in frontend code is visible to the user. There are two safe ways. A backend-as-a-service like Firebase or Supabase checks each write with access rules. Or the frontend writes to a local database like RxDB, and the [replication](../replication.md) sends the changes to your own endpoint, where the server validates them.
+
+</FaqItem>
+<FaqItem question="What is the difference between a frontend database and a backend database?">
+
+A backend database is the shared source of truth for all users and runs on servers that you control. A frontend database holds the part of the data that one user needs, on the device of that user. Most applications use both and connect them with a sync protocol.
+
+</FaqItem>
+<FaqItem question="Do I need a frontend database when I already have a REST API?">
+
+Not for an application that is only used online and shows little data. A frontend database pays off when the app has to work [offline](../offline-first.md), when many screens show the same data, or when the UI has to react to changes from other tabs and users. It replaces the cache and state handling code that otherwise has to be written by hand.
+
+</FaqItem>
+</Faq>
 
 ## Follow Up
 To further explore RxDB and get started with using it in your frontend applications, consider the following resources:

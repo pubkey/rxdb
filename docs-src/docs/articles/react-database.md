@@ -5,6 +5,7 @@ description: Learn how the RxDB database supercharges React apps with offline ac
 image: /headers/react-database.jpg
 ---
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {CenteredImage} from '@site/src/components/centered-image';
 
 # RxDB as a Database for React Applications
@@ -151,6 +152,31 @@ RxDB enables developers to subscribe to change streams, which emit events whenev
 
 ## Conclusion
 In the realm of React application development, efficient data management is pivotal to delivering a seamless and engaging user experience. RxDB emerges as a compelling solution, seamlessly integrating reactive programming principles with sophisticated database capabilities. By adopting RxDB, React developers can harness its powerful features, including reactive data handling, offline-first support, and real-time synchronization. With RxDB as a foundational pillar, React applications can excel in responsiveness, scalability, and data integrity. As the landscape of web development continues to evolve, RxDB remains a steadfast companion for creating robust and dynamic React applications.
+
+## FAQ
+
+<Faq>
+<FaqItem question="What is the best database for React?">
+
+It depends on where the data lives. For data on a server, React works with any backend database through an API. For data on the client, the options are localStorage for small values, IndexedDB, or a database like RxDB that adds queries, hooks, and sync. RxDB fits when the app has to work offline or show changes in realtime.
+
+</FaqItem>
+<FaqItem question="Does React have a built-in database?">
+
+No. React is a UI library and only holds state in memory, which is lost on a page reload. Data that has to survive a reload is stored in the browser storage or on a server.
+
+</FaqItem>
+<FaqItem question="How do I use RxDB in a React component?">
+
+RxDB has a [React plugin](../react.md) with hooks. The `useLiveRxQuery` hook from `rxdb/plugins/react` runs a query and renders the component again each time the query result changes.
+
+</FaqItem>
+<FaqItem question="Can I use the same database in React and React Native?">
+
+Yes. RxDB uses the same schema, queries, and replication in both. Only the storage differs: IndexedDB or localStorage in the browser, and SQLite in [React Native](../react-native-database.md).
+
+</FaqItem>
+</Faq>
 
 ## Follow Up
 To explore more about RxDB and leverage its capabilities for browser database development, check out the following resources:
