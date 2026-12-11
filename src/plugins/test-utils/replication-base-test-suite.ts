@@ -333,6 +333,35 @@ export function runReplicationBaseTestSuite(config: ReplicationBaseTestSuiteConf
                     await c2.database.close();
                 });
 
+                it('should keep the attachment data on the server when another field of the document is updated', async () => {
+                    await config.cleanUpServer();
+
+                    const c1 = await humansCollection.createAttachments(0);
+                    const doc1 = await c1.insert(schemaObjects.humanData('att-field-update-base'));
+                    await doc1.putAttachment({
+                        id: 'keep.txt',
+                        data: new Blob(['keep me'], { type: 'text/plain' }),
+                        type: 'text/plain'
+                    });
+                    await config.syncOnceWithAttachments!(c1);
+
+                    const doc1v2 = await c1.findOne('att-field-update-base').exec(true);
+                    await doc1v2.incrementalPatch({ firstName: 'changed' });
+                    await config.syncOnceWithAttachments!(c1);
+
+                    const c2 = await humansCollection.createAttachments(0);
+                    await config.syncOnceWithAttachments!(c2);
+
+                    const doc2 = await c2.findOne('att-field-update-base').exec(true);
+                    assert.strictEqual(doc2.firstName, 'changed');
+                    const att2 = doc2.getAttachment('keep.txt');
+                    assert.ok(att2, 'attachment must exist on second collection');
+                    assert.strictEqual(await att2.getStringData(), 'keep me');
+
+                    await c1.database.close();
+                    await c2.database.close();
+                });
+
                 it('should replicate a deleted attachment', async () => {
                     await config.cleanUpServer();
 

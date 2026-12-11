@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX Google Drive and OneDrive replication removed the data of unchanged attachments from the stored document when another field of the document was pushed, so other clients could no longer pull the document",
+    "links": [],
+    "priority": 6
+}

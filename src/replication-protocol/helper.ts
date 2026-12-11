@@ -155,6 +155,35 @@ export function stripAllAttachmentDataForComparison<T>(doc: T): T {
 }
 
 /**
+ * A push row only contains the data of the attachments that were added or changed.
+ * Takes the serialised data of the other attachments from the stored master document,
+ * so that writing the returned document does not drop it.
+ */
+export function addUnchangedAttachmentsData<T>(serializedDoc: T, serializedMasterDoc: T | undefined): T {
+    const d = serializedDoc as any;
+    const master = serializedMasterDoc as any;
+    if (d._deleted || !d._attachments || !master || !master._attachments || !master._attachments_data) {
+        return serializedDoc;
+    }
+    const attachmentData: Record<string, string> = {};
+    Object.entries(d._attachments as Record<string, any>).forEach(([id, att]) => {
+        if (d._attachments_data && hasOwnProperty(d._attachments_data, id)) {
+            setOwnProperty(attachmentData, id, d._attachments_data[id]);
+        } else if (
+            hasOwnProperty(master._attachments_data, id) &&
+            hasOwnProperty(master._attachments, id) &&
+            master._attachments[id].digest === att.digest
+        ) {
+            setOwnProperty(attachmentData, id, master._attachments_data[id]);
+        }
+    });
+    if (Object.keys(attachmentData).length === 0) {
+        return serializedDoc;
+    }
+    return { ...d, _attachments_data: attachmentData };
+}
+
+/**
  * Converts attachment data stored in `_attachments_data` back to Blobs in the
  * document, so that the downstream replication protocol can write them to the
  * fork storage instance correctly.
