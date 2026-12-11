@@ -759,6 +759,65 @@ validationImplementations.forEach(
                 );
                 await db.close();
             });
+            it('should accept documents without an optional field that has the name of an Object.prototype member', async () => {
+                const db = await createRxDatabase({
+                    name: randomToken(10),
+                    storage
+                });
+                const collections = await db.addCollections({
+                    drivers: {
+                        schema: {
+                            version: 0,
+                            primaryKey: 'id',
+                            type: 'object',
+                            properties: {
+                                id: {
+                                    type: 'string',
+                                    maxLength: 100
+                                },
+                                constructor: {
+                                    type: 'string'
+                                },
+                                stats: {
+                                    type: 'object',
+                                    properties: {
+                                        valueOf: {
+                                            type: 'number'
+                                        }
+                                    }
+                                }
+                            },
+                            required: ['id']
+                        }
+                    }
+                });
+                await collections.drivers.insert({
+                    id: 'without',
+                    stats: {}
+                });
+                await collections.drivers.insert({
+                    id: 'with',
+                    constructor: 'ferrari',
+                    stats: {
+                        valueOf: 1
+                    }
+                });
+                const docs = await collections.drivers.find({ sort: [{ id: 'asc' }] }).exec();
+                assert.deepStrictEqual(
+                    docs.map(d => d.primary),
+                    ['with', 'without']
+                );
+
+                await assertThrows(
+                    () => collections.drivers.insert({
+                        id: 'invalid',
+                        constructor: 1
+                    } as any),
+                    'RxError',
+                    'VD2'
+                );
+                await db.close();
+            });
             /**
              * date-time is used by most users and also in the quickstart guide
              * and docs, so it must be supported by default.
