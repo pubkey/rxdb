@@ -3,6 +3,10 @@
     "text": "FIX dev-mode threw `LD3` on `RxLocalDocument.get$()` for a path that contains a field named `item`, like `item.name`, although the path is valid",
     "links": [
         {
+            "url": "https://github.com/pubkey/rxdb/pull/10152",
+            "linkText": "#10152"
+        },
+        {
             "url": "https://github.com/pubkey/rxdb/pull/10003",
             "linkText": "#10003"
         }
