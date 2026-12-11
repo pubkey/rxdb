@@ -166,6 +166,8 @@ In mobile browsers, storage is a quota and the browser can evict IndexedDB data,
 ## Follow Up
 
 - Guides per framework: [React Native](../react-native-database.md), [Expo](./expo-database.md), [Capacitor](../capacitor-database.md), [Ionic](./ionic-database.md), [Flutter](./flutter-database.md).
+- Compare the storage options in [React Native Storage](./react-native-storage.md).
+- Build an app step by step: [How to Build an Offline-First React Native App with Sync](./offline-first-react-native-app.md).
 - Learn how the [Sync Engine](../replication.md) works.
 - Start with the [RxDB Quickstart](../quickstart.md).
 - The source code is on [GitHub](/code/).

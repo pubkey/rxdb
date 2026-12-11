@@ -171,4 +171,5 @@ In JavaScript apps, [RxDB](./rx-database.md) is a local database with a replicat
 
 - Learn how to store and query data with RxDB in the [RxDB Quickstart](./quickstart.md)
 - [Downsides of Offline First](./downsides-of-offline-first.md)
+- Build an app step by step: [How to Build a Local-First App with Sync](./articles/how-to-build-local-first-app.md) and [How to Build an Offline-First React Native App with Sync](./articles/offline-first-react-native-app.md)
 - [Why Local-First Is the Future and what are Its Limitations](./articles/local-first-future.md)

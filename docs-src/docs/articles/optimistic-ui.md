@@ -251,5 +251,6 @@ When the action often fails on the server, when it cannot be undone, or when sho
 
 - Do the [RxDB Quickstart](../quickstart.md) to set up a database with a reactive query.
 - Try the [RxDB Quickstart Demo](https://pubkey.github.io/rxdb-quickstart/), which updates the UI from local writes and syncs in realtime.
+- Build an app where each write shows up at once and syncs later: [How to Build a Local-First App with Sync](./how-to-build-local-first-app.md).
 - Read how the [replication](../replication.md) and the [conflict handling](../transactions-conflicts-revisions.md) work.
 - The source code is on [GitHub](/code/).
