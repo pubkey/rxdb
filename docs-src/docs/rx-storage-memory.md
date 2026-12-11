@@ -35,7 +35,7 @@ You should use this storage when you need a fast database configuration, such as
 
 The Memory storage is the recommended storage for testing RxDB applications. It provides two major benefits: speed and isolation. Because it keeps data only in memory, each test run can start with a clean state without needing to clean up leftover filesystem states or deleting IndexedDB databases. 
 
-You can also simulate multi-tab behavior inside a single Node.js process by creating multiple `RxDatabase` instances with the same name and the `ignoreDuplicate: true` setting. They will share the memory state and communicate with each other naturally.
+You can also simulate multi-tab behavior inside a single Node.js process by creating multiple `RxDatabase` instances with the same name and the `ignoreDuplicate: true` setting. They will share the memory state and communicate with each other naturally. Notice that `ignoreDuplicate` is only allowed in [dev-mode](./dev-mode.md). Without dev-mode, `createRxDatabase()` throws [`DB9`](./errors.md#DB9).
 
 ### 2. Server-Side Rendering (SSR)
 

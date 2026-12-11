@@ -113,7 +113,7 @@ const foundDocuments = await flexSearch.find('foobar');
  * You can also use search options as second parameter
  * @link https://github.com/nextapps-de/flexsearch#search-options
  */
-const foundDocuments = await flexSearch.find('foobar', { limit: 10 });
+const firstTenDocuments = await flexSearch.find('foobar', { limit: 10 });
 ```
 
 </Steps>

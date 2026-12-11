@@ -158,9 +158,9 @@ console.log(doc.note);
 <PremiumBlock />
 
 ```ts
+import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    wrappedKeyEncryptionWebCryptoStorage,
-    createPassword
+    wrappedKeyEncryptionWebCryptoStorage
 } from 'rxdb-premium/plugins/encryption-web-crypto';
 import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
 
