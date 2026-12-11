@@ -4,6 +4,7 @@ import {
   MouseEventHandler,
   useState,
 } from 'react';
+import { iconAlt } from './icon-alt';
 
 type ButtonProps = {
   children: ReactNode;
@@ -131,7 +132,8 @@ export function Button({
           {typeof icon === 'string' ? (
             <img
               src={icon}
-              alt=""
+              alt={iconAlt(icon)}
+              aria-hidden
               style={{ width: 20, height: 20, display: 'inline-block' }}
               loading="lazy"
             />

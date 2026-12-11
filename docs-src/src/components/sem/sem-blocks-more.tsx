@@ -15,6 +15,7 @@ import { IconGithub } from '../icons/github';
 import { linkProps } from './sem-inline';
 import { SemArrow } from './sem-icons';
 import { highlightCode } from './sem-code';
+import { iconAlt } from '../icon-alt';
 
 const LATENCY_TODOS = ['Learn RxDB', 'Buy groceries', 'Set up replication', 'Clean the kitchen'];
 
@@ -807,7 +808,7 @@ export function MigrateFrom(props: { items?: MigrateFromItem[]; trackingId: stri
             style={{ ...semStyles.card, display: 'flex', flexDirection: 'column', gap: 8, textDecoration: 'none', color: '#fff' }}
         >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                {item.icon ? <img src={item.icon} alt="" loading="lazy" style={{ width: 28, height: 28, objectFit: 'contain' }} /> : null}
+                {item.icon ? <img src={item.icon} alt={iconAlt(item.icon)} aria-hidden loading="lazy" style={{ width: 28, height: 28, objectFit: 'contain' }} /> : null}
                 <b style={{ fontSize: 17, color: '#fff' }}>From {item.label}</b>
             </div>
             {item.text ? <span style={{ color: '#c9cbd6', fontSize: 14, lineHeight: 1.5 }}>{item.text}</span> : null}

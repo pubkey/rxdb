@@ -4,6 +4,7 @@ import DesktopIcon from '@site/static/files/icons/desktop.svg';
 import ServerIcon from '@site/static/files/icons/server.svg';
 import { replicationLinks } from './replication-links';
 import { useState } from 'react';
+import { iconAlt } from './icon-alt';
 
 
 export function NavbarDropdownSyncList() {
@@ -222,7 +223,8 @@ export function SyncTag(props: {
                 draggable={false}
                 src={props.img}
                 loading="lazy"
-                alt=""
+                alt={iconAlt(props.img)}
+                aria-hidden
                 className={'margin-right-6-8'}
                 style={{
                     height: '60%',
