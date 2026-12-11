@@ -11,6 +11,24 @@ In the next major:
 - Remove the `test:deno:denokv` scripts and the `run deno tests:denokv` step in `.github/workflows/main.yml`.
 - Remove `docs-src/docs/rx-storage-denokv.md`, its sidebar entry, and the links to it from other docs pages. Add a redirect from `rx-storage-denokv.html` to `rx-storage.html`.
 
+## Make the query matcher and the MongoDB RxStorage return the same results
+
+The MongoDB RxStorage sends the selector and the sort of a query to the MongoDB server. For some queries MongoDB returns other documents than the RxDB query matcher, which is based on [mingo](https://github.com/kofrasa/mingo), and so than every other RxStorage:
+
+- `$eq`, `$ne`, `$in` and `$nin` with an object value: MongoDB also compares the order of the object keys.
+- `$gte` and `$lte` with `null`: MongoDB also matches documents where the field is missing.
+- `$type`: MongoDB also matches arrays that contain a value of the type, and it does not know the alias `boolean` (only `bool`).
+- `$mod`: MongoDB truncates decimal numbers before the division.
+- Sort on a field that is missing in one document and `null` in another one: MongoDB sorts both as equal, the RxDB sort comparator puts missing fields first.
+
+The six tests in `test/unit/rx-storage-query-correctness.test.ts` that cover these queries are disabled on the MongoDB RxStorage with `notRunIfTrue`. See https://github.com/pubkey/rxdb/pull/10169 and https://github.com/pubkey/rxdb/pull/10119
+
+This has to be fixed in mingo first, so that mingo evaluates these queries like MongoDB does. It changes the query results of all other RxStorages, which is why it is a breaking change.
+
+In the next major:
+- Update mingo (or the RxDB query matcher and sort comparator) so that the results are equal to the ones of MongoDB.
+- Change the expected results of these six tests and remove their `notRunIfTrue` for `mongodb`.
+
 ## sortObject() performance improvements
 
 https://github.com/pubkey/rxdb/pull/9153

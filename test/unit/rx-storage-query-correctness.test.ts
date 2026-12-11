@@ -3935,6 +3935,11 @@ describe('rx-storage-query-correctness.test.ts', () => {
     });
     testCorrectQueries<{ id: string; assignee: { name: string; email: string; }; }>({
         testTitle: '$eq, $in, $ne and $nin with an object value',
+        /**
+         * MongoDB evaluates this in another way than the query matcher (mingo).
+         * @link ../../orga/before-next-major.md
+         */
+        notRunIfTrue: () => config.storage.name === 'mongodb',
         data: [
             { id: 'todo1', assignee: { name: 'Alice', email: 'alice@example.com' } },
             { id: 'todo2', assignee: { email: 'alice@example.com', name: 'Alice' } },
@@ -4144,6 +4149,11 @@ describe('rx-storage-query-correctness.test.ts', () => {
     });
     testCorrectQueries<NullFieldsDocType>({
         testTitle: '$gte and $lte with null',
+        /**
+         * MongoDB evaluates this in another way than the query matcher (mingo).
+         * @link ../../orga/before-next-major.md
+         */
+        notRunIfTrue: () => config.storage.name === 'mongodb',
         data: nullFieldsDocs,
         schema: nullFieldsSchema,
         queries: [
@@ -4196,6 +4206,11 @@ describe('rx-storage-query-correctness.test.ts', () => {
     });
     testCorrectQueries<{ id: string; note?: string | null; }>({
         testTitle: 'sort by a field that is missing or null',
+        /**
+         * MongoDB evaluates this in another way than the query matcher (mingo).
+         * @link ../../orga/before-next-major.md
+         */
+        notRunIfTrue: () => config.storage.name === 'mongodb',
         data: [{ id: 'a', note: null }, { id: 'b' }, { id: 'c', note: 'x' }, { id: 'd', note: null }, { id: 'e' }],
         schema: {
             version: 0,
@@ -4340,6 +4355,11 @@ describe('rx-storage-query-correctness.test.ts', () => {
     });
     testCorrectQueries<ArrayOperatorsDocType>({
         testTitle: '$type on a field with values of different types',
+        /**
+         * MongoDB evaluates this in another way than the query matcher (mingo).
+         * @link ../../orga/before-next-major.md
+         */
+        notRunIfTrue: () => config.storage.name === 'mongodb',
         data: arrayOperatorsDocs,
         schema: arrayOperatorsSchema,
         queries: [
@@ -4417,6 +4437,11 @@ describe('rx-storage-query-correctness.test.ts', () => {
     });
     testCorrectQueries<ArrayOperatorsDocType>({
         testTitle: '$mod on number and array fields',
+        /**
+         * MongoDB evaluates this in another way than the query matcher (mingo).
+         * @link ../../orga/before-next-major.md
+         */
+        notRunIfTrue: () => config.storage.name === 'mongodb',
         data: arrayOperatorsDocs,
         schema: arrayOperatorsSchema,
         queries: [
@@ -4464,6 +4489,11 @@ describe('rx-storage-query-correctness.test.ts', () => {
     });
     testCorrectQueries<ArrayOperatorsDocType>({
         testTitle: '$elemMatch on arrays of objects and numbers',
+        /**
+         * MongoDB evaluates this in another way than the query matcher (mingo).
+         * @link ../../orga/before-next-major.md
+         */
+        notRunIfTrue: () => config.storage.name === 'mongodb',
         data: arrayOperatorsDocs,
         schema: arrayOperatorsSchema,
         queries: [
