@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `close()` never resolved on the remote storage when the database was closed while the schema migration migrated the replication state of the collection, because the canceled migration closed its storage instances before the running batch had finished",
+    "links": [],
+    "priority": 3
+}
