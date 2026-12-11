@@ -629,7 +629,7 @@ describe('rx-schema.test.ts', () => {
                         error = err;
                     }
                     assert.strictEqual(error.code, 'SC1');
-                    assert.ok(!error.message.includes('_, -'), error.message);
+                    assert.ok(error.message.includes('must start with a letter'), error.message);
                 });
                 it('should not allow square brackets in fieldnames', async () => {
                     await assertThrows(() => checkSchema({
