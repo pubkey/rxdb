@@ -12,6 +12,9 @@ import type {
     RxDocumentData,
     RxJsonSchema,
     RxPlugin,
+    CRDTWrite,
+    RxRemoveOptions,
+    RxBulkRemoveEntry,
     WithDeleted
 } from '../../types/index.d.ts';
 import {
@@ -46,14 +49,24 @@ import { isRxDocument } from '../../rx-document.ts';
 import { isWriteAllowed } from '../../rx-collection-helper.ts';
 import { modifierFromPublicToInternal } from '../../incremental-write.ts';
 import { fillObjectWithDefaults, fillPrimaryKey } from '../../rx-schema-helper.ts';
+import { snapshotWriteContext, splitPushContext } from '../../push-context.ts';
 
 
+
+function splitCRDTWrite<Doc>(entry: CRDTWrite<Doc>, hasContextSchema: boolean) {
+    const entries = toArray(entry).map(input => splitPushContext(input, true));
+    return {
+        body: entries.map(({ document }) => document),
+        pushContext: hasContextSchema ? entries.at(-1)?.pushContext : undefined
+    };
+}
 
 export async function updateCRDT<RxDocType>(
     this: RxDocument<RxDocType>,
-    entry: CRDTEntry<RxDocType> | CRDTEntry<RxDocType>[]
+    entry: CRDTWrite<RxDocType>
 ) {
     entry = overwritable.deepFreezeWhenDevMode(entry) as any;
+    const { body, pushContext } = splitCRDTWrite(entry, this.collection.schema.hasPushContext);
 
     const jsonSchema = this.collection.schema.jsonSchema;
     if (!jsonSchema.crdt) {
@@ -68,7 +81,7 @@ export async function updateCRDT<RxDocType>(
     return this.incrementalModify(async (docData) => {
         const crdtDocField: CRDTDocumentField<RxDocType> = clone(getProperty(docData as any, crdtOptions.field));
         const operation: CRDTOperation<RxDocType> = {
-            body: toArray(entry),
+            body,
             creator: storageToken,
             time: now()
         };
@@ -87,7 +100,7 @@ export async function updateCRDT<RxDocType>(
             operation
         );
         setProperty(docData, crdtOptions.field, crdtDocField);
-        return docData;
+        return pushContext === undefined ? docData : { ...docData, pushContext };
     }, RX_CRDT_CONTEXT);
 }
 
@@ -101,9 +114,13 @@ const INSERT_DATA_WITH_CRDT_OPERATIONS = new WeakSet<object>();
 
 export async function insertCRDT<RxDocType>(
     this: RxCollection<RxDocType>,
-    entry: CRDTEntry<RxDocType> | CRDTEntry<RxDocType>[]
+    entry: CRDTWrite<RxDocType>
 ) {
+    if (this.schema.hasPushContext) {
+        entry = toArray(entry).map(part => snapshotWriteContext(part, true));
+    }
     entry = overwritable.deepFreezeWhenDevMode(entry) as any;
+    const { body, pushContext } = splitCRDTWrite(entry, this.schema.hasPushContext);
 
     const jsonSchema = this.schema.jsonSchema;
     if (!jsonSchema.crdt) {
@@ -115,7 +132,7 @@ export async function insertCRDT<RxDocType>(
     const crdtOptions = ensureNotFalsy(jsonSchema.crdt);
     const storageToken = await this.database.storageToken;
     const operation: CRDTOperation<RxDocType> = {
-        body: toArray(entry).slice(0),
+        body,
         creator: storageToken,
         time: now()
     };
@@ -188,9 +205,10 @@ export async function insertCRDT<RxDocType>(
     const lastAr: CRDTOperation<RxDocType>[] = [operation];
     crdtDocField.operations.push(lastAr);
     crdtDocField.hash = await hashCRDTOperations(this.database.hashFunction, crdtDocField);
-    INSERT_DATA_WITH_CRDT_OPERATIONS.add(insertData);
+    const input = pushContext === undefined ? insertData : { ...insertData, pushContext };
+    INSERT_DATA_WITH_CRDT_OPERATIONS.add(input);
 
-    const result = await this.insert(insertData).catch(async (err: RxError) => {
+    const result = await this.insert(input).catch(async (err: RxError) => {
         if (err.code === 'CONFLICT') {
             // was a conflict, update document instead of inserting
             const doc = await this.findOne(err.parameters.id).exec(true);
@@ -463,8 +481,8 @@ export function getCRDTConflictHandler<RxDocType>(
 
 export const RX_CRDT_CONTEXT = 'rx-crdt';
 
-async function removeCRDTDocument(doc: RxDocument): Promise<RxDocument> {
-    const result = await doc.collection.bulkRemove([doc]);
+async function removeCRDTDocument(doc: RxDocument, options?: RxRemoveOptions): Promise<RxDocument> {
+    const result = await doc.collection.bulkRemove([{ document: doc, pushContext: options?.pushContext }]);
     return result.success[0];
 }
 
@@ -479,19 +497,19 @@ export const RxDBcrdtPlugin: RxPlugin = {
             proto.updateCRDT = updateCRDT;
 
             const oldRemove = proto.remove;
-            proto.remove = function (this: RxDocument) {
+            proto.remove = function (this: RxDocument, options?: RxRemoveOptions) {
                 if (!this.collection.schema.jsonSchema.crdt) {
-                    return oldRemove.bind(this)();
+                    return oldRemove.call(this, options);
                 }
-                return removeCRDTDocument(this);
+                return removeCRDTDocument(this, options);
             };
 
             const oldincrementalRemove = proto.incrementalRemove;
-            proto.incrementalRemove = function (this: RxDocument) {
+            proto.incrementalRemove = function (this: RxDocument, options?: RxRemoveOptions) {
                 if (!this.collection.schema.jsonSchema.crdt) {
-                    return oldincrementalRemove.call(this);
+                    return oldincrementalRemove.call(this, options);
                 }
-                return removeCRDTDocument(this);
+                return removeCRDTDocument(this, options);
             };
 
             const oldModify = proto.modify;
@@ -510,23 +528,25 @@ export const RxDBcrdtPlugin: RxPlugin = {
                 if (!this.collection.schema.jsonSchema.crdt) {
                     return oldPatch.call(this, patch);
                 }
-                return this.updateCRDT(patchToCRDTEntry(patch));
+                const { document, pushContext } = splitPushContext(patch, this.collection.schema.hasPushContext);
+                return this.updateCRDT({ ...patchToCRDTEntry(document), pushContext });
             };
 
             const oldincrementalPatch = proto.incrementalPatch;
             proto.incrementalPatch = function (this: RxDocument, patch: any) {
                 if (!this.collection.schema.jsonSchema.crdt) {
-                    return oldincrementalPatch.bind(this)(patch);
+                    return oldincrementalPatch.call(this, patch);
                 }
-                return this.updateCRDT(patchToCRDTEntry(patch));
+                const { document, pushContext } = splitPushContext(patch, this.collection.schema.hasPushContext);
+                return this.updateCRDT({ ...patchToCRDTEntry(document), pushContext });
             };
             const oldincrementalModify = proto.incrementalModify;
-            proto.incrementalModify = function (fn: any, context: string) {
+            proto.incrementalModify = function (this: RxDocument, fn: any, context?: string) {
                 if (!this.collection.schema.jsonSchema.crdt) {
-                    return oldincrementalModify.bind(this)(fn);
+                    return oldincrementalModify.call(this, fn, context);
                 }
                 if (context === RX_CRDT_CONTEXT) {
-                    return oldincrementalModify.bind(this)(fn);
+                    return oldincrementalModify.call(this, fn, context);
                 } else {
                     return Promise.reject(newRxError('CRDT2', {
                         id: this.primary,
@@ -540,9 +560,8 @@ export const RxDBcrdtPlugin: RxPlugin = {
                 if (!this.collection.schema.jsonSchema.crdt) {
                     return oldUpdate.call(this, updateObj);
                 }
-                return this.updateCRDT({
-                    ifMatch: updateObj
-                });
+                const { document, pushContext } = splitPushContext(updateObj, this.collection.schema.hasPushContext);
+                return this.updateCRDT({ ifMatch: document, pushContext });
             };
 
             const oldIncrementalUpdate = proto.incrementalUpdate;
@@ -674,9 +693,10 @@ export const RxDBcrdtPlugin: RxPlugin = {
                     }));
                 };
 
+                const hasPushContext = collection.schema.hasPushContext;
                 const bulkInsertBefore = collection.bulkInsert.bind(collection);
                 collection.bulkInsert = async function (docsData: any[]) {
-                    const storageToken = await collection.database.storageToken;
+                    const storageTokenPromise = collection.database.storageToken;
                     const useDocsData = await Promise.all(
                         docsData.map(async (docData) => {
                             if (INSERT_DATA_WITH_CRDT_OPERATIONS.has(docData)) {
@@ -688,6 +708,7 @@ export const RxDBcrdtPlugin: RxPlugin = {
                              */
                             docData = isRxDocument(docData) ? docData.toMutableJSON() : clone(docData);
 
+                            const storageToken = await storageTokenPromise;
                             /**
                              * Fill schema default values before creating CRDT operations,
                              * so that default values are captured in the operations and
@@ -716,7 +737,8 @@ export const RxDBcrdtPlugin: RxPlugin = {
                             Object.entries(docData).forEach(([key, value]) => {
                                 if (
                                     !key.startsWith('_') &&
-                                    key !== crdtField
+                                    key !== crdtField &&
+                                    (key !== 'pushContext' || !hasPushContext)
                                 ) {
                                     setMe[key] = value;
                                 }
@@ -758,9 +780,10 @@ export const RxDBcrdtPlugin: RxPlugin = {
                     writeData: any,
                     options?: UpsertOptions
                 ): Promise<RxDocument<any>> {
+                    const { document, pushContext } = splitPushContext(writeData, hasPushContext);
                     const storageToken = await collection.database.storageToken;
                     const setMe: Record<string, any> = {};
-                    Object.entries(writeData).forEach(([key, value]) => {
+                    Object.entries(document).forEach(([key, value]) => {
                         if (
                             !key.startsWith('_') &&
                             key !== crdtField &&
@@ -814,7 +837,7 @@ export const RxDBcrdtPlugin: RxPlugin = {
                             modified._attachments = options?.deleteExistingAttachments === true
                                 ? newAttachments
                                 : Object.assign({}, docData._attachments, newAttachments);
-                            return modified;
+                            return pushContext === undefined ? modified : { ...modified, pushContext };
                         }
                     );
                     return collection._docCache.getCachedRxDocument(result);
@@ -824,7 +847,8 @@ export const RxDBcrdtPlugin: RxPlugin = {
                     const primaryPath = collection.schema.primaryPath;
                     const writeDataById = new Map<string, any>();
                     const preparedDocs = docsData.map(docData => {
-                        const useJson: any = fillObjectDataBeforeInsert(collection.schema, docData);
+                        const input = snapshotWriteContext(docData, hasPushContext);
+                        const useJson: any = fillObjectDataBeforeInsert(collection.schema, input);
                         const primary: string = useJson[primaryPath];
                         if (!primary) {
                             throw newRxError('COL3', {
@@ -902,25 +926,43 @@ export const RxDBcrdtPlugin: RxPlugin = {
                  * otherwise it is not contained in the operations
                  * from which the document state is rebuilt on conflicts.
                  */
-                collection.bulkRemove = async function (idsOrDocs: string[] | RxDocument[]) {
+                collection.bulkRemove = async function (idsOrDocs: RxBulkRemoveEntry<any>[]) {
                     if (idsOrDocs.length === 0) {
                         return {
                             success: [],
                             error: []
                         };
                     }
-                    const docs: RxDocument[] = typeof idsOrDocs[0] === 'string'
-                        ? Array.from((await collection.findByIds(idsOrDocs as string[]).exec()).values())
-                        : idsOrDocs as RxDocument[];
+                    const entries = idsOrDocs.map(entry => {
+                        if (typeof entry === 'string') {
+                            return { id: entry };
+                        }
+                        if ('isInstanceOfRxDocument' in entry) {
+                            return { id: entry.primary, document: entry };
+                        }
+                        return 'document' in entry
+                            ? { id: entry.document.primary, document: entry.document, pushContext: clone(entry.pushContext) }
+                            : { id: entry.id, pushContext: clone(entry.pushContext) };
+                    });
+                    const ids = entries.filter(entry => !entry.document).map(entry => entry.id);
+                    const found = ids.length ? await collection.findByIds(ids).exec() : new Map<string, RxDocument>();
+                    const writes = new Map<string, { doc: RxDocument; pushContext?: RxRemoveOptions['pushContext']; }>();
+                    entries.forEach(entry => {
+                        const doc = entry.document ?? found.get(entry.id);
+                        if (doc) {
+                            writes.set(entry.id, { doc, pushContext: entry.pushContext });
+                        }
+                    });
                     const success = await Promise.all(
-                        docs.map(async (doc) => {
+                        Array.from(writes.values(), async ({ doc, pushContext }) => {
                             await collection._runHooks('pre', 'remove', doc.toMutableJSON(true), doc);
                             const deletedDoc = await doc.updateCRDT({
                                 ifMatch: {
                                     $set: {
                                         _deleted: true
                                     }
-                                }
+                                },
+                                pushContext
                             });
                             await collection._runHooks('post', 'remove', deletedDoc.toMutableJSON(true), deletedDoc);
                             return deletedDoc;

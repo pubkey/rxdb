@@ -33,6 +33,7 @@ import type {
     MaybePromise,
     RxState,
     RxCollectionEvent,
+    ExtractDocumentTypeFromTypedRxJsonSchema,
     WebMCPOptions,
     WebMCPLogEvent
 } from './types/index.d.ts';
@@ -343,6 +344,19 @@ export class RxDatabaseBase<
      * This function is not called often, but mostly in the critical path at the initial page load
      * So it must be as fast as possible.
      */
+    addCollections<const Schemas extends Record<string, RxJsonSchema<any>>>(
+        collectionCreators: { [Key in keyof Schemas]: RxCollectionCreator<any> & { schema: Schemas[Key]; } }
+    ): Promise<{
+        [Key in keyof Schemas]: RxCollection<
+            Schemas[Key] extends { pushContext: object; }
+                ? ExtractDocumentTypeFromTypedRxJsonSchema<Schemas[Key]>
+                : any,
+            {}, {}, {}, Reactivity
+        >;
+    }>;
+    addCollections<CreatedCollections = Partial<Collections>>(collectionCreators: {
+        [key in keyof CreatedCollections]: RxCollectionCreator<any>
+    }): Promise<{ [key in keyof CreatedCollections]: RxCollection<any, {}, {}, {}, Reactivity> }>;
     async addCollections<CreatedCollections = Partial<Collections>>(collectionCreators: {
         [key in keyof CreatedCollections]: RxCollectionCreator<any>
     }): Promise<{ [key in keyof CreatedCollections]: RxCollection<any, {}, {}, {}, Reactivity> }> {

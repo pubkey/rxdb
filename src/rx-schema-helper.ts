@@ -234,8 +234,21 @@ export function fillWithDefaultSettings<T = any>(
         type: 'boolean'
     };
 
-    // add meta property
-    (schemaObj.properties as any)._meta = RX_META_SCHEMA;
+    const { pushContext } = schemaObj;
+    delete schemaObj.pushContext;
+    const properties = schemaObj.properties as RxJsonSchema<RxDocumentData<T>>['properties'];
+    properties._meta = pushContext ? {
+        ...RX_META_SCHEMA,
+        properties: {
+            ...RX_META_SCHEMA.properties,
+            pushContext: {
+                anyOf: [
+                    { type: 'boolean', enum: [false] },
+                    { type: 'object', properties: { data: pushContext }, required: ['data'] }
+                ]
+            }
+        }
+    } : RX_META_SCHEMA;
 
     /**
      * meta fields are all required

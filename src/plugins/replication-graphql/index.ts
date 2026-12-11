@@ -21,7 +21,6 @@ import type {
     RxCollection,
     ReplicationPullOptions,
     ReplicationPushOptions,
-    RxReplicationWriteToMasterRow,
     GraphQLServerUrl,
     RxReplicationPullStreamItem,
     RxGraphQLReplicationQueryBuilderResponseObject,
@@ -160,10 +159,8 @@ export function replicateGraphQL<RxDocType, CheckpointType>(
     let replicationPrimitivesPush: ReplicationPushOptions<RxDocType> | undefined;
     if (push) {
         replicationPrimitivesPush = {
-            async handler(
-                rows: RxReplicationWriteToMasterRow<RxDocType>[]
-            ) {
-                const pushObj = await push.queryBuilder(rows);
+            async handler(rows, pushContextForRow) {
+                const pushObj = await push.queryBuilder(rows, pushContextForRow);
                 const result = await graphqlReplicationState.graphQLRequest(pushObj);
 
                 if (result.errors) {

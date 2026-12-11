@@ -1230,6 +1230,12 @@ export const ERROR_MESSAGES = {
         fix: 'Remove the field from the indexes or from the encrypted fields of the schema.',
         docs: 'https://rxdb.info/encryption.html?console=errors&code=SC46'
     },
+    SC44: {
+        message: 'A schema with pushContext reserves the pushContext field for local writes.',
+        cause: 'The schema also declares pushContext as a document property.',
+        fix: 'Use a different name for the document property.',
+        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=SC44'
+    },
 
 
     // plugins/dev-mode

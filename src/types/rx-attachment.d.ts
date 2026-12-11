@@ -1,5 +1,6 @@
 import type {
-    RxDocument
+    RxDocument,
+    RxRemoveOptions
 } from './rx-document.d.ts';
 
 declare type Buffer = any;
@@ -46,7 +47,7 @@ export declare class RxAttachment<RxDocumentType, OrmMethods = {}, Reactivity = 
     readonly length: number;
     readonly digest: string;
 
-    remove(): Promise<void>;
+    remove(options?: RxRemoveOptions): Promise<void>;
     getData(): Promise<Blob>;
     getDataBase64(): Promise<string>;
     getStringData(): Promise<string>;

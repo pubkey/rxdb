@@ -30,6 +30,7 @@ import {
     normalizeRxJsonSchema
 } from './rx-schema-helper.ts';
 import { overwritable } from './overwritable.ts';
+import { getSchemaWithoutPushContext } from './push-context.ts';
 
 /**
  * @performance Hashing is expensive and the same schema is often
@@ -40,6 +41,7 @@ const SCHEMA_HASH_CACHE_MAX_SIZE = 100;
 const SCHEMA_HASH_CACHE = new WeakMap<HashFunction, Map<string, Promise<string>>>();
 
 export class RxSchema<RxDocType = any> {
+    public readonly hasPushContext: boolean;
     public indexes: MaybeReadonly<string[]>[];
     public readonly primaryPath: StringKeys<RxDocumentData<RxDocType>>;
     public finalFields: string[];
@@ -48,6 +50,7 @@ export class RxSchema<RxDocType = any> {
         public readonly jsonSchema: RxJsonSchema<RxDocumentData<RxDocType>>,
         public readonly hashFunction: HashFunction
     ) {
+        this.hasPushContext = !!jsonSchema.properties._meta?.properties?.pushContext;
         this.indexes = getIndexes(this.jsonSchema);
 
         // primary is always required
@@ -117,7 +120,7 @@ export class RxSchema<RxDocType = any> {
             hashByInput = new Map();
             SCHEMA_HASH_CACHE.set(hashFunction, hashByInput);
         }
-        const input = JSON.stringify(this.jsonSchema);
+        const input = JSON.stringify(getSchemaWithoutPushContext(this.jsonSchema));
         let hash = hashByInput.get(input);
         if (!hash) {
             hash = hashFunction(input);
@@ -270,6 +273,10 @@ export function createRxSchema<T>(
         runPluginHooks('preCreateRxSchema', jsonSchema);
     }
 
+    const { pushContext } = jsonSchema;
+    if (pushContext && Object.prototype.hasOwnProperty.call(jsonSchema.properties, 'pushContext')) {
+        throw newRxError('SC44', { schema: jsonSchema });
+    }
     let useJsonSchema = fillWithDefaultSettings(jsonSchema);
     useJsonSchema = normalizeRxJsonSchema(useJsonSchema);
     overwritable.deepFreezeWhenDevMode(useJsonSchema);

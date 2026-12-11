@@ -77,6 +77,9 @@ export function writeDocToDocState<RxDocType>(
     if (!keepMeta) {
         delete (ret as any)._meta;
         delete (ret as any)._rev;
+    } else if ('pushContext' in ret._meta) {
+        ret._meta = flatClone(ret._meta);
+        delete ret._meta.pushContext;
     }
     return ret;
 }

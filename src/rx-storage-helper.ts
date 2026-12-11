@@ -48,6 +48,7 @@ import {
 import { Observable, filter, map, startWith, switchMap } from 'rxjs';
 import { normalizeMangoQuery, prepareQuery } from './rx-query-helper.ts';
 import { HOOKS, runPluginHooks } from './hooks.ts';
+import { stampPushContextRevision } from './push-context.ts';
 
 export const INTERNAL_STORAGE_NAME = '_rxdb_internal';
 export const RX_DATABASE_LOCAL_DOCS_STORAGE_NAME = 'rxdatabase_storage_local';
@@ -658,8 +659,11 @@ export function getWrappedStorageInstance<
                  */
                 for (let index = 0; index < rows.length; index++) {
                     const document = rows[index].document;
-                    document._meta = insertMeta;
+                    document._meta = document._meta?.pushContext
+                        ? { ...insertMeta, pushContext: document._meta.pushContext }
+                        : insertMeta;
                     document._rev = firstRevision;
+                    stampPushContextRevision(document._meta, document._rev);
                 }
                 toStorageWriteRows = rows;
             } else {
@@ -686,9 +690,12 @@ export function getWrappedStorageInstance<
                          * per row, since all inserts in the same batch share the same timestamp.
                          */
                         document = flatClone(writeRow.document);
-                        document._meta = insertMeta;
+                        document._meta = document._meta?.pushContext
+                            ? { ...insertMeta, pushContext: document._meta.pushContext }
+                            : insertMeta;
                         document._rev = firstRevision;
                     }
+                    stampPushContextRevision(document._meta, document._rev);
                     toStorageWriteRows[index] = {
                         document,
                         previous
@@ -762,19 +769,19 @@ export function getWrappedStorageInstance<
                 const reInserts: BulkWriteRow<RxDocType>[] = reInsertErrors
                     .map((error) => {
                         reInsertIds.add(error.documentId);
+                        const document = flatCloneDocWithMeta(error.writeRow.document);
+                        document._rev = createRevision(database.token, error.documentInDb);
+                        const pushContext = document._meta.pushContext;
+                        document._meta = pushContext ? {
+                            ...reInsertMeta,
+                            pushContext: {
+                                data: pushContext.data,
+                                sourceRevision: { rev: document._rev, lwt: reInsertMeta.lwt }
+                            }
+                        } : reInsertMeta;
                         return {
                             previous: error.documentInDb,
-                            document: Object.assign(
-                                {},
-                                error.writeRow.document,
-                                {
-                                    _meta: reInsertMeta,
-                                    _rev: createRevision(
-                                        database.token,
-                                        error.documentInDb
-                                    )
-                                }
-                            )
+                            document
                         };
                     });
 

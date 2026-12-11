@@ -1,6 +1,7 @@
 import type { MangoQuerySelector } from '../rx-query.d.ts';
 import type { StringKeys } from '../util.d.ts';
 import type { UpdateQuery } from './update.d.ts';
+import type { RxWriteInput } from '../rx-document.d.ts';
 
 
 export type CRDTEntry<RxDocType> = {
@@ -8,6 +9,8 @@ export type CRDTEntry<RxDocType> = {
     ifMatch?: UpdateQuery<RxDocType>;
     ifNotMatch?: UpdateQuery<RxDocType>;
 };
+
+export type CRDTWrite<Doc> = RxWriteInput<CRDTEntry<Doc>, Doc> | RxWriteInput<CRDTEntry<Doc>, Doc>[];
 
 /**
  * Options for the crdt plugin.
