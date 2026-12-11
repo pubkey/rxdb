@@ -21,7 +21,7 @@ import {
     getRxStorageRemoteWebsocket,
     startRxStorageRemoteWebsocketServer
 } from '../../plugins/storage-remote-websocket/index.mjs';
-import { getRxStorageMemory } from '../../plugins/storage-memory/index.mjs';
+import { getRxStorageMemory, OPEN_MEMORY_INSTANCES } from '../../plugins/storage-memory/index.mjs';
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
 import { wrappedAttachmentsCompressionStorage } from '../../plugins/attachments-compression/index.mjs';
 import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
@@ -703,13 +703,26 @@ describe('rx-storage-remote.test.ts', () => {
         function getInProcessIpc() {
             const mainListeners = new Map<string, IpcListener>();
             const rendererListeners = new Map<string, Set<IpcListener>>();
+            const destroyedListeners: (() => void)[] = [];
             const sender = {
-                on() { },
+                on(eventName: string, listener: () => void) {
+                    if (eventName === 'destroyed') {
+                        destroyedListeners.push(listener);
+                    }
+                },
                 send(channelId: string, message: any) {
                     (rendererListeners.get(channelId) || []).forEach(listener => listener({}, message));
                 }
             };
             return {
+                /**
+                 * Like a renderer window that is closed
+                 * without closing its storage instances first.
+                 */
+                destroyRenderer() {
+                    rendererListeners.clear();
+                    destroyedListeners.forEach(listener => listener());
+                },
                 ipcMain: {
                     on(channelId: string, listener: IpcListener) {
                         mainListeners.set(channelId, listener);
@@ -788,6 +801,26 @@ describe('rx-storage-remote.test.ts', () => {
                 await countDocumentOfSecondKeyInMainStorages('one'),
                 [0, 1]
             );
+        });
+        it('should close the storage instances of a destroyed renderer in the main process', async () => {
+            const { ipcMain, ipcRenderer, destroyRenderer } = getInProcessIpc();
+            const key = randomToken(10);
+            exposeIpcMainRxStorage({ key, storage: getRxStorageMemory(), ipcMain });
+            const openInstancesBefore = OPEN_MEMORY_INSTANCES.size;
+            const rendererStorage = getRxStorageIpcRenderer({ key, ipcRenderer });
+            await rendererStorage.createStorageInstance<HumanDocumentType>({
+                databaseInstanceToken: randomToken(10),
+                databaseName: randomToken(10),
+                collectionName: randomToken(10),
+                schema: fillWithDefaultSettings(schemas.human),
+                options: {},
+                multiInstance: false,
+                devMode: true
+            });
+            assert.strictEqual(OPEN_MEMORY_INSTANCES.size, openInstancesBefore + 1);
+
+            destroyRenderer();
+            await waitUntil(() => OPEN_MEMORY_INSTANCES.size === openInstancesBefore, 2000);
         });
     });
     if (config.storage.name !== 'remote') {
