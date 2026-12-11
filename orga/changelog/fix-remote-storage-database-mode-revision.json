@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX the remote RxStorage and the remote WebSocket storage stored a different `_rev` and `_meta.lwt` than the client wrote when the remote side was exposed from an `RxDatabase`. The exposed collection rewrote the revision of each write, so `doc.patch()` and other non-incremental writes on the client threw a `CONFLICT` error after the first write of a document",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10138",
+            "linkText": "#10138"
+        }
+    ],
     "priority": 5
 }
