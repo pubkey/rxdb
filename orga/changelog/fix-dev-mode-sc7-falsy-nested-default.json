@@ -3,8 +3,8 @@
     "text": "FIX dev-mode did not throw `SC7` for a nested field with a falsy `default` like `false`, `0`, `''` or `null`, although RxDB ignores defaults on nested fields",
     "links": [
         {
-            "url": "https://github.com/pubkey/rxdb/pull/TODO",
-            "linkText": "#TODO"
+            "url": "https://github.com/pubkey/rxdb/pull/10177",
+            "linkText": "#10177"
         }
     ],
     "priority": 2
