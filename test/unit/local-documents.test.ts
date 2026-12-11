@@ -202,6 +202,24 @@ describe('local-documents.test.ts', () => {
             await c.database.close();
         });
     });
+    describe('.get$()', () => {
+        it('should observe a field inside of an object field named item', async () => {
+            const c = await humansCollection.create(0);
+            const doc = await c.insertLocal('cart', {
+                item: {
+                    name: 'apple'
+                }
+            });
+            assert.strictEqual(await firstValueFrom(doc.get$('item.name')), 'apple');
+            await doc.incrementalPatch({
+                item: {
+                    name: 'pear'
+                }
+            });
+            assert.strictEqual(await firstValueFrom(doc.get$('item.name')), 'pear');
+            await c.database.close();
+        });
+    });
     describe('incremental mutation functions', () => {
         type LocalDocType = {
             foo: string;
