@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX websocket replication: `awaitInSync()` never resolved when the replication was canceled while a request waited for the connection or for its answer",
+    "links": [],
+    "priority": 5
+}

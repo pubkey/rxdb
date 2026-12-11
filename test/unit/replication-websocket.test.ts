@@ -451,6 +451,43 @@ describe('replication-websocket.test.ts', () => {
         assert.strictEqual(database.onClose.length, onCloseLengthBefore);
         await database.close();
     });
+    it('awaitInSync() must resolve when the replication was canceled while a push waited for the connection', async () => {
+        const { localCollection, remoteCollection } = await getTestCollections({
+            local: 0,
+            remote: 0
+        });
+        const portAndUrl = await nextPortAndUrl();
+        const serverState = await startWebsocketServer({
+            database: remoteCollection.database,
+            port: portAndUrl.port
+        });
+        const replicationState = await replicateWithWebsocketServer<TestDocType, any>({
+            replicationIdentifier: randomToken(10),
+            collection: localCollection,
+            url: portAndUrl.url
+        });
+        replicationState.retryTime = 100;
+        await replicationState.awaitInSync();
+
+        await serverState.close();
+        const errors: any[] = [];
+        let isActive = false;
+        replicationState.active$.subscribe(active => isActive = active);
+        await localCollection.insert(schemaObjects.humanWithTimestampData());
+        await waitUntil(() => isActive);
+        replicationState.error$.subscribe(err => errors.push(err));
+        await replicationState.cancel();
+
+        const inSync = await Promise.race([
+            replicationState.awaitInSync().then(() => true),
+            wait(3000).then(() => false)
+        ]);
+        assert.strictEqual(inSync, true);
+        assert.deepStrictEqual(errors, []);
+
+        await localCollection.database.close();
+        await remoteCollection.database.close();
+    });
     describe('server not reachable when the replication is started', () => {
         /**
          * Resolves with the RxReplicationState when replicateWithWebsocketServer()
