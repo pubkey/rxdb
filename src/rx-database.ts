@@ -1116,6 +1116,7 @@ export function dbCount(): number {
 export async function isRxDatabaseFirstTimeInstantiated(
     database: RxDatabase
 ): Promise<boolean> {
+    await ensureNoStartupErrors(database);
     const tokenDoc = await database.storageTokenDocument;
     return tokenDoc.data.instanceToken === database.token;
 }

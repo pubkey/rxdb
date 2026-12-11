@@ -382,6 +382,32 @@ describe('rx-database.test.ts', () => {
                 assert.strictEqual(db.closed, false);
                 await db.close();
             });
+            it('isRxDatabaseFirstTimeInstantiated() must throw DB1 when the database is opened with another password', async () => {
+                if (!config.storage.hasPersistence) {
+                    return;
+                }
+                const name = randomToken(10);
+                const storage = config.storage.getStorage();
+                const db = await createRxDatabase({
+                    name,
+                    storage,
+                    password: await getPassword()
+                });
+                await db.storageToken;
+                await db.close();
+
+                const db2 = await createRxDatabase({
+                    name,
+                    storage,
+                    password: await getPassword()
+                });
+                await AsyncTestUtil.assertThrows(
+                    () => isRxDatabaseFirstTimeInstantiated(db2),
+                    'RxError',
+                    'DB1'
+                );
+                await db2.close();
+            });
         });
     });
     describe('.addCollections()', () => {
