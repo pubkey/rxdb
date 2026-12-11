@@ -14,7 +14,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 The Filesystem Node [RxStorage](./rx-storage.md) for RxDB is built on top of the [Node.js Filesystem API](https://nodejs.org/api/fs.html).
 It stores data in plain JSON/txt files like any "normal" database does. It is a bit faster compared to the [SQLite storage](./rx-storage-sqlite.md) and its setup is less complex.
-Using the same database folder in parallel with multiple Node.js processes is supported when you set `multiInstance: true` while creating the [RxDatabase](./rx-database.md).
+A database folder must only be used by one Node.js process at a time. The storage coordinates its writes with locks and events that only exist inside of a single JavaScript process, so when multiple processes write to the same folder in parallel, their writes are not coordinated and the stored files can get corrupted. If multiple processes need the same data, let one process own the database and serve the others with the [RxServer](./rx-server.md) or the [replication](./replication.md).
 
 ### Pros
 
