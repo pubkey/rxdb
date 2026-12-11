@@ -3073,6 +3073,62 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
             });
         });
         describe('.changeStream()', () => {
+            it('should emit the event bulks of one big bulkWrite() in the order of their writes', async () => {
+                const schema: RxJsonSchema<RxDocumentData<{ key: string; }>> = config.storage.hasAttachments ? Object.assign(
+                    getPseudoSchemaForVersion<{ key: string; }>(0, 'key'),
+                    { attachments: {} }
+                ) : getPseudoSchemaForVersion<{ key: string; }>(0, 'key');
+                const storageInstance = await config.storage.getStorage().createStorageInstance<{ key: string; }>({
+                    databaseInstanceToken: randomToken(10),
+                    databaseName: randomToken(12),
+                    collectionName: randomToken(12),
+                    schema,
+                    options: {},
+                    multiInstance: false,
+                    devMode: true
+                });
+                const emittedLwtsByBulk: number[][] = [];
+                const sub = storageInstance.changeStream().subscribe(eventBulk => {
+                    emittedLwtsByBulk.push(eventBulk.events.map(event => event.documentData._meta.lwt));
+                });
+                const startLwt = now();
+                const docAmount = config.storage.name === 'sqlite-trial' ? 400 : 4100;
+                const writeRows: BulkWriteRow<{ key: string; }>[] = new Array(docAmount).fill(0).map((_v, i) => ({
+                    document: {
+                        key: 'doc' + (i + '').padStart(5, '0'),
+                        _deleted: false,
+                        _attachments: {},
+                        _rev: EXAMPLE_REVISION_1,
+                        _meta: {
+                            lwt: startLwt + i
+                        }
+                    }
+                }));
+                if (config.storage.hasAttachments) {
+                    const attachmentBlob = createBlob(randomString(50000), 'text/plain');
+                    const digest = await defaultHashSha256(attachmentBlob);
+                    for (let i = 0; i < 20; i++) {
+                        writeRows[i].document._attachments = {
+                            foo: {
+                                length: attachmentBlob.size,
+                                data: attachmentBlob,
+                                type: 'text/plain',
+                                digest
+                            }
+                        };
+                    }
+                }
+                await storageInstance.bulkWrite(writeRows, testContext);
+                await waitUntil(() => emittedLwtsByBulk.flat().length === docAmount);
+                let newestEmittedLwt = 0;
+                emittedLwtsByBulk.forEach(lwts => {
+                    assert.ok(Math.min(...lwts) > newestEmittedLwt);
+                    newestEmittedLwt = Math.max(...lwts);
+                });
+
+                sub.unsubscribe();
+                await storageInstance.remove();
+            });
             it('should emit exactly one event on write', async () => {
                 const storageInstance = await config.storage.getStorage().createStorageInstance<TestDocType>({
                     databaseInstanceToken: randomToken(10),
