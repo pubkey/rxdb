@@ -104,7 +104,7 @@ export const ERROR_MESSAGES = {
         message: 'RxQuery.sort(): does not work because key is not defined in the schema',
         cause: 'The field used for sorting is not defined in the schema.',
         fix: 'Add the field to the schema or sort by a different field.',
-        docs: 'https://rxdb.info/rx-query.html?console=errors&code=QU5#sort'
+        docs: 'https://rxdb.info/rx-query-examples.html?console=errors&code=QU5#sorting'
     },
     QU6: {
         message: 'RxQuery.limit(): cannot be called on .findOne()',
@@ -145,11 +145,11 @@ export const ERROR_MESSAGES = {
         docs: 'https://rxdb.info/rx-schema.html?console=errors&code=QU13'
     },
     QU14: {
-        message: 'Running a count() query in slow mode is now allowed. Either run a count() query with a selector that fully matches an index ' +
+        message: 'Running a count() query in slow mode is not allowed. Either run a count() query with a selector that fully matches an index ' +
             'or set allowSlowCount=true when calling the createRxDatabase',
         cause: 'A count query is running without an index, which is slow.',
         fix: 'Add an index for the query or allow slow count queries.',
-        docs: 'https://rxdb.info/rx-collection.html?console=errors&code=QU14#count'
+        docs: 'https://rxdb.info/rx-query.html?console=errors&code=QU14#count'
     },
     // removed in 17.7.0 - QU15: 'For count queries it is not allowed to use skip or limit',
     QU16: {
@@ -157,7 +157,7 @@ export const ERROR_MESSAGES = {
             'This is because RegExp objects cannot be JSON stringified and also they are mutable which would be dangerous',
         cause: 'RegExp objects are not allowed in queries.',
         fix: 'Use string based regex operators instead.',
-        docs: 'https://rxdb.info/rx-query.html?console=errors&code=QU16#regex'
+        docs: 'https://rxdb.info/rx-query-examples.html?console=errors&code=QU16#regex-queries'
     },
     QU17: {
         message: 'Chained queries cannot be used on findByIds() RxQuery instances',
@@ -619,31 +619,31 @@ export const ERROR_MESSAGES = {
         message: 'Value of primary key(s) cannot be changed',
         cause: 'You tried to modify the primary key of a document.',
         fix: 'Primary keys are immutable. Create a new document with the new ID instead.',
-        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=DOC19#primary-key'
+        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=DOC19#primarykey'
     },
     DOC20: {
         message: 'PrimaryKey missing',
         cause: 'The document data is missing a primary key.',
         fix: 'Ensure the document has a primary key.',
-        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=DOC20#primary-key'
+        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=DOC20#primarykey'
     },
     DOC21: {
         message: 'PrimaryKey must be equal to PrimaryKey.trim(). It cannot start or end with a whitespace',
         cause: 'The primary key contains leading or trailing whitespace.',
         fix: 'Trim the primary key.',
-        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=DOC21#primary-key'
+        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=DOC21#primarykey'
     },
     DOC22: {
         message: 'PrimaryKey must not contain a linebreak',
         cause: 'The primary key contains newline characters.',
         fix: 'Remove newline characters from the primary key.',
-        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=DOC22#primary-key'
+        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=DOC22#primarykey'
     },
     DOC23: {
         message: 'PrimaryKey must not contain a double-quote ["]',
         cause: 'The primary key contains double quotes.',
         fix: 'Remove double quotes from the primary key.',
-        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=DOC23#primary-key'
+        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=DOC23#primarykey'
     },
     DOC24: {
         message: 'Given document data could not be structured cloned. This happens if you pass non-plain-json data into it, like a Date() object or a Function. ' +
@@ -1016,7 +1016,7 @@ export const ERROR_MESSAGES = {
         message: 'SchemaCheck: primary can only be defined at top-level',
         cause: 'You defined the primary key in a nested object.',
         fix: 'Move the primary key definition to the top level.',
-        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=SC6#primary-key'
+        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=SC6#primarykey'
     },
     SC7: {
         message: 'SchemaCheck: default-values can only be defined at top-level',
@@ -1065,7 +1065,7 @@ export const ERROR_MESSAGES = {
         message: 'SchemaCheck: primary must have type: string',
         cause: 'The primary key field has a type other than string.',
         fix: 'Set the primary key type to string.',
-        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=SC16#primary-key'
+        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=SC16#primarykey'
     },
     SC17: {
         message: 'SchemaCheck: top-level fieldname is not allowed. See https://rxdb.info/rx-schema.html?console=toplevel#non-allowed-properties ',
@@ -1144,19 +1144,19 @@ export const ERROR_MESSAGES = {
         message: 'SchemaCheck: primaryKey is required',
         cause: 'The schema is missing a primary key.',
         fix: 'Define a primary key in the schema.',
-        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=SC30#primary-key'
+        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=SC30#primarykey'
     },
     SC32: {
         message: 'SchemaCheck: primary field must have the type string/number/integer',
         cause: 'The primary key field has an invalid type.',
         fix: 'Set the primary key type to string, number, or integer.',
-        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=SC32#primary-key'
+        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=SC32#primarykey'
     },
     SC33: {
         message: 'SchemaCheck: used primary key is not a property in the schema',
         cause: 'The primary key field is not defined in the properties.',
         fix: 'Add the primary key field to the properties.',
-        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=SC33#primary-key'
+        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=SC33#primarykey'
     },
     SC34: {
         message: 'Fields of type string that are used in an index, must have set the maxLength attribute in the schema',
@@ -1192,7 +1192,7 @@ export const ERROR_MESSAGES = {
         message: 'The primary key must have the maxLength attribute set. Ensure you use the dev-mode plugin when developing with RxDB.',
         cause: 'The primary key field is missing the maxLength attribute.',
         fix: 'Set maxLength for the primary key.',
-        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=SC39#primary-key'
+        docs: 'https://rxdb.info/rx-schema.html?console=errors&code=SC39#primarykey'
     },
     SC40: {
         message: '$ref fields in the schema are not allowed. RxDB cannot resolve related schemas because it would have a negative performance impact.' +
@@ -1265,7 +1265,7 @@ export const ERROR_MESSAGES = {
         message: 'You cannot create collections after calling RxDatabase.server()',
         cause: 'You tried to add a collection after starting the server.',
         fix: 'Add all collections before starting the server.',
-        docs: 'https://rxdb.info/server.html?console=errors&code=S1'
+        docs: 'https://rxdb.info/rx-server.html?console=errors&code=S1'
     },
 
     // plugins/replication-graphql.js
