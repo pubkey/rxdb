@@ -22,11 +22,11 @@ Over the past few years, the **[Local-First](./articles/local-first-future.md) a
 
 [WebMCP](https://webmachinelearning.github.io/webmcp/) (Web Model Context Protocol) is an experimental browser API that allows your web application to seamlessly expose "tools" for AI Agents. WebMCP is an adaptation of the Model Context Protocol (MCP) standardized for use within web browsers, currently incubated through the W3C Web Machine Learning community group.
 
-When an AI Agent is active, it can discover these tools and call them programmatically with arguments as defined by a strict JSON Schema, via the `navigator.modelContext` API.
+When an AI Agent is active, it can discover these tools and call them programmatically with arguments as defined by a strict JSON Schema, via the `document.modelContext` API.
 
 ```ts
 // Example: Registering a simple WebMCP tool natively
-navigator.modelContext.registerTool({
+document.modelContext.registerTool({
     name: 'get_weather',
     description: 'Returns the current weather for a city',
     inputSchema: {
@@ -35,9 +35,11 @@ navigator.modelContext.registerTool({
             city: { type: 'string' }
         },
         required: ['city']
+    },
+    execute: async (params) => {
+        const response = await fetch(`/api/weather?city=${params.city}`);
+        return response.json();
     }
-}, async (params) => {
-    return fetch(`/api/weather?city=${params.city}`);
 });
 ```
 
@@ -117,7 +119,7 @@ The plugin dynamically reads your RxDB schema to assemble a prompt description a
 - `rxdb_query`: Run complex NoSQL queries against the local database.
 - `rxdb_count`: Count the number of documents matching a specific query.
 - `rxdb_changes`: Fetch the replication changestream since a given checkpoint. Deleted documents are returned with `_deleted: true`.
-- `rxdb_wait_changes`: Listen to live UI updates by pausing until a matching document changes occurs.
+- `rxdb_wait_changes`: Listen to live UI updates by pausing until a document of the collection is written.
 
 **Write Operations**:
 - `rxdb_insert`: Insert new documents into the local collection.
@@ -187,7 +189,7 @@ await myDatabase.addCollections({
 Finally, activate WebMCP on the whole database or specific collections:
 
 ```ts
-// Expose all collections in the DB to WebMCP (Read-only by default)
+// Expose all collections in the DB to WebMCP
 myDatabase.registerWebMCP();
 
 // Or expose only a specific collection:
@@ -218,9 +220,9 @@ This skips registering `rxdb_insert`, `rxdb_upsert`, and `rxdb_delete` tools.
 
 #### `awaitReplicationsInSync` (default: `true`)
 
-Because [replications](./replication.md) pull remote data into the local RxDB asynchronously, an AI Agent's query might miss data if a replication is still catching up. By default, WebMCP query invocations await (`awaitInSync()`) all running replications for that collection before returning the query results.
+Because [replications](./replication.md) pull remote data into the local RxDB asynchronously, an AI Agent's query might miss data if a replication is still catching up. By default, all WebMCP tools except `rxdb_wait_changes` await (`awaitInSync()`) all running replications for that collection before they run.
 
-Set this to `false` if you want to allow queries without waiting for replication to be in sync.
+Set this to `false` if you want to allow tool calls without waiting for replication to be in sync.
 
 ```ts
 myDatabase.registerWebMCP({
@@ -350,7 +352,7 @@ APIs and behaviors are subject to change as the official <a href="https://webmac
 <FaqItem question="How to mix the RxDB WebMCP with own WebMCP tools?">
 
     <div>
-        You can easily mix the RxDB WebMCP tools with your own tools. Since <code>myDatabase.registerWebMCP()</code> internally just calls <code>navigator.modelContext.registerTool()</code>, you can simply call this native method yourself to register any additional tools that interact with your frontend logic, external APIs, or other non-database components.
+        You can easily mix the RxDB WebMCP tools with your own tools. Since <code>myDatabase.registerWebMCP()</code> internally just calls <code>document.modelContext.registerTool()</code>, you can simply call this native method yourself to register any additional tools that interact with your frontend logic, external APIs, or other non-database components.
     </div>
 
 </FaqItem>
