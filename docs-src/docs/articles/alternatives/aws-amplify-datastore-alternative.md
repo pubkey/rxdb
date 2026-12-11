@@ -222,82 +222,55 @@ Both projects are under active development. As of December 10, 2026, [Amplify](h
 
 ### Replicating with AWS AppSync via GraphQL
 
-If your existing backend is AWS AppSync, RxDB can replicate with it directly through a [custom replication](../../replication.md) whose pull and push handlers call the AppSync GraphQL API. You keep AppSync as your sync backend but replace the DataStore client with RxDB:
+If your existing backend is AWS AppSync, RxDB can replicate with it directly using the [GraphQL replication plugin](../../replication-graphql.md). You keep AppSync as your sync backend but replace the DataStore client with RxDB:
 
 ```ts
-import { replicateRxCollection } from 'rxdb/plugins/replication';
+import { replicateGraphQL } from 'rxdb/plugins/replication-graphql';
 
-async function appSync(query: string, variables: object) {
-    const response = await fetch(
-        'https://your-appsync-endpoint.appsync-api.us-east-1.amazonaws.com' +
-        '/graphql',
-        {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-api-key': 'your-api-key'
-            },
-            body: JSON.stringify({ query, variables })
-        }
-    );
-    const result = await response.json();
-    if (result.errors) {
-        throw result.errors;
-    }
-    return result.data;
-}
-
-const replicationState = replicateRxCollection({
+const replicationState = await replicateGraphQL({
     collection: db.todos,
     replicationIdentifier: 'todos-appsync',
-    live: true,
+    url: {
+        http:
+            'https://your-appsync-endpoint.appsync-api.us-east-1.amazonaws.com' +
+            '/graphql'
+    },
+    headers: {
+        'x-api-key': 'your-api-key'
+    },
     pull: {
-        async handler(checkpoint, batchSize) {
-            /**
-             * AppSync returns the changes in pages and in no particular
-             * order, so read all pages before the checkpoint moves on.
-             */
-            const documents = [];
-            let nextToken = null;
-            let startedAt;
-            do {
-                const data = await appSync(`
-                    query SyncTodos(
-                        $lastSync: AWSTimestamp, $nextToken: String, $limit: Int
-                    ) {
-                        syncTodos(
-                            lastSync: $lastSync, nextToken: $nextToken, limit: $limit
-                        ) {
-                            items { id name done dueAt priority _deleted }
-                            nextToken
-                            startedAt
-                        }
+        queryBuilder: (checkpoint, limit) => ({
+            query: `
+                query SyncTodos($lastSync: AWSTimestamp, $limit: Int) {
+                    syncTodos(lastSync: $lastSync, limit: $limit) {
+                        items { id name done priority _deleted _lastChangedAt }
+                        nextToken
                     }
-                `, {
-                    lastSync: checkpoint?.lastSync ?? 0,
-                    nextToken,
-                    limit: batchSize
-                });
-                documents.push(...data.syncTodos.items);
-                nextToken = data.syncTodos.nextToken;
-                startedAt = startedAt ?? data.syncTodos.startedAt;
-            } while (nextToken);
-            return { documents, checkpoint: { lastSync: startedAt } };
+                }
+            `,
+            variables: {
+                lastSync: checkpoint?.updatedAt ?? 0,
+                limit
+            }
+        }),
+        responseModifier: (response) => {
+            return {
+                documents: response.data.syncTodos.items,
+                checkpoint: { updatedAt: Date.now() }
+            };
         }
     },
     push: {
-        async handler(rows) {
-            for (const row of rows) {
-                await appSync(`
-                    mutation CreateOrUpdateTodo($input: CreateTodoInput!) {
-                        createTodo(input: $input) { id }
-                    }
-                `, { input: row.newDocumentState });
-            }
-            // createTodo returns the written todo and no conflicts
-            return [];
-        }
-    }
+        queryBuilder: (rows) => ({
+            query: `
+                mutation CreateOrUpdateTodo($input: CreateTodoInput!) {
+                    createTodo(input: $input) { id name done priority }
+                }
+            `,
+            variables: { input: rows[0].newDocumentState }
+        })
+    },
+    live: true
 });
 ```
 
@@ -514,7 +487,7 @@ db.todos.find({ selector: { done: false } }).$.subscribe(todos => {
 });
 ```
 
-The backend can remain AppSync during migration. Point the RxDB replication at the same AppSync endpoint and the data keeps flowing while you replace the client layer.
+The backend can remain AppSync during migration. Point the RxDB GraphQL replication plugin at the same AppSync endpoint and the data keeps flowing while you replace the client layer.
 
 <MigrationAgentPrompt
     from="AWS Amplify DataStore"
