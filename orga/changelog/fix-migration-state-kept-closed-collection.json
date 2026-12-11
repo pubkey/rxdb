@@ -3,8 +3,8 @@
     "text": "FIX the schema migration plugin kept every closed or removed collection with a schema version above 0 in memory while the database stayed open, through an `onClose` handler of the database and the list of `RxDatabase.migrationStates()`",
     "links": [
         {
-            "url": "https://github.com/pubkey/rxdb/pull/TODO",
-            "linkText": "#TODO"
+            "url": "https://github.com/pubkey/rxdb/pull/10181",
+            "linkText": "#10181"
         }
     ],
     "priority": 5
