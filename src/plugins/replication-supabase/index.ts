@@ -203,6 +203,25 @@ export function replicateSupabase<RxDocType>(
                 // modified field will be set server-side
                 delete toRow[modifiedField];
 
+                /**
+                 * PostgREST only updates the columns that are in the body,
+                 * so a field that was removed from the document
+                 * must be sent as null to clear the column.
+                 */
+                Object.keys(collection.schema.jsonSchema.properties).forEach(key => {
+                    if (
+                        toRow[key] === undefined &&
+                        key !== modifiedField &&
+                        key !== deletedField &&
+                        key !== '_deleted' &&
+                        key !== '_meta' &&
+                        key !== '_attachments' &&
+                        key !== '_rev'
+                    ) {
+                        toRow[key] = null;
+                    }
+                });
+
                 let query = options.client
                     .from(options.tableName)
                     .update(toRow);
