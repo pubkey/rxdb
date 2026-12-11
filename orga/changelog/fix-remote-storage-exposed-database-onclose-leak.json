@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX remote storage that exposes an RxDatabase kept one `onClose` handler of the exposed collection or database for every client connection after the client was closed",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10121",
+            "linkText": "#10121"
+        }
+    ],
+    "priority": 3
+}

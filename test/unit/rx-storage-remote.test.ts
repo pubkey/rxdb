@@ -220,6 +220,54 @@ describe('rx-storage-remote.test.ts', () => {
             );
             await mustSettle(clientDb.close());
         });
+        it('should not keep an onClose handler of the exposed RxDatabase for each closed client', async () => {
+            const serverDb = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage(),
+                multiInstance: false
+            });
+            await serverDb.addCollections({ humans: { schema: schemas.human } });
+            const onCloseCountBefore = [serverDb.onClose.length, serverDb.humans.onClose.length];
+
+            const toRemote$ = new Subject<MessageToRemote>();
+            const fromRemote$ = new Subject<MessageFromRemote>();
+            exposeRxStorageRemote({
+                database: serverDb,
+                messages$: toRemote$.asObservable(),
+                send(msg) {
+                    fromRemote$.next(msg);
+                }
+            });
+            for (let i = 0; i < 3; i++) {
+                const clientDb = await createRxDatabase({
+                    name: randomToken(10),
+                    storage: wrappedValidateAjvStorage({
+                        storage: getRxStorageRemote({
+                            identifier: randomToken(10),
+                            mode: 'storage',
+                            messageChannelCreator: () => Promise.resolve({
+                                messages$: fromRemote$.asObservable(),
+                                send(msg) {
+                                    toRemote$.next(msg);
+                                },
+                                close: () => Promise.resolve()
+                            })
+                        })
+                    }),
+                    multiInstance: false
+                });
+                await clientDb.addCollections({ humans: { schema: schemas.human } });
+                await clientDb.humans.insert(schemaObjects.humanData());
+                await clientDb.close();
+            }
+
+            assert.deepStrictEqual(
+                [serverDb.onClose.length, serverDb.humans.onClose.length],
+                onCloseCountBefore
+            );
+            assert.strictEqual(await serverDb.humans.count().exec(), 3);
+            await serverDb.close();
+        });
     });
     describe('close() in parallel to a create of another connection', () => {
         it('should give a usable instance to a client that opens the collection while another client closes it', async () => {
