@@ -1,5 +1,6 @@
 import { filter, Subscription } from 'rxjs';
 import type {
+    BulkWriteRow,
     RxStorageInstance,
     RxStorageInstanceCreationParams
 } from '../../types/index.d.ts';
@@ -8,7 +9,11 @@ import {
     ensureNotFalsy,
     RXDB_VERSION
 } from '../../plugins/utils/index.ts';
-import { createAnswer, createErrorAnswer } from './storage-remote-helpers.ts';
+import {
+    createAnswer,
+    createErrorAnswer,
+    getAttachmentDigests
+} from './storage-remote-helpers.ts';
 import type {
     MessageFromRemote,
     MessageToRemote,
@@ -308,6 +313,21 @@ export function exposeRxStorageRemote(settings: RxStorageRemoteExposeSettings): 
                             message.params[0],
                             message.params[1]
                         );
+                    } else if (message.method === 'bulkWrite') {
+                        const rows: BulkWriteRow<any>[] = message.params[0];
+                        const digestsBefore = rows.map(row => getAttachmentDigests(row));
+                        result = await storageInstance.bulkWrite(rows, message.params[1]);
+                        const changedAttachmentDigests: [number, string, string][] = [];
+                        rows.forEach((row, rowIndex) => {
+                            Object.entries(getAttachmentDigests(row)).forEach(([attachmentId, digest]) => {
+                                if (digestsBefore[rowIndex][attachmentId] !== digest) {
+                                    changedAttachmentDigests.push([rowIndex, attachmentId, digest]);
+                                }
+                            });
+                        });
+                        if (changedAttachmentDigests.length > 0) {
+                            result = Object.assign({}, result, { changedAttachmentDigests });
+                        }
                     } else {
                         result = await (storageInstance as any)[message.method](
                             message.params[0],

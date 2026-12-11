@@ -1,8 +1,9 @@
 import type {
+    BulkWriteRow,
     RxError,
     RxTypeError
 } from '../../types/index.d.ts';
-import { errorToPlainJson } from '../../plugins/utils/index.ts';
+import { errorToPlainJson, setOwnProperty } from '../../plugins/utils/index.ts';
 import type {
     MessageFromRemote,
     MessageToRemote
@@ -30,4 +31,12 @@ export function createAnswer(
         method: msg.method,
         return: ret
     };
+}
+
+export function getAttachmentDigests(row: BulkWriteRow<any>): { [attachmentId: string]: string; } {
+    const ret: { [attachmentId: string]: string; } = {};
+    Object.entries(row.document._attachments || {}).forEach(([attachmentId, attachment]) => {
+        setOwnProperty(ret, attachmentId, (attachment as any).digest);
+    });
+    return ret;
 }

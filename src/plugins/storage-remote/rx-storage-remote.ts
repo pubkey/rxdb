@@ -20,8 +20,10 @@ import type {
 } from '../../types/index.d.ts';
 import {
     RXDB_VERSION,
+    ensureNotFalsy,
     randomToken
 } from '../../plugins/utils/index.ts';
+import { getPrimaryFieldOfPrimaryKey } from '../../rx-schema-helper.ts';
 import type {
     MessageFromRemote,
     MessageToRemote,
@@ -247,11 +249,29 @@ export class RxStorageInstanceRemote<RxDocType> implements RxStorageInstance<RxD
             return getMessageReturn(response);
         }
     }
-    bulkWrite(
+    async bulkWrite(
         documentWrites: BulkWriteRow<RxDocType>[],
         context: string
     ): Promise<RxStorageBulkWriteResponse<RxDocType>> {
-        return this.requestRemote('bulkWrite', [documentWrites, context]);
+        const result: RxStorageBulkWriteResponse<RxDocType> & {
+            changedAttachmentDigests?: [number, string, string][];
+        } = await this.requestRemote('bulkWrite', [documentWrites, context]);
+        /**
+         * The caller builds the state of the written documents from its own rows,
+         * so the digests that the remote storage has changed must be set on them.
+         */
+        (result.changedAttachmentDigests || []).forEach(([rowIndex, attachmentId, digest]) => {
+            documentWrites[rowIndex].document._attachments[attachmentId].digest = digest;
+        });
+        if (result.error.length > 0) {
+            const primaryPath = getPrimaryFieldOfPrimaryKey(this.schema.primaryKey);
+            const writeRowByDocumentId = new Map<string, BulkWriteRow<RxDocType>>();
+            documentWrites.forEach(row => writeRowByDocumentId.set(row.document[primaryPath] as string, row));
+            result.error.forEach(error => {
+                error.writeRow = ensureNotFalsy(writeRowByDocumentId.get(error.documentId));
+            });
+        }
+        return { error: result.error };
     }
     findDocumentsById(ids: string[], deleted: boolean): Promise<RxDocumentData<RxDocType>[]> {
         return this.requestRemote('findDocumentsById', [ids, deleted]);
