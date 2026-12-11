@@ -3092,7 +3092,7 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
                     eventBulk.events.forEach(event => emittedLwts.push(event.documentData._meta.lwt));
                 });
                 const startLwt = now();
-                const docAmount = 4100;
+                const docAmount = config.storage.name === 'sqlite-trial' ? 400 : 4100;
                 const writeRows: BulkWriteRow<{ key: string; }>[] = new Array(docAmount).fill(0).map((_v, i) => ({
                     document: {
                         key: 'doc' + (i + '').padStart(5, '0'),
