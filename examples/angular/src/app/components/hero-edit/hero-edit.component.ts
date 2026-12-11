@@ -15,10 +15,7 @@ import {
     skip
 } from 'rxjs/operators';
 import { RxHeroDocument } from '../../RxDB';
-import {
-    ensureNotFalsy,
-    RxError
-} from 'rxdb';
+import type { RxError } from 'rxdb';
 import { MatCard, MatCardHeader, MatCardAvatar, MatCardTitle, MatCardSubtitle, MatCardContent } from '@angular/material/card';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatError } from '@angular/material/form-field';
@@ -75,7 +72,10 @@ export class HeroEditDialogComponent implements OnInit {
             await this.data.hero.incrementalPatch({ hp: this.formValue });
             this.dialogRef.close();
         } catch (err) {
-            const errorMessage = ensureNotFalsy((err as RxError).parameters.errors)[0].message;
+            const writeError = (err as RxError).parameters?.writeError;
+            const errorMessage = writeError && writeError.status === 422 ?
+                writeError.validationErrors[0].message :
+                (err as Error).message;
             console.log('error: ' + errorMessage);
             console.dir(err);
             this.error = errorMessage;
