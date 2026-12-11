@@ -426,7 +426,7 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
              * called with more documents than what the batchSize limits.
              */
             const writeBatches = batchArray(writeRowsArray, state.input.pushBatchSize);
-            let hasNotSentBatch = false;
+            const notSentDocIds = new Set<string>();
             await Promise.all(
                 writeBatches.map(async (writeBatch) => {
 
@@ -443,12 +443,14 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
                             })
                         );
                     }
-                    writeBatch.forEach(row => {
-                        writeRowsBeforeMasterWrite[(row.newDocumentState as any)[state.primaryPath]] = flatClone(row);
+                    const batchDocIds = writeBatch.map(row => {
+                        const docId: string = (row.newDocumentState as any)[state.primaryPath];
+                        writeRowsBeforeMasterWrite[docId] = flatClone(row);
+                        return docId;
                     });
                     const masterWriteResult = await replicationHandler.masterWrite(writeBatch);
                     if (masterWriteResult === MASTER_WRITE_NOT_SENT) {
-                        hasNotSentBatch = true;
+                        batchDocIds.forEach(docId => notSentDocIds.add(docId));
                         return;
                     }
                     masterWriteResult.forEach(conflictDoc => {
@@ -459,29 +461,33 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
                 })
             );
 
-            /**
-             * Check for the canceled state and for not sent batches
-             * before marking documents as successfully pushed.
-             * When the replication is paused during a push retry,
-             * masterWrite() returns MASTER_WRITE_NOT_SENT because no documents
-             * were actually sent.
-             * Without this check the meta instance and the checkpoint would
-             * be updated, causing the documents to never be retried on resume.
-             * The documents are put back into the non-persisted list so that
-             * a later cycle, which stores a checkpoint behind them, pushes them too.
-             */
-            if (
-                hasNotSentBatch ||
-                state.events.canceled.getValue()
-            ) {
+            if (state.events.canceled.getValue()) {
                 nonPersistedFromMaster.docs = Object.assign(upDocsById, nonPersistedFromMaster.docs);
                 return false;
+            }
+
+            /**
+             * When the replication is paused during a push retry,
+             * masterWrite() returns MASTER_WRITE_NOT_SENT for the batches
+             * that were not sent. Only the documents of these batches
+             * must not be marked as pushed. They are put back into the
+             * non-persisted list and no checkpoint is stored in this cycle,
+             * so that a later cycle, which stores a checkpoint behind them, pushes them too.
+             * The documents of the other batches have reached the master
+             * and are processed like in every other cycle.
+             */
+            if (notSentDocIds.size > 0) {
+                const notSentDocs: ById<RxDocumentData<RxDocType>> = Object.create(null);
+                notSentDocIds.forEach(docId => {
+                    notSentDocs[docId] = upDocsById[docId];
+                });
+                nonPersistedFromMaster.docs = Object.assign(notSentDocs, nonPersistedFromMaster.docs);
             }
 
             const useWriteRowsToMeta: BulkWriteRow<RxStorageReplicationMeta<RxDocType, any>>[] = [];
 
             writeRowsToMasterIds.forEach(docId => {
-                if (!conflictIds.has(docId)) {
+                if (!conflictIds.has(docId) && !notSentDocIds.has(docId)) {
                     /**
                      * Skip the processed.up emission for rows that were
                      * filtered out by the replicationHandler.masterWrite()
@@ -620,7 +626,9 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
              * but to ensure order on parallel checkpoint writes,
              * we have to use a queue.
              */
-            rememberCheckpointBeforeReturn();
+            if (notSentDocIds.size === 0) {
+                rememberCheckpointBeforeReturn();
+            }
 
             return hadConflictWrites;
         }).catch(unhandledError => {
