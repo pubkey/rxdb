@@ -1119,7 +1119,7 @@ describe(testContext + ' (implementation: ' + config.storage.name + ')', () => {
             const inserted = (await masterInstance.findDocumentsById([insertData.passportId], true))[0];
             await waitUntil(() => emitted.length === 1);
 
-            const writes: Promise<any>[] = [];
+            const writeErrors: number[] = [];
             let previous = inserted;
             for (let i = 0; i < 5; i++) {
                 const updated = Object.assign(clone(previous), {
@@ -1127,7 +1127,8 @@ describe(testContext + ' (implementation: ' + config.storage.name + ')', () => {
                     _rev: createRevision(randomToken(10), previous),
                     _meta: { lwt: now() }
                 });
-                writes.push(masterInstance.bulkWrite([{ previous, document: updated }], testContext));
+                const result = await masterInstance.bulkWrite([{ previous, document: updated }], testContext);
+                writeErrors.push(result.error.length);
                 previous = updated;
             }
             const withoutAttachment = Object.assign(clone(previous), {
@@ -1136,9 +1137,9 @@ describe(testContext + ' (implementation: ' + config.storage.name + ')', () => {
                 _rev: createRevision(randomToken(10), previous),
                 _meta: { lwt: now() }
             });
-            writes.push(masterInstance.bulkWrite([{ previous, document: withoutAttachment }], testContext));
-            const results = await Promise.all(writes);
-            assert.deepStrictEqual(results.map(r => r.error.length), [0, 0, 0, 0, 0, 0]);
+            const lastResult = await masterInstance.bulkWrite([{ previous, document: withoutAttachment }], testContext);
+            writeErrors.push(lastResult.error.length);
+            assert.deepStrictEqual(writeErrors, [0, 0, 0, 0, 0, 0]);
 
             await waitUntil(() => errors.length > 0 || emitted.some(d => d.age === withoutAttachment.age));
             assert.deepStrictEqual(errors.map(err => err.message), []);
