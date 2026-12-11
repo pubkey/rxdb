@@ -117,6 +117,7 @@ export function replicateAppwrite<RxDocType>(
     } : undefined;
 
     const replicationPrimitivesPush: ReplicationPushOptions<RxDocType> | undefined = options.push ? {
+        ...options.push,
         async handler(
             rows: RxReplicationWriteToMasterRow<RxDocType>[]
         ) {
