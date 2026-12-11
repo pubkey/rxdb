@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX Supabase replication push failed when the `deletedField` option was set, because the `_deleted` field was sent to the server and used in the update filter",
+    "links": [],
+    "priority": 5
+}
