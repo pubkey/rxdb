@@ -984,6 +984,70 @@ addRxPlugin(RxDBJsonDumpPlugin);
                 await state2.collection.database.close();
                 await freshState.collection.database.remove();
             });
+            it('should not lose a set() whose operation id was deleted by the cleanup of another instance during the write', async () => {
+                type CounterState = {
+                    [key: string]: number;
+                };
+                const storage = useSchemaValidator ? wrappedValidateAjvStorage({
+                    storage: config.storage.getStorage()
+                }) : config.storage.getStorage();
+                const databaseName = randomToken(10);
+                const openState = async (cleanupPolicy: Partial<RxCleanupPolicy>) => {
+                    const database = await createRxDatabase({
+                        name: databaseName,
+                        storage,
+                        multiInstance: true,
+                        ignoreDuplicate: true,
+                        cleanupPolicy
+                    });
+                    return database.addState<CounterState>();
+                };
+                const stateA = await openState({
+                    awaitReplicationsInSync: false,
+                    minimumCollectionAge: 0,
+                    runEach: 0,
+                    waitForLeadership: false
+                });
+                const stateB = await openState({
+                    minimumCollectionAge: 1000 * 60 * 60,
+                    waitForLeadership: false
+                });
+
+                /**
+                 * The write of B has picked its operation id
+                 * and waits in a hook, like a slow tab,
+                 * while A writes operations with the same ids
+                 * and the cleanup of A merges and deletes them.
+                 */
+                let releaseB = () => { };
+                const bReleased = new Promise<void>(res => releaseB = res);
+                let bWaits = false;
+                stateB.collection.preInsert(async () => {
+                    bWaits = true;
+                    await bReleased;
+                }, false);
+                const setB = stateB.set('b', () => 1);
+                await waitUntil(() => bWaits);
+
+                const expected: CounterState = {};
+                for (let i = 0; i < 7; i++) {
+                    await stateA.set('a' + i, () => i);
+                    expected['a' + i] = i;
+                }
+                await waitUntil(async () => {
+                    const docs = await stateA.collection.find().exec();
+                    return docs.length === 1;
+                });
+                releaseB();
+                await setB;
+                expected.b = 1;
+
+                await stateA.collection.database.close();
+                await stateB.collection.database.close();
+                const freshState = await openState({});
+                assert.deepStrictEqual(freshState.get(), expected);
+                await freshState.collection.database.remove();
+            });
         });
         describe('replication', () => {
             if (!config.storage.hasReplication) {

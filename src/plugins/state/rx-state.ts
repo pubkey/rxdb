@@ -33,7 +33,8 @@ import {
     clone,
     randomToken,
     deepEqual,
-    getFromMapOrCreate
+    getFromMapOrCreate,
+    getHeightOfRevision
 } from '../utils/index.ts';
 import {
     RX_STATE_COLLECTION_SCHEMA,
@@ -290,7 +291,7 @@ export class RxStateBase<T, Reactivity = unknown> {
                     }
                     useWrites = validWrites;
                     if (ops.length > 0) {
-                        await this.collection.insert({
+                        const insertedDoc = await this.collection.insert({
                             id: nextId,
                             sId: this._instanceId,
                             ops
@@ -301,6 +302,16 @@ export class RxStateBase<T, Reactivity = unknown> {
                          * never remove it from the set.
                          */
                         this._mergedAhead.delete(nextId);
+                        /**
+                         * The insert has replaced an operations document that the cleanup
+                         * of another instance has deleted. Its operations are part of a
+                         * merged operation with a higher id, which would overwrite this write,
+                         * so the write must run again on top of the newer operations.
+                         */
+                        if (getHeightOfRevision(insertedDoc.revision) > 1) {
+                            await this._mergeMissingOperations();
+                            continue;
+                        }
                         /**
                          * When a newer operation was merged during the insert,
                          * the state already contains this write

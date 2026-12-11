@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxState.set()` was lost when its operation id was deleted by the cleanup of another instance (for example another browser tab) while the write was running",
+    "links": [],
+    "priority": 6
+}
