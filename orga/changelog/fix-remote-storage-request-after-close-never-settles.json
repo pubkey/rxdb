@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX calls on a closed remote storage instance never settled, for example `RxAttachment.getData()` after the database was closed. They now reject with the error `RM3`",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10164",
+            "linkText": "#10164"
+        }
+    ],
     "priority": 3
 }
