@@ -212,12 +212,12 @@ const todos = await db.todos.find().exec();
 const report = await db.todos.findOne({ selector: { name: 'Write report' } }).exec();
 
 // update
-const doc = await db.todos.findOne({ selector: { id: 'todo2' } }).exec();
-await doc.update({ $set: { done: true } });
+const reportDoc = await db.todos.findOne('todo2').exec();
+await reportDoc.patch({ done: true });
 
 // delete
-const doc = await db.todos.findOne({ selector: { id: 'todo3' } }).exec();
-await doc.remove();
+const dentistDoc = await db.todos.findOne('todo3').exec();
+await dentistDoc.remove();
 ```
 
 </Steps>

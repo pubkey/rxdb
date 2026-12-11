@@ -131,7 +131,7 @@ const todo1 = await db.todos.findOne({ selector: { name: 'Learn RxDB' } }).exec(
 
 // update
 const doc = await db.todos.findOne({ selector: { name: 'Buy groceries' } }).exec();
-await doc.update({ $set: { note: 'Milk, eggs, bread, butter' } });
+await doc.patch({ note: 'Milk, eggs, bread, butter' });
 
 // delete
 const kitchenDoc = await db.todos
