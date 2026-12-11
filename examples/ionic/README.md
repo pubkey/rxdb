@@ -15,10 +15,12 @@ The app uses:
 ## Try it out in the browser
 
 1. Clone the whole [RxDB repo](https://github.com/pubkey/rxdb)
-2. Go to this folder `cd examples/ionic`
-3. Run `npm install`
-4. Run `npm run dev`
-5. Open [http://localhost:8100/](http://localhost:8100/)
+2. Go into the project `cd rxdb`
+3. Run `npm install && npm run build`
+4. Go to this folder `cd examples/ionic`
+5. Run `npm install`
+6. Run `npm run dev`
+7. Open [http://localhost:8100/](http://localhost:8100/)
 
 ## Run it on Android or iOS
 
