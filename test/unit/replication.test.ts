@@ -4854,7 +4854,7 @@ describe('replication.test.ts', () => {
     });
     describe('push-only', () => {
         it('replicateAppwrite() must use the push.batchSize and push.modifier options', async () => {
-            const { localCollection } = await getTestCollections({ local: 3, remote: 0 });
+            const { localCollection, remoteCollection } = await getTestCollections({ local: 3, remote: 0 });
 
             const serverDocs = new Map<string, any>();
             const listedIdAmounts: number[] = [];
@@ -4926,6 +4926,7 @@ describe('replication.test.ts', () => {
             assert.deepStrictEqual(listedIdAmounts, [1, 1, 1]);
 
             await localCollection.database.close();
+            await remoteCollection.database.close();
         });
         it('should stop the replication when the push modifier throws', async () => {
             const { localCollection, remoteCollection } = await getTestCollections({ local: 2, remote: 0 });
