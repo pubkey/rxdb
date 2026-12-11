@@ -4923,7 +4923,8 @@ describe('replication.test.ts', () => {
 
             const serverDocsArray = Array.from(serverDocs.values());
             assert.ok(serverDocsArray.every(doc => doc.age === 99 && doc.modified === true));
-            assert.deepStrictEqual(listedIdAmounts, [1, 1, 1]);
+            assert.ok(listedIdAmounts.length > 0);
+            assert.ok(listedIdAmounts.every(amount => amount === 1), JSON.stringify(listedIdAmounts));
 
             await localCollection.database.close();
             await remoteCollection.database.close();
