@@ -173,6 +173,7 @@ async function run() {
     if (doSync()) {
         heroesList.innerHTML = 'Start replication..';
         const replicationState = replicateGraphQL({
+            replicationIdentifier: 'my-graphql-replication',
             collection: db.hero,
             url: syncUrls,
             headers: {

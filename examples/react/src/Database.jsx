@@ -88,6 +88,7 @@ const _create = async () => {
         const url = syncURL + colName + '/';
         console.log('url: ' + url);
         const replicationState = replicateCouchDB({
+            replicationIdentifier: 'my-couchdb-replication-' + colName,
             collection: db[colName],
             url,
             live: true,
