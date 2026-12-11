@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the backup plugin kept every finished and canceled backup state in memory until the database was closed",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10174",
+            "linkText": "#10174"
+        }
+    ],
+    "priority": 5
+}
