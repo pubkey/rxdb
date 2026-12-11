@@ -3143,6 +3143,21 @@ describe('rx-collection.test.ts', () => {
 
                 c.database.close();
             });
+            it('changing the returned Map must not change the results of later calls', async () => {
+                const c = await humansCollection.create(3);
+                const ids = (await c.find().exec()).map(d => d.primary);
+
+                const first = await c.findByIds(ids).exec();
+                first.delete(ids[0]);
+                first.clear();
+
+                const second = await c.findByIds(ids).exec();
+                assert.deepStrictEqual(Array.from(second.keys()).sort(), ids.slice(0).sort());
+                const emitted = await firstValueFrom(c.findByIds(ids).$);
+                assert.strictEqual(emitted.size, 3);
+
+                await c.database.close();
+            });
             it('should find the documents when they are not in the docCache', async () => {
                 const c = await humansCollection.create(5);
                 const docs = await c.find().exec();
