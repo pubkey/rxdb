@@ -12,6 +12,7 @@ import {
     randomToken
 } from '../../plugins/core/index.mjs';
 import { RxDBLocalDocumentsPlugin } from '../../plugins/local-documents/index.mjs';
+import { RxDBStatePlugin } from '../../plugins/state/index.mjs';
 import {
     wrappedValidateAjvStandaloneStorage,
     getStandaloneValidationSchema
@@ -105,6 +106,20 @@ describe('validate-ajv-standalone.test.ts', () => {
         await collections.human.insertLocal('foo', { bar: 2 });
         const localDoc = await collections.human.getLocal<{ bar: number; }>('foo');
         assert.strictEqual(localDoc?.get('bar'), 2);
+        await db.close();
+    });
+    it('should not require a validator for the internal RxState collection', async () => {
+        addRxPlugin(RxDBStatePlugin);
+        const db = await createRxDatabase({
+            name: randomToken(10),
+            storage: wrappedValidateAjvStandaloneStorage({
+                storage: config.storage.getPerformanceStorage().storage,
+                validatorBySchemaHash: await compileValidators([schemas.human])
+            })
+        });
+        const state = await db.addState();
+        await state.set('foo', () => 'bar');
+        assert.strictEqual(state.get('foo'), 'bar');
         await db.close();
     });
     describe('multiple schemas', () => {
