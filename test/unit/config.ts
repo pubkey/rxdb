@@ -302,7 +302,7 @@ export function getStorage(storageKey: string): RxTestStorage {
         case 'denokv':
             return {
                 name: storageKey,
-                getStorage: () => wrappedValidateAjvStorage({ storage: getRxStorageDenoKV() as any }),
+                getStorage: () => wrappedValidateAjvStorage({ storage: getRxStorageDenoKV() }),
                 getPerformanceStorage() {
                     return {
                         description: 'denokv',
