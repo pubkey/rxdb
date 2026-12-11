@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX dev-mode error message `QU14` said a slow count() query 'is now allowed' instead of 'is not allowed', and the docs links of `QU5`, `QU14`, `QU16`, `S1` and the primary key errors pointed to non-existing pages or anchors",
+    "links": [],
+    "priority": 2
+}
