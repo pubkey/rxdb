@@ -16,7 +16,7 @@ Attachments are binary data files that can be attachment to an `RxDocument`, lik
 Using attachments instead of adding the data to the normal document, ensures that you still have a good **performance** when querying and writing documents, even when a big amount of data, like an image file has to be stored.
 
 - You can store string, binary files, images and whatever you want side by side with your documents.
-- Deleted documents automatically loose all their attachments data.
+- Deleted documents automatically lose all their attachments data.
 - Not all [replication](./replication.md) plugins support the replication of attachments.
 - Attachments can be stored [encrypted](./encryption.md).
 
@@ -262,7 +262,7 @@ This option works with `upsert()`, `bulkUpsert()`, and `incrementalUpsert()`.
 
 ## Attachment compression {#attachment-compression}
 
-Storing many attachments can be a problem when the disc space of the device is exceeded.
+Storing many attachments can be a problem when the disk space of the device is exceeded.
 Therefore it can make sense to compress the attachments before storing them in the [RxStorage](./rx-storage.md).
 With the `attachments-compression` plugin you can compress the attachments data on write and decompress it on reads.
 This happens internally and will not change how you use the API. The compression is run with the [Compression Streams API](https://developer.mozilla.org/en-US/docs/Web/API/Compression_Streams_API) which is only supported on [newer browsers](https://caniuse.com/?search=compressionstream).
