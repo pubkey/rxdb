@@ -6,7 +6,9 @@ import {
     fillWithDefaultSettings,
     categorizeBulkWriteRows,
     getPrimaryFieldOfPrimaryKey,
-    BulkWriteRow
+    BulkWriteRow,
+    wrapRxStorageInstance,
+    promiseWait
 } from '../../plugins/core/index.mjs';
 import {
     schemaObjects,
@@ -16,6 +18,7 @@ import {
     HumanDocumentType
 } from '../../plugins/test-utils/index.mjs';
 import assert from 'assert';
+import AsyncTestUtil from 'async-test-util';
 
 
 const testContext = 'rx-storage-helper.test.ts';
@@ -68,6 +71,57 @@ describe('rx-storage-helper.test.ts', () => {
 
             assert.ok(typeof time === 'number');
             instance.remove();
+        });
+    });
+    describe('wrapRxStorageInstance()', () => {
+        it('should emit the changeStream() events in write order when modifyFromStorage() takes a different time per document', async () => {
+            const schema = fillWithDefaultSettings(schemas.human);
+            const instance = await config.storage.getStorage().createStorageInstance<HumanDocumentType>({
+                databaseInstanceToken: randomToken(10),
+                databaseName: randomToken(10),
+                collectionName: randomToken(10),
+                schema,
+                options: {},
+                multiInstance: false,
+                devMode: true
+            });
+            const wrapped = wrapRxStorageInstance<HumanDocumentType>(
+                schema,
+                instance,
+                docData => docData as any,
+                async (docData) => {
+                    if (docData.firstName === 'slow') {
+                        await promiseWait(50);
+                    }
+                    return docData;
+                }
+            );
+            const emitted: string[] = [];
+            const sub = wrapped.changeStream().subscribe(bulk => {
+                bulk.events.forEach(event => emitted.push(event.documentId));
+            });
+
+            const ids = ['v0', 'v1', 'v2', 'v3'];
+            for (const id of ids) {
+                await instance.bulkWrite([{
+                    document: Object.assign(
+                        schemaObjects.humanData(id),
+                        {
+                            firstName: id === 'v0' || id === 'v1' ? 'slow' : 'fast',
+                            _deleted: false,
+                            _attachments: {},
+                            _rev: EXAMPLE_REVISION_1,
+                            _meta: { lwt: now() }
+                        }
+                    )
+                }], testContext);
+            }
+
+            await AsyncTestUtil.waitUntil(() => emitted.length === ids.length);
+            assert.deepStrictEqual(emitted, ids);
+
+            sub.unsubscribe();
+            await instance.remove();
         });
     });
 });
