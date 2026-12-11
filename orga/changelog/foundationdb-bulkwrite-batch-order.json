@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX FoundationDB RxStorage committed the write batches of one big `bulkWrite()` in parallel, so a batch with attachments could be committed after a later batch and the `changeStream()` events were emitted out of order",
+    "links": [],
+    "priority": 4
+}
