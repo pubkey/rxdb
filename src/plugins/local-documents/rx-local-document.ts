@@ -159,14 +159,6 @@ const RxLocalDocumentPrototype: any = {
     },
     get$(this: RxDocument, objPath: string) {
         objPath = 'data.' + objPath;
-
-        if (overwritable.isDevMode()) {
-            if (objPath.includes('.item.')) {
-                throw newRxError('LD3', {
-                    objPath
-                });
-            }
-        }
         return this.$
             .pipe(
                 map((localDocument: any) => localDocument._data),
