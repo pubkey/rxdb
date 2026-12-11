@@ -613,10 +613,6 @@ describe('replication-supabase.test.ts', function () {
             await replicationState.awaitInSync();
             assert.strictEqual((ensureNotFalsy((await getServerState())[0]) as any).age, null);
 
-            /**
-             * The next update must not run into a conflict
-             * because the server still has the removed value.
-             */
             await doc.getLatest().incrementalPatch({ firstName: 'Bob' });
             await replicationState.awaitInSync();
             const serverDoc = ensureNotFalsy((await getServerState())[0]) as any;
