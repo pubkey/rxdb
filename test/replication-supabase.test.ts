@@ -306,6 +306,57 @@ describe('replication-supabase.test.ts', function () {
 
             await collection.database.remove();
         });
+        it('should push inserts, updates and deletes with a custom deletedField', async () => {
+            const customTableName = 'humans_custom_deleted';
+            const { error: cleanError } = await supabase
+                .from(customTableName)
+                .delete()
+                .neq(primaryPath, 0);
+            if (cleanError) {
+                throw cleanError;
+            }
+            const collection = await humansCollection.createPrimary(0, undefined, false);
+            const replicationState = replicateSupabase<PrimaryHumanDocType>({
+                tableName: customTableName,
+                client: supabase,
+                replicationIdentifier: randomToken(10),
+                collection,
+                deletedField: 'deleted',
+                pull: {
+                    batchSize
+                },
+                push: {
+                    batchSize
+                }
+            });
+            ensureReplicationHasNoErrors(replicationState);
+
+            async function getServerRow() {
+                const { data, error } = await supabase
+                    .from(customTableName)
+                    .select('*')
+                    .eq(primaryPath, 'custom-deleted');
+                if (error) {
+                    throw error;
+                }
+                return ensureNotFalsy(data[0]);
+            }
+
+            const doc = await collection.insert(schemaObjects.humanData('custom-deleted', 1));
+            await replicationState.awaitInSync();
+            await doc.incrementalPatch({ firstName: 'updated' });
+            await replicationState.awaitInSync();
+            let serverRow = await getServerRow();
+            assert.strictEqual(serverRow.firstName, 'updated');
+            assert.strictEqual(serverRow.deleted, false);
+
+            await doc.getLatest().remove();
+            await replicationState.awaitInSync();
+            serverRow = await getServerRow();
+            assert.strictEqual(serverRow.deleted, true);
+
+            await collection.database.remove();
+        });
     });
     describe('conflict handling', () => {
         it('INSERT: should keep the master state as default conflict handler', async () => {
