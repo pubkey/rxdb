@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX the first local write after a schema migration whose strategy changed the data of an attachment was pushed with an assumed master state that contained the attachment data and the old length, which made the backend report a conflict and dropped the local change",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10131",
+            "linkText": "#10131"
+        }
+    ],
     "priority": 5
 }
