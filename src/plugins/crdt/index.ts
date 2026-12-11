@@ -10,6 +10,7 @@ import type {
     RxConflictHandlerInput,
     RxDocument,
     RxDocumentData,
+    RxStorageWriteErrorConflict,
     RxJsonSchema,
     RxPlugin,
     WithDeleted
@@ -193,7 +194,8 @@ export async function insertCRDT<RxDocType>(
     const result = await this.insert(insertData).catch(async (err: RxError) => {
         if (err.code === 'CONFLICT') {
             // was a conflict, update document instead of inserting
-            const doc = await this.findOne(err.parameters.id).exec(true);
+            const writeError = err.parameters.writeError as RxStorageWriteErrorConflict<RxDocType>;
+            const doc = this._docCache.getCachedRxDocument(writeError.documentInDb);
             return doc.updateCRDT(entry);
         } else {
             throw err;
