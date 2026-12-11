@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX `validate-ajv` rejected documents without an optional field whose name is a member of `Object.prototype`, like `constructor` or `valueOf`",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10125",
+            "linkText": "#10125"
+        }
+    ],
     "priority": 4
 }
