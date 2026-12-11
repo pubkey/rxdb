@@ -7,7 +7,7 @@ import type {
 } from '../../types/plugins/webmcp.d.ts';
 import { getFromMapOrCreate } from '../utils/index.ts';
 import { REPLICATION_STATE_BY_COLLECTION } from '../replication/index.ts';
-import { filter, take } from 'rxjs';
+import { filter, firstValueFrom, take } from 'rxjs';
 import { newRxError } from '../../rx-error.ts';
 import { getChangedDocumentsSince } from '../../rx-storage-helper.ts';
 
@@ -32,7 +32,18 @@ export function getWebMCPTargetFromCollection(collection: RxCollection<any>): We
             await Promise.all(
                 replicationStates.map(replicationState => {
                     if (!replicationState.isStopped()) {
-                        return replicationState.awaitInSync();
+                        /**
+                         * awaitInSync() of a replication that gets canceled
+                         * never resolves, so a canceled replication
+                         * must not block the tool call.
+                         */
+                        return Promise.race([
+                            replicationState.awaitInSync(),
+                            firstValueFrom(
+                                replicationState.canceled$.pipe(filter(canceled => !!canceled)),
+                                { defaultValue: true }
+                            )
+                        ]);
                     }
                 })
             );

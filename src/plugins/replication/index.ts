@@ -700,7 +700,10 @@ export class RxReplicationState<RxDocType, CheckpointType> {
             await awaitRxStorageReplicationInSync(ensureNotFalsy(this.internalReplicationState));
         }
 
-        if (this.isStopped() && !this.nonLiveRunFinished) {
+        if (
+            (this.stopRequested || this.isStopped()) &&
+            !this.nonLiveRunFinished
+        ) {
             return new Promise<true>(() => { });
         }
         return true;
@@ -859,6 +862,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
 
 
     async cancel() {
+        this.stopRequested = true;
         this.callOnStopRequested();
         this.startQueue = this.startQueue.catch(() => { }).then(async () => {
             await this._cancel(this.removeRequested);
@@ -877,6 +881,12 @@ export class RxReplicationState<RxDocType, CheckpointType> {
      * and was canceled automatically because of that.
      */
     private nonLiveRunFinished = false;
+
+    /**
+     * True as soon as cancel() or remove() was called,
+     * which is before isStopped() returns true.
+     */
+    private stopRequested = false;
 
     async _cancel(doNotClose = false): Promise<any> {
         if (this.isStopped()) {

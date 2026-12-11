@@ -14,9 +14,8 @@ export const DEFAULT_CLEANUP_POLICY: RxCleanupPolicy = {
 
 /**
  * Resolves when the replication is in sync or when it gets canceled.
- * awaitInSync() of a replication that is canceled before its
- * first sync never resolves, and a canceled replication
- * does not have to block the cleanup.
+ * awaitInSync() of a canceled or removed replication never resolves,
+ * and a canceled replication does not have to block the cleanup.
  */
 export function awaitReplicationInSyncOrCanceled(
     replicationState: RxReplicationState<any, any>
