@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `consistencyLevel` of the DenoKV RxStorage settings was required in the TypeScript types although the docs and the runtime treat it as optional with the default `'strong'`",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10185",
+            "linkText": "#10185"
+        }
+    ],
+    "priority": 2
+}

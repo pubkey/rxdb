@@ -1,7 +1,7 @@
 import type { RxDocumentData } from "../../types/index.d.ts";
 
 export type DenoKVSettings = {
-    consistencyLevel: "strong" | "eventual";
+    consistencyLevel?: "strong" | "eventual";
     openKvPath?: string;
     batchSize?: number;
 };
