@@ -98,6 +98,9 @@ app.get('/pull', async (req, res) => {
                     id: { $gt: id }
                 }
             ]
+        }, {
+            // the _id field of MongoDB is not part of the RxDB schema
+            projection: { _id: 0 }
         })
         .sort({updatedAt: 1, id: 1})
         .limit(parseInt(req.query.limit, 10)).toArray();
@@ -170,7 +173,8 @@ app.post('/push', async (req, res) => {
     for(const changeRow of changeRows){
         const realMasterState =
             await mongoCollection.findOne(
-                {id: changeRow.newDocumentState.id}
+                {id: changeRow.newDocumentState.id},
+                { projection: { _id: 0 } }
             );
         if(
             realMasterState && !changeRow.assumedMasterState ||

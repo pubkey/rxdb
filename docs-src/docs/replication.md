@@ -173,8 +173,7 @@ Instead of writing the handlers yourself, you can also use one of the replicatio
 
 For better performance, the replication runs only in one instance when RxDB is used in multiple browser tabs or Node.js processes.
 By setting `waitForLeadership: false` you can enforce that each tab runs its own replication cycles.
-If used in a multi instance setting, so when at database creation `multiInstance: false` was not set,
-you need to import the [leader election plugin](./leader-election.md) so that RxDB can know how many instances exist and which browser tab should run the replication.
+In a multi instance setting, so when at database creation `multiInstance: false` was not set, RxDB uses the [leader election plugin](./leader-election.md) to decide which browser tab runs the replication. `replicateRxCollection()` adds that plugin by itself, so you do not have to import it.
 
 ## Security
 
