@@ -4918,13 +4918,12 @@ describe('replication.test.ts', () => {
             assert.strictEqual(serverDocs.size, 3);
 
             const localDocs = await localCollection.find().exec();
-            await Promise.all(localDocs.map(doc => doc.incrementalPatch({ age: 99 })));
+            await Promise.all(localDocs.map(doc => doc.incrementalPatch({ age: 999 })));
             await runPush();
 
             const serverDocsArray = Array.from(serverDocs.values());
-            assert.ok(serverDocsArray.every(doc => doc.age === 99 && doc.modified === true));
-            assert.ok(listedIdAmounts.length > 0);
-            assert.ok(listedIdAmounts.every(amount => amount === 1), JSON.stringify(listedIdAmounts));
+            assert.ok(serverDocsArray.every(doc => doc.age === 999 && doc.modified === true));
+            assert.deepStrictEqual(listedIdAmounts, [1, 1, 1]);
 
             await localCollection.database.close();
             await remoteCollection.database.close();
