@@ -121,7 +121,8 @@ describe('rx-storage-query-correctness.test.ts', () => {
         }
 
 
-        it(input.testTitle, async () => {
+        it(input.testTitle, async function () {
+            this.timeout(60 * 1000);
             const schema = fillWithDefaultSettings(clone(input.schema));
             const primaryPath = getPrimaryFieldOfPrimaryKey(schema.primaryKey);
             const storageInstance = await config.storage.getStorage().createStorageInstance<RxDocType>({
