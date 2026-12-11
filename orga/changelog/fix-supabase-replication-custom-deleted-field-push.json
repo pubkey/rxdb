@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX Supabase replication push failed when the `deletedField` option was set, because the `_deleted` field was sent to the server and used in the update filter",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10163",
+            "linkText": "#10163"
+        }
+    ],
     "priority": 5
 }
