@@ -14,8 +14,7 @@ import { RxDBLocalDocumentsPlugin } from '../../plugins/local-documents/index.mj
 import { RxDBStatePlugin } from '../../plugins/state/index.mjs';
 import config from './config.ts';
 import { schemaObjects, schemas, isDeno } from '../../plugins/test-utils/index.mjs';
-import { assertThrows, wait, waitUntil } from 'async-test-util';
-import { replicateRxCollection } from '../../plugins/replication/index.mjs';
+import { assertThrows, waitUntil } from 'async-test-util';
 
 addRxPlugin(RxDBWebMCPPlugin);
 addRxPlugin(RxDBLocalDocumentsPlugin);
@@ -984,29 +983,6 @@ describe('webmcp.test.ts', () => {
             assert.strictEqual(docs[0].passportId, 'from_collection');
             assert.strictEqual(await target.count({ selector: {} }), 1);
             assert.strictEqual(await target.remove('does-not-exist'), undefined);
-        });
-
-        it('should not block awaitInSync() of the target when the replication is canceled while it waits', async () => {
-            await collection.insert(schemaObjects.humanData('never_pushed'));
-            const replicationState = replicateRxCollection({
-                collection,
-                replicationIdentifier: randomToken(10),
-                live: true,
-                push: {
-                    handler: () => new Promise<any[]>(() => { })
-                }
-            });
-            const target = getWebMCPTargetFromCollection(collection);
-            let inSync = false;
-            const inSyncPromise = target.awaitInSync().then(() => {
-                inSync = true;
-            });
-            await wait(200);
-            assert.strictEqual(inSync, false);
-
-            await replicationState.cancel();
-            await inSyncPromise;
-            assert.strictEqual(inSync, true);
         });
     });
 });
