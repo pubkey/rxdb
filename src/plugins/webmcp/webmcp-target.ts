@@ -10,6 +10,7 @@ import { REPLICATION_STATE_BY_COLLECTION } from '../replication/index.ts';
 import { filter, take } from 'rxjs';
 import { newRxError } from '../../rx-error.ts';
 import { getChangedDocumentsSince } from '../../rx-storage-helper.ts';
+import { awaitReplicationInSyncOrCanceled } from '../cleanup/cleanup-helper.ts';
 
 /**
  * Builds the target that runs the WebMCP tools directly
@@ -32,7 +33,7 @@ export function getWebMCPTargetFromCollection(collection: RxCollection<any>): We
             await Promise.all(
                 replicationStates.map(replicationState => {
                     if (!replicationState.isStopped()) {
-                        return replicationState.awaitInSync();
+                        return awaitReplicationInSyncOrCanceled(replicationState);
                     }
                 })
             );

@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX WebMCP tools never resolved when a replication of the collection was canceled while the tool waited for it to be in sync",
+    "links": [],
+    "priority": 5
+}

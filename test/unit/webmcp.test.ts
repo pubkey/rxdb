@@ -12,6 +12,7 @@ import {
 } from '../../plugins/webmcp/index.mjs';
 import { RxDBLocalDocumentsPlugin } from '../../plugins/local-documents/index.mjs';
 import { RxDBStatePlugin } from '../../plugins/state/index.mjs';
+import { replicateRxCollection } from '../../plugins/replication/index.mjs';
 import config from './config.ts';
 import { schemaObjects, schemas, isDeno } from '../../plugins/test-utils/index.mjs';
 import { assertThrows, waitUntil } from 'async-test-util';
@@ -933,6 +934,27 @@ describe('webmcp.test.ts', () => {
 
             sub1.unsubscribe();
             sub2.unsubscribe();
+        });
+
+        it('should not hang when a replication of the collection is canceled while a tool waits for it', async () => {
+            const modelContext = getTestModelContext();
+            collection.registerWebMCP({ modelContext });
+            const replicationState = replicateRxCollection({
+                collection,
+                replicationIdentifier: randomToken(10),
+                autoStart: false,
+                pull: {
+                    handler: () => Promise.resolve({ documents: [], checkpoint: null })
+                }
+            });
+            const queryTool: any = modelContext.tools.find((t: any) => t.name.startsWith('rxdb_query_'));
+            let settled = false;
+            queryTool.execute({ query: { selector: {} } }).then(
+                () => settled = true,
+                () => settled = true
+            );
+            await replicationState.cancel();
+            await waitUntil(() => settled, 2000);
         });
 
         it('should build a working target from an RxCollection', async () => {
