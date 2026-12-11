@@ -3,8 +3,8 @@
     "text": "FIX the dev-mode error message of `SC1` named `-` as an allowed character in field names",
     "links": [
         {
-            "url": "https://github.com/pubkey/rxdb/pull/TODO",
-            "linkText": "#TODO"
+            "url": "https://github.com/pubkey/rxdb/pull/10180",
+            "linkText": "#10180"
         }
     ],
     "priority": 2
