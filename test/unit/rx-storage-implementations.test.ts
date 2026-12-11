@@ -4146,6 +4146,57 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
 
                 await storageInstance.remove();
             });
+            it('should clean up all deleted documents when there are more than fit into one cleanup batch', async () => {
+                const storageInstance = await config.storage.getStorage().createStorageInstance<TestDocType>({
+                    databaseInstanceToken: randomToken(10),
+                    databaseName: randomToken(12),
+                    collectionName: randomToken(12),
+                    schema: getPseudoSchemaForVersion<TestDocType>(0, 'key'),
+                    options: {},
+                    multiInstance: false,
+                    devMode: true
+                });
+
+                const docCount = 150;
+                const insertRows = new Array(docCount).fill(0).map((_, idx) => ({
+                    document: {
+                        key: 'doc-' + idx,
+                        value: 'val-' + idx,
+                        _rev: EXAMPLE_REVISION_1,
+                        _deleted: false,
+                        _meta: {
+                            lwt: now()
+                        },
+                        _attachments: {}
+                    }
+                }));
+                await storageInstance.bulkWrite(insertRows, testContext);
+                const deleteRows = insertRows.map((row) => ({
+                    previous: row.document,
+                    document: Object.assign({}, row.document, {
+                        _rev: EXAMPLE_REVISION_2,
+                        _deleted: true,
+                        _meta: {
+                            lwt: now()
+                        }
+                    })
+                }));
+                const deleteResult = await storageInstance.bulkWrite(deleteRows, testContext);
+                assert.deepStrictEqual(deleteResult.error, []);
+
+                const maxDeletedLwt = Math.max(...deleteRows.map(row => row.document._meta.lwt));
+                await waitUntil(() => Date.now() > maxDeletedLwt);
+
+                while (!await storageInstance.cleanup(0)) { }
+
+                const remainingDocs = await storageInstance.findDocumentsById(
+                    insertRows.map(row => row.document.key),
+                    true
+                );
+                assert.strictEqual(remainingDocs.length, 0);
+
+                await storageInstance.remove();
+            });
             it('should at some time return true (when all docs are cleaned up)', async () => {
                 const storageInstance = await config.storage.getStorage().createStorageInstance<TestDocType>({
                     databaseInstanceToken: randomToken(10),

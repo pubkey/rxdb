@@ -291,19 +291,24 @@ export class RxStorageInstanceDenoKV<RxDocType> implements RxStorageInstance<
             ]
         );
         let noMoreUndeleted: boolean = true;
+        const batchSize = ensureNotFalsy(this.settings.batchSize);
 
         const range = kv.list({
             start: [this.keySpace, indexMeta.indexId, lowerBoundString],
             end: [this.keySpace, indexMeta.indexId, upperBoundString]
         }, {
             consistency: this.settings.consistencyLevel,
-            batchSize: this.settings.batchSize,
-            limit: this.settings.batchSize
+            batchSize,
+            limit: batchSize + 1
         });
 
         let rangeCount = 0;
         for await (const row of range) {
             rangeCount = rangeCount + 1;
+            if (rangeCount > batchSize) {
+                noMoreUndeleted = false;
+                break;
+            }
             const docId = row.value;
             const docDataResult = await kv.get([this.keySpace, DENOKV_DOCUMENT_ROOT_PATH, docId], this.kvOptions);
             if (!docDataResult.value) {
