@@ -183,7 +183,7 @@ const pipeline = await itemsCollection.addPipeline({
     batchSize: 10,
     handler: async (docs) => {
         await Promise.all(docs.map(async(doc) => {
-            const embedding = await getVectorFromText(doc.text);
+            const embedding = await getEmbeddingFromText(doc.text);
             await vectorCollection.upsert({
                 id: doc.primary,
                 embedding
@@ -249,9 +249,9 @@ const pipeline = await itemsCollection.addPipeline({
     batchSize: navigator.hardwareConcurrency, // one per CPU core
     handler: async (docs) => {
         await Promise.all(docs.map(async (doc, i) => {
-            const embedding = await getVectorFromTextWithWorker(doc.body);
+            const embedding = await getVectorFromTextWithWorker(doc.text);
             /* ... */
-        });
+        }));
     }
 });
 ```
@@ -383,11 +383,21 @@ To populate these index fields, we modify the [RxPipeline](../rx-pipeline.md) ha
 ```ts
 import { euclideanDistance } from 'rxdb/plugins/vector';
 const sampleVectors: number[][] = [/* the index vectors */];
+
+// fixed-length strings keep the index values sortable
+function indexNrToString(nr: number): string {
+    return nr.toFixed(8).padStart(10, '0');
+}
+
 const pipeline = await itemsCollection.addPipeline({
+    // a new identifier, so that all documents are processed again
+    identifier: 'my-embeddings-pipeline-indexed',
+    destination: vectorCollection,
+    batchSize: 10,
     handler: async (docs) => {
         await Promise.all(docs.map(async(doc) => {
-            const embedding = await getEmbedding(doc.text);
-            const docData = { id: doc.primary, embedding };
+            const embedding = await getEmbeddingFromText(doc.text);
+            const docData: any = { id: doc.primary, embedding };
             // calculate distance to all samples
             // and store them in the index fields
             new Array(5).fill(0).map((_, idx) => {
@@ -412,6 +422,7 @@ There are multiple ways to leverage indexes for faster queries. Here are two eff
 async function vectorSearchIndexSimilarity(searchEmbedding: number[]) {
     const docsPerIndexSide = 100;
     const candidates = new Set<RxDocument>();
+    let docReads = 0;
     await Promise.all(
         new Array(5).fill(0).map(async (_, i) => {
             const distanceToIndex = euclideanDistance(
@@ -439,6 +450,7 @@ async function vectorSearchIndexSimilarity(searchEmbedding: number[]) {
             ]);
             docsBefore.map(d => candidates.add(d));
             docsAfter.map(d => candidates.add(d));
+            docReads = docReads + docsBefore.length + docsAfter.length;
         })
     );
     const docsWithDistance = Array.from(candidates).map(doc => {
@@ -589,14 +601,17 @@ import { addRxPlugin } from 'rxdb';
 import { RxDBMigrationSchemaPlugin } from 'rxdb/plugins/migration-schema';
 addRxPlugin(RxDBMigrationSchemaPlugin);
 
-await myDatabase.addCollections({
-  vectors: {
+await db.addCollections({
+  vector: {
     schema: schemaV1,
     migrationStrategies: {
       1: async function(docData){
-        const embedding = await getEmbedding(docData.body);
+        const item = await db.items.findOne(docData.id).exec(true);
+        const embedding = await getEmbeddingFromText(item.text);
+        docData.embedding = embedding;
         new Array(5).fill(0).map((_, idx) => {
-            docData['idx' + idx] = euclideanDistance(mySampleVectors[idx], embedding);
+            const indexValue = euclideanDistance(sampleVectors[idx], embedding);
+            docData['idx' + idx] = indexNrToString(indexValue);
         });
         return docData;
       },

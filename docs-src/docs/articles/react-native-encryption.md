@@ -64,7 +64,7 @@ import {
 } from 'rxdb/plugins/encryption-crypto-js';
 import { RxDBAttachmentsPlugin } from 'rxdb/plugins/attachments';
 
-// needed for the encrypted attachments of the schema below
+// putAttachment() needs the attachments plugin
 addRxPlugin(RxDBAttachmentsPlugin);
 
 /*
