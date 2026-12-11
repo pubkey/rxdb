@@ -160,26 +160,30 @@ export async function replicateWithWebsocketServer<RxDocType, CheckpointType>(
                     filter((msg: WebsocketMessageResponseType) => msg.id === requestId)
                 ).subscribe((msg: WebsocketMessageResponseType) => finish(() => res(msg.result)))
             );
+            const rejectDisconnected = () => finish(() => rej(newRxError('RC_WEBSOCKET_DISCONNECTED', {
+                url: options.url,
+                collection: options.collection.name,
+                args: {
+                    method,
+                    id: requestId
+                }
+            })));
             subs.push(
-                websocketClient.connected$.subscribe((isConnected: boolean) => {
-                    /**
-                     * The socket can already be closing while connected$
-                     * still emits true. Then the request is not sent now
-                     * but after the next reconnect.
-                     */
-                    if (isConnected && !sent && wsClient.readyState === 1) {
-                        sent = true;
-                        wsClient.send(JSON.stringify(request));
-                    } else if (!isConnected && sent) {
-                        finish(() => rej(newRxError('RC_WEBSOCKET_DISCONNECTED', {
-                            url: options.url,
-                            collection: options.collection.name,
-                            args: {
-                                method,
-                                id: requestId
-                            }
-                        })));
-                    }
+                websocketClient.connected$.subscribe({
+                    next: (isConnected: boolean) => {
+                        /**
+                         * The socket can already be closing while connected$
+                         * still emits true. Then the request is not sent now
+                         * but after the next reconnect.
+                         */
+                        if (isConnected && !sent && wsClient.readyState === 1) {
+                            sent = true;
+                            wsClient.send(JSON.stringify(request));
+                        } else if (!isConnected && sent) {
+                            rejectDisconnected();
+                        }
+                    },
+                    complete: rejectDisconnected
                 })
             );
         });
@@ -242,5 +246,14 @@ export async function replicateWithWebsocketServer<RxDocType, CheckpointType>(
         closeSocket();
     });
     options.collection.onClose.push(closeSocket);
+    /**
+     * Closing the socket does not emit on connected$,
+     * so pending requests are rejected by completing it.
+     */
+    replicationState.canceled$.subscribe(canceled => {
+        if (canceled) {
+            websocketClient.connected$.complete();
+        }
+    });
     return replicationState;
 }
