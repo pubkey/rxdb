@@ -1,6 +1,6 @@
 import { RxReplicationWriteToMasterRow, WithDeletedAndAttachments } from '../../index.ts';
 import { newRxError, newRxFetchError } from '../../rx-error.ts';
-import { stripAllAttachmentDataForComparison } from '../../replication-protocol/helper.ts';
+import { addUnchangedAttachmentsData, stripAllAttachmentDataForComparison } from '../../replication-protocol/helper.ts';
 import { deepEqual, ensureNotFalsy } from '../utils/index.ts';
 import { fetchDocumentContents, getDocumentFiles, insertDocumentFiles, updateDocumentFiles } from './document-handling.ts';
 import { docIdFromFileName, DRIVE_MAX_BULK_SIZE, fillFileIfEtagMatches, getFileEtag } from './google-drive-helper.ts';
@@ -61,7 +61,10 @@ export async function fetchConflicts<RxDocType>(
             )) {
                 conflicts.push(ensureNotFalsy(fileContent));
             } else {
-                nonConflicts.push(row);
+                nonConflicts.push({
+                    ...row,
+                    newDocumentState: addUnchangedAttachmentsData(row.newDocumentState, fileContent)
+                });
             }
         } else if (fileContent) {
             conflicts.push(fileContent);
