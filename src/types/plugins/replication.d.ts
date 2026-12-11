@@ -173,3 +173,13 @@ export type ReplicationOptions<RxDocType, CheckpointType> = {
      */
     autoStart?: boolean;
 };
+
+/**
+ * Defines how awaitInSync() and awaitInitialReplication()
+ * behave when the replication is canceled or removed
+ * before the awaited state is reached.
+ * - 'resolve': the promise resolves
+ * - 'reject': the promise rejects with RC_CANCELED
+ * - 'pending': the promise never resolves
+ */
+export type ReplicationAwaitOnCancel = 'resolve' | 'reject' | 'pending';

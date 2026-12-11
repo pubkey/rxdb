@@ -890,6 +890,12 @@ export const ERROR_MESSAGES = {
         fix: 'Use pause() and start() to stop and resume a replication. To continue after cancel(), call replicateRxCollection() again with the same replicationIdentifier.',
         docs: 'https://rxdb.info/replication.html?console=errors&code=RC_START_CANCELED'
     },
+    RC_CANCELED: {
+        message: 'RxReplication was canceled or removed before awaitInSync() or awaitInitialReplication() was done',
+        cause: 'cancel() or remove() was called on this RxReplicationState, or its collection or database was closed, and the method was called with onCancel set to \'reject\'.',
+        fix: 'Do not cancel the replication while you await it, or use the onCancel parameter \'resolve\' or \'pending\'.',
+        docs: 'https://rxdb.info/rx-replication-state.html?console=errors&code=RC_CANCELED'
+    },
     RC_STREAM: {
         message: 'RxReplication pull stream$ threw an error - see .errors for more details',
         cause: 'The pull stream of the replication threw an error.',
