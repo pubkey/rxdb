@@ -1,6 +1,6 @@
 import type { RxCleanupPolicy, RxCollection } from '../../types/index.d.ts';
 import { PROMISE_RESOLVE_TRUE, getFromMapOrCreate } from '../../plugins/utils/index.ts';
-import { REPLICATION_STATE_BY_COLLECTION } from '../replication/index.ts';
+import { REPLICATION_STATE_BY_COLLECTION, getWaitingForLeadership } from '../replication/index.ts';
 import { DEFAULT_CLEANUP_POLICY, awaitReplicationInSyncOrCanceled } from './cleanup-helper.ts';
 import { runAsyncPluginHooks } from '../../hooks.ts';
 import { firstValueFrom, race } from 'rxjs';
@@ -53,7 +53,17 @@ export async function initialCleanupWait(collection: RxCollection, cleanupPolicy
     }
 
     if (collection.database.multiInstance && cleanupPolicy.waitForLeadership) {
-        await collection.database.waitForLeadership();
+        /**
+         * The leadership promise of a non-leader can stay pending forever,
+         * so the callback must be removable when the collection is closed.
+         */
+        await new Promise<void>(res => {
+            const waiting = getWaitingForLeadership(collection.database);
+            waiting.add(res);
+            collection.onClose.push(() => {
+                waiting.delete(res);
+            });
+        });
     }
 }
 
