@@ -66,9 +66,11 @@ Returns a `Promise` that resolves when:
 
 A canceled or removed replication is never in sync. The `onCancel` parameter defines what the promise does when you call [cancel()](#cancel) or [remove()](#remove) before or while you await it:
 
-- `'resolve'` (default): the promise resolves with `true`.
+- `'resolve'`: the promise resolves with `true`.
 - `'pending'`: the promise never resolves.
 - `'reject'`: the promise rejects with [`RC_CANCELED`](./errors.md#RC_CANCELED).
+
+When you do not set `onCancel`, the promise resolves with `true` when the initial replication was done before the cancel, although the replication is not in sync. Otherwise it never resolves.
 
 A non-live replication that has finished its run is canceled automatically afterwards. It stays in sync, so the promise resolves with every `onCancel` value.
 
@@ -80,7 +82,7 @@ await myRxReplicationState.awaitInSync('reject');
 ```
 
 :::note
-The default of `onCancel` will change from `'resolve'` to `'pending'` in the next major version.
+In the next major version, `awaitInSync()` without `onCancel` will behave like `'pending'`.
 :::
 
 :::warning

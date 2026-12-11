@@ -1440,13 +1440,17 @@ describe('replication.test.ts', () => {
                     pending: pendingResult
                 };
             }
-            const CANCELED_IN_SYNC = {
+            /**
+             * Without onCancel, awaitInSync() resolves when the initial
+             * replication was done before the cancel, otherwise it stays pending.
+             */
+            const CANCELED_AFTER_INITIAL = {
                 default: 'resolved',
                 resolve: 'resolved',
                 reject: 'rejected:RC_CANCELED',
                 pending: 'pending'
             };
-            const CANCELED_INITIAL = {
+            const CANCELED_BEFORE_INITIAL = {
                 default: 'pending',
                 resolve: 'resolved',
                 reject: 'rejected:RC_CANCELED',
@@ -1474,7 +1478,7 @@ describe('replication.test.ts', () => {
 
                     assert.deepStrictEqual(
                         await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
-                        CANCELED_IN_SYNC
+                        CANCELED_AFTER_INITIAL
                     );
                     assert.deepStrictEqual(
                         await getSettledByOnCancel(onCancel => replicationState.awaitInitialReplication(onCancel)),
@@ -1511,10 +1515,10 @@ describe('replication.test.ts', () => {
                     const awaitedBeforeStop = getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel));
                     await replicationState[stopMethod]();
 
-                    assert.deepStrictEqual(await awaitedBeforeStop, CANCELED_IN_SYNC);
+                    assert.deepStrictEqual(await awaitedBeforeStop, CANCELED_AFTER_INITIAL);
                     assert.deepStrictEqual(
                         await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
-                        CANCELED_IN_SYNC
+                        CANCELED_AFTER_INITIAL
                     );
 
                     await localCollection.database.close();
@@ -1534,14 +1538,14 @@ describe('replication.test.ts', () => {
                     await wait(50);
                     await replicationState[stopMethod]();
 
-                    assert.deepStrictEqual(await awaitedBeforeStop, CANCELED_INITIAL);
+                    assert.deepStrictEqual(await awaitedBeforeStop, CANCELED_BEFORE_INITIAL);
                     assert.deepStrictEqual(
                         await getSettledByOnCancel(onCancel => replicationState.awaitInitialReplication(onCancel)),
-                        CANCELED_INITIAL
+                        CANCELED_BEFORE_INITIAL
                     );
                     assert.deepStrictEqual(
                         await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
-                        CANCELED_IN_SYNC
+                        CANCELED_BEFORE_INITIAL
                     );
 
                     await localCollection.database.close();
@@ -1562,11 +1566,11 @@ describe('replication.test.ts', () => {
 
                     assert.deepStrictEqual(
                         await getSettledByOnCancel(onCancel => replicationState.awaitInitialReplication(onCancel)),
-                        CANCELED_INITIAL
+                        CANCELED_BEFORE_INITIAL
                     );
                     assert.deepStrictEqual(
                         await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
-                        CANCELED_IN_SYNC
+                        CANCELED_BEFORE_INITIAL
                     );
 
                     await localCollection.database.close();
@@ -1586,36 +1590,43 @@ describe('replication.test.ts', () => {
 
                     assert.deepStrictEqual(
                         await getSettledByOnCancel(onCancel => replicationState.awaitInitialReplication(onCancel)),
-                        CANCELED_INITIAL
+                        CANCELED_BEFORE_INITIAL
                     );
                     assert.deepStrictEqual(
                         await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
-                        CANCELED_IN_SYNC
+                        CANCELED_BEFORE_INITIAL
                     );
 
                     await localCollection.database.close();
                     await remoteCollection.database.close();
                 });
             });
-            it('should resolve awaitInSync() with every onCancel on a non-live replication that has finished its run', async () => {
-                const { localCollection, remoteCollection } = await getTestCollections({ local: 1, remote: 1 });
-                const replicationState = replicateRxCollection({
-                    collection: localCollection,
-                    replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
-                    live: false,
-                    pull: { handler: getPullHandler(remoteCollection) },
-                    push: { handler: getPushHandler(remoteCollection) }
+            (['cancel', 'remove'] as const).forEach(stopMethod => {
+                it('should resolve awaitInSync() with every onCancel on a non-live replication that has finished its run, also after ' + stopMethod + '()', async () => {
+                    const { localCollection, remoteCollection } = await getTestCollections({ local: 1, remote: 1 });
+                    const replicationState = replicateRxCollection({
+                        collection: localCollection,
+                        replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                        live: false,
+                        pull: { handler: getPullHandler(remoteCollection) },
+                        push: { handler: getPushHandler(remoteCollection) }
+                    });
+                    await replicationState.awaitInitialReplication();
+                    await waitUntil(() => replicationState.isStopped());
+
+                    assert.deepStrictEqual(
+                        await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
+                        ALL_RESOLVED
+                    );
+                    await replicationState[stopMethod]();
+                    assert.deepStrictEqual(
+                        await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
+                        ALL_RESOLVED
+                    );
+
+                    await localCollection.database.close();
+                    await remoteCollection.database.close();
                 });
-                await replicationState.awaitInitialReplication();
-                await waitUntil(() => replicationState.isStopped());
-
-                assert.deepStrictEqual(
-                    await getSettledByOnCancel(onCancel => replicationState.awaitInSync(onCancel)),
-                    ALL_RESOLVED
-                );
-
-                await localCollection.database.close();
-                await remoteCollection.database.close();
             });
         });
         describe('.awaitDocumentPushed()', () => {

@@ -14,7 +14,8 @@ import {
     Observable,
     share,
     Subject,
-    Subscription
+    Subscription,
+    take
 } from 'rxjs';
 import type {
     BulkWriteRow,
@@ -693,7 +694,8 @@ export class RxReplicationState<RxDocType, CheckpointType> {
         return new Promise<T>((resolve, reject) => {
             const isCanceled = () => this.stopRequested$.getValue() && !isReachedDespiteCancel();
             const sub = this.stopRequested$.pipe(
-                filter(stopRequested => stopRequested)
+                filter(stopRequested => stopRequested),
+                take(1)
             ).subscribe(() => {
                 if (!isCanceled()) {
                     return;
@@ -731,12 +733,14 @@ export class RxReplicationState<RxDocType, CheckpointType> {
      * - All local data is replicated with the remote
      * - No replication cycle is running or in retry-state
      *
-     * A canceled or removed replication is never in sync.
      * onCancel defines what happens when cancel() or remove()
      * is called before or while the promise is awaited:
-     * - 'resolve' (default): the promise resolves with true
+     * - 'resolve': the promise resolves with true
      * - 'pending': the promise never resolves
      * - 'reject': the promise rejects with RC_CANCELED
+     * Without onCancel, the promise resolves with true when the replication
+     * had finished its initial replication before it was canceled,
+     * otherwise it never resolves.
      * A non-live replication that has finished its run,
      * and was canceled automatically because of that, stays in sync.
      *
@@ -745,7 +749,10 @@ export class RxReplicationState<RxDocType, CheckpointType> {
      * so this promise will not resolve in the other tabs.
      * For multi-tab support you should set and observe a flag in a local document.
      */
-    awaitInSync(onCancel: ReplicationAwaitOnCancel = 'resolve'): Promise<true> {
+    awaitInSync(onCancel?: ReplicationAwaitOnCancel): Promise<true> {
+        if (!onCancel) {
+            return this.awaitInSyncState();
+        }
         return this.awaitUnlessCanceled<true>(
             this.awaitInSyncState(),
             () => this.nonLiveRunFinished,
