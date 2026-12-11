@@ -14,7 +14,8 @@ import {
     Observable,
     share,
     Subject,
-    Subscription
+    Subscription,
+    take
 } from 'rxjs';
 import type {
     BulkWriteRow,
@@ -22,6 +23,7 @@ import type {
     ReplicationPullHandlerResult,
     ReplicationPullOptions,
     ReplicationPushOptions,
+    ReplicationAwaitOnCancel,
     RxCollection,
     RxDocumentData,
     RxError,
@@ -597,6 +599,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
             if (!hasFinished) {
                 return;
             }
+            this.nonLiveRunFinished = true;
             await this._cancel();
         }
         this.callOnStart();
@@ -649,11 +652,80 @@ export class RxReplicationState<RxDocType, CheckpointType> {
         return this.isPaused() || this.isStopped();
     }
 
-    async awaitInitialReplication(): Promise<void> {
-        await this.startPromise;
-        return awaitRxStorageReplicationFirstInSync(
-            ensureNotFalsy(this.internalReplicationState)
+    /**
+     * Returns a promise that resolves when the initial replication is done.
+     * When the initial replication was done before the replication
+     * was canceled or removed, it resolves.
+     * Otherwise onCancel defines what happens on cancel() or remove():
+     * - 'pending' (default): the promise never resolves
+     * - 'resolve': the promise resolves
+     * - 'reject': the promise rejects with RC_CANCELED
+     */
+    awaitInitialReplication(onCancel: ReplicationAwaitOnCancel = 'pending'): Promise<void> {
+        return this.awaitUnlessCanceled(
+            (async () => {
+                await this.startPromise;
+                await awaitRxStorageReplicationFirstInSync(
+                    ensureNotFalsy(this.internalReplicationState)
+                );
+            })(),
+            () => {
+                const internalState = this.internalReplicationState;
+                return !!internalState &&
+                    internalState.firstSyncDone.down.getValue() &&
+                    internalState.firstSyncDone.up.getValue();
+            },
+            onCancel,
+            undefined
         );
+    }
+
+    /**
+     * Settles the promise of awaitInSync() and awaitInitialReplication()
+     * depending on onCancel when cancel() or remove() was called
+     * before the awaited state was reached.
+     */
+    private awaitUnlessCanceled<T>(
+        awaited: Promise<T>,
+        isReachedDespiteCancel: () => boolean,
+        onCancel: ReplicationAwaitOnCancel,
+        valueOnCancel: T
+    ): Promise<T> {
+        return new Promise<T>((resolve, reject) => {
+            const isCanceled = () => this.stopRequested$.getValue() && !isReachedDespiteCancel();
+            const sub = this.stopRequested$.pipe(
+                filter(stopRequested => stopRequested),
+                take(1)
+            ).subscribe(() => {
+                if (!isCanceled()) {
+                    return;
+                }
+                if (onCancel === 'resolve') {
+                    resolve(valueOnCancel);
+                } else if (onCancel === 'reject') {
+                    reject(newRxError('RC_CANCELED', {
+                        collection: this.collection.name,
+                        args: {
+                            replicationIdentifier: this.replicationIdentifier
+                        }
+                    }));
+                }
+            });
+            awaited.then(
+                value => {
+                    if (!isCanceled()) {
+                        sub.unsubscribe();
+                        resolve(value);
+                    }
+                },
+                error => {
+                    if (!isCanceled()) {
+                        sub.unsubscribe();
+                        reject(error);
+                    }
+                }
+            );
+        });
     }
 
     /**
@@ -661,12 +733,35 @@ export class RxReplicationState<RxDocType, CheckpointType> {
      * - All local data is replicated with the remote
      * - No replication cycle is running or in retry-state
      *
+     * onCancel defines what happens when cancel() or remove()
+     * is called before or while the promise is awaited:
+     * - 'resolve': the promise resolves with true
+     * - 'pending': the promise never resolves
+     * - 'reject': the promise rejects with RC_CANCELED
+     * Without onCancel, the promise resolves with true when the replication
+     * had finished its initial replication before it was canceled,
+     * otherwise it never resolves.
+     * A non-live replication that has finished its run,
+     * and was canceled automatically because of that, stays in sync.
+     *
      * WARNING: Using this function directly in a multi-tab browser application
      * is dangerous because only the leading instance will ever be replicated,
      * so this promise will not resolve in the other tabs.
      * For multi-tab support you should set and observe a flag in a local document.
      */
-    async awaitInSync(): Promise<true> {
+    awaitInSync(onCancel?: ReplicationAwaitOnCancel): Promise<true> {
+        if (!onCancel) {
+            return this.awaitInSyncState();
+        }
+        return this.awaitUnlessCanceled<true>(
+            this.awaitInSyncState(),
+            () => this.nonLiveRunFinished,
+            onCancel,
+            true
+        );
+    }
+
+    private async awaitInSyncState(): Promise<true> {
         await this.startPromise;
         await awaitRxStorageReplicationFirstInSync(ensureNotFalsy(this.internalReplicationState));
 
@@ -849,6 +944,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
 
 
     async cancel() {
+        this.stopRequested$.next(true);
         this.callOnStopRequested();
         this.startQueue = this.startQueue.catch(() => { }).then(async () => {
             await this._cancel(this.removeRequested);
@@ -861,6 +957,18 @@ export class RxReplicationState<RxDocType, CheckpointType> {
      * The meta instance must then stay open until remove() has deleted its data.
      */
     private removeRequested = false;
+
+    /**
+     * True when a non-live replication has finished its run
+     * and was canceled automatically because of that.
+     */
+    private nonLiveRunFinished = false;
+
+    /**
+     * True as soon as cancel() or remove() was called,
+     * which is before isStopped() returns true.
+     */
+    private stopRequested$ = new BehaviorSubject<boolean>(false);
 
     async _cancel(doNotClose = false): Promise<any> {
         if (this.isStopped()) {
