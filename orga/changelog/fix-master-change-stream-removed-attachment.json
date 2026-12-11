@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the change stream of `rxStorageInstanceToReplicationHandler()` errored with 'attachment does not exist' when a later write removed or replaced an attachment before the event was processed, which crashed the websocket replication server and stopped the live pull of WebRTC and websocket replications",
+    "links": [],
+    "priority": 5
+}
