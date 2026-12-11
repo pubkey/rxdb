@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX FoundationDB RxStorage could commit a later `bulkWrite()` before an earlier one that had to read attachment data first, so `getChangedDocumentsSince()` could miss a document",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10183",
+            "linkText": "#10183"
+        }
+    ],
+    "priority": 4
+}

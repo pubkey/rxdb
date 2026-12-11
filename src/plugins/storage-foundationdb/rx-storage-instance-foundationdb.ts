@@ -66,6 +66,7 @@ export class RxStorageInstanceFoundationDB<RxDocType> implements RxStorageInstan
 
     public closed?: Promise<void>;
     private changes$: Subject<EventBulk<RxStorageChangeEvent<RxDocumentData<RxDocType>>, RxStorageDefaultCheckpoint>> = new Subject();
+    private writeQueue: Promise<any> = PROMISE_RESOLVE_VOID;
 
     constructor(
         public readonly storage: RxStorageFoundationDB,
@@ -79,7 +80,16 @@ export class RxStorageInstanceFoundationDB<RxDocType> implements RxStorageInstan
         this.primaryPath = getPrimaryFieldOfPrimaryKey(this.schema.primaryKey);
     }
 
-    async bulkWrite(
+    bulkWrite(
+        documentWrites: BulkWriteRow<RxDocType>[],
+        context: string
+    ): Promise<RxStorageBulkWriteResponse<RxDocType>> {
+        const ret = this.writeQueue.then(() => this._bulkWrite(documentWrites, context));
+        this.writeQueue = ret.catch(() => { });
+        return ret;
+    }
+
+    private async _bulkWrite(
         documentWrites: BulkWriteRow<RxDocType>[],
         context: string
     ): Promise<RxStorageBulkWriteResponse<RxDocType>> {
