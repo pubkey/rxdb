@@ -216,11 +216,6 @@ export function rxStorageInstanceToReplicationHandler<RxDocType, MasterCheckpoin
                                      */
                                     undefined
                                 ).catch(async (err) => {
-                                    /**
-                                     * A later write can have removed or replaced the attachments
-                                     * before they are read here. That write is emitted later,
-                                     * so the outdated document state is left out.
-                                     */
                                     const [current] = await instance.findDocumentsById([event.documentId], true);
                                     if (current && current._rev !== event.documentData._rev) {
                                         return undefined;
