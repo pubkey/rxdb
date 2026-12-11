@@ -289,6 +289,7 @@ RxDB is a strong choice when you need one codebase across platforms, because it 
 
 - Start building with the [RxDB Quickstart](../quickstart.md).
 - Read how the [Sync Engine](../replication.md) replicates with any backend.
+- Follow a step by step guide: [How to Build a Local-First App with Sync](./how-to-build-local-first-app.md) for the web, or [How to Build an Offline-First React Native App with Sync](./offline-first-react-native-app.md) for mobile.
 - Learn why [offline-first](../offline-first.md) improves user experience and where it has [downsides](../downsides-of-offline-first.md).
 - Explore the [local-first movement](./local-first-future.md) and [zero-latency apps](./zero-latency-local-first.md).
 - Ask questions in the [RxDB Chat](/chat/) and leave a star ⭐ on [GitHub](/code/).

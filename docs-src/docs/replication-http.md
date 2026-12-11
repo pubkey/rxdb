@@ -24,6 +24,8 @@ In this tutorial we will implement a HTTP replication between an RxDB client and
 
 To create a compatible server for replication, we will start a server and implement the correct HTTP routes and replication handlers. We need a push-handler, a pull-handler and for the ongoing changes `pull.stream` we use **Server-Sent Events**.
 
+For a complete todo app that is built on such endpoints, with offline writes and conflict handling, read the guide [How to Build a Local-First App with Sync](./articles/how-to-build-local-first-app.md).
+
 ## Setup
 
 

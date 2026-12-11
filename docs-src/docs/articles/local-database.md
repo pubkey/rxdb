@@ -359,6 +359,7 @@ A **document-oriented database** such as RxDB stores data as [JSON documents](./
 ## Follow Up
 
 - Build a working local database in a few minutes with the [Quickstart Tutorial](../quickstart.md).
+- Add a sync server to the local database with the guide [How to Build a Local-First App with Sync](./how-to-build-local-first-app.md).
 - Read how a local database changes the architecture of an app in the [local-first](./local-first-future.md) article.
 - Compare RxDB with [other local database solutions](../alternatives.md) to find the fit for your requirements.
 - Check the code on [GitHub](/code/).
