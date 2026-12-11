@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX DenoKV RxStorage `cleanup()` returned `true` after purging one batch, so `RxCollection.cleanup()` kept deleted documents when there were more than `batchSize` of them",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10128",
+            "linkText": "#10128"
+        }
+    ],
+    "priority": 4
+}
