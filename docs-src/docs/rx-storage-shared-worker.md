@@ -45,8 +45,6 @@ import {
     createRxDatabase
 } from 'rxdb';
 import { getRxStorageSharedWorker } from 'rxdb-premium/plugins/storage-worker';
-import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
-
 
 const database = await createRxDatabase({
     name: 'mydatabase',

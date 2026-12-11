@@ -90,7 +90,6 @@ const loggingStorage = wrappedLoggerStorage({
         findDocumentsById: true,
         query: true,
         count: true,
-        info: true,
         getAttachmentData: true,
         getChangedDocumentsSince: true,
         cleanup: true,

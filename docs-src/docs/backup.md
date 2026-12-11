@@ -104,7 +104,9 @@ const subscription = backupState.writeEvents$
 
 ## error$
 
-When a backup run fails, for example because the backup directory is not accessible, the error is emitted on the `error$` Observable. A failed run does not stop the backup. The next run starts again from the last stored checkpoint, so the documents of the failed run are written again. When the initial backup run fails, `awaitInitialBackup()` rejects with the same error.
+When a backup run fails, for example because a document file cannot be written, the error is emitted on the `error$` Observable. A failed run does not stop the backup. The next run starts again from the last stored checkpoint, so the documents of the failed run are written again. When the initial backup run fails, `awaitInitialBackup()` rejects with the same error.
+
+Notice that `backup()` prepares the backup directory and its meta file synchronously before the first run starts. When the directory cannot be created or is not accessible, `backup()` throws directly and nothing is emitted on `error$`.
 
 ```ts
 const subscription = backupState.error$
