@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `isRxDatabaseFirstTimeInstantiated()` threw a `TypeError` instead of the startup error of the database, for example [`DB1`](https://rxdb.info/errors.html#DB1) when the database was opened with another password",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10126",
+            "linkText": "#10126"
+        }
+    ],
+    "priority": 3
+}
