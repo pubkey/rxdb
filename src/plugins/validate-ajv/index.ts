@@ -29,7 +29,8 @@ export function createAjv(options: Options = {}): Ajv {
          * so the division result of a valid value like 19.99 / 0.01
          * is not an exact integer. Ajv compares it with this precision instead.
          */
-        multipleOfPrecision: 6
+        multipleOfPrecision: 6,
+        ownProperties: true
     }, options));
     ret.addKeyword('version');
     ret.addKeyword('keyCompression');

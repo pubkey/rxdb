@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `validate-ajv` rejected documents without an optional field whose name is a member of `Object.prototype`, like `constructor` or `valueOf`",
+    "links": [],
+    "priority": 4
+}
