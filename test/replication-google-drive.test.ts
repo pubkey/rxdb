@@ -1221,6 +1221,49 @@ describe('replication-google-drive.test.ts', function () {
             );
             await state.close();
         });
+        it('should not cause unhandled rejections when sending signaling messages fails', async () => {
+            const unhandled: any[] = [];
+            const onUnhandled = (err: any) => unhandled.push(err);
+            process.on('unhandledRejection', onUnhandled);
+
+            const offlinePort = await getPort();
+            const offlineServer = startServer(offlinePort);
+            if (!offlineServer.listening) {
+                await new Promise(res => offlineServer.once('listening', res));
+            }
+            const offlineOptions = Object.assign({}, options, {
+                apiEndpoint: 'http://localhost:' + offlinePort
+            });
+            const initData = await initDriveStructure(offlineOptions);
+
+            /**
+             * A sender id that is bigger than every session id,
+             * so the new state is the initiator and sends a signal to it.
+             */
+            const otherSenderId = 'z'.repeat(13);
+            await insertMultipartFile(
+                offlineOptions,
+                initData.signalingFolderId,
+                otherSenderId + '_1794000000000_' + randomToken(12) + '.json',
+                { i: 'exist' }
+            );
+
+            const state = new SignalingState(offlineOptions, initData, { wrtc, config: { iceServers: [] } });
+            const sub = state.resync$.subscribe(() => {
+                offlineServer.close();
+                offlineServer.closeAllConnections();
+            });
+            await waitUntil(() => state.peerBySenderId.has(otherSenderId));
+
+            const stateWhileOffline = new SignalingState(offlineOptions, initData, { wrtc });
+            await wait(1000);
+
+            sub.unsubscribe();
+            state.close();
+            stateWhileOffline.close();
+            process.off('unhandledRejection', onUnhandled);
+            assert.deepStrictEqual(unhandled.map(err => String(err)), []);
+        });
         it('should not read new messages on visibilitychange after close()', async () => {
             const g: any = globalThis;
             const hadWindow = Object.prototype.hasOwnProperty.call(g, 'window');

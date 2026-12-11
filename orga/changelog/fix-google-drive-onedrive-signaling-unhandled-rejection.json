@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX Google Drive and OneDrive replication caused unhandled promise rejections that crash Node.js and Electron when a WebRTC signaling message could not be sent, for example while the network is down",
+    "links": [],
+    "priority": 5
+}
