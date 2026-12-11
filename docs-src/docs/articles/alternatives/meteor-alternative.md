@@ -166,7 +166,7 @@ import { useRxData } from 'rxdb-hooks';
 
 function TodoList() {
     const { result: todos, isFetching } = useRxData('todos', collection =>
-        collection.find().sort({ dueAt: 'asc' })
+        collection.find({ sort: [{ dueAt: 'asc' }] })
     );
 
     if (isFetching) return <p>Loading...</p>;
@@ -185,8 +185,7 @@ function TodoList() {
 
 ```ts
 const subscription = myDatabase.todos
-    .find()
-    .sort({ dueAt: 'asc' })
+    .find({ sort: [{ dueAt: 'asc' }] })
     .$
     .subscribe(todos => {
         renderTodos(todos);
@@ -264,8 +263,10 @@ RxDB's reactive system is built on [RxJS](https://rxjs.dev), which is one of the
 ```ts
 // Subscribe to all todos assigned to a specific person
 const aliceTodos$ = myDatabase.todos
-    .find({ selector: { 'assignee.name': 'Alice' } })
-    .sort({ dueAt: 'asc' })
+    .find({
+        selector: { 'assignee.name': 'Alice' },
+        sort: [{ dueAt: 'asc' }]
+    })
     .$;
 
 aliceTodos$.subscribe(todos => {
@@ -428,7 +429,7 @@ await myDatabase.todos.insert({
 });
 
 // Subscribe to all todos reactively
-myDatabase.todos.find().sort({ dueAt: 'asc' }).$.subscribe(todos => {
+myDatabase.todos.find({ sort: [{ dueAt: 'asc' }] }).$.subscribe(todos => {
     console.log('Current todos:', todos.map(t => t.name));
 });
 ```

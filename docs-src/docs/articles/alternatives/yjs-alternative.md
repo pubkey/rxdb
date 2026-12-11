@@ -118,8 +118,10 @@ await myDatabase.todos.insert({
 });
 
 const openTodos$ = myDatabase.todos
-  .find({ selector: { done: false } })
-  .sort({ dueAt: 'asc' })
+  .find({
+    selector: { done: false },
+    sort: [{ dueAt: 'asc' }]
+  })
   .$;
 
 openTodos$.subscribe(todos => {

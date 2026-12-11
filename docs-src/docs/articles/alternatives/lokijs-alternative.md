@@ -97,9 +97,9 @@ await db.todos.insert({
 });
 
 // Observe a live query: the subscription fires on every change
-const query = db.todos
-  .find()
-  .sort({ dueAt: 'asc' });
+const query = db.todos.find({
+  sort: [{ dueAt: 'asc' }]
+});
 
 query.$.subscribe(todos => {
   console.log('current todos:', todos.map(t => t.name));
