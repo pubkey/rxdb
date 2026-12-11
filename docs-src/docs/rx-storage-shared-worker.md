@@ -99,7 +99,7 @@ const database = await createRxDatabase({
              * file from node_modules/rxdb-premium/dist/workers
              * is reachable from the webserver.
              */
-            workerInput: '/indexeddb.shared-worker.js'
+            workerInput: '/indexeddb.worker.js'
         }
     )
 });

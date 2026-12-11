@@ -91,7 +91,8 @@ const database = await createRxDatabase({
     storage: getRxStorageWorker(
         {
             /**
-             * Path to where the copied file from node_modules/rxdb/dist/workers
+             * Path where the copied file from
+             * node_modules/rxdb-premium/dist/workers
              * is reachable from the webserver.
              */
             workerInput: '/indexeddb.worker.js'
