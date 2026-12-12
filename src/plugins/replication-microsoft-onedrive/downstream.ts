@@ -65,28 +65,34 @@ export async function fetchChangesFiles(
 
     url += params.toString();
 
-    const res = await fetch(url, {
-        headers: {
-            Authorization: `Bearer ${oneDriveState.authToken}`,
-        },
-    });
-
-    if (!res.ok) {
-        throw await newRxFetchError(res);
-    }
-
-    const data: { value: OneDriveItem[] } = await res.json();
-
-    let files = data.value || [];
-    if (checkpoint) {
-        files = files.filter(file => {
-            if (file.lastModifiedDateTime === checkpoint.lastModifiedDateTime) {
-                // If it's the exact same time, check if we already processed it
-                const docId = docIdFromFileName(file.name);
-                return !(checkpoint as any).docIdsWithSameModifiedTime?.includes(docId);
-            }
-            return true;
+    let files: OneDriveItem[] = [];
+    let nextUrl: string | undefined = url;
+    while (nextUrl && files.length < batchSize) {
+        const res = await fetch(nextUrl, {
+            headers: {
+                Authorization: `Bearer ${oneDriveState.authToken}`,
+            },
         });
+
+        if (!res.ok) {
+            throw await newRxFetchError(res);
+        }
+
+        const data: { value: OneDriveItem[], '@odata.nextLink'?: string } = await res.json();
+
+        let pageFiles = data.value || [];
+        if (checkpoint) {
+            pageFiles = pageFiles.filter(file => {
+                if (file.lastModifiedDateTime === checkpoint.lastModifiedDateTime) {
+                    // If it's the exact same time, check if we already processed it
+                    const docId = docIdFromFileName(file.name);
+                    return !(checkpoint as any).docIdsWithSameModifiedTime?.includes(docId);
+                }
+                return true;
+            });
+        }
+        files = files.concat(pageFiles);
+        nextUrl = data['@odata.nextLink'];
     }
 
     files = files.slice(0, batchSize);

@@ -707,6 +707,58 @@ describe('replication-google-drive.test.ts', function () {
                 assert.strictEqual(changesAfterUpdate.documents.length, 1, 'one more change after update');
             });
         });
+        it('fetchChanges() should iterate over more documents with the same modifiedTime than fit into one page', async () => {
+            const insertAmount = 10;
+            const docs = new Array(insertAmount).fill(0).map((_, i) => schemaObjects.humanData('doc-' + i));
+            await insertDocumentFiles(
+                options,
+                options.initData,
+                PRIMARY_PATH,
+                docs
+            );
+            const docFiles = await getDocumentFiles(
+                options,
+                options.initData,
+                docs.map(d => d.passportId)
+            );
+            const sameModifiedTime = new Date().toISOString();
+            for (const file of docFiles.files) {
+                const res = await fetch(options.apiEndpoint + '/drive/v3/files/' + file.id, {
+                    method: 'PATCH',
+                    headers: {
+                        Authorization: 'Bearer ' + options.authToken,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ modifiedTime: sameModifiedTime })
+                });
+                assert.ok(res.ok);
+            }
+
+            let lastCheckpoint: GoogleDriveCheckpointType | undefined;
+            let pulled: HumanDocumentType[] = [];
+            let c = 0;
+            while (true) {
+                c++;
+                if (c > insertAmount * 2) {
+                    throw new Error('circuit breaker');
+                }
+                const changesResult = await fetchChanges<HumanDocumentType>(
+                    options,
+                    options.initData,
+                    lastCheckpoint,
+                    1
+                );
+                if (changesResult.documents.length === 0) {
+                    break;
+                }
+                pulled = pulled.concat(changesResult.documents);
+                lastCheckpoint = changesResult.checkpoint;
+            }
+            assert.deepStrictEqual(
+                pulled.map(d => d.passportId).sort(),
+                docs.map(d => d.passportId).sort()
+            );
+        });
 
     });
     describe('upstream', () => {
