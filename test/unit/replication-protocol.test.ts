@@ -12,6 +12,7 @@ import {
     MangoQuery,
     RxConflictHandler,
     RxDocumentData,
+    WithDeleted,
     RxStorageInstance,
     RxStorageInstanceReplicationState,
     awaitRxStorageReplicationIdle,
@@ -1146,6 +1147,53 @@ describe(testContext + ' (implementation: ' + config.storage.name + ')', () => {
             const last = ensureNotFalsy(emitted[emitted.length - 1]);
             assert.strictEqual(last.age, withoutAttachment.age);
             assert.deepStrictEqual(last._attachments, {});
+
+            sub.unsubscribe();
+            await masterInstance.remove();
+        });
+        it('masterChangeStream$ must not error when the emitted document was purged before its attachments were read', async () => {
+            const masterInstance = await createRxStorageInstance(1, undefined, undefined, true);
+            const replicationHandler = rxStorageInstanceToReplicationHandler(masterInstance, THROWING_CONFLICT_HANDLER, randomToken(10));
+            const emitted: WithDeleted<HumanDocumentType>[] = [];
+            const errors: any[] = [];
+            const sub = replicationHandler.masterChangeStream$.subscribe({
+                next: ev => {
+                    if (ev !== 'RESYNC') {
+                        emitted.push(...ev.documents);
+                    }
+                },
+                error: err => errors.push(err)
+            });
+
+            const inserted = getDocData({
+                _attachments: {
+                    'a.txt': await getAttachmentWriteData()
+                }
+            });
+            const updated = Object.assign(clone(inserted), {
+                age: ensureNotFalsy(inserted.age) + 1,
+                _rev: createRevision(randomToken(10), inserted),
+                _meta: { lwt: now() }
+            });
+            const deleted = Object.assign(clone(updated), {
+                _deleted: true,
+                _attachments: {},
+                _rev: createRevision(randomToken(10), updated),
+                _meta: { lwt: now() }
+            });
+
+            const results = await Promise.all([
+                masterInstance.bulkWrite([{ document: inserted }], testContext),
+                masterInstance.bulkWrite([{ previous: inserted, document: updated }], testContext),
+                masterInstance.bulkWrite([{ previous: updated, document: deleted }], testContext),
+                masterInstance.cleanup(0)
+            ]);
+            assert.deepStrictEqual(results.slice(0, 3).map(r => (r as any).error.length), [0, 0, 0]);
+            const [afterCleanup] = await masterInstance.findDocumentsById([inserted.passportId], true);
+            assert.strictEqual(afterCleanup, undefined);
+
+            await waitUntil(() => errors.length > 0 || emitted.some(d => d._deleted));
+            assert.deepStrictEqual(errors.map(err => err.message), []);
 
             sub.unsubscribe();
             await masterInstance.remove();

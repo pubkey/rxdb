@@ -230,7 +230,7 @@ export async function replicateWebRTC<RxDocType, PeerType>(
                                 });
                             }
                         }),
-                        retry({ delay: 0 })
+                        retry()
                     ).subscribe((ev: any) => {
                         sendToPeer(peer, {
                             id: 'masterChangeStream$',

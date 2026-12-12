@@ -142,7 +142,7 @@ export function startWebsocketServer(options: WebsocketServerOptions): Websocket
                     const changeStreamSub = handler.masterChangeStream$.pipe(
                         concatMap(ev => serializeAttachmentsOfPullResult(ev)),
                         tap({ error: () => sendStreamResult('RESYNC') }),
-                        retry({ delay: 0 })
+                        retry()
                     ).subscribe(sendStreamResult);
                     onCloseHandlers.push(() => changeStreamSub.unsubscribe());
                     return;

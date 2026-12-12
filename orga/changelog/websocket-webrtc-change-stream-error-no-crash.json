@@ -1,6 +1,6 @@
 {
     "$schema": "./schema.json",
-    "text": "FIX the websocket replication server and the WebRTC replication crashed the Node.js process with an uncaught error when the change stream of the served collection errored for one connection, for example with `attachment does not exist` when a document was purged before its change event was processed. The change stream is now subscribed again and the client gets a `RESYNC`. The WebRTC replication also emits the error on `error$` of the pool",
+    "text": "FIX `masterChangeStream$` of `rxStorageInstanceToReplicationHandler()` errored with `attachment does not exist` when a document with attachments was purged by the cleanup before its change event was processed. Also the websocket replication server and the WebRTC replication no longer crash the Node.js process when the change stream of the served collection errors. The change stream is subscribed again, the client gets a `RESYNC`, and the WebRTC replication emits the error on `error$` of the pool",
     "links": [],
     "priority": 5
 }
