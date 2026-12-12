@@ -8,9 +8,11 @@ import {
     ensureNotFalsy,
     RxError,
     addRxPlugin,
-    createBlob
+    createBlob,
+    clone
 } from '../../plugins/core/index.mjs';
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
+import { wrappedAttachmentsCompressionStorage } from '../../plugins/attachments-compression/index.mjs';
 import { nextPort } from '../helper/port-manager.ts';
 
 import {
@@ -41,7 +43,9 @@ import {
     humansCollection,
     isFastMode,
     isDeno,
-    isNode
+    isNode,
+    schemas,
+    HumanDocumentType
 } from '../../plugins/test-utils/index.mjs';
 import { randomString, wait, waitUntil } from 'async-test-util';
 import { Subject } from 'rxjs';
@@ -363,6 +367,71 @@ describe('replication-webrtc.test.ts', function () {
         if (isFastMode()) {
             return;
         }
+        it('should not crash and keep replicating when the change stream of the master errors', async () => {
+            if (!config.storage.hasAttachments || !isNode) {
+                return;
+            }
+            addRxPlugin(RxDBAttachmentsPlugin);
+            const server = await startSignalingServerSimplePeer({ port: await nextPort() });
+            const collections = await Promise.all([0, 1].map(async () => {
+                const db = await createRxDatabase<{ human: RxCollection<HumanDocumentType>; }>({
+                    name: randomToken(10),
+                    storage: wrappedAttachmentsCompressionStorage({ storage: config.storage.getStorage() })
+                });
+                const schema = clone(schemas.human);
+                schema.attachments = { compression: 'deflate' };
+                await db.addCollections({ human: { schema } });
+                return db.human;
+            }));
+            const topic = randomToken(10);
+            const pools = await Promise.all(collections.map(collection => replicateWebRTC<HumanDocumentType, SimplePeer>({
+                collection,
+                topic,
+                connectionHandlerCreator: getConnectionHandlerSimplePeer({
+                    signalingServerUrl: server.localUrl,
+                    wrtc,
+                    webSocketConstructor
+                }),
+                pull: {},
+                push: {}
+            })));
+            await Promise.all(pools.map(pool => pool.awaitFirstPeer()));
+            const masterIndex = pools.findIndex(pool => Array.from(pool.peerStates$.getValue().values()).some(state => !state.replicationState));
+            const masterCollection = collections[masterIndex];
+            const forkCollection = collections[1 - masterIndex];
+            const masterErrors: RxError[] = [];
+            pools[masterIndex].error$.subscribe(err => masterErrors.push(err));
+
+            /**
+             * The attachment data is decompressed asynchronously, so the change stream
+             * processes the events of the updates after the document was already purged.
+             * Then reading the attachment data fails and the change stream errors.
+             */
+            for (let round = 0; round < 10 && masterErrors.length === 0; round++) {
+                const doc = await masterCollection.insert(schemaObjects.humanData());
+                await doc.putAttachment({ id: 'a.txt', data: createBlob('a', 'text/plain'), type: 'text/plain' });
+                const storageInstance = masterCollection.storageInstance;
+                const getPrevious = async () => (await storageInstance.findDocumentsById([doc.primary], true))[0];
+                for (let i = 0; i < 6; i++) {
+                    const previous = await getPrevious();
+                    await storageInstance.bulkWrite([{
+                        previous,
+                        document: Object.assign(clone(previous), { age: i, _deleted: i === 5 })
+                    }], 'test');
+                }
+                await storageInstance.cleanup(0);
+                await wait(50);
+            }
+            assert.ok(masterErrors.length > 0);
+
+            await masterCollection.insert(schemaObjects.humanData('after-error'));
+            await waitUntil(async () => !!(await forkCollection.findOne('after-error').exec()), 1000 * 20);
+
+            await Promise.all(pools.map(pool => pool.cancel()));
+            await Promise.all(collections.map(collection => collection.database.close()));
+            server.server.clients.forEach(client => client.terminate());
+            await new Promise<void>(res => server.server.close(() => res()));
+        });
         it('should reconnect when the remote side does not notice that a connection was closed', async () => {
             /**
              * Simulates a network that loses the packets which tell

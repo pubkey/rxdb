@@ -9,18 +9,23 @@ import {
     humansCollection,
     isNode,
     isFastMode,
-    HumanWithTimestampDocumentType
+    HumanWithTimestampDocumentType,
+    HumanDocumentType
 } from '../../plugins/test-utils/index.mjs';
 import {
     startWebsocketServer,
-    replicateWithWebsocketServer
+    replicateWithWebsocketServer,
+    getReplicationHandlerByCollection
 } from '../../plugins/replication-websocket/index.mjs';
 import {
     RxCollection,
     randomToken,
     addRxPlugin,
-    createBlob
+    createBlob,
+    clone,
+    createRxDatabase
 } from '../../plugins/core/index.mjs';
+import { wrappedAttachmentsCompressionStorage } from '../../plugins/attachments-compression/index.mjs';
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
 import { nextPort } from '../helper/port-manager.ts';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -1012,5 +1017,63 @@ describe('replication-websocket.test.ts', () => {
             clientOneCollection.database.close(),
             clientTwoCollection.database.close()
         ]);
+    });
+    it('should not crash the server and keep serving the clients when the change stream of the server errors', async () => {
+        if (!config.storage.hasAttachments) {
+            return;
+        }
+        addRxPlugin(RxDBAttachmentsPlugin);
+        const serverDatabase = await createRxDatabase<{ human: RxCollection<HumanDocumentType>; }>({
+            name: randomToken(10),
+            storage: wrappedAttachmentsCompressionStorage({ storage: config.storage.getStorage() })
+        });
+        const serverSchema = clone(schemas.human);
+        serverSchema.attachments = { compression: 'deflate' };
+        await serverDatabase.addCollections({ human: { schema: serverSchema } });
+        const serverCollection = serverDatabase.human;
+        const portAndUrl = await nextPortAndUrl();
+        await startWebsocketServer({
+            database: serverCollection.database,
+            port: portAndUrl.port
+        });
+        const clientCollections = await Promise.all([0, 1].map(() => humansCollection.createAttachments(0, undefined, false)));
+        const replicationStates = await Promise.all(clientCollections.map(collection => replicateWithWebsocketServer({
+            replicationIdentifier: randomToken(10),
+            collection,
+            url: portAndUrl.url
+        })));
+        await Promise.all(replicationStates.map(state => state.awaitInSync()));
+
+        /**
+         * The attachment data is decompressed asynchronously, so the change stream
+         * processes the events of the updates after the document was already purged.
+         * Then reading the attachment data fails and the change stream errors.
+         */
+        const streamErrors: any[] = [];
+        getReplicationHandlerByCollection(serverDatabase, serverCollection.name).masterChangeStream$.subscribe({
+            error: (err: any) => streamErrors.push(err)
+        });
+        for (let round = 0; round < 10 && streamErrors.length === 0; round++) {
+            const doc = await serverCollection.insert(schemaObjects.humanData());
+            await doc.putAttachment({ id: 'a.txt', data: createBlob('a', 'text/plain'), type: 'text/plain' });
+            const storageInstance = serverCollection.storageInstance;
+            const getPrevious = async () => (await storageInstance.findDocumentsById([doc.primary], true))[0];
+            for (let i = 0; i < 6; i++) {
+                const previous = await getPrevious();
+                await storageInstance.bulkWrite([{
+                    previous,
+                    document: Object.assign(clone(previous), { age: i, _deleted: i === 5 })
+                }], 'test');
+            }
+            await storageInstance.cleanup(0);
+            await wait(50);
+        }
+        assert.ok(streamErrors.length > 0);
+
+        await serverCollection.insert(schemaObjects.humanData('after-error'));
+        await Promise.all(clientCollections.map(collection => waitUntil(async () => !!(await collection.findOne('after-error').exec()))));
+
+        await Promise.all(clientCollections.map(collection => collection.database.close()));
+        await serverCollection.database.close();
     });
 });

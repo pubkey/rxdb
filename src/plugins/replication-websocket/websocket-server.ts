@@ -20,7 +20,7 @@ import { rxStorageInstanceToReplicationHandler } from '../../replication-protoco
 import {
     PROMISE_RESOLVE_VOID, getFromMapOrCreate
 } from '../../plugins/utils/index.ts';
-import { Subject, concatMap } from 'rxjs';
+import { Subject, concatMap, retry, tap } from 'rxjs';
 import {
     deserializeAttachmentsOfWriteRows,
     serializeAttachmentsOfDocs,
@@ -127,16 +127,23 @@ export function startWebsocketServer(options: WebsocketServerOptions): Websocket
                 }
                 if (message.method === 'masterChangeStream$') {
                     const collectionName = message.collection;
-                    const changeStreamSub = handler.masterChangeStream$.pipe(
-                        concatMap(ev => serializeAttachmentsOfPullResult(ev))
-                    ).subscribe((ev: any) => {
+                    const sendStreamResult = (result: any) => {
                         const streamResponse: WebsocketMessageResponseType = {
                             id: 'stream',
                             collection: collectionName,
-                            result: ev
+                            result
                         };
                         ws.send(JSON.stringify(streamResponse));
-                    });
+                    };
+                    /**
+                     * When the change stream errors, it is subscribed again
+                     * and the client runs a checkpoint iteration to get the missed changes.
+                     */
+                    const changeStreamSub = handler.masterChangeStream$.pipe(
+                        concatMap(ev => serializeAttachmentsOfPullResult(ev)),
+                        tap({ error: () => sendStreamResult('RESYNC') }),
+                        retry({ delay: 0 })
+                    ).subscribe(sendStreamResult);
                     onCloseHandlers.push(() => changeStreamSub.unsubscribe());
                     return;
                 }
