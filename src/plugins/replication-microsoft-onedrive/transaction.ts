@@ -206,13 +206,17 @@ export async function runInTransaction<T>(
     runAfter?: () => any
 ): Promise<T> {
     const transaction = await startTransaction(oneDriveState, init);
-    await processWalFile(
-        oneDriveState,
-        init,
-        primaryPath
-    );
-    const result = await fn();
-    await commitTransaction(oneDriveState, init, transaction);
+    let result: T;
+    try {
+        await processWalFile(
+            oneDriveState,
+            init,
+            primaryPath
+        );
+        result = await fn();
+    } finally {
+        await commitTransaction(oneDriveState, init, transaction);
+    }
     if (runAfter) {
         await runAfter();
     }

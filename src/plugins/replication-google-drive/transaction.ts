@@ -213,13 +213,17 @@ export async function runInTransaction<T>(
     runAfter?: () => any
 ): Promise<T> {
     const transaction = await startTransaction(googleDriveOptions, init);
-    await processWalFile(
-        googleDriveOptions,
-        init,
-        primaryPath
-    );
-    const result = await fn();
-    await commitTransaction(googleDriveOptions, init, transaction);
+    let result: T;
+    try {
+        await processWalFile(
+            googleDriveOptions,
+            init,
+            primaryPath
+        );
+        result = await fn();
+    } finally {
+        await commitTransaction(googleDriveOptions, init, transaction);
+    }
     if (runAfter) {
         await runAfter();
     }
