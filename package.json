@@ -658,7 +658,7 @@
     "esbuild": "0.28.2",
     "eslint": "10.15.0",
     "eslint-plugin-import": "2.32.0",
-    "eslint-plugin-jsdoc": "65.5.7",
+    "eslint-plugin-jsdoc": "65.7.2",
     "exists-file": "3.0.2",
     "express": "5.3.0",
     "fake-indexeddb": "6.2.9",
