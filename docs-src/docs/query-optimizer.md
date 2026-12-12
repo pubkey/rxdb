@@ -64,6 +64,41 @@ const bestIndexes = await findBestIndex({
 
 ```
 
+## Schemas with Encrypted Fields
+
+When your schema has `encrypted` fields, you have to run the optimizer with a storage that is wrapped with the [encryption plugin](./encryption.md), the same as your production [RxDatabase](./rx-database.md). Pass the same `password` that you use for `createRxDatabase()`. Without the `password`, `findBestIndex()` throws the error [`EN3`](./errors.md#EN3).
+
+```ts
+import {
+    findBestIndex
+} from 'rxdb-premium/plugins/query-optimizer';
+import {
+    wrappedKeyEncryptionWebCryptoStorage
+} from 'rxdb-premium/plugins/encryption-web-crypto';
+import {
+    getRxStorageIndexedDB
+} from 'rxdb-premium/plugins/storage-indexeddb';
+
+const bestIndexes = await findBestIndex({
+    schema: todoSchema, // has encrypted: ['note']
+    storage: wrappedKeyEncryptionWebCryptoStorage({
+        storage: getRxStorageIndexedDB()
+    }),
+    password: {
+        algorithm: 'AES-CTR',
+        password: 'myRandomPasswordWithMin8Length'
+    },
+    queries: {
+        openTodos: {
+            selector: {
+                priority: { $gt: 5 }
+            }
+        }
+    },
+    testData: [/** data for the documents. **/]
+});
+```
+
 
 
 ## Important details
