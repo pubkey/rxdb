@@ -774,6 +774,49 @@ addRxPlugin(RxDBJsonDumpPlugin);
                 await state3.collection.database.close();
                 await state2.collection.database.close();
             });
+            it('should not throw when two instances run the cleanup at the same time', async () => {
+                const databaseName = randomToken(10);
+                const state1 = await getState(databaseName);
+                const state2 = await getState(databaseName);
+                for (let i = 1; i <= 10; i++) {
+                    await state1.set('a', () => i);
+                }
+                await waitUntil(() => state2.a === 10);
+
+                /**
+                 * The automatic cleanup of instances in different browser tabs
+                 * can run at the same time when the cleanupPolicy
+                 * has waitForLeadership: false.
+                 * The hooks let both cleanups read the old operation documents
+                 * before one of them removes these documents.
+                 */
+                const statesInRemove = new Set<RxState<TestState, ReactivityType>>();
+                let bothInRemove: () => void = () => { };
+                const bothInRemovePromise = new Promise<void>(res => bothInRemove = res);
+                [state1, state2].forEach(state => {
+                    state.collection.preRemove(async () => {
+                        statesInRemove.add(state);
+                        if (statesInRemove.size === 2) {
+                            bothInRemove();
+                        }
+                        await bothInRemovePromise;
+                    }, false);
+                });
+                await Promise.all([
+                    state1._cleanup(),
+                    state2._cleanup()
+                ]);
+
+                const stateDocsAfter = await state1.collection.find().exec();
+                assert.ok(stateDocsAfter.length <= 2, 'the old operations must be removed');
+                await state2.set('b', () => 1);
+                const state3 = await getState(databaseName);
+                assert.deepStrictEqual(state3.get(), { a: 10, b: 1 });
+
+                await state1.collection.database.close();
+                await state2.collection.database.close();
+                await state3.collection.database.close();
+            });
             it('should not miss a write of another instance that happens while the state is created', async () => {
                 type CounterState = {
                     [key: string]: number;
