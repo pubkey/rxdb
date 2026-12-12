@@ -1165,14 +1165,15 @@ describe(testContext + ' (implementation: ' + config.storage.name + ')', () => {
                 error: err => errors.push(err)
             });
 
-            const inserted = getDocData({
+            const docData = getDocData();
+            const attachment = await getAttachmentWriteData();
+            const inserted = Object.assign(clone(docData), {
                 _attachments: {
-                    'a.txt': await getAttachmentWriteData()
+                    'a.txt': attachment
                 }
             });
-            const attachment = ensureNotFalsy(inserted._attachments)['a.txt'];
-            const updated = Object.assign(clone(inserted), {
-                age: ensureNotFalsy(inserted.age) + 1,
+            const updated = Object.assign(clone(docData), {
+                age: ensureNotFalsy(docData.age) + 1,
                 _attachments: {
                     'a.txt': {
                         digest: attachment.digest,
