@@ -291,11 +291,11 @@ export const ERROR_MESSAGES = {
     },
     // removed in 13.0.0 (now part of the encryption plugin) DB7: 'RxDatabase.addCollections(): schema encrypted but no password given',
     DB8: {
-        message: 'createRxDatabase(): A RxDatabase with the same name and adapter already exists.\n' +
-            'Make sure to use this combination of storage+databaseName only once\n' +
+        message: 'createRxDatabase(): A RxDatabase with the same name already exists.\n' +
+            'Make sure to use this databaseName only once, also when the other RxDatabase uses a different storage.\n' +
             'If you have the duplicate database on purpose to simulate multi-tab behavior in unit tests, set "ignoreDuplicate: true".\n' +
             'As alternative you can set "closeDuplicates: true" like if this happens in your react projects with hot reload that reloads the code without reloading the process.',
-        cause: 'You created multiple RxDatabase instances with the same name and adapter.',
+        cause: 'You created multiple RxDatabase instances with the same name.',
         fix: 'Ensure that you only create one instance of the database.',
         docs: 'https://rxdb.info/rx-database.html?console=errors&code=DB8'
     },

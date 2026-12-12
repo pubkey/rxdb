@@ -133,6 +133,7 @@ const storage = getMemorySyncedRxStorage({
 
 The memory-synced storage itself does not support replication and migration. Instead you have to replicate the underlying parent storage.
 For example when you use it on top of an [IndexedDB storage](./rx-storage-indexeddb.md), you have to run replication on that storage instead by creating a different [RxDatabase](./rx-database.md).
+This pattern only applies to RxDB versions before 16, because the memory-synced storage was removed in version 16.
 
 ```js
 const parentStorage = getRxStorageIndexedDB();

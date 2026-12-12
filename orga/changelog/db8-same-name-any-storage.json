@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "CHANGE `createRxDatabase()` throws `DB8` when a RxDatabase with the same name is already open, also when the other RxDatabase uses a different storage. `closeDuplicates: true` closes the other RxDatabase with the same name regardless of its storage",
+    "links": [],
+    "priority": 5
+}
