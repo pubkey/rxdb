@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX `RxReplicationState.awaitDocumentPushed()` never resolved in an instance that is not the leader when the replication uses `waitForLeadership: true`. It now resolves when the leader instance has pushed the document",
+    "links": [],
+    "priority": 5
+}

@@ -155,6 +155,8 @@ It works by comparing the given document state with the last state that was writ
 
 If the document was overwritten by a newer local write before it could be pushed, the promise resolves as soon as a later state of that document has reached the server.
 
+When the replication runs with `waitForLeadership: true` (the default) and the current browser tab is not the [leader](./leader-election.md), the replication only runs in the leader tab. `awaitDocumentPushed()` also works in the other tabs and resolves when the leader tab has pushed the document, because all tabs share the same replication meta data.
+
 `awaitDocumentPushed()` does not set a timeout on purpose. If you need one, combine it with `Promise.race()`:
 
 ```ts

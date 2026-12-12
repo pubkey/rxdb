@@ -811,8 +811,21 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                 args: { replicationIdentifier: this.replicationIdentifier }
             });
         }
-        await this.startPromise;
-        const internalReplicationState = ensureNotFalsy(this.internalReplicationState);
+        /**
+         * A non-leader instance does not push, so it observes the meta storage that the leader writes.
+         */
+        const database = this.collection.database;
+        const metaInfo = await this.metaInfoPromise;
+        const ownMetaInstance = this.internalReplicationState ? undefined : await database.storage.createStorageInstance<RxStorageReplicationMeta<RxDocType, CheckpointType>>({
+            databaseName: database.name,
+            collectionName: metaInfo.collectionName,
+            databaseInstanceToken: database.token,
+            multiInstance: database.multiInstance,
+            options: {},
+            schema: metaInfo.schema,
+            password: database.password,
+            devMode: overwritable.isDevMode()
+        });
         const primaryPath = this.collection.schema.primaryPath;
         const docId: string = doc.primary;
         const docLwt: number = doc._data._meta.lwt;
@@ -835,21 +848,17 @@ export class RxReplicationState<RxDocType, CheckpointType> {
              * so without waiting we could miss the meta state
              * of a push that just completed.
              */
-            await internalReplicationState.streamQueue.up;
-            const assumedMasterState = await getAssumedMasterState(
-                internalReplicationState,
+            await this.internalReplicationState?.streamQueue.up;
+            const assumedMasterState = await getAssumedMasterState<RxDocType>(
+                this.internalReplicationState ?? { input: { metaInstance: ensureNotFalsy(ownMetaInstance) } } as any,
                 [docId]
             );
             const assumedMasterDoc = assumedMasterState[docId];
             if (!assumedMasterDoc) {
                 return false;
             }
-            const isEqual = internalReplicationState.input.conflictHandler.isEqual;
-            const givenDocState = writeDocToDocState(
-                doc._data,
-                internalReplicationState.hasAttachments,
-                !!internalReplicationState.input.keepMeta
-            );
+            const isEqual = this.collection.conflictHandler.isEqual;
+            const givenDocState = writeDocToDocState(doc._data, !!this.collection.schema.jsonSchema.attachments, false);
             if (isEqual(assumedMasterDoc.docData, givenDocState, 'replication-await-document-pushed')) {
                 return true;
             }
@@ -859,7 +868,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
              * of the document has reached the master.
              */
             const currentForkState = (
-                await internalReplicationState.input.forkInstance.findDocumentsById([docId], true)
+                await this.collection.storageInstance.findDocumentsById([docId], true)
             )[0];
             if (
                 currentForkState &&
@@ -867,11 +876,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
             ) {
                 return isEqual(
                     assumedMasterDoc.docData,
-                    writeDocToDocState(
-                        currentForkState,
-                        internalReplicationState.hasAttachments,
-                        !!internalReplicationState.input.keepMeta
-                    ),
+                    writeDocToDocState(currentForkState, !!this.collection.schema.jsonSchema.attachments, false),
                     'replication-await-document-pushed'
                 );
             }
@@ -885,13 +890,15 @@ export class RxReplicationState<RxDocType, CheckpointType> {
              */
             const cleanup = () => {
                 sub.unsubscribe();
+                metaSub?.unsubscribe();
+                ownMetaInstance?.close();
                 const index = this.onCancel.indexOf(onCancel);
                 if (index !== -1) {
                     this.onCancel.splice(index, 1);
                 }
             };
             const resolveIfPushed = () => {
-                isAlreadyPushed().then(pushed => {
+                return isAlreadyPushed().then(pushed => {
                     if (pushed) {
                         cleanup();
                         resolve();
@@ -915,6 +922,11 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                     }
                 }
             });
+            const metaSub = ownMetaInstance?.changeStream().subscribe(eventBulk => {
+                if (eventBulk.events.some(event => event.documentData.itemId === docId)) {
+                    resolveIfPushed();
+                }
+            });
             /**
              * Run a final check on cancel so that a document which was pushed
              * in the last cycle before a (non-live) cancel still resolves.
@@ -923,7 +935,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
              */
             const onCancel = () => {
                 sub.unsubscribe();
-                resolveIfPushed();
+                resolveIfPushed().then(cleanup);
             };
             this.onCancel.push(onCancel);
             /**

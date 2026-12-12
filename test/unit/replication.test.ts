@@ -23,7 +23,8 @@ import {
     getPullHandler,
     getPushHandler,
     ensureEqualState,
-    getPullStream
+    getPullStream,
+    HumanDocumentType
 } from '../../plugins/test-utils/index.mjs';
 
 import {
@@ -1650,6 +1651,43 @@ describe('replication.test.ts', () => {
             });
         });
         describe('.awaitDocumentPushed()', () => {
+            it('should resolve in an instance that is not the leader when the leader pushed the document', async () => {
+                if (!config.storage.hasMultiInstance) {
+                    return;
+                }
+                const name = randomToken(10);
+                const leaderCollection = await humansCollection.createMultiInstance(name);
+                await leaderCollection.database.waitForLeadership();
+                const otherCollection = await humansCollection.createMultiInstance(name);
+                assert.strictEqual(otherCollection.database.isLeader(), false);
+
+                const pushedIds = new Set<string>();
+                const replicationIdentifier = randomToken(10);
+                const replicationStates = [leaderCollection, otherCollection].map(collection => replicateRxCollection<HumanDocumentType, any>({
+                    collection,
+                    replicationIdentifier,
+                    live: true,
+                    waitForLeadership: true,
+                    push: {
+                        handler(rows) {
+                            rows.forEach(row => pushedIds.add(row.newDocumentState.passportId));
+                            return Promise.resolve([]);
+                        }
+                    }
+                }));
+                replicationStates.forEach(replicationState => ensureReplicationHasNoErrors(replicationState));
+
+                const doc = await otherCollection.insert(schemaObjects.humanData());
+                const resolved = await Promise.race([
+                    replicationStates[1].awaitDocumentPushed(doc).then(() => true),
+                    wait(5000).then(() => false)
+                ]);
+                assert.ok(resolved, 'awaitDocumentPushed() of the non-leader must resolve');
+                assert.ok(pushedIds.has(doc.primary));
+
+                await leaderCollection.database.close();
+                await otherCollection.database.close();
+            });
             it('should resolve after the document was pushed to the master', async () => {
                 const { localCollection, remoteCollection } = await getTestCollections({ local: 0, remote: 0 });
 
