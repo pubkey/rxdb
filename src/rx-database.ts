@@ -783,14 +783,20 @@ export class RxDatabaseBase<
 }
 
 /**
- * checks if an instance with same name and storage already exists
+ * checks if an instance with the same name already exists
  * @throws {RxError} if used
  */
 function throwIfDatabaseNameUsed(
     name: string,
     storage: RxStorage<any, any>
 ) {
-    if (USED_DATABASE_NAMES.has(getDatabaseNameKey(name, storage))) {
+    if (USED_DATABASE_NAMES.has(name)) {
+        /**
+         * The same name throws regardless of the storage,
+         * because different storage instances,
+         * for example two storages of the same type,
+         * can point to the same data.
+         */
         throw newRxError('DB8', {
             name,
             storage: storage.name,
@@ -813,13 +819,6 @@ function defineCollectionGetter(
     Object.defineProperty(database, collectionName, {
         get: () => database.collections[collectionName]
     });
-}
-
-function getDatabaseNameKey(
-    name: string,
-    storage: RxStorage<any, any>
-) {
-    return storage.name + '|' + name;
 }
 
 /**
@@ -921,8 +920,7 @@ export function createRxDatabase<
         localDocuments
     });
 
-    const databaseNameKey = getDatabaseNameKey(name, storage);
-    const databaseNameKeyUnclosedInstancesSet = DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP.get(databaseNameKey) || new Set();
+    const databaseNameKeyUnclosedInstancesSet = DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP.get(name) || new Set();
     const instancePromiseWithResolvers = createPromiseWithResolvers<RxDatabase<Collections, Internals, InstanceCreationOptions, Reactivity>>();
     const closeDuplicatesPromises = Array.from(databaseNameKeyUnclosedInstancesSet);
     /**
@@ -935,23 +933,23 @@ export function createRxDatabase<
         databaseNameKeyUnclosedInstancesSet.delete(instancePromiseWithResolvers.promise as any as Promise<RxDatabase>);
         if (
             databaseNameKeyUnclosedInstancesSet.size === 0 &&
-            DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP.get(databaseNameKey) === databaseNameKeyUnclosedInstancesSet
+            DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP.get(name) === databaseNameKeyUnclosedInstancesSet
         ) {
-            DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP.delete(databaseNameKey);
+            DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP.delete(name);
         }
         if (hasRegisteredName) {
             hasRegisteredName = false;
-            const count = ensureNotFalsy(USED_DATABASE_NAMES.get(databaseNameKey)) - 1;
+            const count = ensureNotFalsy(USED_DATABASE_NAMES.get(name)) - 1;
             if (count === 0) {
-                USED_DATABASE_NAMES.delete(databaseNameKey);
+                USED_DATABASE_NAMES.delete(name);
             } else {
-                USED_DATABASE_NAMES.set(databaseNameKey, count);
+                USED_DATABASE_NAMES.set(name, count);
             }
         }
     };
 
     databaseNameKeyUnclosedInstancesSet.add(instancePromiseWithResolvers.promise as any as Promise<RxDatabase>);
-    DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP.set(databaseNameKey, databaseNameKeyUnclosedInstancesSet);
+    DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP.set(name, databaseNameKeyUnclosedInstancesSet);
 
     (async () => {
         if (closeDuplicates) {
@@ -980,7 +978,7 @@ export function createRxDatabase<
             });
         }
 
-        USED_DATABASE_NAMES.set(databaseNameKey, (USED_DATABASE_NAMES.get(databaseNameKey) || 0) + 1);
+        USED_DATABASE_NAMES.set(name, (USED_DATABASE_NAMES.get(name) || 0) + 1);
         hasRegisteredName = true;
 
         const databaseInstanceToken = randomToken(10);

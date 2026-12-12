@@ -277,8 +277,8 @@ You only need these parameters of `createRxDatabase()` for special setups like u
 
 ### ignoreDuplicate
 `(optional=false)`
-If you create multiple RxDatabase-instances with the same name and same adapter, it's very likely that you have done something wrong.
-To prevent this common mistake, RxDB will throw an error when you do this.
+If you create multiple RxDatabase-instances with the same name, it's very likely that you have done something wrong.
+To prevent this common mistake, RxDB will throw the error [`DB8`](./errors.md#DB8) when you do this. This also happens when the other RxDatabase uses a different storage, because two storages, for example two storages of the same type, can point to the same data.
 In some rare cases like unit-tests, you want to do this intentionally by setting `ignoreDuplicate` to `true`. Because setting `ignoreDuplicate: true` in production will decrease the performance by having multiple instances of the same database, `ignoreDuplicate` is only allowed to be set in [dev-mode](./dev-mode.md).
 
 ```js
@@ -314,7 +314,7 @@ const db = await createRxDatabase({
 ### closeDuplicates
 `(optional=false)`
 
-Closes all other RxDatabase instances that have the same storage+name combination.
+Closes all other RxDatabase instances that have the same name, also when they use a different storage.
 
 ```js
 const db1 = await createRxDatabase({

@@ -28,9 +28,6 @@ import {
     isFastMode
 } from '../../plugins/test-utils/index.mjs';
 import {
-    getRxStorageMemory
-} from '../../plugins/storage-memory/index.mjs';
-import {
     wrappedValidateAjvStorage
 } from '../../plugins/validate-ajv/index.mjs';
 
@@ -127,22 +124,6 @@ describe('rx-database.test.ts', () => {
                     name,
                     storage: config.storage.getStorage()
                 });
-                db2.close();
-            });
-            it('do allow 2 databases with same name but different storage', async () => {
-                if (config.storage.name.includes('memory')) {
-                    return;
-                }
-                const name = randomToken(10);
-                const db = await createRxDatabase({
-                    name,
-                    storage: wrappedValidateAjvStorage({ storage: getRxStorageMemory() })
-                });
-                const db2 = await createRxDatabase({
-                    name,
-                    storage: config.storage.getStorage()
-                });
-                db.close();
                 db2.close();
             });
             it('2 password-instances on same adapter', async () => {
@@ -381,6 +362,43 @@ describe('rx-database.test.ts', () => {
                 );
                 assert.strictEqual(db.closed, false);
                 await db.close();
+            });
+            it('must throw DB8 when the same name is used with a different storage', async () => {
+                const name = randomToken(10);
+                const db = await createRxDatabase({
+                    name,
+                    storage: config.storage.getStorage()
+                });
+                const otherStorage = wrappedValidateAjvStorage({
+                    storage: config.storage.getStorage()
+                });
+                assert.notStrictEqual(otherStorage.name, db.storage.name);
+                await AsyncTestUtil.assertThrows(
+                    () => createRxDatabase({
+                        name,
+                        storage: otherStorage
+                    }),
+                    'RxError',
+                    'DB8'
+                );
+                assert.strictEqual(db.closed, false);
+                await db.close();
+            });
+            it('closeDuplicates must close the database with the same name and a different storage', async () => {
+                const name = randomToken(10);
+                const db = await createRxDatabase({
+                    name,
+                    storage: config.storage.getStorage()
+                });
+                const db2 = await createRxDatabase({
+                    name,
+                    storage: wrappedValidateAjvStorage({
+                        storage: config.storage.getStorage()
+                    }),
+                    closeDuplicates: true
+                });
+                assert.strictEqual(db.closed, true);
+                await db2.close();
             });
             it('isRxDatabaseFirstTimeInstantiated() must throw DB1 when the database is opened with another password', async () => {
                 if (!config.storage.hasPersistence) {
@@ -971,7 +989,7 @@ describe('rx-database.test.ts', () => {
                         await db.remove();
                     }
                 }
-                const keptNames = names.filter(name => Array.from(DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP.keys()).some(key => key.endsWith('|' + name)));
+                const keptNames = names.filter(name => DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP.has(name));
                 assert.deepStrictEqual(keptNames, []);
             });
         });
