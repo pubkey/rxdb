@@ -99,7 +99,7 @@ export class SignalingState {
         ).catch(() => { });
 
         // Send "i exist" message
-        this.sendMessage({ i: 'exist' });
+        this.sendMessage({ i: 'exist' }).catch(() => { });
         this.processNewMessages();
 
         if (typeof window !== 'undefined') {
@@ -199,8 +199,8 @@ export class SignalingState {
                         wrtc: this.signalingOptions.wrtc,
                         config: this.signalingOptions.config
                     })
-                    peer.on("signal", async (signalData: any) => {
-                        await this.sendMessage(Object.assign({ to: senderId }, signalData));
+                    peer.on("signal", (signalData: any) => {
+                        this.sendMessage(Object.assign({ to: senderId }, signalData)).catch(() => { });
                     });
                     peer.on('connect', () => {
                         this._resync$.next();
