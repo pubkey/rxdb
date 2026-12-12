@@ -1149,6 +1149,48 @@ describe('replication-microsoft-onedrive.test.ts', function () {
             );
             await state.close();
         });
+        it('cleanupOldSignalingMessages() should delete the messages that are older than maxAgeMs', async () => {
+            const folderId = options.initData.signalingFolderId;
+            const state = new SignalingState(options, options.initData, { wrtc });
+            await state.sendMessage({ x: 'old1' });
+            await state.sendMessage({ x: 'old2' });
+            await waitUntil(async () => (await listFilesInFolder(options, folderId)).length === 3);
+            await wait(500);
+            await state.sendMessage({ x: 'new' });
+            state.close();
+
+            const deleted = await cleanupOldSignalingMessages(options, folderId, 300);
+            assert.strictEqual(deleted, 3);
+            const files = await listFilesInFolder(options, folderId);
+            assert.strictEqual(files.length, 1);
+            const content = await readMessages(options, options.initData, new Set());
+            assert.deepStrictEqual(content.map(m => m.data), [{ x: 'new' }]);
+        });
+        it('a session should connect to a new session after its signaling messages were cleaned up', async () => {
+            const folderId = options.initData.signalingFolderId;
+            const signalingOptions: SignalingOptions = { wrtc, config: { iceServers: [] } };
+            const stayingState = new SignalingState(options, options.initData, signalingOptions);
+            await waitUntil(async () => (await listFilesInFolder(options, folderId)).length === 1);
+            await wait(50);
+            assert.strictEqual(await cleanupOldSignalingMessages(options, folderId, 0), 1);
+
+            /**
+             * The staying session is only the WebRTC initiator for session ids
+             * that are bigger than its own, so use a new session with a smaller id.
+             */
+            let newState = new SignalingState(options, options.initData, signalingOptions);
+            while (newState.sessionId > stayingState.sessionId) {
+                newState.close();
+                newState = new SignalingState(options, options.initData, signalingOptions);
+            }
+            const isConnectedTo = (state: SignalingState, other: SignalingState) => {
+                const peer = state.peerBySenderId.get(other.sessionId);
+                return !!peer && peer.connected;
+            };
+            await waitUntil(() => isConnectedTo(stayingState, newState) && isConnectedTo(newState, stayingState), 15000);
+            newState.close();
+            stayingState.close();
+        });
         it('should not cause unhandled rejections when sending signaling messages fails', async () => {
             const unhandled: any[] = [];
             const onUnhandled = (err: any) => unhandled.push(err);
