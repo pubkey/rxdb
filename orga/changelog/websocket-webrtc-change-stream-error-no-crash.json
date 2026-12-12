@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX `masterChangeStream$` of `rxStorageInstanceToReplicationHandler()` errored with `attachment does not exist` when a document with attachments was purged by the cleanup before its change event was processed. Also the websocket replication server and the WebRTC replication no longer crash the Node.js process when the change stream of the served collection errors. The change stream is subscribed again, the client gets a `RESYNC`, and the WebRTC replication emits the error on `error$` of the pool",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10204",
+            "linkText": "#10204"
+        }
+    ],
     "priority": 5
 }
