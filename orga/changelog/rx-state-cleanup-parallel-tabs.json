@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX RxState cleanup threw a `CONFLICT` error and stopped for good when several browser tabs cleaned up the same state at the same time with `cleanupPolicy.waitForLeadership: false`",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10200",
+            "linkText": "#10200"
+        }
+    ],
     "priority": 4
 }
