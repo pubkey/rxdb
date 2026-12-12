@@ -127,18 +127,14 @@ export function startWebsocketServer(options: WebsocketServerOptions): Websocket
                 }
                 if (message.method === 'masterChangeStream$') {
                     const collectionName = message.collection;
-                    const sendStreamResult = (result: any) => {
+                    const sendStreamResult = (streamResult: any) => {
                         const streamResponse: WebsocketMessageResponseType = {
                             id: 'stream',
                             collection: collectionName,
-                            result
+                            result: streamResult
                         };
                         ws.send(JSON.stringify(streamResponse));
                     };
-                    /**
-                     * When the change stream errors, it is subscribed again
-                     * and the client runs a checkpoint iteration to get the missed changes.
-                     */
                     const changeStreamSub = handler.masterChangeStream$.pipe(
                         concatMap(ev => serializeAttachmentsOfPullResult(ev)),
                         tap({ error: () => sendStreamResult('RESYNC') }),

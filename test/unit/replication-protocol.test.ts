@@ -1170,8 +1170,16 @@ describe(testContext + ' (implementation: ' + config.storage.name + ')', () => {
                     'a.txt': await getAttachmentWriteData()
                 }
             });
+            const attachment = ensureNotFalsy(inserted._attachments)['a.txt'];
             const updated = Object.assign(clone(inserted), {
                 age: ensureNotFalsy(inserted.age) + 1,
+                _attachments: {
+                    'a.txt': {
+                        digest: attachment.digest,
+                        length: attachment.length,
+                        type: attachment.type
+                    }
+                },
                 _rev: createRevision(randomToken(10), inserted),
                 _meta: { lwt: now() }
             });
@@ -1182,13 +1190,13 @@ describe(testContext + ' (implementation: ' + config.storage.name + ')', () => {
                 _meta: { lwt: now() }
             });
 
-            const results = await Promise.all([
-                masterInstance.bulkWrite([{ document: inserted }], testContext),
+            const insertResult = await masterInstance.bulkWrite([{ document: inserted }], testContext);
+            const [updateResult, deleteResult] = await Promise.all([
                 masterInstance.bulkWrite([{ previous: inserted, document: updated }], testContext),
-                masterInstance.bulkWrite([{ previous: updated, document: deleted }], testContext),
-                masterInstance.cleanup(0)
+                masterInstance.bulkWrite([{ previous: updated, document: deleted }], testContext)
+                    .then(result => masterInstance.cleanup(0).then(() => result))
             ]);
-            assert.deepStrictEqual(results.slice(0, 3).map(r => (r as any).error.length), [0, 0, 0]);
+            assert.deepStrictEqual([insertResult, updateResult, deleteResult].map(result => result.error.length), [0, 0, 0]);
             const [afterCleanup] = await masterInstance.findDocumentsById([inserted.passportId], true);
             assert.strictEqual(afterCleanup, undefined);
 
