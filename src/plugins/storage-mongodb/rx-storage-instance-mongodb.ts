@@ -476,5 +476,6 @@ export async function createMongoDBStorageInstance<RxDocType>(
         settings,
         mongoClient
     );
+    await instance.mongoCollectionPromise;
     return instance;
 }
