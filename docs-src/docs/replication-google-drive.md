@@ -119,7 +119,7 @@ const replicationState = await replicateGoogleDrive({
     - It creates subfolders `docs` (for data) and `signaling` (for WebRTC).
 - **space** `'drive' | 'appDataFolder'` (optional): Defaults to `'drive'`. See the section below.
 - **apiEndpoint** `string` (optional): Defaults to `https://www.googleapis.com`. Useful for mocking or proxies.
-- **transactionTimeout** `number` (optional): Default `10000` (10s). The plugin uses a `transaction` file in Drive to ensure data integrity during writes. This is the timeout after which a lock is considered stale.
+- **transactionTimeout** `number` (optional): Default `60000` (60s). The plugin uses a `transaction` file in Drive to ensure data integrity during writes. This is the timeout after which a lock is considered stale.
 
 ### Using the appDataFolder
 

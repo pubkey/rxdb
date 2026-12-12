@@ -112,8 +112,9 @@ const replicationState = await replicateMicrosoftOneDrive({
     - The plugin will ensure this folder exists.
     - It must **not** be the root folder.
     - It creates subfolders `docs` (for data) and `signaling` (for WebRTC).
-- **apiEndpoint** `string` (optional): Defaults to `https://graph.microsoft.com/v1.0/me/drive`. Useful for mocking or proxies.
-- **transactionTimeout** `number` (optional): Default `10000` (10s). The plugin uses a `transaction.json` file in OneDrive to ensure data integrity during writes. This is the timeout after which a lock is considered stale.
+- **apiEndpoint** `string` (optional): Defaults to `https://graph.microsoft.com/v1.0`. Useful for mocking or proxies.
+- **driveId** `string` (optional): Defaults to `me/drive`. The drive path that is appended to the `apiEndpoint`, so the requests go to `https://graph.microsoft.com/v1.0/me/drive` by default.
+- **transactionTimeout** `number` (optional): Default `60000` (60s). The plugin uses a `transaction.json` file in OneDrive to ensure data integrity during writes. This is the timeout after which a lock is considered stale.
 
 ### pull & push
 
