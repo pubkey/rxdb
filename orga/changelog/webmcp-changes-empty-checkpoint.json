@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX WebMCP `rxdb_changes` tool returned no documents when it was called with an empty checkpoint object `{}`. An empty checkpoint now starts from the beginning like a missing checkpoint",
+    "links": [],
+    "priority": 3
+}
