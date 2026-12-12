@@ -28,6 +28,12 @@ export const MONGO_OPTIONS_DRIVER_INFO = {
  */
 export const MONGO_ID_SUBSTITUTE_FIELDNAME = '__id';
 
+/**
+ * Contains a minus sign so that it cannot clash
+ * with the name of an index of the schema.
+ */
+export const MONGO_PRIMARY_KEY_UNIQUE_INDEX_NAME = 'primary-key-unique';
+
 export function primarySwapMongoDBQuerySelector<RxDocType>(
     primaryKey: keyof RxDocType,
     selector: MangoQuerySelector<RxDocType>
