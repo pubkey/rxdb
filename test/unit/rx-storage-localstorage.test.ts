@@ -7,7 +7,8 @@ import {
     fillWithDefaultSettings,
     now,
     createRevision,
-    EventBulk
+    EventBulk,
+    prepareQuery
 } from '../../plugins/core/index.mjs';
 import {
     getRxStorageLocalstorage,
@@ -142,5 +143,88 @@ describe('rx-storage-localstorage.test.ts', () => {
         readerSub.unsubscribe();
         await writer.close();
         await reader.close();
+    });
+    it('must not lose the index entries of a write while another browser tab writes the same collection', async () => {
+        if (
+            !config.storage.hasMultiInstance ||
+            typeof navigator === 'undefined' ||
+            !navigator.locks
+        ) {
+            return;
+        }
+        const databaseName = randomToken(10);
+        const collectionName = 'todos';
+        const storageInstance = await config.storage.getStorage().createStorageInstance<{ id: string; name: string; }>({
+            databaseInstanceToken: randomToken(10),
+            databaseName,
+            collectionName,
+            schema: fillWithDefaultSettings({
+                version: 0,
+                primaryKey: 'id',
+                type: 'object',
+                properties: {
+                    id: { type: 'string', maxLength: 100 },
+                    name: { type: 'string' }
+                },
+                required: ['id', 'name']
+            }),
+            options: {},
+            multiInstance: true,
+            devMode: true
+        });
+        const getDoc = (id: string) => ({
+            id,
+            name: 'Learn RxDB',
+            _attachments: {},
+            _deleted: false,
+            _meta: { lwt: now() },
+            _rev: createRevision(randomToken(10))
+        });
+        await storageInstance.bulkWrite([{ document: getDoc('todo1') }], 'test');
+        const keySuffix = databaseName + '--' + collectionName + '--0';
+
+        /**
+         * The other tab runs a write of the same storage while holding the Web Lock.
+         * It reads the stored indexes, and writes them back after the write of this tab
+         * started, like a browser tab in another process does.
+         */
+        const iframe = document.createElement('iframe');
+        document.body.appendChild(iframe);
+        const otherTabWindow = iframe.contentWindow as Window;
+        let otherTabHasLock: () => void = () => { };
+        const otherTabHasLockPromise = new Promise<void>(res => otherTabHasLock = res);
+        const otherTabWrite = otherTabWindow.navigator.locks.request('RxDB-ls-doc-' + keySuffix, async () => {
+            otherTabHasLock();
+            const otherTabStorage = otherTabWindow.localStorage;
+            const indexes = new Map<string, string>();
+            for (let i = 0; i < otherTabStorage.length; i++) {
+                const key = otherTabStorage.key(i) as string;
+                if (key.startsWith('RxDB-ls-idx-' + keySuffix)) {
+                    indexes.set(key, otherTabStorage.getItem(key) as string);
+                }
+            }
+            await new Promise(res => setTimeout(res, 100));
+            indexes.forEach((value, key) => otherTabStorage.setItem(key, value));
+        });
+        await otherTabHasLockPromise;
+
+        const writeResult = await storageInstance.bulkWrite([{ document: getDoc('todo2') }], 'test');
+        assert.deepStrictEqual(writeResult.error, []);
+        await otherTabWrite;
+
+        const preparedQuery = prepareQuery(
+            storageInstance.schema,
+            {
+                selector: {},
+                sort: [{ id: 'asc' }],
+                skip: 0
+            }
+        );
+        const result = await storageInstance.query(preparedQuery);
+        assert.deepStrictEqual(result.documents.map(d => d.id), ['todo1', 'todo2']);
+
+        iframe.remove();
+        await storageInstance.remove();
+        await storageInstance.close();
     });
 });
