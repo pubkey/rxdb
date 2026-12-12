@@ -1185,7 +1185,6 @@ describe(testContext + ' (implementation: ' + config.storage.name + ')', () => {
             });
             const deleted = Object.assign(clone(updated), {
                 _deleted: true,
-                _attachments: {},
                 _rev: createRevision(randomToken(10), updated),
                 _meta: { lwt: now() }
             });
