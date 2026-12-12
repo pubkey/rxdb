@@ -342,8 +342,9 @@ export type RxJsonSchema<
          * Either shard by collection or by database.
          * For most use cases (IndexedDB based storages), sharding by collection is the way to go
          * because it has a faster initial load time.
+         * [default='collection']
          */
-        mode: 'database' | 'collection';
+        mode?: 'database' | 'collection';
     };
     /**
      * Configuration for Conflict-free Replicated Data Types (CRDTs).
