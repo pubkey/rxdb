@@ -57,22 +57,22 @@ export async function fetchConflicts<RxDocType>(
         if (fileId) {
             fileContent = contentsByFileId.byId[fileId];
         }
-        if (row.assumedMasterState) {
+        if (!fileContent) {
+            nonConflicts.push(row);
+        } else if (row.assumedMasterState) {
             if (!deepEqual(
                 stripAllAttachmentDataForComparison(row.assumedMasterState),
                 stripAllAttachmentDataForComparison(fileContent)
             )) {
-                conflicts.push(ensureNotFalsy(fileContent));
+                conflicts.push(fileContent);
             } else {
                 nonConflicts.push({
                     ...row,
                     newDocumentState: addUnchangedAttachmentsData(row.newDocumentState, fileContent)
                 });
             }
-        } else if (fileContent) {
-            conflicts.push(fileContent);
         } else {
-            nonConflicts.push(row);
+            conflicts.push(fileContent);
         }
     });
 

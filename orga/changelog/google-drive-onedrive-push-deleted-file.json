@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX Google Drive and OneDrive replication failed on every retry to push an update of a document whose file was deleted on the drive. The document file is now created again. Also the transaction lock file is now released when a pull or push inside the transaction throws, so other clients no longer wait for the `transactionTimeout`",
+    "links": [],
+    "priority": 5
+}
