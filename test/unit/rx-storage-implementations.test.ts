@@ -1250,6 +1250,61 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
                 await instanceA.close();
                 await instanceB.close();
             });
+            it('parallel bulkWrite() calls from two instances must return each conflict error only once', async () => {
+                const databaseName = randomToken(12);
+                const collectionName = randomToken(12);
+                const storage = config.storage.getStorage();
+                const createInstance = () => storage.createStorageInstance<TestDocType>({
+                    databaseInstanceToken: randomToken(10),
+                    databaseName,
+                    collectionName,
+                    schema: getPseudoSchemaForVersion<TestDocType>(0, 'key'),
+                    options: {},
+                    multiInstance: true,
+                    devMode: true
+                });
+                const instanceA = await createInstance();
+                const instanceB = await createInstance();
+
+                /**
+                 * The trial SQLite storage throws SQL2
+                 * when it contains more than 500 documents.
+                 */
+                const rounds = 10;
+                const docsPerRound = config.storage.name === 'sqlite-trial' ? 20 : 200;
+
+                const existingDoc = getWriteData({ key: 'existing' });
+                const insertResult = await instanceA.bulkWrite([{ document: existingDoc }], testContext);
+                assert.deepStrictEqual(insertResult.error, []);
+
+                for (let round = 0; round < rounds; round++) {
+                    const ids = new Array(docsPerRound).fill(0).map((_v, i) => 'r' + round + '-' + i);
+                    const results = await Promise.all(
+                        [instanceA, instanceB].map(instance => instance.bulkWrite(
+                            [
+                                { document: getWriteData({ key: existingDoc.key }) },
+                                ...ids.map(key => ({ document: getWriteData({ key }) }))
+                            ],
+                            testContext
+                        ))
+                    );
+                    results.forEach(result => {
+                        const errorIds = result.error.map(err => {
+                            assert.strictEqual(err.status, 409);
+                            return err.documentId;
+                        });
+                        assert.strictEqual(new Set(errorIds).size, errorIds.length, 'round ' + round + ' has duplicate errors');
+                        assert.ok(errorIds.includes(existingDoc.key));
+                    });
+                    assert.strictEqual(
+                        results[0].error.length + results[1].error.length,
+                        docsPerRound + 2
+                    );
+                }
+
+                await instanceA.close();
+                await instanceB.close();
+            });
             it('must store a document that is inserted as already deleted', async () => {
                 const storageInstance = await config.storage.getStorage().createStorageInstance<TestDocType>({
                     databaseInstanceToken: randomToken(10),
