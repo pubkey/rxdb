@@ -1440,6 +1440,35 @@ describe('replication-google-drive.test.ts', function () {
             collectionA.database.close();
             collectionB.database.close();
         });
+        it('a write of a live push-only replication should reach a live pulling client', async () => {
+            const collectionA = await humansCollection.createHumanWithTimestamp(0, 'aa' + randomToken(10), false);
+            const collectionB = await humansCollection.createHumanWithTimestamp(0, 'bb' + randomToken(10), false);
+
+            const replicationStateB = await sync(collectionB, options, options.signalingOptions);
+            const replicationStateA = await replicateGoogleDrive<any>({
+                replicationIdentifier: 'foobar',
+                collection: collectionA,
+                googleDrive: options,
+                signalingOptions: options.signalingOptions,
+                live: true,
+                push: {}
+            });
+            ensureReplicationHasNoErrors(replicationStateA as any);
+            await replicationStateA.awaitInitialReplication();
+
+            await collectionA.insert(schemaObjects.humanWithTimestampData({ id: 'from-push-only', name: 'x' }));
+            await replicationStateA.awaitInSync();
+
+            await waitUntil(async () => {
+                const doc = await collectionB.findOne('from-push-only').exec();
+                return !!doc;
+            }, 8 * 1000, 200);
+
+            await replicationStateA.cancel();
+            await replicationStateB.cancel();
+            await collectionA.database.close();
+            await collectionB.database.close();
+        });
         it('pause() directly after the creation should pause the started replication', async () => {
             const collection = await humansCollection.createHumanWithTimestamp(0, 'aa' + randomToken(10), false);
             const replicationState = await replicateGoogleDrive<any>({

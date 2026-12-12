@@ -268,7 +268,7 @@ export async function replicateGoogleDrive<RxDocType>(
      * Instead of a signaling server, we use the google-drive itself
      * to exchange signaling data.
      */
-    if (options.live && options.pull) {
+    if (options.live) {
         ensureProcessNextTickIsSet();
         openStreamWhileStarted(replicationState, () => {
             replicationState.signalingState = new SignalingState(

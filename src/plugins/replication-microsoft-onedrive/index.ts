@@ -254,7 +254,7 @@ export async function replicateMicrosoftOneDrive<RxDocType>(
      * Instead of a signaling server, we use OneDrive itself
      * to exchange signaling data.
      */
-    if (options.live && options.pull) {
+    if (options.live) {
         ensureProcessNextTickIsSet();
         openStreamWhileStarted(replicationState, () => {
             replicationState.signalingState = new SignalingState(
