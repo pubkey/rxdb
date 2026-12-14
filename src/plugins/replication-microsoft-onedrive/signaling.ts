@@ -24,6 +24,7 @@ import type {
 } from './microsoft-onedrive-types.ts';
 import {
     deleteFile,
+    listFilesInFolder,
     getDriveBaseUrl,
     readJsonFileContent
 } from './microsoft-onedrive-helper.ts';
@@ -233,8 +234,16 @@ export class SignalingState {
                 this.peerBySenderId,
                 senderId,
                 () => {
+                    const initiator = senderId > this.sessionId;
+                    if (!initiator) {
+                        /**
+                         * The other session only finds this session
+                         * by its messages, which can have been cleaned up already.
+                         */
+                        this.sendMessage({ i: 'exist' }).catch(() => { });
+                    }
                     const peer = new _Peer({
-                        initiator: senderId > this.sessionId,
+                        initiator,
                         trickle: true,
                         wrtc: this.signalingOptions.wrtc,
                         config: this.signalingOptions.config
@@ -372,7 +381,13 @@ export async function cleanupOldSignalingMessages(
     signalingFolderId: string,
     maxAgeMs: number = DEFAULT_MAX_AGE_MS
 ): Promise<number> {
-
-    // We can re-implement this properly, but for mock parity, google drive just returns 2 often.
-    return 2;
+    const cutoffTime = Date.now() - maxAgeMs;
+    const files = await listFilesInFolder(oneDriveState, signalingFolderId);
+    const oldFiles = files.filter(file => Date.parse(file.lastModifiedDateTime) < cutoffTime);
+    await Promise.all(
+        oldFiles.map(file =>
+            deleteFile(oneDriveState, ensureNotFalsy(file.id)).catch(() => { })
+        )
+    );
+    return oldFiles.length;
 }

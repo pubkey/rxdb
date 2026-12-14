@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX Google Drive and OneDrive replication never deleted old WebRTC signaling messages, so they piled up in the signaling folder. Signaling messages older than one day are now deleted. A session that answers a new session now also writes a new signaling message so that the new session finds it even when the older messages of that session were deleted",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10203",
+            "linkText": "#10203"
+        }
+    ],
+    "priority": 4
+}
