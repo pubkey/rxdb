@@ -22,6 +22,8 @@ import {
     TRANSACTION_BLOCKED_FLAG,
     getDocumentFiles,
     insertDocumentFiles,
+    deleteFile,
+    runInTransaction,
     docIdFromFileName,
     isTransactionTimedOut,
     fetchDocumentContents,
@@ -354,6 +356,16 @@ describe('replication-google-drive.test.ts', function () {
             let txn = await startTransactionTryOnce(options, options.initData);
             await commitTransaction(options, options.initData, txn);
             txn = await startTransactionTryOnce(options, options.initData);
+            await commitTransaction(options, options.initData, txn);
+        });
+        it('runInTransaction() must release the lock when the inner function throws', async () => {
+            await assertThrows(
+                () => runInTransaction(options, options.initData, PRIMARY_PATH, () => Promise.reject(new Error('inner error'))),
+                Error,
+                'inner error'
+            );
+            const txn = await startTransactionTryOnce(options, options.initData);
+            assert.notDeepStrictEqual(txn, TRANSACTION_BLOCKED_FLAG);
             await commitTransaction(options, options.initData, txn);
         });
         it('should not start transaction if already running', async () => {
@@ -1066,6 +1078,41 @@ describe('replication-google-drive.test.ts', function () {
              * Must have kept the master state c2
              */
             assert.strictEqual(doc1.getLatest().firstName, 'c2');
+
+            c1.database.close();
+            c2.database.close();
+        });
+
+        it('should push an update of a document whose file was deleted on the drive', async () => {
+            const c1 = await humansCollection.create(1);
+            const c2 = await humansCollection.create(0);
+            await syncOnce(c1, options);
+            await syncOnce(c1, options);
+
+            const init = await initDriveStructure(options);
+            const files = await listFilesInFolder(options, init.docsFolderId);
+            assert.strictEqual(files.length, 1);
+            await deleteFile(options, ensureNotFalsy(files[0].id));
+
+            const doc = await c1.findOne().exec(true);
+            await doc.incrementalPatch({ firstName: 'changed' });
+            const replicationState = await replicateGoogleDrive({
+                replicationIdentifier: 'foobar',
+                collection: c1,
+                googleDrive: options,
+                live: false,
+                pull: {},
+                push: {}
+            });
+            const errors: any[] = [];
+            replicationState.error$.subscribe(err => errors.push(err));
+            await Promise.race([replicationState.awaitInitialReplication(), wait(3000)]);
+            await replicationState.cancel();
+            assert.deepStrictEqual(errors, []);
+
+            await syncOnce(c2, options);
+            const doc2 = await c2.findOne(doc.primary).exec(true);
+            assert.strictEqual(doc2.firstName, 'changed');
 
             c1.database.close();
             c2.database.close();
