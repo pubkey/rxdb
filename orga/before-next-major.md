@@ -946,3 +946,14 @@ Todo:
 - Change the example in `encryption.md` to `AES-GCM`, and say in the docs that `AES-GCM` is the recommended algorithm.
 - Test: encrypting the same value twice with `AES-CTR` gives different cipher texts, and both decrypt to the value. A value written with the all-zero counter still decrypts.
 - Breaking: the stored cipher text format of `AES-CTR` changes, so values written by the new version cannot be read by older versions, for example by an older app version on another device or another tab during an update.
+
+## `DB8` must be thrown when the same database name is used with a different storage
+
+`createRxDatabase()` only throws [`DB8`](https://rxdb.info/errors.html#DB8) when a RxDatabase with the same name and the same `storage.name` is open. `throwIfDatabaseNameUsed()` and the `closeDuplicates` map in `src/rx-database.ts` key by `storage.name + '|' + name`. Different storages can point to the same data, for example a storage wrapped with `wrappedValidateAjvStorage()` and the storage it wraps. Then two RxDatabase instances work on the same data without `ignoreDuplicate` and without knowing of each other. The closed pull request [#10213](https://github.com/pubkey/rxdb/pull/10213) has an implementation.
+
+Todo:
+- Key `USED_DATABASE_NAMES` and `DATABASE_UNCLOSED_INSTANCE_PROMISE_MAP` by the database name only, and update the `DB8` message and the `ignoreDuplicate` and `closeDuplicates` docs in `rx-database.md`.
+- `closeDuplicates: true` then also closes an open RxDatabase with the same name on another storage.
+- Decide what happens with the remote storage. The test `should not throw when the same database is created on remote and local` in `test/unit/rx-storage-remote.test.ts` opens the same name once over the remote storage and once locally on purpose. Either exempt the remote storage from `DB8` or change that test to expect `DB8`.
+- Tests: `DB8` with the same name and a different storage, and `closeDuplicates` closes the database with the same name and a different storage.
+- Breaking: apps that open the same database name on two storages at the same time get `DB8`.
