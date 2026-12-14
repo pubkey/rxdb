@@ -36,7 +36,7 @@
       "allowedVersions": "<2.6.6"
     }
   ],
-  "rebaseStalePrs": true,
+  "rebaseWhen": "conflicted",
   "prConcurrentLimit": 10,
   "prHourlyLimit": 2,
   "dependencyDashboard": false
