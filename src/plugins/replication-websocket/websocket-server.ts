@@ -20,7 +20,7 @@ import { rxStorageInstanceToReplicationHandler } from '../../replication-protoco
 import {
     PROMISE_RESOLVE_VOID, getFromMapOrCreate
 } from '../../plugins/utils/index.ts';
-import { Subject, concatMap } from 'rxjs';
+import { Subject, concatMap, retry, tap } from 'rxjs';
 import {
     deserializeAttachmentsOfWriteRows,
     serializeAttachmentsOfDocs,
@@ -127,16 +127,19 @@ export function startWebsocketServer(options: WebsocketServerOptions): Websocket
                 }
                 if (message.method === 'masterChangeStream$') {
                     const collectionName = message.collection;
-                    const changeStreamSub = handler.masterChangeStream$.pipe(
-                        concatMap(ev => serializeAttachmentsOfPullResult(ev))
-                    ).subscribe((ev: any) => {
+                    const sendStreamResult = (streamResult: any) => {
                         const streamResponse: WebsocketMessageResponseType = {
                             id: 'stream',
                             collection: collectionName,
-                            result: ev
+                            result: streamResult
                         };
                         ws.send(JSON.stringify(streamResponse));
-                    });
+                    };
+                    const changeStreamSub = handler.masterChangeStream$.pipe(
+                        concatMap(ev => serializeAttachmentsOfPullResult(ev)),
+                        tap({ error: () => sendStreamResult('RESYNC') }),
+                        retry()
+                    ).subscribe(sendStreamResult);
                     onCloseHandlers.push(() => changeStreamSub.unsubscribe());
                     return;
                 }

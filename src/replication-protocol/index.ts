@@ -217,7 +217,7 @@ export function rxStorageInstanceToReplicationHandler<RxDocType, MasterCheckpoin
                                     undefined
                                 ).catch(async (err) => {
                                     const [current] = await instance.findDocumentsById([event.documentId], true);
-                                    if (current && current._rev !== event.documentData._rev) {
+                                    if (!current || current._rev !== event.documentData._rev) {
                                         return undefined;
                                     }
                                     throw err;

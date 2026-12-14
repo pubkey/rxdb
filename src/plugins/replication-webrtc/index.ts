@@ -4,8 +4,10 @@ import {
     filter,
     firstValueFrom,
     map,
+    retry,
     Subject,
-    Subscription
+    Subscription,
+    tap
 } from 'rxjs';
 import { addRxPlugin } from '../../plugin.ts';
 import { rxStorageInstanceToReplicationHandler } from '../../replication-protocol/index.ts';
@@ -216,7 +218,19 @@ export async function replicateWebRTC<RxDocType, PeerType>(
             if (isMaster) {
                 subs.push(
                     masterHandler.masterChangeStream$.pipe(
-                        concatMap(ev => serializeAttachmentsOfPullResult(ev))
+                        concatMap(ev => serializeAttachmentsOfPullResult(ev)),
+                        tap({
+                            error: (err: any) => {
+                                pool.error$.next(newRxError('RC_WEBRTC_PEER', {
+                                    error: errorToPlainJson(err)
+                                }));
+                                sendToPeer(peer, {
+                                    id: 'masterChangeStream$',
+                                    result: 'RESYNC'
+                                });
+                            }
+                        }),
+                        retry()
                     ).subscribe((ev: any) => {
                         sendToPeer(peer, {
                             id: 'masterChangeStream$',
