@@ -1,0 +1,125 @@
+name: Release Finish
+
+# Runs after the npm publish of the Release workflow.
+# Start it by hand with the version when the Release workflow failed after the publish.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version that was published to npm and tagged"
+        required: true
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+env:
+  NPM_CONFIG_FETCH_RETRIES: 3
+  NPM_CONFIG_FETCH_RETRY_FACTOR: 2
+  NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: 5000
+  NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: 20000
+
+jobs:
+  finish:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      # The branch head instead of the tag, so that a run that is started by hand
+      # for an older version also has the current release scripts.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+
+      - name: use the package.json of the release tag for the SBOM
+        run: |
+          git fetch --depth=1 origin tag ${{ inputs.version }}
+          git checkout ${{ inputs.version }} -- package.json
+
+      - name: Set prerelease variable
+        id: vars
+        run: |
+          echo "prerelease=${{ contains(inputs.version, 'beta') }}" >> "$GITHUB_OUTPUT"
+          echo "nonPatchRelease=${{ endsWith(inputs.version, '.0') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: install npm dependencies
+        run: npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
+
+      - name: write release body
+        run: node ./scripts/release-body.mjs ${{ inputs.version }}
+
+      # Software Bill of Materials for the released version.
+      # Lists every runtime dependency with its version, license and integrity
+      # hash. Dev dependencies are omitted because they are not shipped to users.
+      # Both formats are generated because consumers' tooling reads one or the other.
+      - name: generate SBOM
+        run: |
+          npm sbom --sbom-format cyclonedx --sbom-type library --omit dev > rxdb-sbom.cdx.json
+          npm sbom --sbom-format spdx --sbom-type library --omit dev > rxdb-sbom.spdx.json
+          node -e "JSON.parse(require('fs').readFileSync('rxdb-sbom.cdx.json'))"
+          node -e "JSON.parse(require('fs').readFileSync('rxdb-sbom.spdx.json'))"
+
+      - uses: ncipollo/release-action@v1.21.0
+        with:
+          prerelease: ${{ steps.vars.outputs.prerelease }}
+          tag: ${{ inputs.version }}
+          bodyFile: "./release-body.md"
+          allowUpdates: true
+          artifacts: "rxdb-sbom.cdx.json,rxdb-sbom.spdx.json"
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+
+      # Notify rxdb-server to update its rxdb dependency
+      # @link https://github.com/pubkey/rxdb-server/pull/376
+      - name: Notify rxdb-server of new release
+        run: |
+          curl -X POST https://api.github.com/repos/pubkey/rxdb-server/dispatches \
+            -H "Authorization: token ${{ secrets.RXDB_SERVER_VERSION_BUMP }}" \
+            -H "Accept: application/vnd.github.v3+json" \
+            -d '{"event_type":"rxdb-release"}'
+
+      # @link https://github.com/marketplace/actions/actions-for-discord
+      - name: Discord notification
+        # To not spam users too much, we only do this on major and minor releases
+        if: steps.vars.outputs.prerelease == 'false' && steps.vars.outputs.nonPatchRelease == 'true'
+        # Notifications are not important, a failure must not fail the release or skip the following steps
+        continue-on-error: true
+        uses: Ilshidur/action-discord@master
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        with:
+          args: "@everyone A new RxDB version has been released: https://rxdb.info/release/?discord=release&version=${{ inputs.version }}"
+
+      # @link https://github.com/marketplace/actions/send-tweet-action
+#      - name: Twitter notification
+#        # To not spam users too much, we only do this on major and minor releases
+#        if: steps.vars.outputs.prerelease == 'false' && steps.vars.outputs.nonPatchRelease == 'true'
+#        uses: ethomson/send-tweet-action@v1
+#        with:
+#          status: "A new #RxDB version ${{ inputs.version }} has been released: https://github.com/pubkey/rxdb/releases/tag/${{ inputs.version }}"
+#          consumer-key: ${{ secrets.TWITTER_CONSUMER_API_KEY }}
+#          consumer-secret: ${{ secrets.TWITTER_CONSUMER_API_SECRET }}
+#          access-token: ${{ secrets.TWITTER_ACCESS_TOKEN }}
+#          access-token-secret: ${{ secrets.TWITTER_ACCESS_TOKEN_SECRET }}
+
+      # Adds the new version to the RxDB item on Wikidata
+      # @link https://www.wikidata.org/wiki/Q141663707
+      - name: add version to wikidata
+        if: steps.vars.outputs.prerelease == 'false'
+        # Wikidata is not important for the release, a failure must not fail the release or skip the following steps
+        continue-on-error: true
+        env:
+          WIKIDATA_USERNAME: ${{ secrets.WIKIDATA_USERNAME }}
+          WIKIDATA_PASSWORD: ${{ secrets.WIKIDATA_PASSWORD }}
+        run: node ./scripts/wikidata-add-version.mjs ${{ inputs.version }}
+
+      - name: notify bing indexnow
+        if: steps.vars.outputs.prerelease == 'false'
+        continue-on-error: true
+        run: npm run docs:notify-indexnow
