@@ -52,6 +52,7 @@ Do not report, test, or fix these. Each rule comes from a decision of the mainta
 6. **It needs an impossible state.** Random values like storage tokens never clash. A document always has its primary key.
 7. **It is a missing feature.** A bugfix must not add a feature. When the existing API has a way to do it, document that way.
 8. **It is a breaking change.** A fix that changes the behavior of existing apps is not merged now. It goes to `orga/before-next-major.md`.
+9. **The app runs multiple instances with `multiInstance: false`.** When the same database is opened in more than one browser tab, worker, or process, but `createRxDatabase()` got `multiInstance: false`, the instances do not know about each other's writes. Wrong query results, missing events, or conflicts can appear then. This is a wrong usage, not a bug. A reproduction for a multi-instance bug must use `multiInstance: true`.
 
 ### Examples of things that are not bugs
 
