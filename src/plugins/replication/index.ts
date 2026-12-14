@@ -190,6 +190,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
 
     public internalReplicationState?: RxStorageInstanceReplicationState<RxDocType>;
     public metaInstance?: RxStorageInstance<RxStorageReplicationMeta<RxDocType, CheckpointType>, any, {}, any>;
+    private nonLeaderMetaInstance?: Promise<RxStorageInstance<RxStorageReplicationMeta<RxDocType, CheckpointType>, any, {}, any>>;
     public remoteEvents$: Subject<RxReplicationPullStreamItem<RxDocType, CheckpointType>> = new Subject();
 
 
@@ -811,8 +812,26 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                 args: { replicationIdentifier: this.replicationIdentifier }
             });
         }
-        await this.startPromise;
-        const internalReplicationState = ensureNotFalsy(this.internalReplicationState);
+        /**
+         * A non-leader instance does not push, so it observes the meta storage that the leader writes.
+         */
+        const database = this.collection.database;
+        const metaInfo = await this.metaInfoPromise;
+        const createMetaInstance = () => database.storage.createStorageInstance<RxStorageReplicationMeta<RxDocType, CheckpointType>>({
+            databaseName: database.name,
+            collectionName: metaInfo.collectionName,
+            databaseInstanceToken: database.token,
+            multiInstance: database.multiInstance,
+            options: {},
+            schema: metaInfo.schema,
+            password: database.password,
+            devMode: overwritable.isDevMode()
+        });
+        const wasStopped = this.isStopped();
+        const metaInstance = this.internalReplicationState?.input.metaInstance ?? await (wasStopped ? createMetaInstance() : (this.nonLeaderMetaInstance ??= createMetaInstance()));
+        if (!wasStopped && this.isStopped() && !this.internalReplicationState) {
+            return this.awaitDocumentPushed(doc);
+        }
         const primaryPath = this.collection.schema.primaryPath;
         const docId: string = doc.primary;
         const docLwt: number = doc._data._meta.lwt;
@@ -835,20 +854,21 @@ export class RxReplicationState<RxDocType, CheckpointType> {
              * so without waiting we could miss the meta state
              * of a push that just completed.
              */
-            await internalReplicationState.streamQueue.up;
+            await this.internalReplicationState?.streamQueue.up;
             const assumedMasterState = await getAssumedMasterState(
-                internalReplicationState,
+                { input: { metaInstance } },
                 [docId]
             );
             const assumedMasterDoc = assumedMasterState[docId];
             if (!assumedMasterDoc) {
                 return false;
             }
-            const isEqual = internalReplicationState.input.conflictHandler.isEqual;
+            const isEqual = this.collection.conflictHandler.isEqual;
+            const hasAttachments = !!this.collection.schema.jsonSchema.attachments;
             const givenDocState = writeDocToDocState(
                 doc._data,
-                internalReplicationState.hasAttachments,
-                !!internalReplicationState.input.keepMeta
+                hasAttachments,
+                false
             );
             if (isEqual(assumedMasterDoc.docData, givenDocState, 'replication-await-document-pushed')) {
                 return true;
@@ -859,7 +879,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
              * of the document has reached the master.
              */
             const currentForkState = (
-                await internalReplicationState.input.forkInstance.findDocumentsById([docId], true)
+                await this.collection.storageInstance.findDocumentsById([docId], true)
             )[0];
             if (
                 currentForkState &&
@@ -869,8 +889,8 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                     assumedMasterDoc.docData,
                     writeDocToDocState(
                         currentForkState,
-                        internalReplicationState.hasAttachments,
-                        !!internalReplicationState.input.keepMeta
+                        hasAttachments,
+                        false
                     ),
                     'replication-await-document-pushed'
                 );
@@ -878,6 +898,10 @@ export class RxReplicationState<RxDocType, CheckpointType> {
             return false;
         };
 
+        if (wasStopped) {
+            const pushed = await isAlreadyPushed().finally(() => this.internalReplicationState ? undefined : metaInstance.close());
+            return pushed ? undefined : new Promise<void>(() => { });
+        }
         return new Promise<void>((resolve, reject) => {
             /**
              * Unsubscribes and removes the cancel handler,
@@ -885,13 +909,14 @@ export class RxReplicationState<RxDocType, CheckpointType> {
              */
             const cleanup = () => {
                 sub.unsubscribe();
+                metaSub?.unsubscribe();
                 const index = this.onCancel.indexOf(onCancel);
                 if (index !== -1) {
                     this.onCancel.splice(index, 1);
                 }
             };
             const resolveIfPushed = () => {
-                isAlreadyPushed().then(pushed => {
+                return isAlreadyPushed().then(pushed => {
                     if (pushed) {
                         cleanup();
                         resolve();
@@ -915,6 +940,11 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                     }
                 }
             });
+            const metaSub = this.internalReplicationState ? undefined : metaInstance.changeStream().subscribe(eventBulk => {
+                if (eventBulk.events.some(event => event.documentData.itemId === docId)) {
+                    resolveIfPushed();
+                }
+            });
             /**
              * Run a final check on cancel so that a document which was pushed
              * in the last cycle before a (non-live) cancel still resolves.
@@ -923,7 +953,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
              */
             const onCancel = () => {
                 sub.unsubscribe();
-                resolveIfPushed();
+                return resolveIfPushed().then(cleanup);
             };
             this.onCancel.push(onCancel);
             /**
@@ -976,6 +1006,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
         }
 
         const promises: Promise<any>[] = this.onCancel.map(fn => toPromise(fn()));
+        promises.push(Promise.all(promises.slice()).then(() => this.nonLeaderMetaInstance).then(instance => instance?.close()));
 
         if (this.internalReplicationState) {
             await cancelRxStorageReplication(this.internalReplicationState);

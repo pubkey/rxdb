@@ -23,7 +23,8 @@ import {
     getPullHandler,
     getPushHandler,
     ensureEqualState,
-    getPullStream
+    getPullStream,
+    HumanDocumentType
 } from '../../plugins/test-utils/index.mjs';
 
 import {
@@ -76,6 +77,7 @@ import type { HumanWithCompositePrimary, HumanWithTimestampDocumentType } from '
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
 import { RxDBMigrationSchemaPlugin } from '../../plugins/migration-schema/index.mjs';
 import { RxDBCleanupPlugin } from '../../plugins/cleanup/index.mjs';
+import { OPEN_MEMORY_INSTANCES } from '../../plugins/storage-memory/index.mjs';
 import { replicateAppwrite } from '../../plugins/replication-appwrite/index.mjs';
 
 type CheckpointType = any;
@@ -1650,6 +1652,126 @@ describe('replication.test.ts', () => {
             });
         });
         describe('.awaitDocumentPushed()', () => {
+            it('should resolve in an instance that is not the leader when the leader pushed the document', async () => {
+                if (!config.storage.hasMultiInstance) {
+                    return;
+                }
+                const name = randomToken(10);
+                const leaderCollection = await humansCollection.createMultiInstance(name);
+                await leaderCollection.database.waitForLeadership();
+                const otherCollection = await humansCollection.createMultiInstance(name);
+                assert.strictEqual(otherCollection.database.isLeader(), false);
+
+                const pushedIds = new Set<string>();
+                const replicationIdentifier = randomToken(10);
+                const replicationStates = [leaderCollection, otherCollection].map(collection => replicateRxCollection<HumanDocumentType, any>({
+                    collection,
+                    replicationIdentifier,
+                    live: true,
+                    waitForLeadership: true,
+                    push: {
+                        handler(rows) {
+                            rows.forEach(row => pushedIds.add(row.newDocumentState.passportId));
+                            return Promise.resolve([]);
+                        }
+                    }
+                }));
+                replicationStates.forEach(replicationState => ensureReplicationHasNoErrors(replicationState));
+
+                const doc = await otherCollection.insert(schemaObjects.humanData());
+                const resolved = await Promise.race([
+                    replicationStates[1].awaitDocumentPushed(doc).then(() => true),
+                    wait(5000).then(() => false)
+                ]);
+                assert.ok(resolved, 'awaitDocumentPushed() of the non-leader must resolve');
+                assert.ok(pushedIds.has(doc.primary));
+
+                await leaderCollection.database.close();
+                await otherCollection.database.close();
+            });
+            describe('meta storage instance of a non-leader', () => {
+                async function createNonLeaderReplication(leaderPushes: boolean) {
+                    const name = randomToken(10);
+                    const leaderCollection = await humansCollection.createMultiInstance(name);
+                    await leaderCollection.database.waitForLeadership();
+                    const otherCollection = await humansCollection.createMultiInstance(name);
+                    assert.strictEqual(otherCollection.database.isLeader(), false);
+                    const replicationIdentifier = randomToken(10);
+                    const collections = leaderPushes ? [leaderCollection, otherCollection] : [otherCollection];
+                    const replicationStates = collections.map(collection => replicateRxCollection<HumanDocumentType, any>({
+                        collection,
+                        replicationIdentifier,
+                        live: true,
+                        waitForLeadership: true,
+                        push: {
+                            handler() {
+                                return Promise.resolve([]);
+                            }
+                        }
+                    }));
+                    replicationStates.forEach(state => ensureReplicationHasNoErrors(state));
+                    const replicationState = replicationStates[replicationStates.length - 1];
+                    const metaCollectionName = (await replicationState.metaInfoPromise).collectionName;
+                    const countOpenMetaInstances = () => Array.from(OPEN_MEMORY_INSTANCES).filter(
+                        instance => instance.databaseName === name && instance.collectionName === metaCollectionName
+                    ).length;
+                    const close = async () => {
+                        await leaderCollection.database.close();
+                        await otherCollection.database.close();
+                    };
+                    return { leaderReplicationState: leaderPushes ? replicationStates[0] : undefined, replicationState, otherCollection, countOpenMetaInstances, close };
+                }
+                it('must be closed when cancel() resolves', async () => {
+                    if (!config.storage.hasMultiInstance || config.storage.name !== 'memory') {
+                        return;
+                    }
+                    const { replicationState, otherCollection, countOpenMetaInstances, close } = await createNonLeaderReplication(false);
+                    const doc = await otherCollection.insert(schemaObjects.humanData());
+                    replicationState.awaitDocumentPushed(doc);
+                    await waitUntil(() => countOpenMetaInstances() === 1);
+                    replicationState.awaitDocumentPushed(doc);
+                    await wait(50);
+                    assert.strictEqual(countOpenMetaInstances(), 1, 'all calls must use the same meta storage instance');
+                    await replicationState.cancel();
+                    assert.strictEqual(countOpenMetaInstances(), 0);
+                    await close();
+                });
+                it('must be closed when cancel() is called while the meta storage instance is created', async () => {
+                    if (!config.storage.hasMultiInstance || config.storage.name !== 'memory') {
+                        return;
+                    }
+                    const { replicationState, otherCollection, countOpenMetaInstances, close } = await createNonLeaderReplication(false);
+                    const doc = await otherCollection.insert(schemaObjects.humanData());
+                    replicationState.awaitDocumentPushed(doc);
+                    await replicationState.cancel();
+                    await wait(50);
+                    assert.strictEqual(countOpenMetaInstances(), 0);
+                    await close();
+                });
+                it('must not stay open when awaitDocumentPushed() is called after cancel()', async () => {
+                    if (!config.storage.hasMultiInstance || config.storage.name !== 'memory') {
+                        return;
+                    }
+                    const { leaderReplicationState, replicationState, otherCollection, countOpenMetaInstances, close } = await createNonLeaderReplication(true);
+                    const pushedDoc = await otherCollection.insert(schemaObjects.humanData());
+                    await replicationState.awaitDocumentPushed(pushedDoc);
+                    await replicationState.cancel();
+                    await ensureNotFalsy(leaderReplicationState).cancel();
+                    const notPushedDoc = await otherCollection.insert(schemaObjects.humanData());
+
+                    const resolved = await Promise.race([
+                        replicationState.awaitDocumentPushed(pushedDoc).then(() => true),
+                        wait(5000).then(() => false)
+                    ]);
+                    assert.ok(resolved, 'a document that was pushed before cancel() must resolve');
+                    let notPushedResolved = false;
+                    replicationState.awaitDocumentPushed(notPushedDoc).then(() => notPushedResolved = true);
+                    await wait(100);
+                    assert.strictEqual(notPushedResolved, false);
+                    assert.strictEqual(countOpenMetaInstances(), 0);
+                    await close();
+                });
+            });
             it('should resolve after the document was pushed to the master', async () => {
                 const { localCollection, remoteCollection } = await getTestCollections({ local: 0, remote: 0 });
 

@@ -105,7 +105,7 @@ export function getRxReplicationMetaInstanceSchema<RxDocType, CheckpointType>(
  * assumes to be the latest state on the master instance.
  */
 export function getAssumedMasterState<RxDocType>(
-    state: RxStorageInstanceReplicationState<RxDocType>,
+    state: { input: Pick<RxStorageInstanceReplicationState<RxDocType>['input'], 'metaInstance'>; },
     docIds: string[]
 ): Promise<ById<{
     docData: WithDeleted<RxDocType>;
