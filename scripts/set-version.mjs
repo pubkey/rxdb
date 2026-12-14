@@ -155,7 +155,25 @@ async function run() {
         </p>`,
         '',
     ];
-    releaseBodyRows.push(newRows.slice(0));
+    /**
+     * GitHub rejects a release body with more than 125000 characters,
+     * so a long changelog is cut and the release links to the full one.
+     */
+    const maxChangelogLength = 100000;
+    let changelogLength = 0;
+    const releaseChangelogRows = [];
+    for (const row of newRows) {
+        changelogLength += row.length + 1;
+        if (changelogLength > maxChangelogLength) {
+            releaseChangelogRows.push(
+                '',
+                `This release has more changes than fit here. See all changes [in the changelog](https://github.com/pubkey/rxdb/blob/${version}/CHANGELOG.md).`
+            );
+            break;
+        }
+        releaseChangelogRows.push(row);
+    }
+    releaseBodyRows.push(releaseChangelogRows);
     releaseBodyRows.push([
         '',
         '',
