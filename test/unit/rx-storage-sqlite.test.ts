@@ -12,7 +12,8 @@ import { RxDBMigrationPlugin } from '../../plugins/migration-schema/index.mjs';
 import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
 import {
     getRxStorageSQLiteTrial,
-    getSQLiteBasicsNodeNative
+    getSQLiteBasicsNodeNative,
+    getSQLiteBasicsCapacitor
 } from '../../plugins/storage-sqlite/index.mjs';
 import type {
     SQLiteBasics,
@@ -205,6 +206,62 @@ describe('rx-storage-sqlite.test.ts', function () {
             assert.deepStrictEqual(villains.map(doc => doc.id), ['villain-valid']);
 
             await db.close();
+        });
+    });
+
+    describe('capacitor open and close queue', () => {
+        function getFakeCapacitor(failOpenCalls: number) {
+            const calls: string[] = [];
+            let remainingFails = failOpenCalls;
+            const connection = {
+                open() {
+                    calls.push('open');
+                    if (remainingFails > 0) {
+                        remainingFails = remainingFails - 1;
+                        return Promise.reject(new Error('database is locked'));
+                    }
+                    return Promise.resolve();
+                },
+                close() {
+                    calls.push('close');
+                    return Promise.resolve();
+                }
+            };
+            const sqlite = {
+                createConnection: () => connection
+            };
+            const capacitorCore = {
+                getPlatform: () => 'android'
+            };
+            return {
+                calls,
+                connection,
+                basics: getSQLiteBasicsCapacitor(sqlite, capacitorCore)
+            };
+        }
+
+        it('must open again after a previous open was rejected', async () => {
+            const { calls, connection, basics } = getFakeCapacitor(1);
+            const dbName = 'capacitor-open-' + randomToken(10);
+
+            await assert.rejects(
+                () => basics.open(dbName),
+                /database is locked/
+            );
+            const opened = await basics.open(dbName);
+            assert.strictEqual(opened, connection);
+            assert.deepStrictEqual(calls, ['open', 'open']);
+        });
+        it('must close after a previous open was rejected', async () => {
+            const { calls, connection, basics } = getFakeCapacitor(1);
+            const dbName = 'capacitor-close-' + randomToken(10);
+
+            await assert.rejects(
+                () => basics.open(dbName),
+                /database is locked/
+            );
+            await basics.close(connection);
+            assert.deepStrictEqual(calls, ['open', 'close']);
         });
     });
 
