@@ -828,7 +828,10 @@ export class RxReplicationState<RxDocType, CheckpointType> {
             devMode: overwritable.isDevMode()
         });
         const wasStopped = this.isStopped();
-        const metaInstance = this.internalReplicationState?.input.metaInstance ?? await (wasStopped ? createMetaInstance() : (this.nonLeaderMetaInstance ??= createMetaInstance()));
+        if (!wasStopped && !this.internalReplicationState && !this.nonLeaderMetaInstance) {
+            this.nonLeaderMetaInstance = createMetaInstance();
+        }
+        const metaInstance = this.internalReplicationState?.input.metaInstance ?? await (wasStopped ? createMetaInstance() : ensureNotFalsy(this.nonLeaderMetaInstance));
         if (!wasStopped && this.isStopped() && !this.internalReplicationState) {
             return this.awaitDocumentPushed(doc);
         }
