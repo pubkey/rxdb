@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "CHANGE with `multiInstance: true`, a manual `RxCollection.cleanup()` call is now always run by the leading instance so that the cleanup never runs in parallel on multiple browser tabs. Instances that are not the leader send the cleanup request to the leader and wait for its result. Cleanup runs of the same collection no longer overlap",
+    "links": [],
+    "priority": 5
+}

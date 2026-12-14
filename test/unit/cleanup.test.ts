@@ -101,6 +101,67 @@ describe('cleanup.test.js', () => {
 
             await db.close();
         });
+        it('a manual cleanup() on an instance that is not the leader must be run by the leader', async function () {
+            if (!config.storage.hasMultiInstance) {
+                return;
+            }
+            const name = randomToken(10);
+            const createDb = async () => {
+                const db = await createRxDatabase({
+                    name,
+                    storage: config.storage.getStorage(),
+                    ignoreDuplicate: true
+                });
+                const cols = await db.addCollections({
+                    humans: {
+                        schema: schemas.human
+                    }
+                });
+                const collection = cols.humans;
+                const calls: number[] = [];
+                const storageInstance = collection.storageInstance;
+                const cleanupBefore = storageInstance.cleanup.bind(storageInstance);
+                storageInstance.cleanup = (t: number) => {
+                    calls.push(t);
+                    return cleanupBefore(t);
+                };
+                return { db, collection, calls };
+            };
+            const leader = await createDb();
+            await leader.db.waitForLeadership();
+            const other = await createDb();
+            assert.strictEqual(other.db.isLeader(), false);
+
+            const doc = await other.collection.insert(schemaObjects.humanData());
+            await doc.remove();
+
+            // parallel calls from both instances must all be run by the leader
+            const results = await Promise.all([
+                other.collection.cleanup(0),
+                other.collection.cleanup(0),
+                leader.collection.cleanup(0)
+            ]);
+            assert.deepStrictEqual(results, [true, true, true]);
+            assert.strictEqual(other.calls.length, 0);
+            assert.ok(leader.calls.length > 0);
+            leader.calls.forEach(t => assert.strictEqual(t, 0));
+
+            const deletedDocInStorage = await other.collection.storageInstance.findDocumentsById(
+                [doc.primary],
+                true
+            );
+            assert.strictEqual(deletedDocInStorage.length, 0);
+
+            /**
+             * When the leader is closed, the other instance
+             * becomes leader and runs the cleanup by itself.
+             */
+            await leader.db.close();
+            assert.strictEqual(await other.collection.cleanup(0), true);
+            assert.ok(other.calls.length > 0);
+
+            await other.db.close();
+        });
         it('should release closed collections of an instance that is not the leader', async function () {
             const gc = global.gc;
             if (

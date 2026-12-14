@@ -112,6 +112,8 @@ await myRxCollection.cleanup(1000);
 await myRxCollection.cleanup(0);
 ```
 
+When the database is used with `multiInstance: true`, a manual cleanup never runs in parallel on multiple browser tabs. Only the [leading instance](./leader-election.md) runs the cleanup. When you call `cleanup()` on an instance that is not the leader, RxDB sends the request to the leader and the returned promise resolves when the leader has finished the cleanup. When a cleanup of the same collection is already running, the new run starts after the running one is done.
+
 ## Using the cleanup plugin to empty a collection
 
 When you have a collection with documents and you want to empty it by purging all documents, the recommended way is to call `myRxCollection.remove()`. However, this will destroy the JavaScript class of the collection and stop all listeners and observables.
