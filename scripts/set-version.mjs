@@ -8,6 +8,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import changelogEntries from './changelog-entries.js';
+import { writeReleaseBody } from './release-body.mjs';
 const {
     changelogDir,
     isChangelogEntryFile,
@@ -142,58 +143,7 @@ async function run() {
     const indexReleaseBelow = changelogRows.indexOf(changelogReleaseBelowFlag);
 
 
-    /**
-     * Write to release-body.md so the github action
-     * knows what to use as release body
-     */
-    let releaseBodyRows = [
-        // add this line for a backlink and to have a big image appear in peoples github newsfeed.
-        `<p align="center">
-            <a href="https://rxdb.info/">
-                <img src="https://rxdb.info/files/logo/rxdb_javascript_database.svg" width="380px" alt="JavaScript Database" />
-            </a>
-        </p>`,
-        '',
-    ];
-    /**
-     * GitHub rejects a release body with more than 125000 characters,
-     * so a long changelog is cut and the release links to the full one.
-     */
-    const maxChangelogLength = 100000;
-    let changelogLength = 0;
-    const releaseChangelogRows = [];
-    for (const row of newRows) {
-        changelogLength += row.length + 1;
-        if (changelogLength > maxChangelogLength) {
-            releaseChangelogRows.push(
-                '',
-                `This release has more changes than fit here. See all changes [in the changelog](https://github.com/pubkey/rxdb/blob/${version}/CHANGELOG.md).`
-            );
-            break;
-        }
-        releaseChangelogRows.push(row);
-    }
-    releaseBodyRows.push(releaseChangelogRows);
-    releaseBodyRows.push([
-        '',
-        '',
-        '**NOTICE:** An overview about all releases can be found [at the changelog](https://github.com/pubkey/rxdb/blob/master/CHANGELOG.md)'
-    ]);
-    releaseBodyRows.push([
-        '### Join RxDB:',
-        '- 💬 [Join the RxDB Chat](https://rxdb.info/chat)',
-        '- ⭐ [Star the RxDB Repo](https://github.com/pubkey/rxdb)',
-        '- 📰 [Subscribe to the newsletter](https://rxdb.info/newsletter)',
-        '- 🐦 [Follow at Twitter](https://twitter.com/intent/user?screen_name=rxdbjs)',
-        '- 🔗 [Follow at LinkedIn](https://www.linkedin.com/company/rxdb)'
-    ]);
-    releaseBodyRows = releaseBodyRows.flat();
-
-    await fs.promises.writeFile(
-        path.join(rootPath, 'release-body.md'),
-        releaseBodyRows.join('\n'),
-        'utf-8'
-    );
+    await writeReleaseBody(version, newRows);
 
     changelogRows = changelogRows.slice(indexReleaseBelow + 1);
 
