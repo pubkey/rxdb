@@ -48,6 +48,7 @@ import { applySkipAndLimitToCount, categorizeBulkWriteRows } from '../../rx-stor
 import {
     MONGO_ID_SUBSTITUTE_FIELDNAME,
     MONGO_OPTIONS_DRIVER_INFO,
+    MONGO_PRIMARY_KEY_UNIQUE_INDEX_NAME,
     getMongoDBIndexName,
     prepareMongoDBQuery,
     swapMongoToRxDoc,
@@ -109,19 +110,27 @@ export class RxStorageInstanceMongoDB<RxDocType> implements RxStorageInstance<
             const arIndex = isMaybeReadonlyArray(index) ? index.slice(0) : [index];
             return arIndex;
         });
-        if (!indexes.some(index => index.length === 1 && index[0] === this.inMongoPrimaryPath)) {
-            indexes.push([this.inMongoPrimaryPath]);
-        }
 
         this.mongoCollectionPromise = this.mongoDatabase.createCollection(collectionName)
             .then(async (mongoCollection: MongoCollection<any>) => {
-                await mongoCollection.createIndexes(
-                    indexes.map(index => {
+                await mongoCollection.createIndexes([
+                    ...indexes.map(index => {
                         const mongoIndex: any = {};
                         index.forEach(field => mongoIndex[field] = 1);
                         return { name: getMongoDBIndexName(index), key: mongoIndex };
-                    })
-                );
+                    }),
+                    /**
+                     * Parallel upserts of the same primary key
+                     * only end up in a single document when
+                     * the primary key has a unique index.
+                     * @link https://www.mongodb.com/docs/manual/reference/method/db.collection.findOneAndUpdate/#upsert-with-unique-index
+                     */
+                    {
+                        name: MONGO_PRIMARY_KEY_UNIQUE_INDEX_NAME,
+                        key: { [this.inMongoPrimaryPath]: 1 },
+                        unique: true
+                    }
+                ]);
 
                 /**
                  * TODO in a setup where multiple servers run node.js
@@ -467,5 +476,6 @@ export async function createMongoDBStorageInstance<RxDocType>(
         settings,
         mongoClient
     );
+    await instance.mongoCollectionPromise;
     return instance;
 }
