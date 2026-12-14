@@ -116,6 +116,10 @@ If you want to use encrypted fields in the collections of a database, you have t
 When you create more than one instance of the same database in a single javascript-runtime, you should set `multiInstance` to ```true```. This will enable the event sharing between the two instances. For example when the user has opened multiple browser windows, events will be shared between them so that both windows react to the same changes.
 `multiInstance` should be set to `false` when you have single instances like a single Node.js process, a React Native app, a Cordova app or a single-window [Electron](./electron-database.md) app which can decrease the startup time because no instance coordination has to be done.
 
+:::warning
+Only set `multiInstance: false` when the same database is never open more than once at the same time. When you open it in multiple browser tabs, workers, or processes with `multiInstance: false`, the instances do not know about the writes of each other. Then observed queries can show outdated results, events can be missing, and writes can run into conflicts. This is a wrong configuration and not a bug of RxDB.
+:::
+
 ### eventReduce
 `(optional=true)`
 
