@@ -21,6 +21,7 @@ permissions:
 
 jobs:
   test-without-fix:
+    if: github.event.pull_request.user.login != 'renovate[bot]'
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
