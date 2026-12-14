@@ -339,6 +339,21 @@ describe('webmcp.test.ts', () => {
         assert.strictEqual(changesResult2.documents[0].passportId, 'c_bob');
     });
 
+    itWithDom('changes tool with an empty checkpoint object should start from the beginning', async () => {
+        db.registerWebMCP();
+        const tools = await getTools();
+        const changesTool = tools.find((t: any) => t.name.startsWith(`rxdb_changes_${db.name}.humans.`));
+
+        await collection.insert(schemaObjects.humanData('e_alice'));
+        await collection.insert(schemaObjects.humanData('e_bob'));
+
+        const changesResult = await executeTool(changesTool.name, { limit: 10, checkpoint: {} });
+        assert.deepStrictEqual(
+            changesResult.documents.map((d: any) => d.passportId),
+            ['e_alice', 'e_bob']
+        );
+    });
+
     itWithDom('should execute modifier tools successfully (insert/upsert/delete)', async () => {
         db.registerWebMCP();
         const tools = await getTools();

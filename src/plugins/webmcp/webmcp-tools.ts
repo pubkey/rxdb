@@ -203,7 +203,8 @@ export function getWebMCPTools(
         execute: withMiddleware(changesToolName, async (args: { checkpoint?: any; limit?: number; }) => {
             await awaitSyncIfRequired();
             const limit = args.limit || 50;
-            const changes = await target.changesSince(limit, args.checkpoint);
+            const checkpoint = args.checkpoint && Object.keys(args.checkpoint).length > 0 ? args.checkpoint : undefined;
+            const changes = await target.changesSince(limit, checkpoint);
             return {
                 documents: changes.documents.map((doc: any) => {
                     const cleaned = Object.assign({}, doc);
