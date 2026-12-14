@@ -2,6 +2,7 @@
 title: EventReduce - Fast Realtime Queries in RxDB
 slug: event-reduce.html
 description: Learn how RxDB uses the EventReduce algorithm and the result window buffer to update observed queries without running them again, and how to configure or disable it.
+image: /headers/event-reduce.jpg
 ---
 
 # EventReduce
