@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX localStorage RxStorage lost writes and index entries when several browser tabs wrote to the same collection at the same time. Queries missed documents, parallel updates of one document were dropped without a conflict, and `cleanup()` could throw. Writes, `cleanup()`, and `remove()` now run inside a Web Lock when `multiInstance` is used",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10199",
+            "linkText": "#10199"
+        }
+    ],
+    "priority": 6
+}
