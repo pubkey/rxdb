@@ -70,6 +70,7 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
     }
 
     const replicationHandler = state.input.replicationHandler;
+    const identifierHashPromise = state.input.hashFunction(state.input.identifier);
     state.streamQueue.up = state.streamQueue.up.then(() => {
         return upstreamInitialSync().then(() => {
             return processTasks();
@@ -329,12 +330,13 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
                 return false;
             }
 
-            const [assumedMasterState, currentForkStates] = await Promise.all([
+            const [assumedMasterState, currentForkStates, identifierHash] = await Promise.all([
                 getAssumedMasterState(
                     state,
                     docIds
                 ),
-                state.input.forkInstance.findDocumentsById(docIds, true)
+                state.input.forkInstance.findDocumentsById(docIds, true),
+                identifierHashPromise
             ]);
             /**
              * An earlier cycle can have written a resolved conflict to the fork
@@ -352,6 +354,15 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
             await Promise.all(
                 docIds.map(async (docId) => {
                     const fullDocData: RxDocumentData<RxDocType> = upDocsById[docId];
+                    // A scan can see a pulled revision before its master state is stored.
+                    const origin = fullDocData._meta.o;
+                    if (
+                        origin?.hash === identifierHash &&
+                        origin._rev === getHeightOfRevision(fullDocData._rev)
+                    ) {
+                        return;
+                    }
+
                     forkStateById[docId] = fullDocData;
                     const docData: WithDeleted<RxDocType> = writeDocToDocState(fullDocData, state.hasAttachments, !!state.input.keepMeta);
                     const assumedMasterDoc = assumedMasterState[docId];

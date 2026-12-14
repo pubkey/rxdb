@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX replication protocol skips revisions pulled by the same replication when an upstream rescan sees them before their assumed master state is stored.",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/issues/9322",
+            "linkText": "#9322"
+        }
+    ],
+    "priority": 5
+}

@@ -1,4 +1,5 @@
 import assert from 'assert';
+import { firstValueFrom, merge, ReplaySubject, Subject } from 'rxjs';
 
 import config from './config.ts';
 import {
@@ -6,6 +7,8 @@ import {
     now,
     fillWithDefaultSettings,
     createRevision,
+    createRxDatabase,
+    getWrappedStorageInstance,
     replicateRxStorageInstance,
     awaitRxStorageReplicationFirstInSync,
     normalizeMangoQuery,
@@ -18,6 +21,9 @@ import {
     awaitRxStorageReplicationIdle,
     promiseWait,
     getRxReplicationMetaInstanceSchema,
+    getChangedDocumentsSince,
+    getUnderlyingPersistentStorage,
+    RxReplicationWriteToMasterRow,
     RxStorageReplicationMeta,
     rxStorageInstanceToReplicationHandler,
     cancelRxStorageReplication,
@@ -412,6 +418,119 @@ describe(testContext + ' (implementation: ' + config.storage.name + ')', () => {
         });
     });
     describe('up', () => {
+        async function verifyDownstreamRevisionIsNotPushed(keepMeta: boolean, wrapFork = false) {
+            const masterInstance = await createRxStorageInstance();
+            const rawForkStorage = await createRxStorageInstance();
+            const database = wrapFork ? await createRxDatabase({
+                name: randomToken(12),
+                storage: config.storage.getStorage(),
+                multiInstance: false
+            }) : undefined;
+            const forkInstance = database
+                ? getWrappedStorageInstance(database, rawForkStorage, rawForkStorage.schema)
+                : rawForkStorage;
+            const forkStorage = getUnderlyingPersistentStorage(forkInstance);
+            const metaInstance = await createMetaInstance(forkInstance.schema);
+            const metaStorage = getUnderlyingPersistentStorage(metaInstance);
+            const masterHandler = rxStorageInstanceToReplicationHandler(masterInstance, THROWING_CONFLICT_HANDLER, randomToken(10), keepMeta);
+            const resync$ = new Subject<'RESYNC'>();
+            const pushed: RxReplicationWriteToMasterRow<HumanDocumentType>[] = [];
+            const pullMetaWriteStarted = new ReplaySubject<void>(1);
+            const resumePullMetaWrite = new ReplaySubject<void>(1);
+            let resyncing = false;
+            const forkBulkWrite = forkStorage.bulkWrite.bind(forkStorage);
+            forkStorage.bulkWrite = (rows, context) => {
+                if (context.startsWith('replication-downstream-') && !resyncing) {
+                    resyncing = true;
+                    resync$.next('RESYNC');
+                }
+                return forkBulkWrite(rows, context);
+            };
+
+            const scanFork = forkStorage.getChangedDocumentsSince?.bind(forkStorage) ||
+                ((limit, checkpoint) => getChangedDocumentsSince({
+                    schema: forkStorage.schema,
+                    query: forkStorage.query.bind(forkStorage)
+                } as typeof forkStorage, limit, checkpoint));
+            forkStorage.getChangedDocumentsSince = async (limit, checkpoint) => {
+                if (resyncing) {
+                    await firstValueFrom(pullMetaWriteStarted);
+                }
+                return scanFork(limit, checkpoint);
+            };
+
+            const metaBulkWrite = metaStorage.bulkWrite.bind(metaStorage);
+            metaStorage.bulkWrite = async (rows, context) => {
+                if (context === 'replication-down-write-meta') {
+                    pullMetaWriteStarted.next();
+                    await firstValueFrom(resumePullMetaWrite);
+                }
+                return metaBulkWrite(rows, context);
+            };
+
+            const doc = { ...getDocData(), _rev: EXAMPLE_REVISION_3 };
+            const state = replicateRxStorageInstance({
+                identifier: randomToken(10),
+                replicationHandler: {
+                    ...masterHandler,
+                    masterChangeStream$: merge(masterHandler.masterChangeStream$, resync$),
+                    masterWrite(rows) {
+                        pushed.push(...rows);
+                        return Promise.resolve([]);
+                    }
+                },
+                forkInstance,
+                metaInstance,
+                keepMeta,
+                pullBatchSize: 100,
+                pushBatchSize: 100,
+                skipStoringPullMeta: false,
+                conflictHandler: THROWING_CONFLICT_HANDLER,
+                hashFunction: defaultHashSha256
+            });
+            try {
+                await awaitRxStorageReplicationFirstInSync(state);
+                assert.deepStrictEqual((await masterInstance.bulkWrite([{ document: doc }], testContext)).error, []);
+                await firstValueFrom(pullMetaWriteStarted);
+                await state.streamQueue.up;
+                assert.strictEqual(pushed.length, 0);
+
+                resumePullMetaWrite.next();
+                await awaitRxStorageReplicationIdle(state);
+                const [replicated] = await forkInstance.findDocumentsById([doc.passportId], false);
+                assert.ok(replicated);
+
+                const edited = {
+                    ...replicated,
+                    firstName: 'Edited locally',
+                    _rev: createRevision(randomToken(10), replicated)
+                };
+                assert.deepStrictEqual((await forkInstance.bulkWrite([{
+                    document: edited,
+                    previous: replicated
+                }], testContext)).error, []);
+                await waitUntil(() => pushed.length === 1);
+                assert.strictEqual(pushed[0].newDocumentState.firstName, edited.firstName);
+                assert.strictEqual(pushed[0].assumedMasterState?.firstName, doc.firstName);
+            } finally {
+                resumePullMetaWrite.next();
+                await cleanUp(state, masterInstance);
+                await database?.close();
+            }
+        }
+
+        it('should not push a pulled document when a resync scans before the pull metadata is written', async () => {
+            await verifyDownstreamRevisionIsNotPushed(false);
+        });
+
+        it('should not push a pulled document when keeping the server revision during resync', async () => {
+            await verifyDownstreamRevisionIsNotPushed(true);
+        });
+
+        it('should not push a pulled document from wrapped collection storage during resync', async () => {
+            await verifyDownstreamRevisionIsNotPushed(true, true);
+        });
+
         it('it should write the initial data and also the ongoing insert', async () => {
             const masterInstance = await createRxStorageInstance(0);
             const forkInstance = await createRxStorageInstance(1);
