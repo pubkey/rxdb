@@ -6,6 +6,8 @@ name: CI
 on:
   # Triggers the workflow on push or pull request events but only for the master branch
   push:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     branches: [master]
   pull_request:
 
@@ -27,7 +29,49 @@ env:
 # the jobs which take longes must come before the faster ones
 # because github will start them likely earlier
 jobs:
+  changes:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    outputs:
+      code: ${{ steps.check.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      # Docs-only changes skip the test jobs. The docs build and the spellcheck
+      # run in test-builds and test-code-style, which have no dependency on this job.
+      - name: check if code changed
+        id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          FROM=""
+          TO=""
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            FROM=$(git merge-base "$PR_BASE" "$PR_HEAD" || true)
+            TO="$PR_HEAD"
+          elif [ "$EVENT_NAME" = "push" ] && [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            FROM="$PUSH_BEFORE"
+            TO="$PUSH_AFTER"
+          fi
+          CODE=true
+          if [ -n "$FROM" ] && FILES=$(git diff --name-only "$FROM" "$TO") && [ -n "$FILES" ]; then
+            echo "$FILES" | head -n 100
+            if ! echo "$FILES" | grep -qvE '^(docs-src/|orga/|\.claude/)|\.md$'; then
+              CODE=false
+            fi
+          fi
+          echo "code=$CODE"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+
   core:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -76,6 +120,8 @@ jobs:
   # We have to run all major scripts once on windows to ensure windows-devs can
   # run the test suite.
   windows:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -110,6 +156,8 @@ jobs:
       - run: npm run test:node:memory
 
   storage-localstorage:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -135,6 +183,8 @@ jobs:
       - run: npm run test:node:localstorage
 
   storage-dexie:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -171,6 +221,8 @@ jobs:
           run: npm run test:browser:dexie
 
   storage-memory:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -212,6 +264,8 @@ jobs:
           npm run test
 
   storage-remote:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -246,6 +300,8 @@ jobs:
           run: npm run test:browser:remote
 
   storage-electron-ipc:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -279,6 +335,8 @@ jobs:
           run: npm run test:electron
 
   storage-foundationdb:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -334,6 +392,8 @@ jobs:
       - run: npm run test:fast:foundationdb
 
   storage-sqlite-trial:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -359,6 +419,8 @@ jobs:
       - run: npm run test:node:sqlite-trial
 
   storage-mongodb:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
 
@@ -396,6 +458,8 @@ jobs:
       - run: timeout 30m bash -c 'until npm run test:replication-mongodb; do sleep 15; done'
 
   example-angular:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -628,6 +692,8 @@ jobs:
 
 
   example-electron:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -662,6 +728,8 @@ jobs:
           run: npm run test
 
   example-tauri:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     # See https://tauri.app/develop/tests/webdriver/ci/ for more information
     runs-on: ubuntu-22.04
     timeout-minutes: 30
@@ -717,6 +785,8 @@ jobs:
           working-directory: ./examples/tauri
           run: npm run test
   example-react:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -755,6 +825,8 @@ jobs:
             npm run test:build
 
   example-react-native-expo:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -784,6 +856,8 @@ jobs:
           npm run test:bundle
 
   example-vue:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -820,6 +894,8 @@ jobs:
           run: timeout 30m bash -lc "until npm run test; do sleep 5; done"
 
   example-svelte:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -854,6 +930,8 @@ jobs:
           run: npm run test
 
   vite-vanilla-ts:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -887,6 +965,8 @@ jobs:
           run: npm run test
 
   example-ionic:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -920,6 +1000,8 @@ jobs:
           run: npm run test
 
   example-graphql:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -1004,6 +1086,8 @@ jobs:
   #           flutter test integration_test/basics_test.dart -d linux
 
   test-tutorials:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -1090,6 +1174,8 @@ jobs:
   #         run: npm run test:replication-appwrite
 
   test-others-replications:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -1144,6 +1230,8 @@ jobs:
           npm run test:replication-nats
 
   test-others-runtimes:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
