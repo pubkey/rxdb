@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "FIX `RxReplicationState.awaitDocumentPushed()` never resolved in an instance that is not the leader when the replication uses `waitForLeadership: true`. It now resolves when the leader instance has pushed the document",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10214",
+            "linkText": "#10214"
+        }
+    ],
     "priority": 5
 }
