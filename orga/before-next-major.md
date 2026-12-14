@@ -957,3 +957,16 @@ Todo:
 - Decide what happens with the remote storage. The test `should not throw when the same database is created on remote and local` in `test/unit/rx-storage-remote.test.ts` opens the same name once over the remote storage and once locally on purpose. Either exempt the remote storage from `DB8` or change that test to expect `DB8`.
 - Tests: `DB8` with the same name and a different storage, and `closeDuplicates` closes the database with the same name and a different storage.
 - Breaking: apps that open the same database name on two storages at the same time get `DB8`.
+
+## Replication must store its state in an internal document that every instance can read
+
+A replication only runs in the leader when `waitForLeadership: true` (the default). Its checkpoints and its meta data are only stored in its own replication meta storage instance, which is only open in the leader. So other tabs, workers or processes cannot read the state of the replication. For example `awaitDocumentPushed()` never resolves in an instance that is not the leader, because it waits for the start of the replication, which only happens in the leader. The closed pull request [#10214](https://github.com/pubkey/rxdb/pull/10214) has a fix for `awaitDocumentPushed()` that opens the meta storage instance in the non-leader. It was not merged because it is too complex.
+
+The migration plugin (`INTERNAL_CONTEXT_MIGRATION_STATUS`) and the pipeline plugin (`INTERNAL_CONTEXT_PIPELINE_CHECKPOINT`) already store their state in a document in `database.internalStore`, which every instance has open, and observe it with `observeSingle()`.
+
+Todo:
+- Let the replication write its checkpoints (at least the `up` checkpoint `{ id, lwt }`) and its state into a document in `database.internalStore` with a new context, keyed by the `replicationIdentifier`. Only write when the value changed, same as `setCheckpoint()`.
+- Change `awaitDocumentPushed()` to observe that document. It resolves when the upstream has processed the given document state (`checkpoint.lwt > doc._meta.lwt`, or the same `lwt` and `checkpoint.id >= docId`), also when the push returned a conflict that is resolved later. Update its docs in `rx-replication-state.md`.
+- Look for other places that can use the shared state to simplify usage and fix the behavior across tabs, for example `awaitInSync()`, `awaitInitialReplication()` and the `active$` and `error$` observables in a non-leader.
+- Test: `awaitDocumentPushed()` in a non-leader resolves when the leader pushed the document (the test of #10214).
+- Breaking: the replication writes into `internalStore`, and the meaning of `awaitDocumentPushed()` changes from "the state reached the server" to "the upstream processed the state".
