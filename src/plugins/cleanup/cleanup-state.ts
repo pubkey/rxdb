@@ -1,23 +1,16 @@
-import type { RxCleanupPolicy, RxCollection, RxState } from '../../types/index.d.ts';
+import type { RxCleanupPolicy, RxState } from '../../types/index.d.ts';
 import { PROMISE_RESOLVE_TRUE } from '../../plugins/utils/index.ts';
 import { REPLICATION_STATE_BY_COLLECTION } from '../replication/index.ts';
 import { DEFAULT_CLEANUP_POLICY, awaitReplicationInSyncOrCanceled } from './cleanup-helper.ts';
 import { initialCleanupWait } from './cleanup.ts';
 import { Subscription, firstValueFrom } from 'rxjs';
-import { runCleanupOnLeader, runInCleanupLock } from './cleanup-multi-instance.ts';
+import { runInCleanupLock } from './cleanup-lock.ts';
 
 let RXSTATE_CLEANUP_QUEUE: Promise<any> = PROMISE_RESOLVE_TRUE;
-
-/**
- * Used by the leading instance to find the RxState
- * when another instance requests its cleanup.
- */
-export const RX_STATE_BY_COLLECTION: WeakMap<RxCollection, RxState<unknown, unknown>> = new WeakMap();
 
 export async function startCleanupForRxState(state: RxState<unknown, unknown>) {
     const rxCollection = state.collection;
     const rxDatabase = rxCollection.database;
-    RX_STATE_BY_COLLECTION.set(rxCollection, state);
     const cleanupPolicy = Object.assign(
         {},
         DEFAULT_CLEANUP_POLICY,
@@ -30,7 +23,7 @@ export async function startCleanupForRxState(state: RxState<unknown, unknown>) {
     }
 
     // initially cleanup the state
-    await cleanupRxStateOnLeader(state, cleanupPolicy);
+    await cleanupRxState(state, cleanupPolicy);
 
     /**
      * Afterwards we listen to writes
@@ -39,22 +32,6 @@ export async function startCleanupForRxState(state: RxState<unknown, unknown>) {
      */
     await runCleanupAfterWrite(state, cleanupPolicy);
 }
-/**
- * Runs the cleanup of the state on the leading instance
- * when the database is used in multiInstance mode.
- */
-export function cleanupRxStateOnLeader(
-    state: RxState<unknown, unknown>,
-    cleanupPolicy: RxCleanupPolicy
-): Promise<boolean> {
-    return runCleanupOnLeader(
-        state.collection,
-        cleanupPolicy,
-        true,
-        () => cleanupRxState(state, cleanupPolicy)
-    );
-}
-
 /**
  * Runs the cleanup for a single RxState
  */
@@ -138,6 +115,6 @@ export async function runCleanupAfterWrite(
         if (rxCollection.closed) {
             return;
         }
-        await cleanupRxStateOnLeader(state, cleanupPolicy);
+        await cleanupRxState(state, cleanupPolicy);
     }
 }

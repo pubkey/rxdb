@@ -3,12 +3,8 @@ import type {
     RxPlugin
 } from '../../types/index.d.ts';
 import { getCleanupPolicy } from './cleanup-helper.ts';
-import {
-    handleCleanupRequests,
-    stopHandlingCleanupRequests
-} from './cleanup-multi-instance.ts';
-import { RX_STATE_BY_COLLECTION, cleanupRxState, startCleanupForRxState } from './cleanup-state.ts';
-import { cleanupRxCollection, cleanupRxCollectionOnLeader, startCleanupForRxCollection } from './cleanup.ts';
+import { startCleanupForRxState } from './cleanup-state.ts';
+import { cleanupRxCollection, startCleanupForRxCollection } from './cleanup.ts';
 import { addRxPlugin } from '../../plugin.ts';
 import { RxDBLeaderElectionPlugin } from '../leader-election/index.ts';
 
@@ -27,25 +23,11 @@ export const RxDBCleanupPlugin: RxPlugin = {
         RxCollection: (proto: any) => {
             proto.cleanup = async function (this: RxCollection, minimumDeletedTime?: number): Promise<boolean> {
                 const cleanupPolicy = getCleanupPolicy(this.database, minimumDeletedTime);
-                return cleanupRxCollectionOnLeader(this, cleanupPolicy);
+                return cleanupRxCollection(this, cleanupPolicy);
             };
         }
     },
     hooks: {
-        createRxDatabase: {
-            after: (i) => {
-                handleCleanupRequests(i.database, (collection, cleanupPolicy, isState) => {
-                    if (!isState) {
-                        return cleanupRxCollection(collection, cleanupPolicy);
-                    }
-                    const state = RX_STATE_BY_COLLECTION.get(collection);
-                    return state ? cleanupRxState(state, cleanupPolicy) : undefined;
-                });
-            }
-        },
-        preCloseRxDatabase: {
-            after: stopHandlingCleanupRequests
-        },
         createRxCollection: {
             after: (i) => {
                 startCleanupForRxCollection(i.collection);
@@ -62,4 +44,4 @@ export const RxDBCleanupPlugin: RxPlugin = {
 export * from './cleanup.ts';
 export * from './cleanup-helper.ts';
 export * from './cleanup-state.ts';
-export * from './cleanup-multi-instance.ts';
+export * from './cleanup-lock.ts';

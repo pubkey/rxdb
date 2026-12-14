@@ -4,7 +4,7 @@ import { REPLICATION_STATE_BY_COLLECTION, getWaitingForLeadership } from '../rep
 import { DEFAULT_CLEANUP_POLICY, awaitReplicationInSyncOrCanceled } from './cleanup-helper.ts';
 import { runAsyncPluginHooks } from '../../hooks.ts';
 import { firstValueFrom, race } from 'rxjs';
-import { runCleanupOnLeader, runInCleanupLock } from './cleanup-multi-instance.ts';
+import { runInCleanupLock } from './cleanup-lock.ts';
 
 /**
  * Even on multiple databases,
@@ -32,7 +32,7 @@ export async function startCleanupForRxCollection(
     }
 
     // initially cleanup the collection
-    await cleanupRxCollectionOnLeader(rxCollection, cleanupPolicy);
+    await cleanupRxCollection(rxCollection, cleanupPolicy);
 
     /**
      * Afterwards we listen to deletes
@@ -66,22 +66,6 @@ export async function initialCleanupWait(collection: RxCollection, cleanupPolicy
             });
         });
     }
-}
-
-/**
- * Runs the cleanup of the collection on the leading instance
- * when the database is used in multiInstance mode.
- */
-export function cleanupRxCollectionOnLeader(
-    rxCollection: RxCollection,
-    cleanupPolicy: RxCleanupPolicy
-): Promise<boolean> {
-    return runCleanupOnLeader(
-        rxCollection,
-        cleanupPolicy,
-        false,
-        () => cleanupRxCollection(rxCollection, cleanupPolicy)
-    );
 }
 
 /**
@@ -216,6 +200,6 @@ export async function runCleanupAfterDelete(
         if (rxCollection.closed) {
             return;
         }
-        await cleanupRxCollectionOnLeader(rxCollection, cleanupPolicy);
+        await cleanupRxCollection(rxCollection, cleanupPolicy);
     }
 }
