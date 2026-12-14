@@ -112,7 +112,14 @@ await myRxCollection.cleanup(1000);
 await myRxCollection.cleanup(0);
 ```
 
-When the database is used with `multiInstance: true`, a manual cleanup never runs in parallel on multiple browser tabs. Only the [leading instance](./leader-election.md) runs the cleanup. When you call `cleanup()` on an instance that is not the leader, RxDB sends the request to the leader and the returned promise resolves when the leader has finished the cleanup. When a cleanup of the same collection is already running, the new run starts after the running one is done.
+## Cleanup with multiple browser tabs
+
+When the database is used with `multiInstance: true`, the cleanup never runs in parallel on multiple browser tabs. This applies to the automatic cleanup, to a manual `cleanup()` call and to the cleanup of an [RxState](./rx-state.md). RxDB ensures this in two ways:
+
+- **Only the leading instance runs the cleanup**: When an instance that is not the [leader](./leader-election.md) has to run a cleanup, it sends the request to the leader. The promise of a manual `cleanup()` call resolves when the leader has finished the cleanup. An instance only runs the cleanup by itself when the leader does not have the collection.
+- **Each cleanup run holds a lock**: In JavaScript runtimes that have the [Web Locks API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API), each cleanup run holds a lock that is shared by all tabs of the database. In runtimes without the Web Locks API, for example Node.js before version 24, only the leader rule applies.
+
+When a cleanup of the same collection is already running, the new run starts after the running one is done.
 
 ## Using the cleanup plugin to empty a collection
 

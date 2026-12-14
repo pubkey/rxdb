@@ -5,11 +5,10 @@ import type {
 import { getCleanupPolicy } from './cleanup-helper.ts';
 import {
     handleCleanupRequests,
-    requestCleanupFromLeader,
     stopHandlingCleanupRequests
 } from './cleanup-multi-instance.ts';
-import { startCleanupForRxState } from './cleanup-state.ts';
-import { cleanupRxCollection, startCleanupForRxCollection } from './cleanup.ts';
+import { RX_STATE_BY_COLLECTION, cleanupRxState, startCleanupForRxState } from './cleanup-state.ts';
+import { cleanupRxCollection, cleanupRxCollectionOnLeader, startCleanupForRxCollection } from './cleanup.ts';
 import { addRxPlugin } from '../../plugin.ts';
 import { RxDBLeaderElectionPlugin } from '../leader-election/index.ts';
 
@@ -28,21 +27,20 @@ export const RxDBCleanupPlugin: RxPlugin = {
         RxCollection: (proto: any) => {
             proto.cleanup = async function (this: RxCollection, minimumDeletedTime?: number): Promise<boolean> {
                 const cleanupPolicy = getCleanupPolicy(this.database, minimumDeletedTime);
-                if (
-                    !this.database.multiInstance ||
-                    this.closed ||
-                    this.database.isLeader()
-                ) {
-                    return cleanupRxCollection(this, cleanupPolicy);
-                }
-                return requestCleanupFromLeader(this, cleanupPolicy);
+                return cleanupRxCollectionOnLeader(this, cleanupPolicy);
             };
         }
     },
     hooks: {
         createRxDatabase: {
             after: (i) => {
-                handleCleanupRequests(i.database);
+                handleCleanupRequests(i.database, (collection, cleanupPolicy, isState) => {
+                    if (!isState) {
+                        return cleanupRxCollection(collection, cleanupPolicy);
+                    }
+                    const state = RX_STATE_BY_COLLECTION.get(collection);
+                    return state ? cleanupRxState(state, cleanupPolicy) : undefined;
+                });
             }
         },
         preCloseRxDatabase: {
@@ -63,4 +61,5 @@ export const RxDBCleanupPlugin: RxPlugin = {
 
 export * from './cleanup.ts';
 export * from './cleanup-helper.ts';
+export * from './cleanup-state.ts';
 export * from './cleanup-multi-instance.ts';

@@ -4,6 +4,7 @@ import { REPLICATION_STATE_BY_COLLECTION, getWaitingForLeadership } from '../rep
 import { DEFAULT_CLEANUP_POLICY, awaitReplicationInSyncOrCanceled } from './cleanup-helper.ts';
 import { runAsyncPluginHooks } from '../../hooks.ts';
 import { firstValueFrom, race } from 'rxjs';
+import { runCleanupOnLeader, runInCleanupLock } from './cleanup-multi-instance.ts';
 
 /**
  * Even on multiple databases,
@@ -31,7 +32,7 @@ export async function startCleanupForRxCollection(
     }
 
     // initially cleanup the collection
-    await cleanupRxCollection(rxCollection, cleanupPolicy);
+    await cleanupRxCollectionOnLeader(rxCollection, cleanupPolicy);
 
     /**
      * Afterwards we listen to deletes
@@ -65,6 +66,22 @@ export async function initialCleanupWait(collection: RxCollection, cleanupPolicy
             });
         });
     }
+}
+
+/**
+ * Runs the cleanup of the collection on the leading instance
+ * when the database is used in multiInstance mode.
+ */
+export function cleanupRxCollectionOnLeader(
+    rxCollection: RxCollection,
+    cleanupPolicy: RxCleanupPolicy
+): Promise<boolean> {
+    return runCleanupOnLeader(
+        rxCollection,
+        cleanupPolicy,
+        false,
+        () => cleanupRxCollection(rxCollection, cleanupPolicy)
+    );
 }
 
 /**
@@ -150,21 +167,23 @@ async function runCleanupRxCollection(
                 if (rxCollection.closed) {
                     return true;
                 }
-                const allDone: Promise<boolean>[] = [];
-                allDone.push(storageInstance.cleanup(cleanupPolicy.minimumDeletedTime));
-                const replicationStates = getFromMapOrCreate(
-                    REPLICATION_STATE_BY_COLLECTION,
-                    rxCollection,
-                    () => []
-                );
-                for (const replicationState of replicationStates) {
-                    const meta = replicationState.metaInstance;
-                    if (meta && !replicationState.isStopped()) {
-                        allDone.push(meta.cleanup(cleanupPolicy.minimumDeletedTime));
+                return runInCleanupLock(rxCollection, async () => {
+                    const allDone: Promise<boolean>[] = [];
+                    allDone.push(storageInstance.cleanup(cleanupPolicy.minimumDeletedTime));
+                    const replicationStates = getFromMapOrCreate(
+                        REPLICATION_STATE_BY_COLLECTION,
+                        rxCollection,
+                        () => []
+                    );
+                    for (const replicationState of replicationStates) {
+                        const meta = replicationState.metaInstance;
+                        if (meta && !replicationState.isStopped()) {
+                            allDone.push(meta.cleanup(cleanupPolicy.minimumDeletedTime));
+                        }
                     }
-                }
 
-                return (await Promise.all(allDone)).every(v => v);
+                    return (await Promise.all(allDone)).every(v => v);
+                });
             });
         isDone = await RXSTORAGE_CLEANUP_QUEUE;
     }
@@ -197,6 +216,6 @@ export async function runCleanupAfterDelete(
         if (rxCollection.closed) {
             return;
         }
-        await cleanupRxCollection(rxCollection, cleanupPolicy);
+        await cleanupRxCollectionOnLeader(rxCollection, cleanupPolicy);
     }
 }

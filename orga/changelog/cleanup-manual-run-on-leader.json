@@ -1,6 +1,6 @@
 {
     "$schema": "./schema.json",
-    "text": "CHANGE with `multiInstance: true`, a manual `RxCollection.cleanup()` call is now always run by the leading instance so that the cleanup never runs in parallel on multiple browser tabs. Instances that are not the leader send the cleanup request to the leader and wait for its result. Cleanup runs of the same collection no longer overlap",
+    "text": "CHANGE with `multiInstance: true`, the cleanup never runs in parallel on multiple browser tabs. The automatic cleanup, a manual `RxCollection.cleanup()` call and the RxState cleanup are now always run by the leading instance, instances that are not the leader send the cleanup request to the leader and wait for its result. Each cleanup run also holds a lock of the Web Locks API where it is available. Cleanup runs of the same collection no longer overlap",
     "links": [
         {
             "url": "https://github.com/pubkey/rxdb/pull/10215",

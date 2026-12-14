@@ -7,14 +7,18 @@ import {
 } from '../../rx-storage-multiinstance.ts';
 import { getWaitingForLeadership } from '../replication/index.ts';
 import { getCleanupPolicy } from './cleanup-helper.ts';
-import { cleanupRxCollection } from './cleanup.ts';
 
 /**
- * In multiInstance mode, a manual RxCollection.cleanup() call
- * must not run in parallel to the cleanup of another instance (browser tab).
- * So only the leading instance runs the cleanup. The other instances send
- * a request to the leader over the BroadcastChannel of the database
- * and wait for its response.
+ * In multiInstance mode, a cleanup must not run in parallel
+ * to the cleanup of another instance (browser tab),
+ * no matter if it was started manually or by the cleanup policy.
+ * This is ensured in two ways:
+ * - Only the leading instance runs the cleanup. The other instances send
+ *   a request to the leader over the BroadcastChannel of the database
+ *   and wait for its response.
+ * - Each cleanup run holds a lock of the Web Locks API,
+ *   in the JavaScript runtimes that have it. This also covers the runs
+ *   that an instance has to do by itself because the leader cannot do them.
  */
 export type RxCleanupMultiInstanceMessage = {
     rxdbCleanup: {
@@ -22,6 +26,11 @@ export type RxCleanupMultiInstanceMessage = {
         id: string;
         collectionName: string;
         minimumDeletedTime: number;
+        /**
+         * True when the RxState of the collection must be cleaned up
+         * instead of the collection itself.
+         */
+        state: boolean;
     } | {
         type: 'response';
         id: string;
@@ -51,7 +60,18 @@ const REQUEST_HANDLER_BY_DATABASE: WeakMap<RxDatabase, (msg: any) => void> = new
  * instead of RxDatabase.leaderElector(), so that no leader elector
  * is created for databases that never take part in the election.
  */
-export function handleCleanupRequests(database: RxDatabase) {
+export function handleCleanupRequests(
+    database: RxDatabase,
+    /**
+     * Runs the cleanup on the own instance.
+     * Returns undefined when the own instance cannot run it.
+     */
+    runCleanup: (
+        collection: RxCollection,
+        cleanupPolicy: RxCleanupPolicy,
+        state: boolean
+    ) => Promise<boolean> | undefined
+) {
     if (!database.multiInstance) {
         return;
     }
@@ -72,11 +92,15 @@ export function handleCleanupRequests(database: RxDatabase) {
         const collection: RxCollection | undefined = database.collections[request.collectionName];
         if (collection && !collection.closed) {
             try {
-                result = await cleanupRxCollection(
+                const run = runCleanup(
                     collection,
-                    getCleanupPolicy(database, request.minimumDeletedTime)
+                    getCleanupPolicy(database, request.minimumDeletedTime),
+                    request.state
                 );
-                ok = true;
+                if (run) {
+                    result = await run;
+                    ok = true;
+                }
             } catch (err) { }
         }
         runningRequestIds.delete(request.id);
@@ -118,22 +142,33 @@ export async function stopHandlingCleanupRequests(database: RxDatabase) {
 }
 
 /**
- * Lets the leading instance run the cleanup of the collection.
- * Runs the cleanup on the own instance when
- * the own instance becomes leader or when the leader cannot run it.
+ * Lets the leading instance run the cleanup of the collection
+ * or of the RxState of the collection.
+ * Runs the cleanup on the own instance when the own instance is the leader,
+ * when it becomes the leader or when the leader cannot run the cleanup.
  */
-export function requestCleanupFromLeader(
+export function runCleanupOnLeader(
     collection: RxCollection,
-    cleanupPolicy: RxCleanupPolicy
+    cleanupPolicy: RxCleanupPolicy,
+    state: boolean,
+    runOnOwnInstance: () => Promise<boolean>
 ): Promise<boolean> {
     const database = collection.database;
+    if (
+        !database.multiInstance ||
+        collection.closed ||
+        database.isLeader()
+    ) {
+        return runOnOwnInstance();
+    }
     const channel = database.leaderElector().broadcastChannel;
     const request: RxCleanupMultiInstanceMessage = {
         rxdbCleanup: {
             type: 'request',
             id: randomToken(10),
             collectionName: collection.name,
-            minimumDeletedTime: cleanupPolicy.minimumDeletedTime
+            minimumDeletedTime: cleanupPolicy.minimumDeletedTime,
+            state
         }
     };
 
@@ -147,15 +182,15 @@ export function requestCleanupFromLeader(
             done = true;
             clearInterval(interval);
             channel.removeEventListener('message', onMessage);
-            waitingForLeadership.delete(runOnOwnInstance);
+            waitingForLeadership.delete(fallback);
             closedSub.unsubscribe();
         };
-        const runOnOwnInstance = () => {
+        const fallback = () => {
             if (done) {
                 return;
             }
             finish();
-            cleanupRxCollection(collection, cleanupPolicy).then(res, rej);
+            runOnOwnInstance().then(res, rej);
         };
         const onMessage = (msg: any) => {
             const response = (msg as RxCleanupMultiInstanceMessage).rxdbCleanup;
@@ -171,12 +206,52 @@ export function requestCleanupFromLeader(
                 finish();
                 res(response.result);
             } else {
-                runOnOwnInstance();
+                fallback();
             }
         };
         channel.addEventListener('message', onMessage);
-        waitingForLeadership.add(runOnOwnInstance);
-        closedSub.add(collection.closed$.subscribe(() => runOnOwnInstance()));
+        waitingForLeadership.add(fallback);
+        closedSub.add(collection.closed$.subscribe(() => fallback()));
         send();
     });
+}
+
+/**
+ * Runs the given cleanup step while holding the cleanup lock of the database,
+ * so that the step never runs in parallel in another browser tab.
+ * The lock is released when the collection is closed because
+ * a step that runs on a closed collection might never settle
+ * and must not block the cleanup of the other tabs.
+ */
+export function runInCleanupLock(
+    collection: RxCollection,
+    fn: () => Promise<boolean>
+): Promise<boolean> {
+    const database = collection.database;
+    if (
+        !database.multiInstance ||
+        typeof navigator === 'undefined' ||
+        !navigator.locks
+    ) {
+        return fn();
+    }
+    return navigator.locks.request(
+        ['rxdb-cleanup', database.storage.name, database.name].join('|'),
+        async () => {
+            if (collection.closed) {
+                return true;
+            }
+            const closedSub = new Subscription();
+            try {
+                return await Promise.race([
+                    fn(),
+                    new Promise<boolean>(res => {
+                        closedSub.add(collection.closed$.subscribe(() => res(true)));
+                    })
+                ]);
+            } finally {
+                closedSub.unsubscribe();
+            }
+        }
+    );
 }

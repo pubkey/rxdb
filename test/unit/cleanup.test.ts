@@ -162,6 +162,134 @@ describe('cleanup.test.js', () => {
 
             await other.db.close();
         });
+        it('cleanup runs must never overlap on multiple instances, no matter how they have been started', async function () {
+            if (!config.storage.hasMultiInstance) {
+                return;
+            }
+            const name = randomToken(10);
+            let running = 0;
+            let maxRunning = 0;
+            const createDb = async () => {
+                const db = await createRxDatabase({
+                    name,
+                    storage: config.storage.getStorage(),
+                    ignoreDuplicate: true,
+                    cleanupPolicy: {
+                        minimumCollectionAge: 0,
+                        minimumDeletedTime: 0,
+                        runEach: 10,
+                        waitForLeadership: false
+                    }
+                });
+                const calls: number[] = [];
+                const addCollection = async (collectionName: string) => {
+                    const cols = await db.addCollections({
+                        [collectionName]: {
+                            schema: schemas.human
+                        }
+                    });
+                    const collection = cols[collectionName];
+                    const storageInstance = collection.storageInstance;
+                    const cleanupBefore = storageInstance.cleanup.bind(storageInstance);
+                    storageInstance.cleanup = async (t: number) => {
+                        calls.push(t);
+                        running++;
+                        maxRunning = Math.max(maxRunning, running);
+                        await wait(10);
+                        try {
+                            return await cleanupBefore(t);
+                        } finally {
+                            running--;
+                        }
+                    };
+                    return collection;
+                };
+                return { db, calls, addCollection, collection: await addCollection('humans') };
+            };
+            const leader = await createDb();
+            await leader.db.waitForLeadership();
+            const other = await createDb();
+            assert.strictEqual(other.db.isLeader(), false);
+
+            // trigger the automatic cleanup on both instances and run manual ones in parallel
+            const manualRuns: Promise<boolean>[] = [];
+            for (let i = 0; i < 5; i++) {
+                const doc = await other.collection.insert(schemaObjects.humanData());
+                await doc.remove();
+                manualRuns.push(other.collection.cleanup(0));
+                manualRuns.push(leader.collection.cleanup(0));
+                await wait(15);
+            }
+            await Promise.all(manualRuns);
+            await waitUntil(() => running === 0);
+
+            assert.strictEqual(maxRunning, 1);
+            assert.strictEqual(other.calls.length, 0);
+            assert.ok(leader.calls.length > 0);
+
+            /**
+             * A collection that the leader does not have
+             * is cleaned up by the instance that has it.
+             */
+            const onlyOther = await other.addCollection('onlyother');
+            const onlyOtherDoc = await onlyOther.insert(schemaObjects.humanData());
+            await onlyOtherDoc.remove();
+            assert.strictEqual(await onlyOther.cleanup(0), true);
+            assert.ok(other.calls.length > 0);
+            assert.strictEqual(maxRunning, 1);
+
+            await other.db.close();
+            await leader.db.close();
+        });
+        it('the automatic RxState cleanup of an instance that is not the leader must be run by the leader', async function () {
+            if (!config.storage.hasMultiInstance) {
+                return;
+            }
+            const name = randomToken(10);
+            const createDb = async () => {
+                const db = await createRxDatabase({
+                    name,
+                    storage: config.storage.getStorage(),
+                    ignoreDuplicate: true,
+                    cleanupPolicy: {
+                        minimumCollectionAge: 0,
+                        runEach: 10,
+                        waitForLeadership: false
+                    }
+                });
+                return db;
+            };
+            const leaderDb = await createDb();
+            await leaderDb.waitForLeadership();
+            const otherDb = await createDb();
+            assert.strictEqual(otherDb.isLeader(), false);
+
+            /**
+             * The cleanup of a state removes its old operation documents,
+             * so the removes show which instance has run the cleanup.
+             */
+            const spyOnState = async (db: typeof leaderDb) => {
+                const state = await db.addState<any>('mystate');
+                const result = { state, removes: 0 };
+                state.collection.preRemove(() => {
+                    result.removes++;
+                }, false);
+                return result;
+            };
+            const leader = await spyOnState(leaderDb);
+            const other = await spyOnState(otherDb);
+
+            // the cleanup of a state only runs when it has more than 5 write rows
+            for (let i = 0; i < 10; i++) {
+                await other.state.set('foo', () => 'bar' + i);
+            }
+            await waitUntil(() => leader.removes > 0);
+            assert.strictEqual(other.removes, 0);
+            assert.strictEqual(other.state.get('foo'), 'bar9');
+
+            await otherDb.close();
+            await leaderDb.close();
+        });
         it('should release closed collections of an instance that is not the leader', async function () {
             const gc = global.gc;
             if (
