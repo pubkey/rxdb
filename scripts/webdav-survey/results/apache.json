@@ -1,0 +1,287 @@
+{
+  "name": "apache",
+  "baseUrl": "http://localhost:8081",
+  "options": {
+    "status": 200,
+    "dav": "1,2, <http://apache.org/dav/propset/fs/1>",
+    "allow": "OPTIONS,GET,HEAD,POST,DELETE,TRACE,PROPFIND,PROPPATCH,COPY,MOVE,LOCK,UNLOCK"
+  },
+  "mkcol": {
+    "first": 201,
+    "again": 405,
+    "nestedWithoutParent": 409
+  },
+  "createIfNotExists": {
+    "first": 201,
+    "again": 412,
+    "contentKept": true,
+    "etagInPutResponse": null,
+    "lastModifiedInPutResponse": null
+  },
+  "ifMatch": {
+    "etagDirectlyAfterWrite": "W/\"7-662ab9f03cde1\"",
+    "weakDirectlyAfterWrite": true,
+    "writeWithFreshEtagSameSecond": 412,
+    "writeWithStaleEtag": 412,
+    "staleWriteRejected": false,
+    "etagAfterPause": "\"7-662ab9f03cde1\"",
+    "weakAfterPause": false,
+    "writeWithEtagAfterPause": 204,
+    "writeWithBogusEtag": 412
+  },
+  "etagChanges": {
+    "e1": "W/\"4-662ab9f3194a1\"",
+    "e2": "W/\"4-662ab9f31b3e1\"",
+    "e3": "W/\"4-662ab9f31d321\"",
+    "e4": "W/\"0-662ab9f31e2c1\"",
+    "e5": "W/\"0-662ab9f320201\"",
+    "sameSizeSameSecondChanges": true,
+    "sameContentAgainChanges": true,
+    "emptyAgainChanges": true
+  },
+  "emptyFile": {
+    "put": 201,
+    "get": 200,
+    "length": 0
+  },
+  "conditionalGet": {
+    "unchanged": 304,
+    "changed": 200
+  },
+  "raceCreate": {
+    "winnersPerRound": [
+      1,
+      10,
+      2,
+      4,
+      1,
+      1,
+      2,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      1,
+      1,
+      3,
+      1,
+      2,
+      1,
+      2
+    ],
+    "ok": false
+  },
+  "raceIfMatch": {
+    "winnersPerRound": [
+      3,
+      2,
+      2,
+      2,
+      3,
+      2,
+      3,
+      3,
+      1,
+      1,
+      1,
+      2,
+      2,
+      4,
+      4,
+      1,
+      1,
+      1,
+      4,
+      1
+    ],
+    "ok": false
+  },
+  "raceMkcol": {
+    "winnersPerRound": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "ok": true
+  },
+  "raceMove": {
+    "winnersPerRound": [
+      1,
+      1,
+      1,
+      1,
+      2,
+      1,
+      2,
+      2,
+      8,
+      1,
+      10,
+      10,
+      1,
+      8,
+      6,
+      2,
+      1,
+      10,
+      10,
+      8
+    ],
+    "loserStatus": 412,
+    "ok": false
+  },
+  "raceLock": {
+    "winnersPerRound": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "loserStatus": 423,
+    "sample": {
+      "lockToken": "<opaquelocktoken:4f1933e1-fd0a-4363-86f2-31135390ed5f>",
+      "timeout": "Second-60",
+      "putWithoutToken": 423,
+      "putWithToken": 204,
+      "unlock": 204
+    },
+    "ok": true
+  },
+  "raceLockFiles": {
+    "winnersPerRound": [
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "ok": true
+  },
+  "fastRewrites": {
+    "writes": 8,
+    "sameSecondAsPrevious": 7,
+    "sameEtagAsPrevious": 0
+  },
+  "caseSensitive": {
+    "upperCaseStatus": 404,
+    "caseSensitive": true
+  },
+  "fileNames": {
+    "space": {
+      "put": 201,
+      "readBack": true
+    },
+    "slash": {
+      "put": 404,
+      "readBack": false
+    },
+    "unicode": {
+      "put": 201,
+      "readBack": true
+    },
+    "percent": {
+      "put": 201,
+      "readBack": true
+    },
+    "reserved": {
+      "put": 201,
+      "readBack": true
+    },
+    "long200": {
+      "put": 201,
+      "readBack": true
+    },
+    "long300": {
+      "put": 403,
+      "readBack": false
+    }
+  },
+  "propfind": {
+    "status": 207,
+    "entries": 50,
+    "includesFolderItself": true,
+    "bytesPerEntry": 367,
+    "namespacePrefix": "D",
+    "hrefSample": [
+      "/rxdb-survey-464e9805/list/",
+      "/rxdb-survey-464e9805/list/a%20b.json",
+      "/rxdb-survey-464e9805/list/plain.json",
+      "/rxdb-survey-464e9805/list/%c3%bc-%e6%97%a5%e6%9c%ac.json"
+    ],
+    "hrefAbsoluteUrl": false,
+    "allHaveEtag": 50,
+    "allHaveLastModified": 50,
+    "lastModifiedSample": "Tue, 15 Dec 2026 12:52:15 GMT",
+    "etagSample": "W/\"2-662aba0b7b0fc\"",
+    "etagEqualsHeadEtag": true
+  },
+  "binary": {
+    "put": 201,
+    "sameBytes": true,
+    "contentTypeOnGet": null
+  },
+  "serverClock": {
+    "date": "Tue, 15 Dec 2026 12:52:15 GMT",
+    "lastModified": "Tue, 15 Dec 2026 12:52:15 GMT",
+    "diffSeconds": 0
+  },
+  "cors": {
+    "status": 200,
+    "allowOrigin": null,
+    "allowMethods": null
+  },
+  "deleteFolder": {
+    "status": 204,
+    "goneAfterwards": true
+  }
+}
