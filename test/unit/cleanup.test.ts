@@ -182,7 +182,7 @@ describe('cleanup.test.js', () => {
             });
             const collection = cols.humans;
 
-            // simulate an instance that was closed while it held the lock
+            // simulate an instance that was frozen while it held the lock
             const timeoutBefore = CLEANUP_LOCK_TIMING.timeout;
             CLEANUP_LOCK_TIMING.timeout = 300;
             const lockTime = Date.now();
@@ -192,8 +192,9 @@ describe('cleanup.test.js', () => {
                     context: 'OTHER',
                     key: 'rx-cleanup-lock',
                     data: {
-                        holder: 'closed-instance',
-                        time: lockTime
+                        holder: 'frozen-instance',
+                        time: lockTime,
+                        webLock: false
                     },
                     _deleted: false,
                     _meta: getDefaultRxDocumentMeta(),
