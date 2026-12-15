@@ -83,7 +83,9 @@ await myDatabase.todos.insert({ id: 'todo1', name: 'Learn RxDB' });
 A write on one device shows up in the UI of all other devices, browser tabs, and users. You do not have to write code for that. The query subscribes to the local database and the replication keeps the local databases in sync.
 
 <p align="center">
-  <img src="./docs-src/static/files/animations/realtime-sync.svg" alt="Two RxDB clients stay in sync in realtime" />
+  <a href="https://rxdb.info/replication.html">
+    <img src="./docs-src/static/files/animations/realtime-sync.svg" alt="Two RxDB clients stay in sync in realtime" />
+  </a>
 </p>
 
 ## <img height="16" width="16" src="./docs-src/static/files/icons/with-gradient/replication.svg" alt="" />&nbsp;&nbsp;Replicate with Your Existing Infrastructure
