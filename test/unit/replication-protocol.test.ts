@@ -1197,8 +1197,17 @@ describe(testContext + ' (implementation: ' + config.storage.name + ')', () => {
                     .then(result => masterInstance.cleanup(0).then(() => result))
             ]);
             assert.deepStrictEqual([insertResult, updateResult, deleteResult].map(result => result.error.length), [0, 0, 0]);
-            const [afterCleanup] = await masterInstance.findDocumentsById([inserted.passportId], true);
-            assert.strictEqual(afterCleanup, undefined);
+            /**
+             * The storage can run in another JavaScript realm (like the electron main process)
+             * whose now() is behind the now() of the test process.
+             * Then the first cleanup() does not purge the document
+             * because its _meta.lwt is still in the future for the storage.
+             */
+            await waitUntil(async () => {
+                await masterInstance.cleanup(0);
+                const [afterCleanup] = await masterInstance.findDocumentsById([inserted.passportId], true);
+                return !afterCleanup;
+            });
 
             await waitUntil(() => errors.length > 0 || emitted.some(d => d._deleted));
             assert.deepStrictEqual(errors.map(err => err.message), []);
