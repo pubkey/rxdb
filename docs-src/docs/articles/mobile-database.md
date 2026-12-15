@@ -24,7 +24,7 @@ Which one fits depends on three questions: which framework the app is built with
 | **WatermelonDB** | React Native | Relational, on top of SQLite | Yes | Client protocol, you build the backend |
 | **Firestore** | iOS, Android, Web, Flutter, React Native | Documents | As a cache | Only with Firebase |
 | **PowerSync** | React Native, Flutter, Web, Kotlin, Swift | Relational, on top of SQLite | Yes | Hosted service for Postgres and MongoDB |
-| **RxDB** | React Native, Expo, Capacitor, Ionic, Web | JSON documents | Yes | Built in, with any backend |
+| **RxDB** | React Native, Expo, Capacitor, Ionic, Flutter, Web | JSON documents | Yes | Built in, with any backend |
 
 Notes on the rows, with sources checked on December 10, 2026:
 
@@ -42,7 +42,7 @@ Notes on the rows, with sources checked on December 10, 2026:
 - **Native iOS** (Swift): SwiftData or Core Data, or SQLite through a wrapper.
 - **React Native and Expo**: SQLite libraries, WatermelonDB, or RxDB. The [React Native database](../react-native-database.md) and [Expo database](./expo-database.md) guides compare them in detail.
 - **Capacitor and Ionic**: SQLite plugins or RxDB. See the [Capacitor database](../capacitor-database.md) and [Ionic database](./ionic-database.md) guides.
-- **Flutter**: `sqflite`, Drift, or ObjectBox. RxDB runs in Flutter only through a JavaScript runtime, as shown in the [Flutter database](./flutter-database.md) article.
+- **Flutter**: `sqflite`, Drift, ObjectBox, or RxDB. The [rxdb Dart package](./flutter-database.md) runs RxDB in an embedded JavaScript runtime and stores the data with SQLite in Dart.
 
 ### By What the App Does With Its Data
 
@@ -138,7 +138,7 @@ SQLite. It ships with Android and iOS, and its authors estimate that there are o
 </FaqItem>
 <FaqItem question="What is the best database for cross-platform mobile apps?">
 
-It depends on the framework. In React Native, Expo, Capacitor, and Ionic apps, SQLite covers relational data on one device, and RxDB fits when documents have to work offline and sync with a backend. In Flutter apps, `sqflite`, Drift, and ObjectBox are the common choices. Apps that are online most of the time can use the SDK of their backend, like Firestore or Supabase.
+It depends on the framework. In React Native, Expo, Capacitor, and Ionic apps, SQLite covers relational data on one device, and RxDB fits when documents have to work offline and sync with a backend. In Flutter apps, `sqflite`, Drift, and ObjectBox are the common choices, and the rxdb Dart package brings the same sync to Flutter. Apps that are online most of the time can use the SDK of their backend, like Firestore or Supabase.
 
 </FaqItem>
 <FaqItem question="What are the best offline database solutions for React Native and hybrid mobile apps?">

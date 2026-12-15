@@ -45,6 +45,36 @@ async function run() {
         JSON.stringify(packageJson, null, 2)
     );
 
+    // update version of the Flutter/Dart package, it is released together with the npm package
+    const pubspecPath = path.join(rootPath, 'src', 'plugins', 'flutter', 'dart', 'pubspec.yaml');
+    const pubspec = await fs.promises.readFile(pubspecPath, 'utf-8');
+    await fs.promises.writeFile(
+        pubspecPath,
+        pubspec.replace(/^version: .*$/m, 'version: ' + version)
+    );
+    const dartChangelogPath = path.join(rootPath, 'src', 'plugins', 'flutter', 'dart', 'CHANGELOG.md');
+    const dartChangelog = await fs.promises.readFile(dartChangelogPath, 'utf-8');
+    if (!dartChangelog.includes('## ' + version + '\n')) {
+        const firstEntry = dartChangelog.indexOf('\n## ');
+        const newEntry = '\n## ' + version + '\n\n- See the [RxDB changelog](https://github.com/pubkey/rxdb/blob/master/CHANGELOG.md).\n';
+        await fs.promises.writeFile(
+            dartChangelogPath,
+            firstEntry === -1 ? dartChangelog + newEntry : dartChangelog.slice(0, firstEntry) + newEntry + dartChangelog.slice(firstEntry)
+        );
+    }
+
+    // the install command for a custom Flutter bundle pins the npm version that matches the Dart package
+    for (const docPath of [
+        path.join(rootPath, 'src', 'plugins', 'flutter', 'dart', 'README.md'),
+        path.join(rootPath, 'docs-src', 'docs', 'articles', 'flutter-database.md')
+    ]) {
+        const content = await fs.promises.readFile(docPath, 'utf-8');
+        await fs.promises.writeFile(
+            docPath,
+            content.replace(/rxdb@[^\s]+ rxdb-premium@[^\s]+/g, 'rxdb@' + version + ' rxdb-premium@' + version)
+        );
+    }
+
 
     /**
      * Collect changelog entries from the orga/changelog/ JSON files.
