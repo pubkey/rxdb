@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<title>Two RxDB clients stay in sync in realtime</title>
+<rect width="1200" height="420" fill="#0D0F18"/>
+<g transform="translate(60 40)">
+<rect width="420" height="300" fill="#1B2033" stroke="#FFFFFF" stroke-width="2"/>
+<rect width="420" height="48" fill="#FFFFFF"/>
+<text x="20" y="31" font-size="18" font-weight="700" fill="#0D0F18">Browser</text>
+<text x="400" y="31" font-size="14" fill="#0D0F18" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">todos.find().$</text>
+<g transform="translate(20 78)">
+<rect width="22" height="22" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+<g opacity="0"><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;0.6;0.96;1" calcMode="discrete" dur="12s" repeatCount="indefinite"/><rect width="22" height="22" fill="#ED168F" stroke="#ED168F" stroke-width="2"/><path d="M5 11l4.5 4.5L17 7" fill="none" stroke="#FFFFFF" stroke-width="3"/></g>
+<text x="40" y="17" font-size="19" fill="#FFFFFF">Learn RxDB</text>
+<rect x="-10" y="-12" width="400" height="46" fill="#ED168F" opacity="0"><animate attributeName="opacity" values="0;0.35;0;0" keyTimes="0;0.6;0.65;1" calcMode="discrete" dur="12s" repeatCount="indefinite"/></rect>
+</g>
+<g transform="translate(20 134)">
+<rect width="22" height="22" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+<rect width="22" height="22" fill="#ED168F" stroke="#ED168F" stroke-width="2"/><path d="M5 11l4.5 4.5L17 7" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+<text x="40" y="17" font-size="19" fill="#FFFFFF">Buy groceries</text>
+</g>
+<g transform="translate(20 190)">
+<rect width="22" height="22" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+<text x="40" y="17" font-size="19" fill="#FFFFFF">Clean the kitchen</text>
+</g>
+<g transform="translate(20 246)" opacity="0"><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;0.1;0.96;1" calcMode="discrete" dur="12s" repeatCount="indefinite"/>
+<rect width="22" height="22" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+<text x="40" y="17" font-size="19" fill="#FFFFFF">Set up replication</text>
+<rect x="-10" y="-12" width="400" height="46" fill="#ED168F" opacity="0"><animate attributeName="opacity" values="0;0.35;0;0" keyTimes="0;0.1;0.15;1" calcMode="discrete" dur="12s" repeatCount="indefinite"/></rect>
+</g>
+</g>
+<g transform="translate(720 40)">
+<rect width="420" height="300" fill="#1B2033" stroke="#FFFFFF" stroke-width="2"/>
+<rect width="420" height="48" fill="#FFFFFF"/>
+<text x="20" y="31" font-size="18" font-weight="700" fill="#0D0F18">Mobile app</text>
+<text x="400" y="31" font-size="14" fill="#0D0F18" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">todos.find().$</text>
+<g transform="translate(20 78)">
+<rect width="22" height="22" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+<g opacity="0"><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;0.48;0.96;1" calcMode="discrete" dur="12s" repeatCount="indefinite"/><rect width="22" height="22" fill="#ED168F" stroke="#ED168F" stroke-width="2"/><path d="M5 11l4.5 4.5L17 7" fill="none" stroke="#FFFFFF" stroke-width="3"/></g>
+<text x="40" y="17" font-size="19" fill="#FFFFFF">Learn RxDB</text>
+<rect x="-10" y="-12" width="400" height="46" fill="#ED168F" opacity="0"><animate attributeName="opacity" values="0;0.35;0;0" keyTimes="0;0.48;0.53;1" calcMode="discrete" dur="12s" repeatCount="indefinite"/></rect>
+</g>
+<g transform="translate(20 134)">
+<rect width="22" height="22" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+<rect width="22" height="22" fill="#ED168F" stroke="#ED168F" stroke-width="2"/><path d="M5 11l4.5 4.5L17 7" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+<text x="40" y="17" font-size="19" fill="#FFFFFF">Buy groceries</text>
+</g>
+<g transform="translate(20 190)">
+<rect width="22" height="22" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+<text x="40" y="17" font-size="19" fill="#FFFFFF">Clean the kitchen</text>
+</g>
+<g transform="translate(20 246)" opacity="0"><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;0.22;0.96;1" calcMode="discrete" dur="12s" repeatCount="indefinite"/>
+<rect width="22" height="22" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+<text x="40" y="17" font-size="19" fill="#FFFFFF">Set up replication</text>
+<rect x="-10" y="-12" width="400" height="46" fill="#ED168F" opacity="0"><animate attributeName="opacity" values="0;0.35;0;0" keyTimes="0;0.22;0.27;1" calcMode="discrete" dur="12s" repeatCount="indefinite"/></rect>
+</g>
+</g>
+<line x1="482" y1="190" x2="718" y2="190" stroke="#9AA3B8" stroke-width="2" stroke-dasharray="6 8"/>
+<text x="600" y="168" font-size="16" fill="#9AA3B8" text-anchor="middle">replication</text>
+<circle cy="190" r="9" fill="#ED168F" opacity="0">
+<animate attributeName="cx" values="490;490;710;710;490;490" keyTimes="0;0.12;0.22;0.5;0.6;1" dur="12s" repeatCount="indefinite"/>
+<animate attributeName="opacity" values="0;1;0;1;0;0" keyTimes="0;0.12;0.22;0.5;0.6;1" calcMode="discrete" dur="12s" repeatCount="indefinite"/>
+</circle>
+<text x="270" y="382" font-size="16" fill="#ED168F" text-anchor="middle" opacity="0" font-family="ui-monospace,SFMono-Regular,Menlo,monospace"><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;0.08;0.4;1" calcMode="discrete" dur="12s" repeatCount="indefinite"/>todos.insert({ name: 'Set up replication' })</text>
+<text x="930" y="382" font-size="16" fill="#ED168F" text-anchor="middle" opacity="0" font-family="ui-monospace,SFMono-Regular,Menlo,monospace"><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;0.46;0.8;1" calcMode="discrete" dur="12s" repeatCount="indefinite"/>todo.patch({ done: true })</text>
+</svg>
