@@ -2,7 +2,7 @@ name: rxdb
 description: >-
   RxDB for Flutter. A local-first, reactive NoSQL database with observable
   queries, SQLite storage and a replication protocol you implement in Dart.
-version: 17.7.0
+version: 17.7.1
 homepage: https://rxdb.info/articles/flutter-database.html
 repository: https://github.com/pubkey/rxdb/tree/master/src/plugins/flutter/dart
 issue_tracker: https://github.com/pubkey/rxdb/issues

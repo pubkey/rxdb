@@ -1,7 +1,7 @@
 {
   "name": "rxdb",
   "description": "The local-first database that runs on every JavaScript runtime and replicates with your existing backend - https://rxdb.info/",
-  "version": "17.7.0",
+  "version": "17.7.1",
   "author": "pubkey",
   "repository": {
     "type": "git",
