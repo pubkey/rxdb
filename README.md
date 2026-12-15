@@ -121,7 +121,7 @@ No matter what kind of runtime you have, as long as it runs JavaScript, it can r
 <table>
   <tr>
     <td align="center" width="110">
-      <a href="https://rxdb.info/articles/browser-database.html"><img height="28" src="./docs-src/static/files/icons/browser.svg" alt="" /><br />Browsers</a>
+      <a href="https://rxdb.info/articles/browser-database.html"><img height="28" src="https://cdnjs.cloudflare.com/ajax/libs/browser-logos/39.2.2/chrome/chrome_48x48.png" alt="" /><br />Browsers</a>
     </td>
     <td align="center" width="110">
       <a href="https://rxdb.info/nodejs-database.html"><img height="28" src="./docs-src/static/files/icons/nodejs.svg" alt="" /><br />Node.js</a>
