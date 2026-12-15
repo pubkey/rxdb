@@ -8,7 +8,7 @@
     "@fortawesome/react-fontawesome": "3.5.0",
     "async-test-util": "2.5.0",
     "babel-polyfill": "6.26.0",
-    "concurrently": "10.0.7",
+    "concurrently": "10.1.0",
     "pouchdb-server": "4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -20,7 +20,7 @@
     "local-web-server": "5.4.2",
     "react-scripts": "5.0.1",
     "rimraf": "6.1.4",
-    "testcafe": "3.7.8"
+    "testcafe": "3.7.9"
   },
   "scripts": {
     "preinstall": "npm run preinstall:rxdb",

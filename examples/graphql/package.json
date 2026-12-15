@@ -25,7 +25,7 @@
   "dependencies": {
     "@apollo/server": "5.5.4",
     "@as-integrations/express5": "1.1.2",
-    "concurrently": "10.0.7",
+    "concurrently": "10.1.0",
     "cors": "2.8.6",
     "express": "5.3.0",
     "graphql": "17.1.0",
@@ -53,10 +53,10 @@
     "rimraf": "6.1.4",
     "source-map-loader": "5.0.0",
     "style-loader": "4.0.0",
-    "testcafe": "3.7.8",
+    "testcafe": "3.7.9",
     "testcafe-hammerhead": "31.7.9",
-    "webpack": "5.112.2",
-    "webpack-cli": "7.3.1",
+    "webpack": "5.113.0",
+    "webpack-cli": "7.3.3",
     "webpack-dev-server": "6.1.0"
   }
 }

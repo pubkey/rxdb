@@ -3,7 +3,7 @@ import { onCopy, triggerTrackingEvent } from './trigger-event';
 /**
  * Starts the trackers that measure engagement (time on page, scroll depth,
  * visited urls, copy events, returning visitors, clicks from the console logs,
- * from discord and from linkedin). This module is lazy loaded by the Root component after
+ * from discord, from linkedin and from github). This module is lazy loaded by the Root component after
  * the visitor granted the tracking consent, so it is not part of the main bundle.
  */
 export function startTrackerSuite() {
@@ -14,6 +14,7 @@ export function startTrackerSuite() {
     triggerClickEventWhenFromCode();
     triggerClickEventWhenFromDiscord();
     triggerClickEventWhenFromLinkedIn();
+    triggerClickEventWhenFromGitHub();
 }
 
 /**
@@ -60,6 +61,25 @@ function triggerClickEventWhenFromLinkedIn() {
     }
     triggerTrackingEvent(EVENT_ID, 3, 1, 'Lead');
     const label = urlParams.get('linkedin');
+    if (label) {
+        triggerTrackingEvent(EVENT_ID + '_' + label, 0, 1);
+    }
+}
+
+/**
+ * All links to rxdb.info in the README of the GitHub repository
+ * (which is also shown on the npm page) have the ?github=<label> param
+ * (or ?via=github) so we can conversion-track people who came from there.
+ */
+function triggerClickEventWhenFromGitHub() {
+    const EVENT_ID = 'via-github';
+    const urlParams = new URLSearchParams(window.location.search);
+    const hasParam = urlParams.has('github') || urlParams.get('via') === 'github';
+    if (!hasParam) {
+        return;
+    }
+    triggerTrackingEvent(EVENT_ID, 3, 1, 'Lead');
+    const label = urlParams.get('github');
     if (label) {
         triggerTrackingEvent(EVENT_ID + '_' + label, 0, 1);
     }

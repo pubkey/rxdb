@@ -71,6 +71,9 @@ jobs:
           tag: ${{ inputs.version }}
           bodyFile: "./release-body.md"
           allowUpdates: true
+          # The repository has immutable releases, which accept no assets after publishing.
+          # So the release is created as a draft, gets the SBOM files and is published after that.
+          immutableCreate: true
           artifacts: "rxdb-sbom.cdx.json,rxdb-sbom.spdx.json"
           token: ${{ secrets.GITHUB_TOKEN }}
 

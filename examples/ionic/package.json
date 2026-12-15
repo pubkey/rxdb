@@ -44,9 +44,9 @@
     "@angular/compiler-cli": "22.3.2",
     "@capacitor/cli": "8.6.3",
     "async-test-util": "2.5.0",
-    "concurrently": "10.0.7",
+    "concurrently": "10.1.0",
     "local-web-server": "5.4.2",
-    "testcafe": "3.7.8",
+    "testcafe": "3.7.9",
     "typescript": "6.0.3"
   }
 }
