@@ -115,11 +115,16 @@ const report = await testReplicationEndpoint({
 console.log(replicationEndpointTestReportToString(report));
 
 // > PASSED  push-update: An update with the correct assumedMasterState is written
-// > FAILED  push-conflict-update: An update with an outdated assumedMasterState returns the server state as conflict
-// >     Problem: The push handler accepted a write with the outdated assumedMasterState {...} although
-// >              the server state is {...}. The server state was overwritten and the change of another client is lost.
-// >     Fix: Before writing a row, read the current server state of the document and compare it with
-// >          row.assumedMasterState. When they are different, do NOT write and put the current server state into the returned array.
+// > FAILED  push-conflict-update: An update with an outdated
+// >         assumedMasterState returns the server state as conflict
+// >     Problem: The push handler accepted a write with the outdated
+// >         assumedMasterState {...} although the server state is {...}.
+// >         The server state was overwritten and the change of another
+// >         client is lost.
+// >     Fix: Before writing a row, read the current server state of the
+// >         document and compare it with row.assumedMasterState. When they
+// >         are different, do NOT write and put the current server state
+// >         into the returned array.
 // >
 // > 21 passed, 1 failed, 0 warnings, 0 skipped
 ```
