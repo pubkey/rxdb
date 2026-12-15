@@ -63,6 +63,18 @@ async function run() {
         );
     }
 
+    // the install command for a custom Flutter bundle pins the npm version that matches the Dart package
+    for (const docPath of [
+        path.join(rootPath, 'src', 'plugins', 'flutter', 'dart', 'README.md'),
+        path.join(rootPath, 'docs-src', 'docs', 'articles', 'flutter-database.md')
+    ]) {
+        const content = await fs.promises.readFile(docPath, 'utf-8');
+        await fs.promises.writeFile(
+            docPath,
+            content.replace(/rxdb@[^\s]+ rxdb-premium@[^\s]+/g, 'rxdb@' + version + ' rxdb-premium@' + version)
+        );
+    }
+
 
     /**
      * Collect changelog entries from the orga/changelog/ JSON files.

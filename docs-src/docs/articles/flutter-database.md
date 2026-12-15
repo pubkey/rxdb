@@ -31,7 +31,7 @@ final myDatabase = await createRxDatabase(
 myDatabase['todos'].find().$.listen((todos) => print('todos: ${todos.length}'));
 ```
 
-`todoSchema` is a JSON schema as a Dart map, it is shown in full [further below](#create-the-database). You do not have to write JavaScript for this, because the package ships a prebuilt RxDB bundle.
+`todoSchema` is a JSON schema as a Dart map, it is shown in full [further below](#using-rxdb-in-a-flutter-application). You do not have to write JavaScript for this, because the package ships a prebuilt RxDB bundle.
 
 ## Flutter Database Options
 
@@ -288,7 +288,7 @@ final db = await createRxDatabase(
 );
 ```
 
-## Advanced: Custom JavaScript Bundles
+## Advanced Setup with Custom JavaScript Bundles
 
 ### Switching to the RxDB Premium SQLite Storage
 
