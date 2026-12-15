@@ -1,4 +1,5 @@
 import { newRxFetchError } from '../../rx-error.ts';
+import { promiseWait } from '../utils/index.ts';
 import { parsePropfindResponse } from './propfind-parser.ts';
 import type {
     WebDAVFolderListing,
@@ -94,6 +95,8 @@ export async function runWithConcurrency<T, R>(
     return results;
 }
 
+const MAX_MKCOL_ATTEMPTS = 5;
+
 /**
  * Creates the folder with one MKCOL per path segment
  * because servers answer with 409 when the parent is missing.
@@ -109,18 +112,31 @@ export async function ensureFolderExists(
             .slice(0, depth)
             .map(segment => encodeURIComponent(segment))
             .join('/');
-        const response = await webdavRequest(options, 'MKCOL', url);
-        /**
-         * 405 is returned when the folder already exists.
-         * When two clients create the same folder at the same time,
-         * servers answer the slower one with other error codes,
-         * so the request only failed when the folder does not exist afterwards.
-         */
-        if (!response.ok && response.status !== 405) {
+        let attempts = 0;
+        while (true) {
+            attempts++;
+            const response = await webdavRequest(options, 'MKCOL', url);
+            /**
+             * 405 is returned when the folder already exists.
+             * When two clients create the same folder at the same time,
+             * servers answer the slower one with other error codes,
+             * so the request only failed when the folder does not exist afterwards.
+             */
+            if (response.ok || response.status === 405) {
+                break;
+            }
             const check = await webdavRequest(options, 'PROPFIND', url, { Depth: '0' });
-            if (check.status !== 207) {
+            if (check.status === 207) {
+                break;
+            }
+            /**
+             * Nextcloud answers with 423 while the MKCOL of another client
+             * is still running, so the folder does not exist yet.
+             */
+            if (response.status !== 423 || attempts >= MAX_MKCOL_ATTEMPTS) {
                 throw await newRxFetchError(response);
             }
+            await promiseWait(100 * attempts);
         }
     }
 }
