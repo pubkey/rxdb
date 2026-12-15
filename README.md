@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://rxdb.info/?github=readme">
-    <img src="./docs-src/static/files/logo/logo_text.svg" width="380px" alt="RxDB - JavaScript Database" />
+    <img src="./docs-src/static/files/logo/logo_text_animated.svg" width="380px" alt="RxDB - JavaScript Database" />
   </a>
 </p>
 
