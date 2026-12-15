@@ -713,7 +713,7 @@
     "vue": "3.5.47",
     "webpack": "5.113.0",
     "webpack-bundle-analyzer": "5.4.3",
-    "webpack-cli": "7.3.1",
+    "webpack-cli": "7.3.3",
     "webpack-dev-server": "6.1.0"
   },
   "overrides": {
