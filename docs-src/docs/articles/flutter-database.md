@@ -302,7 +302,7 @@ Create a folder like `rxdb-bundle/` next to your Flutter project and install the
 
 ```bash
 npm init -y
-npm install rxdb@17.7.1 rxdb-premium@17.7.1 esbuild --save-exact
+npm install rxdb@17.7.2 rxdb-premium@17.7.2 esbuild --save-exact
 ```
 
 ### Start the bridge with the premium storage

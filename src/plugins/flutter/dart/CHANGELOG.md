@@ -3,6 +3,10 @@
 The rxdb Dart package is released together with the RxDB npm package and has the same version number.
 The full list of changes is in the [RxDB changelog](https://github.com/pubkey/rxdb/blob/master/CHANGELOG.md).
 
+## 17.7.2
+
+- See the [RxDB changelog](https://github.com/pubkey/rxdb/blob/master/CHANGELOG.md).
+
 ## 17.7.1
 
 - See the [RxDB changelog](https://github.com/pubkey/rxdb/blob/master/CHANGELOG.md).
