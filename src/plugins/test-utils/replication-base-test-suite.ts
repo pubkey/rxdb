@@ -16,6 +16,7 @@ import {
     awaitCollectionsHaveEqualState,
     ensureReplicationHasNoErrors
 } from './test-util.ts';
+import { ensureReplicationEndpointIsValid } from './replication.ts';
 
 export type ReplicationBaseTestSuiteConfig = {
     /**
@@ -239,6 +240,22 @@ export function runReplicationBaseTestSuite(config: ReplicationBaseTestSuiteConf
             });
         });
 
+        describe('replication protocol', () => {
+            it('handlers must be valid according to the replication endpoint tester', async function () {
+                this.timeout(1000 * 120);
+                await config.cleanUpServer();
+                const collection = await humansCollection.create(0, undefined, false);
+                const replicationState = await Promise.resolve(config.startReplication(collection));
+                await replicationState.awaitInitialReplication();
+                await ensureReplicationEndpointIsValid<any>(replicationState, {
+                    createDocument: id => schemaObjects.humanData(id, 1),
+                    modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
+                    waitAfterPush: waitTime
+                });
+                await collection.database.close();
+                await config.cleanUpServer();
+            });
+        });
         describe('conflict handling', () => {
             it('should keep the master state as default conflict handler', async () => {
                 await config.cleanUpServer();

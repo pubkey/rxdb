@@ -48,6 +48,7 @@ type TesterContext = {
     batchSize: number;
     attachments: boolean;
     hashFunction: HashFunction;
+    ignoreFields: string[];
     /**
      * Latest checkpoint that is known to the tester,
      * so that it does not have to pull the whole server state in each check.
@@ -82,7 +83,7 @@ const RECOMMENDATIONS = {
     batchSizeLimit: 'Use the batchSize argument of the pull handler as the limit of the query, so that not more documents are returned than requested.',
     batchNotFull: 'Only return fewer documents than batchSize when there are no more documents after the checkpoint. RxDB stops pulling as soon as a batch is smaller than the batchSize, so the remaining documents would not be replicated.',
     writeNotPulled: 'Each write must change the value that the checkpoint is built from. Set the updatedAt field (or a sequence number) on the server for each insert, update and delete, never take it from the client, and make sure the pull handler returns all documents that are sorted after the given checkpoint.',
-    roundtrip: 'Return the documents from the pull handler with exactly the fields that have been pushed. Strip server-only fields like updatedAt before sending the documents to the client, or add these fields to the schema and handle them in the conflict detection.',
+    roundtrip: 'Return the documents from the pull handler with exactly the fields that have been pushed. Strip server-only fields like updatedAt before sending the documents to the client, or add these fields to the schema, ignore them in the conflict detection and list them in the serverFields option of the tester.',
     pushFormat: 'Return an array from the push handler. It must contain the current server state of each conflicting document and it must be empty when there are no conflicts.',
     insertRejected: 'When a row has no assumedMasterState and the document does not exist on the server, insert the newDocumentState and do not report a conflict.',
     falseConflict: 'Only report a conflict when the assumedMasterState is different from the current server state. Compare the document fields that the client knows and ignore server-only fields like updatedAt.',
@@ -115,6 +116,14 @@ const RECOMMENDATIONS = {
     deletedConflict: 'A deleted document is still a server state. Run the same conflict detection for it as for other documents and return the deleted document as conflict when the assumedMasterState does not match.',
     manyDocuments: 'Do not use a fixed limit for the number of rows in one push. Write all rows of the push, or set push.batchSize in the replication to the limit of the server.',
     specialIds: 'Encode all values that are sent in a URL with encodeURIComponent(), including the fields of the checkpoint, and use parameterized queries on the server. A primary key can contain any character that the schema allows.',
+    assumedFromPull: 'RxDB uses the document that it has pulled as assumedMasterState of the next push. When the pull handler returns fields that the server sets by itself, like updatedAt, these fields are part of the assumedMasterState. Either strip them in the pull handler or ignore them in the conflict detection.',
+    conflictUsable: 'The client resolves a conflict and pushes again with the returned conflict document as assumedMasterState. Return the server state in the same format in which the conflict detection compares it, without additional or missing fields.',
+    insertDeleted: 'A document that was inserted and deleted on the client before the first push is pushed as deleted document without assumedMasterState. Store it as deleted document and return an empty array.',
+    multipleConflicts: 'Return the server state of each conflicting row of the push, not only of the first one.',
+    iterationWrites: 'Use a checkpoint that points to a position in the sort order, like updatedAt plus primary key, and move a document to the end of that order on each write. Do not use an offset or a page number as checkpoint, because writes that happen between two pulls shift the positions.',
+    checkpointJson: 'The checkpoint must be plain JSON data like strings, numbers, booleans, arrays and plain objects. RxDB stores the checkpoint as JSON. Convert values like Date objects to strings or numbers.',
+    documentJson: 'Return the documents as plain JSON data. Convert Date objects to strings or numbers and leave out fields with the value undefined.',
+    attachmentSameId: 'Store the attachment data per document and attachment id. The same attachment id can be used in many documents with different data.',
     handlerThrew: 'The handler must not throw or reject for a valid request. Check the server logs for the cause of the error.'
 };
 
@@ -154,8 +163,9 @@ function json(value: any): string {
  * Additional fields of the actual document are ignored
  * because many servers add their own fields.
  */
-function matches(actual: any, expected: any): boolean {
+function matches(actual: any, expected: any, ignoreFields: string[]): boolean {
     return isPlainObject(actual) && Object.keys(expected)
+        .filter(key => !ignoreFields.includes(key))
         .every(key => key === '_attachments' ?
             deepEqual(attachmentStubs(actual), attachmentStubs(expected)) :
             deepEqual(actual[key], expected[key])
@@ -258,7 +268,8 @@ async function expectAttachmentData(
     actual: any,
     expected: any,
     source: string,
-    noDataRecommendation: string = RECOMMENDATIONS.attachmentNoData
+    noDataRecommendation: string = RECOMMENDATIONS.attachmentNoData,
+    wrongDataRecommendation: string = RECOMMENDATIONS.attachmentCorrupt
 ): Promise<void> {
     const actualAttachments = isPlainObject(actual._attachments) ? actual._attachments : {};
     const expectedStubs = attachmentStubs(expected);
@@ -296,7 +307,7 @@ async function expectAttachmentData(
         if (actualData !== expectedData) {
             throw fail(
                 'The ' + source + ' returned the attachment "' + id + '" with ' + attachment.data.size + ' bytes of data that are not equal to the ' + expectedStubs[id].length + ' bytes that have been pushed.',
-                RECOMMENDATIONS.attachmentCorrupt
+                wrongDataRecommendation
             );
         }
     }
@@ -506,7 +517,7 @@ async function expectPulled(
         { [ctx.deletedField]: true } :
         Object.assign({}, expected);
     delete compare._attachments;
-    if (!matches(doc, compare)) {
+    if (!matches(doc, compare, ctx.ignoreFields)) {
         throw fail(
             'After the ' + what + ' the pull handler returned ' + json(doc) + ' but the pushed state is ' + json(expected) + '.',
             recommendation
@@ -528,7 +539,7 @@ async function expectUnchanged(
     }
     const pulled = await pullAll(ctx, checkpoint);
     const doc = findById(ctx, pulled.documents, idOf(ctx, master));
-    if (doc && !matches(doc, master)) {
+    if (doc && !matches(doc, master, ctx.ignoreFields)) {
         throw fail(
             'The push handler reported a conflict but the server state was changed anyway. Expected ' + json(master) + ' but pulled ' + json(doc) + '.',
             RECOMMENDATIONS.conflictOverwritten
@@ -557,7 +568,7 @@ function expectConflict(
             RECOMMENDATIONS.pushFormat
         );
     }
-    if (!matches(conflict, master)) {
+    if (!matches(conflict, master, ctx.ignoreFields)) {
         throw fail(
             'The push handler returned ' + json(conflict) + ' as conflict, but the server state is ' + json(master) + '.',
             RECOMMENDATIONS.conflictWrongState
@@ -729,7 +740,7 @@ const CHECKS: Check[] = [
             const checkpoint = await latestCheckpoint(ctx);
             const doc = await insertNew(ctx);
             const pulled = await expectPulled(ctx, checkpoint, doc, 'insert');
-            if (!matches(pulled, doc) || !matches(doc, pulled)) {
+            if (!matches(pulled, doc, ctx.ignoreFields) || !matches(doc, pulled, ctx.ignoreFields)) {
                 throw warn(
                     'The document ' + json(doc) + ' was pushed but the pull handler returned ' + json(pulled) + '. RxDB writes the pulled state to the client again, and additional fields fail the schema validation when the schema does not know them.',
                     RECOMMENDATIONS.roundtrip
@@ -747,6 +758,26 @@ const CHECKS: Check[] = [
             const update = modified(ctx, doc);
             await pushAccepted(ctx, update, doc);
             await expectPulled(ctx, checkpoint, update, 'update');
+        }
+    },
+    {
+        id: 'push-update-assumed-from-pull',
+        title: 'A pulled document can be used as assumedMasterState',
+        requires: ['push', 'pull'],
+        run: async (ctx) => {
+            const checkpoint = await latestCheckpoint(ctx);
+            const doc = await insertNew(ctx);
+            const pulled = withoutAttachmentData(await expectPulled(ctx, checkpoint, doc, 'insert'));
+            const result = await push(ctx, [{
+                assumedMasterState: pulled,
+                newDocumentState: modified(ctx, pulled)
+            }]);
+            if (result.length > 0) {
+                throw fail(
+                    'The push handler reported a conflict although the assumedMasterState ' + json(pulled) + ' is exactly the document that the pull handler returned before.',
+                    RECOMMENDATIONS.assumedFromPull
+                );
+            }
         }
     },
     {
@@ -804,6 +835,88 @@ const CHECKS: Check[] = [
         }
     },
     {
+        id: 'push-update-after-conflict',
+        title: 'A returned conflict document can be used as assumedMasterState',
+        requires: ['push'],
+        run: async (ctx) => {
+            const doc = await insertNew(ctx);
+            const master = modified(ctx, doc);
+            await pushAccepted(ctx, master, doc);
+            const conflicts = await push(ctx, [{
+                assumedMasterState: doc,
+                newDocumentState: modified(ctx, master)
+            }]);
+            if (conflicts.length !== 1 || !isPlainObject(conflicts[0])) {
+                // reported by push-conflict-update
+                return;
+            }
+            const conflict = withoutAttachmentData(conflicts[0]);
+            const result = await push(ctx, [{
+                assumedMasterState: conflict,
+                newDocumentState: modified(ctx, modified(ctx, conflict))
+            }]);
+            if (result.length > 0) {
+                throw fail(
+                    'The push handler returned the conflict ' + json(conflict) + '. When the client pushed again with exactly that document as assumedMasterState, the push handler reported a conflict again. The client can never resolve this conflict.',
+                    RECOMMENDATIONS.conflictUsable
+                );
+            }
+        }
+    },
+    {
+        id: 'push-multiple-conflicts',
+        title: 'A push with multiple conflicting rows returns all conflicts',
+        requires: ['push'],
+        run: async (ctx) => {
+            const rows: any[] = [];
+            const masters: any[] = [];
+            for (let i = 0; i < 3; i++) {
+                const doc = await insertNew(ctx);
+                const master = modified(ctx, doc);
+                await pushAccepted(ctx, master, doc);
+                masters.push(master);
+                rows.push({
+                    assumedMasterState: doc,
+                    newDocumentState: modified(ctx, master)
+                });
+            }
+            const result = await push(ctx, rows);
+            const missing = masters.filter(master => !matches(findById(ctx, result, idOf(ctx, master)), master, ctx.ignoreFields));
+            if (missing.length > 0 || result.length !== masters.length) {
+                throw fail(
+                    'A push with 3 conflicting rows returned ' + result.length + ' documents: ' + json(result) + '. It must return the server state of each of the 3 documents.',
+                    RECOMMENDATIONS.multipleConflicts
+                );
+            }
+        }
+    },
+    {
+        id: 'push-insert-deleted',
+        title: 'A document that was deleted before its first push is accepted',
+        requires: ['push'],
+        run: async (ctx) => {
+            const doc = deleted(ctx, newDocument(ctx));
+            let result: any[];
+            try {
+                result = await push(ctx, [{ newDocumentState: doc }]);
+            } catch (err: any) {
+                if (err && err.isCheckProblem) {
+                    throw err;
+                }
+                throw fail(
+                    'The push handler threw for the deleted document ' + json(doc) + ' without assumedMasterState: ' + (err && err.message ? err.message : json(err)),
+                    RECOMMENDATIONS.insertDeleted
+                );
+            }
+            if (result.length > 0) {
+                throw fail(
+                    'The push handler reported the conflict ' + json(result) + ' for the deleted document ' + json(doc) + ' that does not exist on the server.',
+                    RECOMMENDATIONS.insertDeleted
+                );
+            }
+        }
+    },
+    {
         id: 'push-mixed-batch',
         title: 'A push with conflicting and non-conflicting rows only returns the conflicts',
         requires: ['push'],
@@ -822,7 +935,7 @@ const CHECKS: Check[] = [
                     newDocumentState: other
                 }
             ]);
-            if (result.length !== 1 || !matches(result[0], master)) {
+            if (result.length !== 1 || !matches(result[0], master, ctx.ignoreFields)) {
                 throw fail(
                     'A push with one conflicting row and one new document returned ' + json(result) + ' but it must return only the server state ' + json(master) + ' of the conflicting document.',
                     RECOMMENDATIONS.mixedBatch
@@ -936,7 +1049,7 @@ const CHECKS: Check[] = [
                         RECOMMENDATIONS.retry
                     );
                 }
-                if (result.length > 0 && (result.length > 1 || !matches(result[0], master))) {
+                if (result.length > 0 && (result.length > 1 || !matches(result[0], master, ctx.ignoreFields))) {
                     throw fail(
                         'The push handler returned ' + json(result) + ' when the row ' + json(row) + ' was pushed a second time, but the server state is ' + json(master) + '.',
                         RECOMMENDATIONS.retry
@@ -1067,6 +1180,63 @@ const CHECKS: Check[] = [
         }
     },
     {
+        id: 'pull-writes-during-iteration',
+        title: 'Writes that happen between two pulls are not skipped',
+        requires: ['push', 'pull'],
+        run: async (ctx) => {
+            const checkpoint = await latestCheckpoint(ctx);
+            const first = await insertNew(ctx);
+            const second = await insertNew(ctx);
+            const third = await insertNew(ctx);
+            const firstBatch = await pullOnce(ctx, checkpoint, 1);
+            if (firstBatch.documents.length !== 1 || isNullish(firstBatch.checkpoint)) {
+                // reported by pull-batch-size
+                return;
+            }
+            const update = modified(ctx, first);
+            await pushAccepted(ctx, update, first);
+            const fourth = await insertNew(ctx);
+            const documents = firstBatch.documents.concat(
+                (await pullAll(ctx, firstBatch.checkpoint, 1)).documents
+            );
+            const missing = [second, third, fourth, update]
+                .filter(doc => !matches(findById(ctx, documents, idOf(ctx, doc)), doc, ctx.ignoreFields))
+                .map(doc => idOf(ctx, doc));
+            if (missing.length > 0) {
+                throw fail(
+                    '3 documents have been inserted and the first batch was pulled with a batchSize of 1. Then the first document was updated and a 4th document was inserted. When the pulling continued from the checkpoint of the first batch, the latest state of the documents ' + json(missing) + ' was not returned.',
+                    RECOMMENDATIONS.iterationWrites
+                );
+            }
+        }
+    },
+    {
+        id: 'pull-json-serializable',
+        title: 'Checkpoints and documents are plain JSON data',
+        requires: ['push', 'pull'],
+        run: async (ctx) => {
+            const checkpoint = await latestCheckpoint(ctx);
+            await insertNew(ctx);
+            const result = await pullOnce(ctx, checkpoint, ctx.batchSize);
+            if (!deepEqual(JSON.parse(JSON.stringify(result.checkpoint)), result.checkpoint)) {
+                throw fail(
+                    'The pull handler returned a checkpoint that is not equal to itself after it was stored as JSON: ' + json(result.checkpoint),
+                    RECOMMENDATIONS.checkpointJson
+                );
+            }
+            result.documents.forEach(doc => {
+                const withoutAttachments = Object.assign({}, doc);
+                delete withoutAttachments._attachments;
+                if (!deepEqual(JSON.parse(JSON.stringify(withoutAttachments)), withoutAttachments)) {
+                    throw warn(
+                        'The pull handler returned a document that is not equal to itself after it was stored as JSON: ' + json(withoutAttachments),
+                        RECOMMENDATIONS.documentJson
+                    );
+                }
+            });
+        }
+    },
+    {
         id: 'pull-no-skipped-documents',
         title: 'Documents that are written at the same time are all pulled with a small batch size',
         requires: ['push', 'pull'],
@@ -1136,7 +1306,7 @@ const CHECKS: Check[] = [
             const isDone = (event: any) => event === 'RESYNC' || (
                 isPlainObject(event) &&
                 Array.isArray(event.documents) &&
-                matches(findById(ctx, event.documents, idOf(ctx, doc)), update)
+                matches(findById(ctx, event.documents, idOf(ctx, doc)), update, ctx.ignoreFields)
             );
             const events = await observeStream(ctx, () => pushAccepted(ctx, update, doc), isDone);
             if (!events.some(isDone)) {
@@ -1363,7 +1533,55 @@ const CHECKS: Check[] = [
                     RECOMMENDATIONS.writeNotPulled
                 );
             }
-            await expectAttachmentData(pulled, keep, 'pull handler', RECOMMENDATIONS.attachmentShared);
+            await expectAttachmentData(pulled, keep, 'pull handler', RECOMMENDATIONS.attachmentShared, RECOMMENDATIONS.attachmentShared);
+        }
+    },
+    {
+        id: 'attachment-same-id',
+        title: 'Two documents can have an attachment with the same id and different data',
+        requires: ['attachments', 'push', 'pull'],
+        run: async (ctx) => {
+            const checkpoint = await latestCheckpoint(ctx);
+            const first = await insertAndPullAttachments(ctx, {
+                'file.txt': await createAttachment(ctx, 'attachment of the first document')
+            });
+            await insertAndPullAttachments(ctx, {
+                'file.txt': await createAttachment(ctx, 'attachment of the second document')
+            });
+            const pulled = findById(ctx, (await pullAll(ctx, checkpoint)).documents, idOf(ctx, first));
+            if (!pulled) {
+                throw fail(
+                    'The document "' + idOf(ctx, first) + '" was not returned by the pull handler.',
+                    RECOMMENDATIONS.writeNotPulled
+                );
+            }
+            await expectAttachmentData(pulled, first, 'pull handler', RECOMMENDATIONS.attachmentSameId, RECOMMENDATIONS.attachmentSameId);
+        }
+    },
+    {
+        id: 'attachment-conflict-added',
+        title: 'An attachment that was added on the server causes a conflict',
+        requires: ['attachments', 'push'],
+        run: async (ctx) => {
+            const doc = await insertNew(ctx);
+            const master = withAttachments(doc, {
+                'a.txt': await createAttachment(ctx, 'attachment of the first client')
+            });
+            await acceptWithAttachments(ctx, master, doc, 'add of an attachment', RECOMMENDATIONS.attachmentFalseConflict);
+            const checkpoint = await latestCheckpoint(ctx);
+            const update = withAttachments(doc, {
+                'b.txt': await createAttachment(ctx, 'attachment of the second client')
+            });
+            const result = await pushWithAttachments(ctx, update, doc);
+            if (result.length === 0) {
+                throw fail(
+                    'One client added an attachment to a document. A second client that did not know about it added another attachment with an assumedMasterState without attachments, and the push handler accepted the write. The attachment of the first client is lost.',
+                    RECOMMENDATIONS.attachmentConflictNotDetected
+                );
+            }
+            expectConflict(ctx, result, master, { assumedMasterState: withoutAttachmentData(doc) }, RECOMMENDATIONS.attachmentConflictNotDetected);
+            await expectAttachmentData(result[0], master, 'push handler as conflict', RECOMMENDATIONS.attachmentConflictData);
+            await expectUnchanged(ctx, checkpoint, master);
         }
     },
     {
@@ -1445,6 +1663,7 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType = any>(
         deletedField: options.deletedField ?? '_deleted',
         batchSize: (options.pull && options.pull.batchSize) || 100,
         attachments: !!options.attachments,
+        ignoreFields: options.serverFields || [],
         hashFunction: options.hashFunction || defaultHashSha256,
         checkpoint: undefined,
         written: new Map(),

@@ -9,6 +9,7 @@ import {
     humansCollection,
     isNode,
     isFastMode,
+    ensureReplicationEndpointIsValid,
     HumanWithTimestampDocumentType
 } from '../../plugins/test-utils/index.mjs';
 import {
@@ -91,6 +92,36 @@ describe('replication-websocket.test.ts', () => {
         assert.strictEqual(serverDocs.length, 2);
         const clientDocs = await localCollection.find().exec();
         assert.strictEqual(clientDocs.length, 2);
+
+        localCollection.database.close();
+        remoteCollection.database.close();
+    });
+    it('the endpoint must be valid according to the replication endpoint tester', async () => {
+        const { localCollection, remoteCollection } = await getTestCollections({
+            local: 0,
+            remote: 0
+        });
+        const portAndUrl = await nextPortAndUrl();
+        await startWebsocketServer({
+            database: remoteCollection.database,
+            port: portAndUrl.port
+        });
+        const replicationState = await replicateWithWebsocketServer({
+            replicationIdentifier: randomToken(10),
+            collection: localCollection,
+            url: portAndUrl.url
+        });
+        await replicationState.awaitInSync();
+
+        await ensureReplicationEndpointIsValid(replicationState, {
+            createDocument: id => ({
+                id,
+                name: 'alice',
+                age: 1,
+                updatedAt: 1
+            }),
+            modifyDocument: doc => ({ ...doc, age: doc.age + 1 })
+        });
 
         localCollection.database.close();
         remoteCollection.database.close();

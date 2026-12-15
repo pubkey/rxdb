@@ -217,16 +217,25 @@ export async function spawn(
             const storedDocs = rows.map(row => {
                 const doc = row.newDocumentState;
                 const previousDoc = documents.find((d: Human) => d.id === doc.id);
+                const assumed = row.assumedMasterState;
                 if (
-                    (previousDoc && !row.assumedMasterState) ||
-                    (
-                        previousDoc && row.assumedMasterState &&
-                        previousDoc.updatedAt > row.assumedMasterState.updatedAt &&
-                        row.newDocumentState.deleted === previousDoc.deleted
+                    previousDoc && (
+                        !assumed ||
+                        previousDoc.name !== assumed.name ||
+                        previousDoc.age !== assumed.age ||
+                        previousDoc.deleted !== assumed.deleted
                     )
                 ) {
                     conflicts.push(previousDoc);
                     return;
+                }
+
+                /**
+                 * Each write must move the document to the end of the sort order,
+                 * also when the client did not increase the updatedAt value.
+                 */
+                if (previousDoc && doc.updatedAt <= previousDoc.updatedAt) {
+                    doc.updatedAt = previousDoc.updatedAt + 1;
                 }
 
                 documents = documents.filter((d: Human) => d.id !== doc.id);

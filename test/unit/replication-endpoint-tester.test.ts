@@ -51,6 +51,11 @@ type EndpointBugs = Partial<{
     staticCheckpoint: boolean;
     checkpointInUrl: boolean;
     pushRowLimit: boolean;
+    updateKeepsPosition: boolean;
+    dateInCheckpoint: boolean;
+    throwOnDeletedInsert: boolean;
+    firstConflictOnly: boolean;
+    attachmentsStoredById: boolean;
     attachmentsDropped: boolean;
     attachmentsWithoutData: boolean;
     attachmentsAsBase64: boolean;
@@ -72,9 +77,14 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
      * or by digest when the attachmentsStoredByDigest bug is set.
      */
     const blobs = new Map<string, Blob>();
-    const blobKey = (doc: any, attachmentId: string) => bugs.attachmentsStoredByDigest ?
-        doc._attachments[attachmentId].digest :
-        doc.id + '|' + attachmentId;
+    const blobKey = (doc: any, attachmentId: string) => {
+        if (bugs.attachmentsStoredById) {
+            return attachmentId;
+        }
+        return bugs.attachmentsStoredByDigest ?
+            doc._attachments[attachmentId].digest :
+            doc.id + '|' + attachmentId;
+    };
     const stubs = (doc: any) => {
         if (!doc._attachments) {
             return doc;
@@ -186,7 +196,11 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                     documents,
                     checkpoint: bugs.staticCheckpoint ?
                         { id: '', lwt: 0 } :
-                        last ? { id: last.doc.id, lwt: last.lwt } : checkpoint
+                        last ? {
+                            id: last.doc.id,
+                            lwt: last.lwt,
+                            ...(bugs.dateInCheckpoint ? { at: new Date(0) } : {})
+                        } : checkpoint
                 });
             }
         },
@@ -214,6 +228,9 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                 rows.forEach((row, i) => {
                     const master = masters[i];
                     const newState = stubs(row.newDocumentState) as TestDoc;
+                    if (bugs.throwOnDeletedInsert && !master && newState._deleted) {
+                        throw new Error('document not found');
+                    }
                     if (bugs.throwOnKnownState && master && deepEqual(master.doc, newState)) {
                         throw new Error('duplicate write');
                     }
@@ -233,7 +250,10 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                     if (bugs.hardDeletes && newState._deleted) {
                         state.delete(newState.id);
                     } else {
-                        state.set(newState.id, { doc: newState, lwt });
+                        state.set(newState.id, {
+                            doc: newState,
+                            lwt: bugs.updateKeepsPosition && master ? master.lwt : lwt
+                        });
                     }
                     toStore.push({ newState: row.newDocumentState, previous: master ? master.doc : undefined });
                     written.push(newState);
@@ -241,7 +261,7 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                 for (const item of toStore) {
                     const stored = await storeAttachments(item.newState, item.previous);
                     const current = state.get(stored.id);
-                    if (current && current.lwt === lwt) {
+                    if (current && (current.lwt === lwt || bugs.updateKeepsPosition)) {
                         current.doc = stored;
                     }
                 }
@@ -254,6 +274,9 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                         )),
                         checkpoint: { id: lastId, lwt }
                     });
+                }
+                if (bugs.firstConflictOnly) {
+                    return conflicts.slice(0, 1);
                 }
                 return bugs.pushReturnsNothing ? undefined as any : conflicts;
             }
@@ -458,6 +481,7 @@ describe('replication-endpoint-tester.test.ts', () => {
                 'push-conflict-insert': 'failed',
                 'push-conflict-delete': 'failed',
                 'push-conflict-deleted': 'failed',
+                'push-multiple-conflicts': 'failed',
                 'push-mixed-batch': 'failed',
                 'push-concurrent-update': 'failed',
                 'push-concurrent-insert': 'failed'
@@ -476,6 +500,8 @@ describe('replication-endpoint-tester.test.ts', () => {
                 'push-conflict-insert': 'failed',
                 'push-conflict-delete': 'failed',
                 'push-conflict-deleted': 'failed',
+                'push-update-after-conflict': 'failed',
+                'push-multiple-conflicts': 'failed',
                 'push-mixed-batch': 'failed'
             });
         });
@@ -519,6 +545,26 @@ describe('replication-endpoint-tester.test.ts', () => {
         it('push that only writes the first rows', async () => {
             await assertProblems({ pushRowLimit: true }, {
                 'push-many-documents': 'failed'
+            });
+        });
+        it('update that does not move the document in the sort order', async () => {
+            await assertProblems({ updateKeepsPosition: true }, {
+                'pull-writes-during-iteration': 'failed'
+            }, true);
+        });
+        it('checkpoint that is not JSON data', async () => {
+            await assertProblems({ dateInCheckpoint: true }, {
+                'pull-json-serializable': 'failed'
+            });
+        });
+        it('push handler that throws for a deleted document that does not exist', async () => {
+            await assertProblems({ throwOnDeletedInsert: true }, {
+                'push-insert-deleted': 'failed'
+            });
+        });
+        it('push handler that only returns the first conflict', async () => {
+            await assertProblems({ firstConflictOnly: true }, {
+                'push-multiple-conflicts': 'failed'
             });
         });
         it('ignored batchSize', async () => {
@@ -570,9 +616,12 @@ describe('replication-endpoint-tester.test.ts', () => {
             assert.ok(result && result.message && result.message.includes('duplicate write'));
         });
         it('server-only fields in the pulled documents', async () => {
-            await assertProblems({ serverField: true }, {
-                'pull-returns-pushed-state': 'warning'
+            const report = await assertProblems({ serverField: true }, {
+                'pull-returns-pushed-state': 'warning',
+                'push-update-assumed-from-pull': 'failed'
             });
+            const result = ensureNotFalsy(report.results.find(r => r.id === 'push-update-assumed-from-pull'));
+            assert.ok(ensureNotFalsy(result.recommendation).includes('strip them in the pull handler'));
         });
         describe('attachments', () => {
             const ALL_WITH_DATA = [
@@ -602,7 +651,9 @@ describe('replication-endpoint-tester.test.ts', () => {
                 const report = await assertProblems({ attachmentsWithoutData: true }, {
                     ...failed(ALL_WITH_DATA),
                     'attachment-empty': 'failed',
+                    'attachment-same-id': 'failed',
                     'attachment-conflict': 'failed',
+                    'attachment-conflict-added': 'failed',
                     'attachment-stream': 'failed',
                     'attachment-large': 'warning'
                 }, false, true);
@@ -629,13 +680,15 @@ describe('replication-endpoint-tester.test.ts', () => {
             });
             it('attachments are ignored in the conflict detection', async () => {
                 const report = await assertProblems({ attachmentsIgnoredInConflict: true }, failed([
-                    'attachment-conflict'
+                    'attachment-conflict',
+                    'attachment-conflict-added'
                 ]), false, true);
                 assert.ok(recommendationOf(report, 'attachment-conflict').includes('Include the _attachments'));
             });
             it('conflicts have no attachment data', async () => {
                 const report = await assertProblems({ attachmentsConflictWithoutData: true }, failed([
-                    'attachment-conflict'
+                    'attachment-conflict',
+                    'attachment-conflict-added'
                 ]), false, true);
                 assert.ok(recommendationOf(report, 'attachment-conflict').includes('returns as conflicts'));
             });
@@ -650,6 +703,12 @@ describe('replication-endpoint-tester.test.ts', () => {
                 await assertProblems({ attachmentsStoredByDigest: true }, failed([
                     'attachment-shared-data'
                 ]), false, true);
+            });
+            it('attachment data is stored once per attachment id', async () => {
+                const report = await assertProblems({ attachmentsStoredById: true }, failed([
+                    'attachment-same-id'
+                ]), true, true);
+                assert.ok(recommendationOf(report, 'attachment-same-id').includes('per document and attachment id'));
             });
             it('server calculates its own digest', async () => {
                 const report = await assertProblems({ attachmentsOwnDigest: true }, failed(['attachment-insert']), true, true);
@@ -666,6 +725,15 @@ describe('replication-endpoint-tester.test.ts', () => {
                     'attachment-stream'
                 ]), false, true);
             });
+        });
+        it('server-only fields that are listed in serverFields', async () => {
+            const endpoint = createEndpoint({ serverField: true });
+            const report = await testReplicationEndpoint({
+                ...endpoint.options,
+                serverFields: ['updatedAt']
+            });
+            assert.strictEqual(statusOf(report, 'pull-returns-pushed-state'), 'passed');
+            assert.strictEqual(statusOf(report, 'push-update-assumed-from-pull'), 'failed');
         });
         it('handler that always throws', async () => {
             const endpoint = createEndpoint();

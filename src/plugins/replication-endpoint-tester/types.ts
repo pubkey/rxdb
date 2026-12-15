@@ -48,6 +48,13 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
      */
     modifyDocument: (doc: RxDocType) => RxDocType;
     /**
+     * Fields of the documents that the server sets by itself, like 'updatedAt'.
+     * The server can change the value of these fields on a write,
+     * so they are ignored when a pushed document is compared with the server state.
+     * [default=[]]
+     */
+    serverFields?: string[];
+    /**
      * Set this to true when the collection has attachments
      * and the endpoint replicates them. The test documents then
      * contain the _attachments field and the attachment checks are run.

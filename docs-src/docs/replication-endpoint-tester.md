@@ -126,7 +126,7 @@ console.log(replicationEndpointTestReportToString(report));
 // >         are different, do NOT write and put the current server state
 // >         into the returned array.
 // >
-// > 25 passed, 1 failed, 0 warnings, 13 skipped
+// > 31 passed, 1 failed, 0 warnings, 15 skipped
 ```
 
 In a unit test you can assert on the report:
@@ -177,6 +177,8 @@ type ReplicationEndpointTestReport = {
 | `pull-iteration-ends` | Move the checkpoint forward with each batch, so that pulling reaches the end of the data. |
 | `pull-deterministic` | Return the same documents in the same order when called twice with the same checkpoint. |
 | `pull-no-skipped-documents` | Return all documents that were written at the same time, also when they are pulled with a small `batchSize`. This fails when the [checkpoint](./replication.md#checkpoint-iteration) only contains `updatedAt` and no unique field. |
+| `pull-writes-during-iteration` | Return documents that are written or updated between two pulls. This fails when the checkpoint is an offset or a page number. |
+| `pull-json-serializable` | Return checkpoints and documents that are plain JSON data without values like `Date` objects. |
 | `pull-special-character-ids` | Handle primary keys with characters like `&`, `?`, `/`, quotes and emojis, also when they are part of the checkpoint. This fails when the checkpoint is sent in a URL without `encodeURIComponent()`. |
 | `pull-batch-size` | Return at most `batchSize` documents, and fewer only when there are no more documents. |
 | `pull-returns-pushed-state` | Return a document with exactly the fields that were pushed. |
@@ -188,11 +190,15 @@ type ReplicationEndpointTestReport = {
 | `push-response-format` | Return an array that is empty when there is no conflict. |
 | `push-insert` | Return an inserted document from the pull handler. |
 | `push-update` | Write an update when the `assumedMasterState` is equal to the server state. |
+| `push-update-assumed-from-pull` | Accept a write that uses a pulled document as `assumedMasterState`. This fails when the pull handler returns server-only fields that the conflict detection does not expect. |
 | `push-update-key-order` | Detect conflicts independent of the order of the object keys. |
 | `push-conflict-update` | Reject an update with an outdated `assumedMasterState`, return the server state and keep it unchanged. |
 | `push-conflict-insert` | Reject a row without `assumedMasterState` when the document already exists. |
 | `push-conflict-delete` | Reject a delete with an outdated `assumedMasterState`. |
 | `push-conflict-deleted` | Reject a write with an outdated or missing `assumedMasterState` when the document is deleted on the server, and return the deleted state. |
+| `push-update-after-conflict` | Accept a write that uses a returned conflict document as `assumedMasterState`, so that the client can resolve the conflict. |
+| `push-multiple-conflicts` | Return the server state of each conflicting row of a push. |
+| `push-insert-deleted` | Accept a deleted document without `assumedMasterState`. RxDB pushes this when a document was inserted and deleted before the first push. |
 | `push-mixed-batch` | Write the rows without a conflict and return only the conflicts. |
 | `push-delete` | Keep deleted documents and return them from the pull handler with the deleted flag. |
 | `push-insert-after-delete` | Accept a write on a deleted document. |
@@ -236,6 +242,8 @@ const report = await testReplicationEndpoint({
 | `attachment-remove` | Remove an attachment that is missing in the pushed `_attachments`. |
 | `attachment-after-delete` | Not return the old attachments when a deleted document is written again. |
 | `attachment-shared-data` | Keep the attachment data of a document when another document with the same attachment content is deleted. |
+| `attachment-same-id` | Store attachments with the same id and different data on two documents. |
+| `attachment-conflict-added` | Report a conflict when the server state has an attachment that the `assumedMasterState` does not have. |
 | `attachment-conflict` | Report a conflict when only the `digest` of an attachment differs from the `assumedMasterState`, and return the server state with its attachment data. |
 | `attachment-stream` | Emit documents with their attachment data on `pull.stream$`. |
 
@@ -265,6 +273,11 @@ const report = await testReplicationEndpoint({
      * (optional) Same as in replicateRxCollection().
      */
     push: { handler: pushHandler },
+    /**
+     * (optional) Fields that the server sets by itself. They are ignored
+     * when a pushed document is compared with the server state. [default=[]]
+     */
+    serverFields: ['updatedAt'],
     /**
      * (optional) Run the attachment checks. [default=false]
      */
@@ -300,10 +313,42 @@ const report = await testReplicationEndpoint({
 });
 ```
 
+## Server-Only Fields
+
+Many backends store a field like `updatedAt` in the document and overwrite it on each write. The tester then pulls a different value than it has pushed. List these fields in `serverFields` so that they are ignored when a pushed document is compared with the server state:
+
+```ts
+const report = await testReplicationEndpoint({
+    serverFields: ['updatedAt'],
+    /* ... */
+});
+```
+
+The `push-update-assumed-from-pull` check still ensures that the conflict detection of your endpoint works when the client sends such a field back in the `assumedMasterState`.
+
+## Testing a Replication Plugin
+
+The RxDB test suite runs the tester in CI against the replication plugins, for example [GraphQL](./replication-graphql.md) and [WebSocket](./replication-websocket.md). When you already have an [RxReplicationState](./rx-replication-state.md), you can use its handlers:
+
+```ts
+const report = await testReplicationEndpoint({
+    primaryPath: 'id',
+    createDocument,
+    modifyDocument,
+    pull: {
+        handler: replicationState.pull.handler,
+        stream$: replicationState.pull.stream$
+    },
+    push: {
+        handler: replicationState.push.handler
+    }
+});
+```
+
 ## Limitations
 
 - The tester calls the handlers directly. Modifiers (`pull.modifier`, `push.modifier`) are not applied, so wrap them into the handlers when your endpoint depends on them.
 - It only finds problems that are visible through the handlers. It does not check authentication, permissions or the performance of the endpoint.
 - Other clients must not write to the endpoint while the tester runs, because some checks compare the results of two pulls.
 - The two concurrency checks send two requests at the same time. A race condition on the server does not show on each run. When these checks pass, the endpoint can still have a race condition with a smaller time window.
-- The tester writes about 150 documents to the endpoint. With `attachments: true` one of them has an attachment with 1 MB of data.
+- The tester writes about 200 documents to the endpoint. With `attachments: true` one of them has an attachment with 1 MB of data.
