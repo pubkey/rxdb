@@ -83,6 +83,14 @@ type VideoModalProps = {
     title: string;
     startAt?: number;
     language?: string;
+    /**
+     * (optional) Starts the video without sound.
+     * Browsers block autoplay with sound when the visitor has not
+     * interacted with the page, so a modal that opens without
+     * a click must be muted to start playing.
+     * [default=false]
+     */
+    muted?: boolean;
     onClose: (e: React.SyntheticEvent) => void;
 };
 
@@ -272,7 +280,7 @@ export function VideoBox({ videoId, title, duration, startAt, dark, description,
 
 
 
-export function VideoModal({ open, videoId, title, startAt, language, onClose }: VideoModalProps) {
+export function VideoModal({ open, videoId, title, startAt, language, muted, onClose }: VideoModalProps) {
     const watchTimeoutRef = useRef<number | null>(null);
     const openedTrackedRef = useRef(false);
     const watchSeconds = 25;
@@ -337,6 +345,7 @@ export function VideoModal({ open, videoId, title, startAt, language, onClose }:
                         videoId +
                         '?autoplay=1&modestbranding=1&rel=0&start=' +
                         (startAt ? startAt : 0) +
+                        (muted ? '&mute=1' : '') +
                         (language ? '&hl=' + language + '&cc_lang_pref=' + language + '&cc_load_policy=1' : '')
                     }
                     title="YouTube video player"

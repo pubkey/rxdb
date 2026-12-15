@@ -19,13 +19,17 @@ export function HeroSection_B(props: {
 }) {
     // const [openDemo, setOpenDemo] = useState(false);
     const [openVideo, setOpenVideo] = useState(false);
+    const [videoMuted, setVideoMuted] = useState(false);
 
     /**
      * Links like https://rxdb.info/?video=tj7AaDDHv2g
      * open the main video directly after the page has loaded.
+     * The video starts muted because the visitor has not clicked
+     * anything yet and browsers block autoplay with sound.
      */
     useEffect(() => {
         if (new URLSearchParams(window.location.search).get('video') === YOUTUBE_VIDEO_MAIN.videoId) {
+            setVideoMuted(true);
             setOpenVideo(true);
         }
     }, []);
@@ -120,6 +124,7 @@ export function HeroSection_B(props: {
                     }} className='hero-action-buttons centered-smaller-mobile'>
                         <Button className="hero-action"
                             onClick={() => {
+                                setVideoMuted(false);
                                 setOpenVideo(true);
                                 triggerTrackingEvent('hero_section_video_open', 0.4);
                             }}
@@ -132,6 +137,7 @@ export function HeroSection_B(props: {
                             videoId={YOUTUBE_VIDEO_MAIN.videoId}
                             title={YOUTUBE_VIDEO_MAIN.title}
                             startAt={YOUTUBE_VIDEO_MAIN.startAt}
+                            muted={videoMuted}
                             onClose={() => setOpenVideo(false)}
                         />
                         {/* <Button className="hero-action"
