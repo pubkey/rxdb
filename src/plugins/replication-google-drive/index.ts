@@ -88,8 +88,7 @@ export class RxGoogleDriveReplicationState<RxDocType> extends RxReplicationState
      */
     async notifyPeers() {
         if (this.signalingState) {
-            await this.signalingState.pingPeers('RESYNC');
-            await this.signalingState.sendMessage({ i: 'resync' }).catch(() => { });
+            await this.signalingState.notifyResync();
         }
     }
 
