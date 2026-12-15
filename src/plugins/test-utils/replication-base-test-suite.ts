@@ -68,6 +68,13 @@ export type ReplicationBaseTestSuiteConfig = {
     waitTime?: number;
 
     /**
+     * Set this to true when the backend itself does not emit the events
+     * of the pull.stream$, like when the clients signal their writes to each other.
+     * The stream checks of the replication endpoint tester are then not run.
+     */
+    noBackendStream?: boolean;
+
+    /**
      * When provided, attachment replication tests are run.
      * The callback should perform a one-shot sync for a collection whose
      * schema has `attachments: {}` defined, targeting the same server endpoint.
@@ -251,7 +258,7 @@ export function runReplicationBaseTestSuite(config: ReplicationBaseTestSuiteConf
                     createDocument: id => schemaObjects.humanData(id, 1),
                     modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
                     waitAfterPush: waitTime
-                });
+                }, config.noBackendStream);
                 await collection.database.close();
                 await config.cleanUpServer();
             });

@@ -115,7 +115,12 @@ export async function ensureEqualState<RxDocType>(
 export async function ensureReplicationEndpointIsValid<RxDocType>(
     replicationState: RxReplicationState<RxDocType, any>,
     options: Pick<ReplicationEndpointTesterOptions<RxDocType>, 'createDocument' | 'modifyDocument'> &
-        Partial<ReplicationEndpointTesterOptions<RxDocType>>
+        Partial<ReplicationEndpointTesterOptions<RxDocType>>,
+    /**
+     * Set this to true when the events of the pull.stream$ do not come from the backend,
+     * like when the clients signal their writes to each other.
+     */
+    withoutStream: boolean = false
 ): Promise<ReplicationEndpointTestReport> {
     const pull = replicationState.pull;
     const push = replicationState.push;
@@ -146,7 +151,7 @@ export async function ensureReplicationEndpointIsValid<RxDocType>(
                     documents: await modifyPulled(result.documents)
                 };
             },
-            stream$: pull.stream$ ? pull.stream$.pipe(
+            stream$: pull.stream$ && !withoutStream ? pull.stream$.pipe(
                 concatMap(async (event) => event === 'RESYNC' ? event : {
                     checkpoint: event.checkpoint,
                     documents: await modifyPulled(event.documents)

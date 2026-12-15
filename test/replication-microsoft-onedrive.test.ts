@@ -1102,6 +1102,7 @@ describe('replication-microsoft-onedrive.test.ts', function () {
      * `cleanUpServer` is a no-op here.
      */
     runReplicationBaseTestSuite({
+        noBackendStream: true,
         cleanUpServer: async () => { /* fresh folder path from beforeEach */ },
         startReplication: async (collection: RxCollection<any>) => {
             const replicationState = await replicateMicrosoftOneDrive<any>({
