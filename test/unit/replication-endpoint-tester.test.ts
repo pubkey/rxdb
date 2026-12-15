@@ -419,7 +419,14 @@ describe('replication-endpoint-tester.test.ts', () => {
                 }
             });
             const text = replicationEndpointTestReportToString(report);
-            assert.strictEqual(report.counts.passed, report.results.length, text);
+            /**
+             * Some storages have a size limit for a single value,
+             * which makes the check with the 1 MB attachment end with a warning.
+             */
+            report.results
+                .filter(result => result.id !== 'attachment-large')
+                .forEach(result => assert.strictEqual(result.status, 'passed', text));
+            assert.strictEqual(report.ok, true, text);
             await collection.database.close();
         });
         it('should skip the checks of missing handlers', async () => {
