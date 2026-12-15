@@ -29,9 +29,7 @@
 
   <!-- wifi -->
   <g transform="translate(688 294) scale(4.15)" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12.992 18.583h.016"/>
-    <path d="M7.5 13.869a7.857 7.857 0 0 1 11 0"><animate attributeName="opacity" keyTimes="0;0.25;1" values="0.25;1;1" dur="2s" repeatCount="indefinite" calcMode="discrete"/></path>
-    <path d="M2 6.909a15.714 15.714 0 0 1 22 0"><animate attributeName="opacity" keyTimes="0;0.5;1" values="0.25;1;1" dur="2s" repeatCount="indefinite" calcMode="discrete"/></path>
+    <path d="M2 6.909a15.714 15.714 0 0 1 22 0M7.5 13.869a7.857 7.857 0 0 1 11 0M12.992 18.583h.016"/>
   </g>
 
   <!-- tablet -->
@@ -44,27 +42,27 @@
 
   <!-- desktop -->
   <g transform="translate(823 418) scale(2.58)" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-    <path fill="#20293C" d="M69.33 4.20001H10.67C6.98626 4.20001 4 7.18627 4 10.87V47.93C4 51.6138 6.98626 54.6 10.67 54.6H69.33C73.0137 54.6 76 51.6138 76 47.93V10.87C76 7.18627 73.0137 4.20001 69.33 4.20001Z"><animate attributeName="fill" keyTimes="0;0.42;0.46;0.6;1" values="#20293C;#20293C;#ED168F;#20293C;#20293C"  dur="4s" repeatCount="indefinite"/></path>
+    <path fill="#20293C" d="M69.33 4.20001H10.67C6.98626 4.20001 4 7.18627 4 10.87V47.93C4 51.6138 6.98626 54.6 10.67 54.6H69.33C73.0137 54.6 76 51.6138 76 47.93V10.87C76 7.18627 73.0137 4.20001 69.33 4.20001Z"><animate attributeName="fill" keyTimes="0;0.42;0.46;0.6;1" values="#20293C;#20293C;#752A8A;#20293C;#20293C"  dur="4s" repeatCount="indefinite"/></path>
     <path fill="none" d="M25.6001 69H54.4001"/>
     <path fill="none" d="M40 54.6V69"/>
     <use href="#rxdb-logo" x="27.08" y="12.4" width="25.83" height="35" stroke="none"/>
   </g>
 
-  <!-- a change travels from the cloud to the tablet, another one from the desktop to the cloud -->
-  <circle r="14" fill="#ED168F" opacity="0">
-    <animate attributeName="cx" keyTimes="0;0.05;0.3;1" values="662;662;794;794"  dur="4s" repeatCount="indefinite"/>
-    <animate attributeName="cy" keyTimes="0;0.05;0.3;1" values="242;242;208;208"  dur="4s" repeatCount="indefinite"/>
-    <animate attributeName="opacity" keyTimes="0;0.05;0.3;1" values="0;1;0;0" calcMode="discrete" dur="4s" repeatCount="indefinite"/>
-  </circle>
-  <circle r="14" fill="#ED168F" opacity="0">
-    <animate attributeName="cx" keyTimes="0;0.55;0.8;1" values="792;792;660;660"  dur="4s" repeatCount="indefinite"/>
-    <animate attributeName="cy" keyTimes="0;0.55;0.8;1" values="468;468;434;434"  dur="4s" repeatCount="indefinite"/>
-    <animate attributeName="opacity" keyTimes="0;0.55;0.8;1" values="0;1;0;0" calcMode="discrete" dur="4s" repeatCount="indefinite"/>
-  </circle>
+  <!-- a document travels from the cloud to the tablet, another one from the desktop to the cloud -->
+  <rect width="30" height="18" fill="#ED168F" opacity="0"><animate attributeName="x" keyTimes="0;0.05;0.3;1" values="647;647;779;779"  dur="4s" repeatCount="indefinite"/><animate attributeName="y" keyTimes="0;0.05;0.3;1" values="233;233;199;199"  dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" keyTimes="0;0.05;0.3;1" values="0;1;0;0" calcMode="discrete" dur="4s" repeatCount="indefinite"/></rect>
+  <rect width="30" height="18" fill="#752A8A" opacity="0"><animate attributeName="x" keyTimes="0;0.55;0.8;1" values="777;777;645;645"  dur="4s" repeatCount="indefinite"/><animate attributeName="y" keyTimes="0;0.55;0.8;1" values="459;459;425;425"  dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" keyTimes="0;0.55;0.8;1" values="0;1;0;0" calcMode="discrete" dur="4s" repeatCount="indefinite"/></rect>
 
-  <!-- play button and title -->
-  <rect x="64" y="584" width="76" height="76" fill="#ED168F"/>
-  <path d="M91 602v40l32-20z" fill="#fff"/>
-  <text x="164" y="618" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#fff">RxDB in 100 Seconds</text>
-  <text x="164" y="654" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" fill="#9AA3B8">Watch on YouTube · 1:28</text>
+  <!-- play button, same shape as the VideoPlayButton component -->
+  <defs>
+    <linearGradient id="play-gradient" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ED168F"/>
+      <stop offset="1" stop-color="#B2218B"/>
+    </linearGradient>
+  </defs>
+  <circle cx="640" cy="360" r="74" fill="url(#play-gradient)" stroke="#fff" stroke-width="4"/>
+  <path transform="translate(625 333) scale(2.16)" fill="#fff" d="M10 10V5H5V0H0V5V20V25H5V20H10V15H15V10H10Z"/>
+
+  <!-- duration, same position as in the VideoBox component -->
+  <rect x="1172" y="664" width="108" height="56" fill="#20293C"/>
+  <text x="1226" y="703" text-anchor="middle" font-size="30" font-weight="700" fill="#fff" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">1:28</text>
 </svg>

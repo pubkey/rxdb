@@ -78,7 +78,7 @@ await myDatabase.todos.insert({ id: 'todo1', name: 'Learn RxDB' });
   <a href="https://www.youtube.com/watch?v=tj7AaDDHv2g">▶ Watch "RxDB in 100 Seconds" on YouTube</a>
 </p>
 
-## <img height="16" width="16" src="./docs-src/static/files/icons/with-gradient/multiplayer.svg" alt="" />&nbsp;&nbsp;Realtime Multiplayer Applications
+## <img height="20" src="./docs-src/static/files/icons/readme/wifi.svg" alt="" />&nbsp;&nbsp;Realtime Multiplayer Applications
 
 A write on one device shows up in the UI of all other devices, browser tabs, and users. You do not have to write code for that. The query subscribes to the local database and the replication keeps the local databases in sync.
 
@@ -88,7 +88,7 @@ A write on one device shows up in the UI of all other devices, browser tabs, and
   </a>
 </p>
 
-## <img height="16" width="16" src="./docs-src/static/files/icons/with-gradient/replication.svg" alt="" />&nbsp;&nbsp;Replicate with Your Existing Infrastructure
+## <img height="20" src="./docs-src/static/files/icons/readme/replication.svg" alt="" />&nbsp;&nbsp;Replicate with Your Existing Infrastructure
 
 RxDB provides a **battle-tested** [Sync Engine](https://rxdb.info/replication.html?github=readme) for realtime replication with your existing infrastructure. You do not have to use a specific cloud or backend database. The protocol works by implementing [three HTTP endpoints](https://rxdb.info/replication-http.html?github=readme) on your server.
 
@@ -107,7 +107,7 @@ There are also plugins that replicate with these backends out of the box:
 [Microsoft OneDrive](https://rxdb.info/replication-microsoft-onedrive.html?github=readme) ·
 [RxServer](https://rxdb.info/rx-server.html?github=readme)
 
-## <img height="16" width="16" src="./docs-src/static/files/icons/with-gradient/storage-layer.svg" alt="" />&nbsp;&nbsp;Flexible Storage Layer
+## <img height="20" src="./docs-src/static/files/icons/readme/storage.svg" alt="" />&nbsp;&nbsp;Flexible Storage Layer
 
 RxDB is based on a [storage interface](https://rxdb.info/rx-storage.html?github=readme) that enables you to swap out the underlying storage engine. This increases **code reuse** because the same database code runs in different JavaScript environments. Switching storages is a configuration change, not a rewrite.
 
@@ -146,7 +146,7 @@ No matter what kind of runtime you have, as long as it runs JavaScript, it can r
   </tr>
 </table>
 
-## <img height="16" width="16" src="./docs-src/static/files/icons/with-gradient/checklist.svg" alt="" />&nbsp;&nbsp;All the Features That You Need
+## <img height="20" src="./docs-src/static/files/icons/readme/gear.svg" alt="" />&nbsp;&nbsp;All the Features That You Need
 
 RxDB has been developed since 2016. Over that time it has gained a set of features and plugins that covers what a local-first app needs, so you do not have to build these parts on your own.
 
@@ -172,7 +172,7 @@ RxDB has been developed since 2016. Over that time it has gained a set of featur
 | [Server](https://rxdb.info/rx-server.html?github=readme) | Serves collections to clients over REST and replication endpoints |
 | [TanStack DB](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html?github=readme) | Uses RxDB as a persistent, synced collection in TanStack DB |
 
-## <img height="16" width="16" src="./docs-src/static/files/icons/with-gradient/people.svg" alt="" />&nbsp;&nbsp;Used in Production
+## <img height="20" src="./docs-src/static/files/icons/readme/quote.svg" alt="" />&nbsp;&nbsp;Used in Production
 
 RxDB has more than 23,000 [GitHub stars](https://github.com/pubkey/rxdb/stargazers) and more than 500,000 [npm downloads](https://www.npmjs.com/package/rxdb) per month (December 2026). It is used in [thousands of projects](https://github.com/pubkey/rxdb/network/dependents), from inspection apps that have to work without a connection to AI chat apps.
 
@@ -190,7 +190,7 @@ RxDB has more than 23,000 [GitHub stars](https://github.com/pubkey/rxdb/stargaze
 
 [Read more reviews](https://rxdb.info/?github=readme#reviews) or [add yours](https://forms.gle/7taae27VqLXqd4sF6).
 
-## <img height="16" width="16" src="./docs-src/static/files/icons/with-gradient/rocket.svg" alt="" />&nbsp;&nbsp;Get Started
+## <img height="20" src="./docs-src/static/files/icons/readme/quickstart.svg" alt="" />&nbsp;&nbsp;Get Started
 
 Install RxDB and RxJS:
 
@@ -208,7 +208,7 @@ a todo changes. Use the RxDB docs at https://rxdb.info/llms.txt
 
 Then follow the [quickstart](https://rxdb.info/quickstart.html?github=readme), read the [documentation](https://rxdb.info/install.html?github=readme), or start from one of the [example projects](https://github.com/pubkey/rxdb/tree/master/examples) for Angular, React, Vue, Svelte, React Native, Electron, Ionic, Tauri, Flutter, Node.js, GraphQL, and Supabase.
 
-## <img height="16" width="16" src="./docs-src/static/files/icons/with-gradient/contribute.svg" alt="" />&nbsp;&nbsp;Support and Contribute
+## <img height="20" src="./docs-src/static/files/icons/readme/github.svg" alt="" />&nbsp;&nbsp;Support and Contribute
 
 - Leave a star ⭐ on this repository.
 - [Join the Discord](https://rxdb.info/chat?github=readme) to get help and to talk with other RxDB users.
