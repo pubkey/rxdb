@@ -83,7 +83,7 @@
     "copyfiles": "2.4.1",
     "less": "4.9.1",
     "local-web-server": "5.4.2",
-    "testcafe": "3.7.8",
+    "testcafe": "3.7.9",
     "ts-mocha": "11.1.0",
     "ts-node": "10.9.2",
     "tslint": "6.1.3",
