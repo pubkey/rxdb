@@ -34,6 +34,7 @@ const PREFIX_MAPPING: Record<string, string> = {
     R: 'plugins/react',
     GDR: 'plugins/replication-google-drive',
     ODR: 'plugins/replication-microsoft-onedrive',
+    WDV: 'plugins/replication-webdav',
     FETCH: 'fetch',
     SNH: 'other'
 };

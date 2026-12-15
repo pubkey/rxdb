@@ -1229,6 +1229,40 @@ jobs:
           docker pull nats:2.9.17
           npm run test:replication-nats
 
+  test-replication-webdav:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set node version
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Reuse npm cache folder
+        uses: actions/cache@v6
+        env:
+          cache-name: cache-node-modules
+        with:
+          path: |
+            ~/.npm
+          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-root-v1-
+
+      - name: prepare RxDB core
+        run: |
+          npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
+          npm run build
+
+      # The WebDAV replication is tested against real servers (Apache mod_dav and Nextcloud).
+      - name: start WebDAV servers
+        run: bash scripts/webdav-survey/start-servers.sh
+
+      - run: npm run test:replication-webdav
+
   test-others-runtimes:
     needs: changes
     if: needs.changes.outputs.code == 'true'

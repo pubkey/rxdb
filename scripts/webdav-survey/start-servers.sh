@@ -26,3 +26,21 @@ docker run -d --name survey-nginx -p 8083:80 \
 docker run -d --name survey-rclone -p 8084:8080 \
     "$REG/rclone/rclone:latest" \
     serve webdav /data --addr :8080 --etag-hash auto
+
+# Nextcloud needs some time for its installation on the first start.
+echo "waiting for the servers"
+for i in $(seq 1 90); do
+    APACHE=$(curl -s -o /dev/null -w '%{http_code}' --noproxy '*' -X PROPFIND -H 'Depth: 0' http://localhost:8081/ || true)
+    NEXTCLOUD=$(curl -s -o /dev/null -w '%{http_code}' --noproxy '*' -u admin:survey-password-1 -X PROPFIND -H 'Depth: 0' http://localhost:8082/remote.php/dav/files/admin/ || true)
+    if [ "$APACHE" = "207" ] && [ "$NEXTCLOUD" = "207" ]; then
+        echo "servers are ready"
+        # Requests with an app password are several times faster than
+        # with the login password, which Nextcloud verifies with a slow hash.
+        docker exec -u www-data -e NC_PASS=survey-password-1 survey-nextcloud \
+            php occ user:add-app-password --password-from-env admin | tail -n 1 > "$DIR/.nextcloud-app-password"
+        exit 0
+    fi
+    sleep 2
+done
+echo "servers did not start in time (apache: $APACHE, nextcloud: $NEXTCLOUD)"
+exit 1
