@@ -1,5 +1,5 @@
 ---
-title: WebDAV Sync - Replicate RxDB with Nextcloud or Any WebDAV Folder
+title: WebDAV Sync - Replicate RxDB with Nextcloud or a WebDAV Folder
 slug: replication-webdav.html
 description: Sync a client-side RxDB database to a WebDAV folder on Nextcloud or Apache. Cross-device sync with realtime updates and attachments, without your own backend code.
 image: /headers/replication-webdav.jpg
