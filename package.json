@@ -171,6 +171,12 @@
       "import": "./dist/esm/plugins/replication/index.js",
       "default": "./dist/esm/plugins/replication/index.js"
     },
+    "./plugins/replication-endpoint-tester": {
+      "types": "./dist/types/plugins/replication-endpoint-tester/index.d.ts",
+      "require": "./dist/cjs/plugins/replication-endpoint-tester/index.js",
+      "import": "./dist/esm/plugins/replication-endpoint-tester/index.js",
+      "default": "./dist/esm/plugins/replication-endpoint-tester/index.js"
+    },
     "./plugins/replication-firestore": {
       "types": "./dist/types/plugins/replication-firestore/index.d.ts",
       "require": "./dist/cjs/plugins/replication-firestore/index.js",

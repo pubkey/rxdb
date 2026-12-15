@@ -1,0 +1,102 @@
+import type { Observable } from 'rxjs';
+import type {
+    ReplicationPullHandler,
+    ReplicationPushHandler,
+    RxReplicationPullStreamItem
+} from '../../types/index.d.ts';
+
+export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = {
+    /**
+     * The same pull options that are given to replicateRxCollection().
+     * Checks that need a missing handler are skipped.
+     */
+    pull?: {
+        handler: ReplicationPullHandler<RxDocType, CheckpointType>;
+        stream$?: Observable<RxReplicationPullStreamItem<RxDocType, CheckpointType>>;
+        /**
+         * Batch size that is used when the tester reads the server state.
+         * [default=100]
+         */
+        batchSize?: number;
+    };
+    /**
+     * The same push options that are given to replicateRxCollection().
+     */
+    push?: {
+        handler: ReplicationPushHandler<RxDocType>;
+    };
+    /**
+     * Name of the primary key field of the documents.
+     */
+    primaryPath: string;
+    /**
+     * Name of the field that flags a document as deleted.
+     * Must be equal to the deletedField of the replication.
+     * [default='_deleted']
+     */
+    deletedField?: string;
+    /**
+     * Creates a new valid test document with the given primary key.
+     * The tester writes these documents to the endpoint.
+     */
+    createDocument: (id: string) => RxDocType;
+    /**
+     * Returns a changed version of the given document with the same primary key.
+     * Each call must return a state that is different from the given one,
+     * like (doc) => ({ ...doc, priority: doc.priority + 1 })
+     */
+    modifyDocument: (doc: RxDocType) => RxDocType;
+    /**
+     * Time in milliseconds to wait after each push
+     * before the state is pulled. Use it for eventually consistent backends.
+     * [default=0]
+     */
+    waitAfterPush?: number;
+    /**
+     * Time in milliseconds to wait for an event on the pull.stream$.
+     * [default=3000]
+     */
+    streamTimeout?: number;
+    /**
+     * Time in milliseconds to wait after subscribing to pull.stream$
+     * before a write is made, so that the stream can connect.
+     * [default=200]
+     */
+    streamWarmup?: number;
+    /**
+     * If true, all test documents are flagged as deleted when the checks have finished.
+     * [default=true]
+     */
+    cleanup?: boolean;
+};
+
+export type ReplicationEndpointTestStatus = 'passed' | 'failed' | 'warning' | 'skipped';
+
+export type ReplicationEndpointTestResult = {
+    /**
+     * Stable identifier of the check, like 'push-conflict-update'.
+     */
+    id: string;
+    title: string;
+    status: ReplicationEndpointTestStatus;
+    /**
+     * What the endpoint did wrong.
+     * Not set when the check has passed.
+     */
+    message?: string;
+    /**
+     * How the endpoint can be fixed.
+     * Not set when the check has passed.
+     */
+    recommendation?: string;
+};
+
+export type ReplicationEndpointTestReport = {
+    /**
+     * True when no check has failed.
+     * Warnings and skipped checks do not set this to false.
+     */
+    ok: boolean;
+    results: ReplicationEndpointTestResult[];
+    counts: Record<ReplicationEndpointTestStatus, number>;
+};

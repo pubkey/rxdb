@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "ADD the `replication-endpoint-tester` plugin which runs a suite of checks against the push handler, the pull handler and the pull stream of a custom replication endpoint and returns a report with a fix recommendation for each wrong behavior",
+    "links": [],
+    "priority": 9
+}

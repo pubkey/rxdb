@@ -1,0 +1,264 @@
+---
+title: Replication Endpoint Tester - Verify a Custom Sync Backend
+slug: replication-endpoint-tester.html
+description: Learn how to test the push handler, pull handler and pull stream of a custom RxDB replication endpoint and get a fix recommendation for each failed check.
+image: /headers/replication-endpoint-tester.jpg
+---
+
+import {Steps} from '@site/src/components/steps';
+
+# Replication Endpoint Tester
+
+With the `replication-endpoint-tester` plugin you can verify that a custom backend implements the [RxDB replication protocol](./replication.md) correctly. You give it the same `pull.handler`, `push.handler` and `pull.stream$` that you pass to [replicateRxCollection()](./replicate-rx-collection.md). The **replication endpoint tester** then calls these handlers with a suite of edge cases, reports each case where the endpoint behaves wrong and recommends how to fix it.
+
+Bugs in a replication endpoint are hard to find by hand because most of them only show up under specific conditions, like two clients that write at the same time or two documents with the same `updatedAt` value. The tester triggers these conditions on purpose.
+
+```ts
+import {
+    testReplicationEndpoint,
+    replicationEndpointTestReportToString
+} from 'rxdb/plugins/replication-endpoint-tester';
+
+const report = await testReplicationEndpoint({
+    primaryPath: 'id',
+    createDocument: id => ({ id, name: 'Learn RxDB', done: false, priority: 1 }),
+    modifyDocument: doc => ({ ...doc, priority: doc.priority + 1 }),
+    pull: { handler: myPullHandler },
+    push: { handler: myPushHandler }
+});
+
+console.log(replicationEndpointTestReportToString(report));
+```
+
+The tester does not need an [RxDatabase](./rx-database.md). It only calls the handlers, so you can run it in a unit test, in a Node.js script or in the browser.
+
+:::warning Run it against a test backend
+The tester writes documents to the endpoint. Their primary keys start with `rxdb-endpoint-test-`. When the checks have finished, the test documents are flagged as deleted, but they stay on the server because the replication protocol never removes documents. Do not run the tester against a production database.
+:::
+
+## Usage
+
+<Steps>
+
+### Reuse the handlers of your replication
+
+Put the handlers into variables so that the tester and the replication use the same code. The examples use the handlers from the [HTTP replication tutorial](./replication-http.md).
+
+```ts
+const pullHandler = async (checkpoint, batchSize) => {
+    const updatedAt = checkpoint ? checkpoint.updatedAt : 0;
+    const id = checkpoint ? checkpoint.id : '';
+    const response = await fetch(
+        `https://localhost/pull?updatedAt=${updatedAt}&id=${id}&limit=${batchSize}`
+    );
+    const data = await response.json();
+    return {
+        documents: data.documents,
+        checkpoint: data.checkpoint
+    };
+};
+
+const pushHandler = async (changeRows) => {
+    const response = await fetch('https://localhost/push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(changeRows)
+    });
+    return await response.json();
+};
+```
+
+### Describe the test documents
+
+The tester has to write documents that are valid on your server. `createDocument` returns a new document for the given primary key. `modifyDocument` returns a changed version of a document. Each call must return a state that is different from its input.
+
+```ts
+const createDocument = (id) => ({
+    id,
+    name: 'Learn RxDB',
+    done: false,
+    priority: 1
+});
+const modifyDocument = (doc) => ({
+    ...doc,
+    priority: doc.priority + 1
+});
+```
+
+### Run the tester
+
+```ts
+import {
+    testReplicationEndpoint,
+    replicationEndpointTestReportToString
+} from 'rxdb/plugins/replication-endpoint-tester';
+
+const report = await testReplicationEndpoint({
+    primaryPath: 'id',
+    createDocument,
+    modifyDocument,
+    pull: {
+        handler: pullHandler,
+        stream$: myPullStream$ // (optional)
+    },
+    push: {
+        handler: pushHandler
+    }
+});
+```
+
+### Read the report
+
+`report.ok` is `true` when no check has failed. Each entry of `report.results` has a `status`, and for each problem a `message` that describes what the endpoint did and a `recommendation` that describes the fix.
+
+```ts
+console.log(replicationEndpointTestReportToString(report));
+
+// > PASSED  push-update: An update with the correct assumedMasterState is written
+// > FAILED  push-conflict-update: An update with an outdated assumedMasterState returns the server state as conflict
+// >     Problem: The push handler accepted a write with the outdated assumedMasterState {...} although
+// >              the server state is {...}. The server state was overwritten and the change of another client is lost.
+// >     Fix: Before writing a row, read the current server state of the document and compare it with
+// >          row.assumedMasterState. When they are different, do NOT write and put the current server state into the returned array.
+// >
+// > 21 passed, 1 failed, 0 warnings, 0 skipped
+```
+
+In a unit test you can assert on the report:
+
+```ts
+import assert from 'assert';
+
+it('endpoint must follow the replication protocol', async () => {
+    const report = await testReplicationEndpoint({ /* ... */ });
+    assert.ok(report.ok, replicationEndpointTestReportToString(report));
+});
+```
+
+</Steps>
+
+## The Report
+
+```ts
+type ReplicationEndpointTestReport = {
+    // true when no check has failed
+    ok: boolean;
+    results: {
+        // stable identifier of the check like 'push-conflict-update'
+        id: string;
+        title: string;
+        status: 'passed' | 'failed' | 'warning' | 'skipped';
+        // what the endpoint did wrong
+        message?: string;
+        // how the endpoint can be fixed
+        recommendation?: string;
+    }[];
+    // number of results per status
+    counts: { passed: number; failed: number; warning: number; skipped: number; };
+};
+```
+
+- **failed**: The endpoint breaks the replication protocol. Clients can lose writes or miss documents.
+- **warning**: The replication works, but the endpoint does more work than required or returns documents in a different shape than they were pushed.
+- **skipped**: The check needs a handler that was not given. Without `pull.stream$` the stream checks are skipped. You can also test a pull-only or a push-only endpoint.
+
+## Checks
+
+### Pull handler
+
+| Check | What the endpoint has to do |
+| --- | --- |
+| `pull-response-format` | Return `{ documents, checkpoint }` where each document has a string primary key and a boolean deleted field. |
+| `pull-iteration-ends` | Move the checkpoint forward with each batch, so that pulling reaches the end of the data. |
+| `pull-deterministic` | Return the same documents in the same order when called twice with the same checkpoint. |
+| `pull-no-skipped-documents` | Return all documents that were written at the same time, also when they are pulled with a small `batchSize`. This fails when the [checkpoint](./replication.md#checkpoint-iteration) only contains `updatedAt` and no unique field. |
+| `pull-batch-size` | Return at most `batchSize` documents, and fewer only when there are no more documents. |
+| `pull-returns-pushed-state` | Return a document with exactly the fields that were pushed. |
+
+### Push handler
+
+| Check | What the endpoint has to do |
+| --- | --- |
+| `push-response-format` | Return an array that is empty when there is no conflict. |
+| `push-insert` | Return an inserted document from the pull handler. |
+| `push-update` | Write an update when the `assumedMasterState` is equal to the server state. |
+| `push-update-key-order` | Detect conflicts independent of the order of the object keys. |
+| `push-conflict-update` | Reject an update with an outdated `assumedMasterState`, return the server state and keep it unchanged. |
+| `push-conflict-insert` | Reject a row without `assumedMasterState` when the document already exists. |
+| `push-conflict-delete` | Reject a delete with an outdated `assumedMasterState`. |
+| `push-mixed-batch` | Write the rows without a conflict and return only the conflicts. |
+| `push-delete` | Keep deleted documents and return them from the pull handler with the deleted flag. |
+| `push-insert-after-delete` | Accept a write on a deleted document. |
+| `push-retry` | Not throw when the same row is pushed a second time. RxDB does this when the response of the first request got lost. |
+| `push-concurrent-update` | Accept exactly one of two updates that arrive at the same time with the same `assumedMasterState`. |
+| `push-concurrent-insert` | Accept exactly one of two inserts of the same primary key that arrive at the same time. |
+
+The two `push-concurrent-*` checks detect a conflict detection that is not atomic. When the server reads the current state, compares it and then writes in separate steps, two requests can both pass the comparison and one write is lost. The fix is a transaction with a row lock or a conditional write. [Read more about conflict handling](./transactions-conflicts-revisions.md).
+
+### Pull stream
+
+| Check | What the endpoint has to do |
+| --- | --- |
+| `stream-emits-writes` | Emit `{ documents, checkpoint }` or `'RESYNC'` after a document was written. |
+| `stream-emits-deletes` | Emit deleted documents with the deleted flag. |
+| `stream-checkpoint` | Emit a checkpoint that the pull handler accepts and continues from. |
+
+## Options
+
+```ts
+const report = await testReplicationEndpoint({
+    /**
+     * Name of the primary key field.
+     */
+    primaryPath: 'id',
+    /**
+     * Returns a new valid document with the given primary key.
+     */
+    createDocument: id => ({ id, name: 'Learn RxDB', done: false, priority: 1 }),
+    /**
+     * Returns a changed version of the document.
+     */
+    modifyDocument: doc => ({ ...doc, priority: doc.priority + 1 }),
+    /**
+     * (optional) Same as in replicateRxCollection().
+     * pull.batchSize is the batch size that the tester uses
+     * when it reads the server state. [default=100]
+     */
+    pull: { handler: pullHandler, stream$: myPullStream$, batchSize: 100 },
+    /**
+     * (optional) Same as in replicateRxCollection().
+     */
+    push: { handler: pushHandler },
+    /**
+     * (optional) Must be equal to the deletedField of your replication.
+     * [default='_deleted']
+     */
+    deletedField: '_deleted',
+    /**
+     * (optional) Milliseconds to wait after each push before the state is pulled.
+     * Use this for eventually consistent backends. [default=0]
+     */
+    waitAfterPush: 0,
+    /**
+     * (optional) Milliseconds to wait for an event on pull.stream$. [default=3000]
+     */
+    streamTimeout: 3000,
+    /**
+     * (optional) Milliseconds to wait after subscribing to pull.stream$
+     * before a write is made, so that the stream can connect. [default=200]
+     */
+    streamWarmup: 200,
+    /**
+     * (optional) Flag all test documents as deleted afterwards. [default=true]
+     */
+    cleanup: true
+});
+```
+
+## Limitations
+
+- The tester calls the handlers directly. Modifiers (`pull.modifier`, `push.modifier`) are not applied, so wrap them into the handlers when your endpoint depends on them.
+- It only finds problems that are visible through the handlers. It does not check authentication, permissions or the performance of the endpoint.
+- Other clients must not write to the endpoint while the tester runs, because some checks compare the results of two pulls.
+- The two concurrency checks send two requests at the same time. A race condition on the server does not show on each run. When these checks pass, the endpoint can still have a race condition with a smaller time window.
+- Attachments are not tested.
