@@ -1259,7 +1259,7 @@ jobs:
 
       # The WebDAV replication is tested against real servers (Apache mod_dav and Nextcloud).
       - name: start WebDAV servers
-        run: bash scripts/webdav-survey/start-servers.sh apache nextcloud
+        run: bash config/webdav/start-servers.sh
 
       - run: npm run test:replication-webdav
 

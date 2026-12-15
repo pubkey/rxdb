@@ -36,4 +36,4 @@ ERROR-MESSAGES.md
 /docs/
 rxdb-sbom.cdx.json
 rxdb-sbom.spdx.json
-scripts/webdav-survey/.nextcloud-app-password
+config/webdav/.nextcloud-app-password

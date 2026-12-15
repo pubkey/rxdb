@@ -94,14 +94,14 @@ function toWriteRow<RxDocType>(doc: RxDocType, assumedMasterState?: RxDocType): 
 
 /**
  * The tests run against real WebDAV servers.
- * Start them with scripts/webdav-survey/start-servers.sh
+ * Start them with config/webdav/start-servers.sh
  */
 function nextcloudPassword(): string {
-    const appPasswordFile = path.join('scripts', 'webdav-survey', '.nextcloud-app-password');
+    const appPasswordFile = path.join('config', 'webdav', '.nextcloud-app-password');
     if (fs.existsSync(appPasswordFile)) {
         return fs.readFileSync(appPasswordFile, 'utf-8').trim();
     }
-    return 'survey-password-1';
+    return 'webdav-test-password-1';
 }
 type TestServer = {
     name: string;
