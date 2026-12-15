@@ -72,7 +72,7 @@ await myDatabase.todos.insert({ id: 'todo1', name: 'Learn RxDB' });
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=tj7AaDDHv2g">
-    <img src="./docs-src/static/files/video-teasers/tj7AaDDHv2g.svg" width="640" alt="Watch the video: RxDB in 100 Seconds" />
+    <img src="./docs-src/static/files/video-teasers/tj7AaDDHv2g-animated.svg" width="640" alt="Watch the video: RxDB in 100 Seconds" />
   </a>
   <br />
   <a href="https://www.youtube.com/watch?v=tj7AaDDHv2g">▶ Watch "RxDB in 100 Seconds" on YouTube</a>
