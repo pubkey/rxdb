@@ -5,7 +5,7 @@ import { Button } from '../button';
 import { HeroRuntimes } from '../runtimes';
 import { EmojiChatStateful } from '../emoji-chat';
 import { PixelToggle } from '../toggle';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { IconWifi } from '../icons/wifi';
 // import { IframeFormModal } from '../modal';
 import { ReplicationDiagram } from '../replication-diagram';
@@ -19,6 +19,16 @@ export function HeroSection_B(props: {
 }) {
     // const [openDemo, setOpenDemo] = useState(false);
     const [openVideo, setOpenVideo] = useState(false);
+
+    /**
+     * Links like https://rxdb.info/?video=tj7AaDDHv2g
+     * open the main video directly after the page has loaded.
+     */
+    useEffect(() => {
+        if (new URLSearchParams(window.location.search).get('video') === YOUTUBE_VIDEO_MAIN.videoId) {
+            setOpenVideo(true);
+        }
+    }, []);
 
     return <div className="block first hero centered dark" style={{
         background: 'linear-gradient(to bottom, rgba(15, 23, 42, 0.8), #05060a)'
