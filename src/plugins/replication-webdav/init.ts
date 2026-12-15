@@ -17,6 +17,7 @@ import type { WebDAVOptionsWithDefaults } from './webdav-types.ts';
 export const RXDB_JSON_FILE_NAME = 'rxdb.json';
 export const WAL_FILE_NAME = 'rxdb-wal.json';
 export const STATE_FILE_NAME = 'state.json';
+export const CHANGES_FILE_NAME = 'changes.json';
 
 export type WebDAVStructure = {
     replicationIdentifier: string;
@@ -41,6 +42,7 @@ export async function initWebDAVStructure(
         RXDB_JSON_FILE_NAME,
         WAL_FILE_NAME,
         STATE_FILE_NAME,
+        CHANGES_FILE_NAME,
         LOCKS_FOLDER_NAME,
         DOCS_FOLDER_NAME,
         ATTACHMENTS_FOLDER_NAME,

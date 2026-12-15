@@ -75,10 +75,18 @@ export async function startTransactionTryOnce(
     return undefined;
 }
 
+/**
+ * Some servers answer a folder listing with an error when
+ * another client deletes a file of that folder at the same time.
+ * Such an attempt counts as blocked and is retried.
+ */
+const MAX_FAILED_LOCK_ATTEMPTS = 5;
+
 export async function startTransaction(
     options: WebDAVOptionsWithDefaults
 ): Promise<WebDAVLock> {
     let attempts = 0;
+    let failedAttempts = 0;
     while (true) {
         if (attempts > 0) {
             /**
@@ -90,22 +98,29 @@ export async function startTransaction(
                 100 * Math.pow(1.5, attempts)
             ) * (0.5 + Math.random());
             await promiseWait(waitTime);
-
+        }
+        attempts = attempts + 1;
+        try {
             /**
              * A waiting client first checks with a single request
              * if the lock is free before it writes its own lock file.
              */
-            const state = await readForeignLocks(options);
-            if (state.foreignLocks > 0) {
-                attempts = attempts + 1;
-                continue;
+            if (attempts > 1) {
+                const state = await readForeignLocks(options);
+                if (state.foreignLocks > 0) {
+                    continue;
+                }
+            }
+            const lock = await startTransactionTryOnce(options);
+            if (lock) {
+                return lock;
+            }
+        } catch (err) {
+            failedAttempts = failedAttempts + 1;
+            if (failedAttempts >= MAX_FAILED_LOCK_ATTEMPTS) {
+                throw err;
             }
         }
-        const lock = await startTransactionTryOnce(options);
-        if (lock) {
-            return lock;
-        }
-        attempts = attempts + 1;
     }
 }
 

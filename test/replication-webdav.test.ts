@@ -29,7 +29,13 @@ import {
     readBinaryFile,
     readJsonFile,
     readMessages,
-    readStateToken,
+    readStateSeq,
+    readStateFile,
+    addToChangeLog,
+    readChangeLog,
+    CHANGES_FILE_NAME,
+    EMPTY_CHANGE_LOG,
+    WebDAVChangeLog,
     replicateWebDAV,
     runInTransaction,
     SIGNALING_FOLDER_NAME,
@@ -115,6 +121,20 @@ const TEST_SERVERS: TestServer[] = [
         }
     }
 ].filter(server => !process.env.WEBDAV_SERVER || process.env.WEBDAV_SERVER === server.name);
+/**
+ * To run the tests against any other server, set WEBDAV_CUSTOM_URL
+ * and for Basic authentication WEBDAV_CUSTOM_AUTH=user:password
+ */
+if (process.env.WEBDAV_CUSTOM_URL) {
+    TEST_SERVERS.length = 0;
+    TEST_SERVERS.push({
+        name: 'custom',
+        url: process.env.WEBDAV_CUSTOM_URL,
+        headers: process.env.WEBDAV_CUSTOM_AUTH
+            ? { Authorization: 'Basic ' + Buffer.from(process.env.WEBDAV_CUSTOM_AUTH).toString('base64') }
+            : undefined
+    });
+}
 
 const SPECIAL_DOC_IDS = [
     'plain',
@@ -131,6 +151,12 @@ const SPECIAL_DOC_IDS = [
     'upper',
     '#hash?query=1'
 ];
+
+/**
+ * Servers that verify a password with a slow hash on each
+ * request need several seconds for one push and pull cycle.
+ */
+const LIVE_SYNC_TIMEOUT = 40 * 1000;
 
 let wrtc: SimplePeerWrtc = 'not loaded' as any;
 
@@ -214,6 +240,24 @@ describe('replication-webdav.test.ts', function () {
                 assert.ok(!fileName.includes('/'), fileName);
                 assert.strictEqual(docIdFromFileName(fileName), id);
             });
+        });
+    });
+
+    describe('addToChangeLog()', () => {
+        it('should give each document its own sequence number', () => {
+            const changeLog = addToChangeLog(EMPTY_CHANGE_LOG, ['a', 'b']);
+            assert.deepStrictEqual(changeLog, { seq: 2, oldestSeq: 0, changes: [['a', 1], ['b', 2]] });
+            assert.deepStrictEqual(EMPTY_CHANGE_LOG.changes, []);
+        });
+        it('should only keep the last change of a document', () => {
+            let changeLog = addToChangeLog(EMPTY_CHANGE_LOG, ['a', 'b', 'c']);
+            changeLog = addToChangeLog(changeLog, ['a']);
+            assert.deepStrictEqual(changeLog, { seq: 4, oldestSeq: 0, changes: [['b', 2], ['c', 3], ['a', 4]] });
+        });
+        it('should remove the oldest changes and remember up to which sequence number', () => {
+            let changeLog = addToChangeLog(EMPTY_CHANGE_LOG, ['a', 'b', 'c'], 3);
+            changeLog = addToChangeLog(changeLog, ['d', 'e'], 3);
+            assert.deepStrictEqual(changeLog, { seq: 5, oldestSeq: 2, changes: [['c', 3], ['d', 4], ['e', 5]] });
         });
     });
 
@@ -459,8 +503,15 @@ describe('replication-webdav.test.ts', function () {
                         () => handleUpstreamBatch(options, PRIMARY_PATH as any, docs.map(d => toWriteRow(d)))
                     );
                     assert.deepStrictEqual(firstResult.conflicts, []);
-                    assert.ok(firstResult.stateToken);
-                    assert.strictEqual(await readStateToken(options), firstResult.stateToken);
+                    const firstState = ensureNotFalsy(firstResult.state);
+                    assert.strictEqual(firstState.seq, SPECIAL_DOC_IDS.length);
+                    assert.deepStrictEqual(await readStateFile(options), firstState);
+                    const changeLog = await readChangeLog(options);
+                    assert.strictEqual(changeLog.seq, SPECIAL_DOC_IDS.length);
+                    assert.deepStrictEqual(
+                        changeLog.changes.map(change => change[0]).sort(),
+                        SPECIAL_DOC_IDS.slice(0).sort()
+                    );
 
                     const serverDocs = await getAllServerDocs();
                     assert.deepStrictEqual(
@@ -488,7 +539,9 @@ describe('replication-webdav.test.ts', function () {
                         secondResult.conflicts.map((d: any) => d.passportId).sort(),
                         [docs[1].passportId, docs[2].passportId].sort()
                     );
-                    assert.ok(secondResult.stateToken !== firstResult.stateToken);
+                    const secondState = ensureNotFalsy(secondResult.state);
+                    assert.ok(secondState.token !== firstState.token);
+                    assert.strictEqual(secondState.seq, firstState.seq + 1);
                     const afterUpdate = await getAllServerDocs();
                     const updated = afterUpdate.filter(d => d.firstName === 'updated');
                     assert.deepStrictEqual(updated.map(d => d.passportId), [docs[0].passportId]);
@@ -504,8 +557,8 @@ describe('replication-webdav.test.ts', function () {
                         () => handleUpstreamBatch(options, PRIMARY_PATH as any, [toWriteRow(doc)])
                     );
                     assert.strictEqual(second.conflicts.length, 1);
-                    assert.strictEqual(second.stateToken, undefined);
-                    assert.strictEqual(await readStateToken(options), first.stateToken);
+                    assert.strictEqual(second.state, undefined);
+                    assert.deepStrictEqual(await readStateFile(options), first.state);
                 });
                 it('two writes of the same document must never have the same modification time', async () => {
                     let doc = schemaObjects.humanData('same-second');
@@ -539,7 +592,8 @@ describe('replication-webdav.test.ts', function () {
                     assert.deepStrictEqual(serverDocs.map(d => d.passportId), ['from-wal']);
                     const wal = ensureNotFalsy(await readJsonFile(options, [WAL_FILE_NAME]));
                     assert.strictEqual(wal.content, undefined);
-                    assert.ok(await readStateToken(options));
+                    assert.strictEqual(await readStateSeq(options), 1);
+                    assert.deepStrictEqual((await readChangeLog(options)).changes, [['from-wal', 1]]);
                 });
                 it('processWalFile() should not crash on a missing or empty WAL file', async () => {
                     assert.strictEqual(await processWalFile(options), undefined);
@@ -620,6 +674,99 @@ describe('replication-webdav.test.ts', function () {
 
                     const third = await pullAll(3, second.checkpoint);
                     assert.deepStrictEqual(third.docs, []);
+                });
+                it('fetchChanges() should read the change log instead of listing the folder after the first complete pull', async () => {
+                    const docs = new Array(5).fill(0).map(() => schemaObjects.humanData());
+                    await runInTransaction(
+                        options,
+                        () => handleUpstreamBatch(options, PRIMARY_PATH as any, docs.map(d => toWriteRow(d)))
+                    );
+                    const first = await pullAll(10);
+                    assert.strictEqual(first.docs.length, 5);
+                    assert.strictEqual(ensureNotFalsy(first.checkpoint).seq, 5);
+
+                    const updatedDocs = [docs[1], docs[3]].map(d => Object.assign({}, d, { firstName: 'updated' }));
+                    await runInTransaction(
+                        options,
+                        () => handleUpstreamBatch(options, PRIMARY_PATH as any, [
+                            toWriteRow(updatedDocs[0], docs[1]),
+                            toWriteRow(updatedDocs[1], docs[3])
+                        ])
+                    );
+
+                    const requests: string[] = [];
+                    const countingOptions = Object.assign({}, options, {
+                        fetch: (url: any, init: any) => {
+                            requests.push(init.method);
+                            return fetch(url, init);
+                        }
+                    });
+                    const result = await fetchChanges<any>(countingOptions, {}, first.checkpoint, 10);
+                    assert.deepStrictEqual(
+                        result.documents.map(d => d.passportId).sort(),
+                        updatedDocs.map(d => d.passportId).sort()
+                    );
+                    assert.strictEqual(ensureNotFalsy(result.checkpoint).seq, 7);
+                    /**
+                     * One request for the change log and one for each changed document.
+                     */
+                    assert.deepStrictEqual(requests, ['GET', 'GET', 'GET']);
+
+                    const noChanges = await fetchChanges<any>(countingOptions, {}, result.checkpoint, 10);
+                    assert.deepStrictEqual(noChanges.documents, []);
+                    assert.strictEqual(requests.length, 4);
+                });
+                it('fetchChanges() should iterate over the change log in batches', async () => {
+                    const first = await pullAll(10);
+                    const docs = new Array(7).fill(0).map(() => schemaObjects.humanData());
+                    await runInTransaction(
+                        options,
+                        () => handleUpstreamBatch(options, PRIMARY_PATH as any, [toWriteRow(docs[0])])
+                    );
+                    const afterOne = await pullAll(10, first.checkpoint);
+                    assert.strictEqual(ensureNotFalsy(afterOne.checkpoint).seq, 1);
+                    await runInTransaction(
+                        options,
+                        () => handleUpstreamBatch(options, PRIMARY_PATH as any, docs.slice(1).map(d => toWriteRow(d)))
+                    );
+                    const result = await pullAll(4, afterOne.checkpoint);
+                    assert.deepStrictEqual(
+                        result.docs.map(d => d.passportId).sort(),
+                        docs.slice(1).map(d => d.passportId).sort()
+                    );
+                    assert.strictEqual(ensureNotFalsy(result.checkpoint).seq, 7);
+                });
+                it('fetchChanges() should fall back to the folder listing when the change log does not reach back to the checkpoint', async () => {
+                    const docs = new Array(4).fill(0).map(() => schemaObjects.humanData());
+                    await runInTransaction(
+                        options,
+                        () => handleUpstreamBatch(options, PRIMARY_PATH as any, docs.map(d => toWriteRow(d)))
+                    );
+                    const first = await pullAll(10);
+                    assert.strictEqual(ensureNotFalsy(first.checkpoint).seq, 4);
+
+                    const updatedDoc = Object.assign({}, docs[0], { firstName: 'updated' });
+                    const newDoc = schemaObjects.humanData();
+                    await runInTransaction(
+                        options,
+                        () => handleUpstreamBatch(options, PRIMARY_PATH as any, [
+                            toWriteRow(updatedDoc, docs[0]),
+                            toWriteRow(newDoc)
+                        ])
+                    );
+                    /**
+                     * Simulate a change log from which the
+                     * changes after the checkpoint were removed.
+                     */
+                    const truncated: WebDAVChangeLog = { seq: 6, oldestSeq: 6, changes: [] };
+                    await writeJsonFile(options, [CHANGES_FILE_NAME], truncated);
+
+                    const second = await pullAll(10, first.checkpoint);
+                    assert.deepStrictEqual(
+                        second.docs.map(d => d.passportId).sort(),
+                        [updatedDoc.passportId, newDoc.passportId].sort()
+                    );
+                    assert.strictEqual(ensureNotFalsy(second.checkpoint).seq, 6);
                 });
                 it('fetchChanges() should reuse the folder listing while the state token is the same', async () => {
                     const docs = new Array(3).fill(0).map(() => schemaObjects.humanData());
@@ -922,11 +1069,11 @@ describe('replication-webdav.test.ts', function () {
                     await wait(1500);
 
                     await collectionA.insert(schemaObjects.humanWithTimestampData({ id: 'insert-a' }));
-                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'insert a');
+                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'insert a', LIVE_SYNC_TIMEOUT);
                     await collectionB.insert(schemaObjects.humanWithTimestampData({ id: 'insert-b' }));
-                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'insert b');
+                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'insert b', LIVE_SYNC_TIMEOUT);
                     await (await collectionA.findOne('insert-b').exec(true)).remove();
-                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'delete');
+                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'delete', LIVE_SYNC_TIMEOUT);
 
                     assert.strictEqual(ensureNotFalsy(replicationStateA.signalingState).peerBySenderId.size, 0);
                     assert.strictEqual(ensureNotFalsy(replicationStateB.signalingState).peerBySenderId.size, 0);
@@ -961,7 +1108,7 @@ describe('replication-webdav.test.ts', function () {
 
                     const replicationStateA = await sync(collectionA, options, signalingOptions);
                     const replicationStateB = await sync(collectionB, options, signalingOptions);
-                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'initial');
+                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'initial', LIVE_SYNC_TIMEOUT);
 
                     const isConnected = (state: typeof replicationStateA) => {
                         const peers = Array.from(ensureNotFalsy(state.signalingState).peerBySenderId.values());
@@ -970,23 +1117,23 @@ describe('replication-webdav.test.ts', function () {
                     await waitUntil(() => isConnected(replicationStateA) && isConnected(replicationStateB), 30000);
 
                     await collectionA.insert(schemaObjects.humanWithTimestampData({ id: 'insert', name: 'InsertName' }));
-                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'insert');
+                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'insert', LIVE_SYNC_TIMEOUT);
 
                     await collectionB.findOne().remove();
-                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'delete');
+                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'delete', LIVE_SYNC_TIMEOUT);
 
                     await collectionA.bulkInsert(
                         new Array(10)
                             .fill(0)
                             .map(() => schemaObjects.humanWithTimestampData({ name: 'insert-many' }))
                     );
-                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'insert many');
+                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'insert many', LIVE_SYNC_TIMEOUT);
 
                     await Promise.all([
                         collectionA.insert(schemaObjects.humanWithTimestampData({ name: 'insert-parallel-A' })),
                         collectionB.insert(schemaObjects.humanWithTimestampData({ name: 'insert-parallel-B' }))
                     ]);
-                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'insert parallel');
+                    await awaitCollectionsHaveEqualState(collectionA, collectionB, 'insert parallel', LIVE_SYNC_TIMEOUT);
 
                     await collectionA.database.close();
                     await collectionB.database.close();

@@ -106,16 +106,21 @@ await replicationState.awaitInitialReplication();
 
 ## Supported Servers
 
-The plugin is tested in the CI against these servers:
+The plugin was tested against these servers. "CI" means that the full test suite runs against the server on each change of RxDB. "Manual" means that the full test suite passed in a manual run in December 2026.
 
-| Server | Tested version | Supported |
-| --- | --- | --- |
-| [Apache httpd](https://httpd.apache.org/docs/2.4/mod/mod_dav.html) with `mod_dav` | 2.4 | ✅ |
-| [Nextcloud](https://docs.nextcloud.com/server/latest/user_manual/en/files/access_webdav.html) | 35 | ✅ |
-| [nginx](https://nginx.org/en/docs/http/ngx_http_dav_module.html) with the stock `ngx_http_dav_module` | 1.31 | ❌ |
-| [rclone](https://rclone.org/commands/rclone_serve_webdav/) `serve webdav` | 1.76 | ❌ |
+| Server | Tested version | Supported | Tested |
+| --- | --- | --- | --- |
+| [Apache httpd](https://httpd.apache.org/docs/2.4/mod/mod_dav.html) with `mod_dav` | 2.4.72 | ✅ | CI |
+| [Nextcloud](https://docs.nextcloud.com/server/latest/user_manual/en/files/access_webdav.html) | 35.0.4 | ✅ | CI |
+| [ownCloud](https://doc.owncloud.com/server/next/classic_ui/files/access_webdav.html) Server | 10.16.8 | ✅ | Manual |
+| [SFTPGo](https://docs.sftpgo.com/latest/webdav/) | 2.8.0 | ✅ | Manual |
+| [dufs](https://github.com/sigoden/dufs) | 0.47.0 | ✅ | Manual |
+| [WsgiDAV](https://wsgidav.readthedocs.io/) | 4.4.1 | ✅ | Manual |
+| [hacdias/webdav](https://github.com/hacdias/webdav) | 6.0.0 | ✅ | Manual |
+| [nginx](https://nginx.org/en/docs/http/ngx_http_dav_module.html) with the stock `ngx_http_dav_module` | 1.31.11 | ❌ | Manual |
+| [rclone](https://rclone.org/commands/rclone_serve_webdav/) `serve webdav` | 1.76.1 | ❌ | Manual |
 
-The stock nginx module does not implement `PROPFIND`, so a client cannot list a folder. `rclone serve webdav` returned stale folder listings in our tests, which breaks the lock. Other servers can work when they pass the startup probe, but they are not tested.
+The stock nginx module does not implement `PROPFIND`, so a client cannot list a folder. `rclone serve webdav` returned stale folder listings in our tests, which breaks the lock. NAS devices (Synology, QNAP) and hosted WebDAV providers have not been tested. They can work when they pass the startup probe.
 
 When the folder is used for the first time, the plugin probes the server. It writes a few test files and checks that the server lists them, keeps their names, is case-sensitive, and sends modification times. When a check fails, `replicateWebDAV()` throws one of the errors [`WDV2`](./errors.md#WDV2), [`WDV3`](./errors.md#WDV3), or [`WDV4`](./errors.md#WDV4) instead of syncing wrong data later.
 
@@ -168,7 +173,7 @@ A WebDAV server cannot notify a client when a file changes. The plugin uses two 
 
 ### Polling
 
-Each push writes a new random token into the small file `state.json`. Every `pollInterval`, a live replication reads this file with a single `GET` request. When the token has changed, the replication pulls the new documents. One poll costs one request, independent of the number of documents.
+Each push increases a sequence number in the small file `state.json`. Every `pollInterval`, a live replication reads this file with a single `GET` request. When the sequence number has changed, the replication pulls the new documents. One poll costs one request, independent of the number of documents.
 
 ### WebRTC Signaling
 
@@ -209,7 +214,8 @@ A browser only sends requests to another origin when the server allows it. WebDA
 ```
 my-app/todos/
 ├── rxdb.json           marks the folder as RxDB sync target
-├── state.json          token that changes with each push
+├── state.json          sequence number that changes with each push
+├── changes.json        change log: which documents changed at which sequence number
 ├── rxdb-wal.json       write-ahead log of the running push
 ├── locks/              lock files of the running transaction
 ├── docs/               one JSON file per document
@@ -225,9 +231,15 @@ Only one device reads or writes the documents at the same time. To get the lock,
 
 When a device crashes while it holds the lock, the other devices remove its lock file after the `transactionTimeout`. Documents are first written to the write-ahead log `rxdb-wal.json`. When a device crashes in the middle of a push, the next device finishes the write.
 
-### Checkpointing
+### Checkpointing and the Change Log
 
-The pull [checkpoint](./replication.md#checkpoint-iteration) is built from the modification time that the server reports for each document file. This time only has a precision of one second, so the plugin never writes the same document twice within one second of the server clock. The checkpoint also stores the names of the files it has already seen in its last second.
+WebDAV has a standard to ask a server for the changes since a token ([RFC 6578](https://www.rfc-editor.org/rfc/rfc6578), `sync-collection`). Apache `mod_dav` answers this request with `501 Not Implemented` and Nextcloud does not offer it for file folders. Without it, a client has to list the whole `docs` folder to find the changed files. To avoid that, the plugin keeps its own change log:
+
+- Each push gives each written document the next sequence number and stores the pair of document id and sequence number in `changes.json`.
+- The pull [checkpoint](./replication.md#checkpoint-iteration) contains the sequence number of the last pulled change. A pull reads `changes.json` and then only fetches the documents with a higher sequence number. This costs one request plus one request per changed document.
+- The change log only keeps the last change of each document and at most `1000` documents, so the file stays small.
+
+The folder listing is only used in two cases: on the first pull of a device, and when a device was offline for so long that the change log no longer reaches back to its checkpoint. For these cases the checkpoint also contains the modification time that the server reports for each document file. This time only has a precision of one second, so the plugin never writes the same document twice within one second of the server clock.
 
 ### Conflict Resolution
 
@@ -238,7 +250,7 @@ Conflicts are handled with the standard RxDB [conflict handler](./transactions-c
 - **Request speed**: Each document is one file and each file is one HTTP request. A collection with `10k` documents needs `10k` requests for the first pull. The plugin sends up to 6 requests in parallel.
 - **One-second rule**: Two pushes of the same document need at least one second between them. Fast repeated writes to one document are slowed down on push, not locally.
 - **Lock duration**: A push or pull batch has to finish within the `transactionTimeout`. When it takes longer, the push fails with [`WDV6`](./errors.md#WDV6) and is retried.
-- **Folder listing**: A pull after a remote change lists the whole `docs` folder. With many thousands of documents this response gets large (about 350 bytes per document on the tested servers).
+- **Folder listing**: The first pull of a device lists the whole `docs` folder. With many thousands of documents this response gets large (about 350 bytes per document on the tested servers). Later pulls read the change log instead.
 - **No permissions**: Everyone who can write to the folder can change all documents. Use it for data of a single user or of a trusted group.
 
 For large datasets or many users that write at the same time, a server that implements the [replication protocol](./replication-http.md) is the better choice.

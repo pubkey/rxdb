@@ -28,9 +28,9 @@ import type {
     WebDAVCheckpointType,
     WebDAVOptionsWithDefaults
 } from './webdav-types.ts';
-import { initWebDAVStructure, STATE_FILE_NAME, WebDAVStructure } from './init.ts';
-import { handleUpstreamBatch, WebDAVStateFileContent } from './upstream.ts';
-import { fetchChanges, WebDAVListingCache } from './downstream.ts';
+import { initWebDAVStructure, WebDAVStructure } from './init.ts';
+import { handleUpstreamBatch } from './upstream.ts';
+import { fetchChanges, readStateFile, WebDAVListingCache } from './downstream.ts';
 import { runInTransaction } from './transaction.ts';
 import { SignalingOptions, SignalingState } from './signaling.ts';
 import {
@@ -38,7 +38,6 @@ import {
     downloadAttachments,
     uploadAttachments
 } from './attachments.ts';
-import { readJsonFile } from './webdav-helper.ts';
 
 export * from './webdav-types.ts';
 export * from './webdav-helper.ts';
@@ -64,10 +63,10 @@ export class RxWebDAVReplicationState<RxDocType> extends RxReplicationState<RxDo
     public readonly listingCache: WebDAVListingCache = {};
 
     /**
-     * Token of the state file after the last push of this instance,
-     * when no other client has pushed since the last pull.
+     * Sequence number of the change log after the last push of this
+     * instance, when no other client has pushed since the last pull.
      */
-    public ownStateToken?: string;
+    public ownSeq?: number;
 
     constructor(
         public readonly webdav: WebDAVOptionsWithDefaults,
@@ -108,12 +107,13 @@ export class RxWebDAVReplicationState<RxDocType> extends RxReplicationState<RxDo
      * pull when another client has pushed.
      * @returns true when a change was detected
      */
+    isKnownSeq(seq: number): boolean {
+        return seq === this.listingCache.pulledSeq || seq === this.ownSeq;
+    }
+
     async checkForRemoteChanges(): Promise<boolean> {
-        const token = await readStateToken(this.webdav);
-        if (
-            token === this.listingCache.token ||
-            token === this.ownStateToken
-        ) {
+        const seq = await readStateSeq(this.webdav);
+        if (this.isKnownSeq(seq)) {
             return false;
         }
         this.reSync();
@@ -121,11 +121,11 @@ export class RxWebDAVReplicationState<RxDocType> extends RxReplicationState<RxDo
     }
 }
 
-export async function readStateToken(
+export async function readStateSeq(
     options: WebDAVOptionsWithDefaults
-): Promise<string | undefined> {
-    const stateFile = await readJsonFile<WebDAVStateFileContent>(options, [STATE_FILE_NAME]);
-    return stateFile && stateFile.content ? stateFile.content.token : undefined;
+): Promise<number> {
+    const state = await readStateFile(options);
+    return state.seq ? state.seq : 0;
 }
 
 function withoutAttachments<T>(doc: T): T {
@@ -218,7 +218,7 @@ export async function replicateWebDAV<RxDocType>(
                 const conflicts = await runInTransaction(
                     webdavOptions,
                     async () => {
-                        const tokenBefore = await readStateToken(webdavOptions);
+                        const seqBefore = await readStateSeq(webdavOptions);
                         const result = await handleUpstreamBatch(
                             webdavOptions,
                             primaryPath,
@@ -228,14 +228,8 @@ export async function replicateWebDAV<RxDocType>(
                             await deleteUnusedAttachments(webdavOptions, result, uploaded, primaryPath);
                             await downloadAttachments(webdavOptions, primaryPath, result.conflicts);
                         }
-                        if (
-                            result.stateToken &&
-                            (
-                                tokenBefore === replicationState.listingCache.token ||
-                                tokenBefore === replicationState.ownStateToken
-                            )
-                        ) {
-                            replicationState.ownStateToken = result.stateToken;
+                        if (result.state && replicationState.isKnownSeq(seqBefore)) {
+                            replicationState.ownSeq = result.state.seq;
                         }
                         return result.conflicts;
                     }

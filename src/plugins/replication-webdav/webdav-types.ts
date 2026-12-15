@@ -17,6 +17,14 @@ export type WebDAVCheckpointType = {
      * pulled and have exactly that lastModified.
      */
     namesAtLastModified: string[];
+    /**
+     * Sequence number of the change log up to which all changes were pulled.
+     * Only set after the folder listing was iterated completely once.
+     * From then on, a pull reads the change log instead of listing the folder
+     * and lastModified is only used when the change log no longer
+     * reaches back to this sequence number.
+     */
+    seq?: number;
 };
 
 export type WebDAVHeaders = Record<string, string>;

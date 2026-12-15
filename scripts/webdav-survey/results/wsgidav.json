@@ -1,0 +1,296 @@
+{
+  "name": "wsgidav",
+  "baseUrl": "http://127.0.0.1:8088",
+  "options": {
+    "status": 200,
+    "dav": "1,2",
+    "allow": "OPTIONS, HEAD, GET, PROPFIND, DELETE, COPY, MOVE, PROPPATCH, LOCK, UNLOCK"
+  },
+  "mkcol": {
+    "first": 201,
+    "again": 405,
+    "nestedWithoutParent": 409
+  },
+  "createIfNotExists": {
+    "first": 201,
+    "again": 412,
+    "contentKept": true,
+    "etagInPutResponse": "\"1532629-1797344875-7\"",
+    "lastModifiedInPutResponse": null
+  },
+  "ifMatch": {
+    "etagDirectlyAfterWrite": "\"1532630-1797344876-7\"",
+    "weakDirectlyAfterWrite": false,
+    "writeWithFreshEtagSameSecond": 204,
+    "writeWithStaleEtag": 204,
+    "staleWriteRejected": false,
+    "etagAfterPause": "\"1532630-1797344876-7\"",
+    "weakAfterPause": false,
+    "writeWithEtagAfterPause": 204,
+    "writeWithBogusEtag": 412
+  },
+  "etagChanges": {
+    "e1": "\"1532639-1797344879-4\"",
+    "e2": "\"1532639-1797344879-4\"",
+    "e3": "\"1532639-1797344879-4\"",
+    "e4": "\"1532639-1797344879-0\"",
+    "e5": "\"1532639-1797344879-0\"",
+    "sameSizeSameSecondChanges": false,
+    "sameContentAgainChanges": false,
+    "emptyAgainChanges": false
+  },
+  "emptyFile": {
+    "put": 201,
+    "get": 200,
+    "length": 0
+  },
+  "conditionalGet": {
+    "unchanged": 304,
+    "changed": 200
+  },
+  "raceCreate": {
+    "winnersPerRound": [
+      1,
+      1,
+      5,
+      1,
+      2,
+      1,
+      1,
+      5,
+      2,
+      1,
+      1,
+      3,
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "ok": false
+  },
+  "raceIfMatch": {
+    "winnersPerRound": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "ok": true
+  },
+  "raceMkcol": {
+    "winnersPerRound": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "ok": true
+  },
+  "raceMove": {
+    "winnersPerRound": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "loserStatus": 500,
+    "ok": true
+  },
+  "raceLock": {
+    "winnersPerRound": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "loserStatus": 423,
+    "sample": {
+      "lockToken": "<opaquelocktoken:0xd77af242124c0cb81c6a1dbd3cd49ee39f1f2b63f581bdfa6495a178e8769611>",
+      "timeout": "Second-59",
+      "putWithoutToken": 423,
+      "putWithToken": 204,
+      "unlock": 204
+    },
+    "ok": true
+  },
+  "raceLockFiles": {
+    "winnersPerRound": [
+      0,
+      0,
+      0,
+      "own-file-missing",
+      0,
+      "own-file-missing",
+      0,
+      "own-file-missing",
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      "own-file-missing",
+      0,
+      0,
+      0,
+      0,
+      "own-file-missing",
+      0,
+      "own-file-missing",
+      0,
+      "own-file-missing",
+      0,
+      "own-file-missing"
+    ],
+    "ok": false
+  },
+  "fastRewrites": {
+    "writes": 8,
+    "sameSecondAsPrevious": 7,
+    "sameEtagAsPrevious": 7
+  },
+  "caseSensitive": {
+    "upperCaseStatus": 404,
+    "caseSensitive": true
+  },
+  "fileNames": {
+    "space": {
+      "put": 201,
+      "readBack": true
+    },
+    "slash": {
+      "put": 201,
+      "readBack": true
+    },
+    "unicode": {
+      "put": 201,
+      "readBack": true
+    },
+    "percent": {
+      "put": 201,
+      "readBack": true
+    },
+    "reserved": {
+      "put": 201,
+      "readBack": true
+    },
+    "long200": {
+      "put": 201,
+      "readBack": true
+    },
+    "long300": {
+      "put": 500,
+      "readBack": false
+    }
+  },
+  "propfind": {
+    "status": 207,
+    "entries": 51,
+    "includesFolderItself": true,
+    "bytesPerEntry": 305,
+    "namespacePrefix": "D",
+    "hrefSample": [
+      "/rxdb-survey-8ffd62e4/list/",
+      "/rxdb-survey-8ffd62e4/list/a%20b.json",
+      "/rxdb-survey-8ffd62e4/list/a%252Fb.json",
+      "/rxdb-survey-8ffd62e4/list/plain.json",
+      "/rxdb-survey-8ffd62e4/list/%C3%BC-%E6%97%A5%E6%9C%AC.json"
+    ],
+    "hrefAbsoluteUrl": false,
+    "allHaveEtag": 50,
+    "allHaveLastModified": 51,
+    "lastModifiedSample": "Tue, 15 Dec 2026 14:28:42 GMT",
+    "etagSample": "1542469-1797344922-2",
+    "etagEqualsHeadEtag": false
+  },
+  "binary": {
+    "put": 201,
+    "sameBytes": true,
+    "contentTypeOnGet": "application/octet-stream"
+  },
+  "serverClock": {
+    "date": "Tue, 15 Dec 2026 14:28:42 GMT",
+    "lastModified": "Tue, 15 Dec 2026 14:28:42 GMT",
+    "diffSeconds": 0
+  },
+  "cors": {
+    "status": 200,
+    "allowOrigin": null,
+    "allowMethods": null
+  },
+  "deleteFolder": {
+    "status": 204,
+    "goneAfterwards": true
+  }
+}
