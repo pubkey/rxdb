@@ -192,8 +192,16 @@ RxDB has more than 23,000 [GitHub stars](https://github.com/pubkey/rxdb/stargaze
 
 ## <img height="16" width="16" src="./docs-src/static/files/icons/with-gradient/rocket.svg" alt="" />&nbsp;&nbsp;Get Started
 
+Install RxDB and RxJS:
+
 ```bash
 npm install rxdb rxjs
+```
+
+Or copy this prompt into your coding agent (Claude Code, Cursor, Copilot, Codex) and let it do the setup:
+
+```text
+Set up RxDB in this project: install rxdb and rxjs, create a database with a todos collection, and show a reactive query that updates when a todo changes. Use the RxDB docs at https://rxdb.info/llms.txt
 ```
 
 Then follow the [quickstart](https://rxdb.info/quickstart.html?github=readme), read the [documentation](https://rxdb.info/install.html?github=readme), or start from one of the [example projects](https://github.com/pubkey/rxdb/tree/master/examples) for Angular, React, Vue, Svelte, React Native, Electron, Ionic, Tauri, Flutter, Node.js, GraphQL, and Supabase.
