@@ -1,6 +1,11 @@
 {
     "$schema": "./schema.json",
     "text": "ADD the `replication-endpoint-tester` plugin which runs a suite of checks against the push handler, the pull handler and the pull stream of a custom replication endpoint and returns a report with a fix recommendation for each wrong behavior",
-    "links": [],
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10248",
+            "linkText": "#10248"
+        }
+    ],
     "priority": 9
 }
