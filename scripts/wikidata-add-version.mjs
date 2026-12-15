@@ -27,6 +27,9 @@ const PROPERTY_PUBLICATION_DATE = 'P577';
 const PROPERTY_VERSION_TYPE = 'P548';
 const PROPERTY_REFERENCE_URL = 'P854';
 const PROPERTY_RETRIEVED = 'P813';
+
+const MAXLAG_RETRIES = 20;
+const MAXLAG_WAIT_SECONDS = 30;
 const ITEM_STABLE_VERSION = 'Q2804309';
 
 const version = process.argv[2];
@@ -148,14 +151,30 @@ async function setClaim(csrfToken, claim, summary) {
         console.log(JSON.stringify(claim, null, 2));
         return;
     }
-    await apiRequest({
-        action: 'wbsetclaim',
-        claim: JSON.stringify(claim),
-        summary,
-        token: csrfToken,
-        assert: 'user',
-        maxlag: '5'
-    }, 'POST');
+    /**
+     * With maxlag, Wikidata refuses the edit while its servers lag behind
+     * and the client has to wait and send it again.
+     * @link https://www.mediawiki.org/wiki/Manual:Maxlag_parameter
+     */
+    for (let attempt = 1; ; attempt++) {
+        try {
+            await apiRequest({
+                action: 'wbsetclaim',
+                claim: JSON.stringify(claim),
+                summary,
+                token: csrfToken,
+                assert: 'user',
+                maxlag: '5'
+            }, 'POST');
+            break;
+        } catch (err) {
+            if (!err.message.includes('"code":"maxlag"') || attempt >= MAXLAG_RETRIES) {
+                throw err;
+            }
+            console.log('wikidata-add-version: servers lag behind, retry ' + attempt + '/' + MAXLAG_RETRIES + ' in ' + MAXLAG_WAIT_SECONDS + 's');
+            await new Promise(res => setTimeout(res, MAXLAG_WAIT_SECONDS * 1000));
+        }
+    }
     console.log('wikidata-add-version: saved claim: ' + summary);
 }
 
