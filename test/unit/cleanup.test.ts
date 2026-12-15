@@ -191,7 +191,7 @@ describe('cleanup.test.js', () => {
                     running++;
                     maxRunning = Math.max(maxRunning, running);
                     // runs much longer than the timeout of the lock
-                    await wait(1000);
+                    await wait(400);
                     try {
                         return await cleanupBefore(t);
                     } finally {
@@ -203,8 +203,8 @@ describe('cleanup.test.js', () => {
             const collections = await Promise.all([createCollection(), createCollection()]);
 
             const timingBefore = Object.assign({}, CLEANUP_LOCK_TIMING);
-            CLEANUP_LOCK_TIMING.timeout = 300;
-            CLEANUP_LOCK_TIMING.heartbeatInterval = 50;
+            CLEANUP_LOCK_TIMING.timeout = 100;
+            CLEANUP_LOCK_TIMING.heartbeatInterval = 20;
             try {
                 const results = await Promise.all(
                     collections.map(collection => collection.cleanup(0))
