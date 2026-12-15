@@ -8,6 +8,7 @@ import {
     rxStorageInstanceToReplicationHandler
 } from '../../plugins/core/index.mjs';
 import { humansCollection } from '../../plugins/test-utils/index.mjs';
+import config from './config.ts';
 import {
     testReplicationEndpoint,
     replicationEndpointTestReportToString
@@ -394,6 +395,9 @@ describe('replication-endpoint-tester.test.ts', () => {
             skipped.forEach(r => assert.ok(r.id.startsWith('attachment-'), r.id));
         });
         it('should pass the attachment checks with the replication handler of an RxStorageInstance', async () => {
+            if (!config.storage.hasAttachments) {
+                return;
+            }
             const collection = await humansCollection.createAttachments(0);
             const handler = rxStorageInstanceToReplicationHandler(
                 collection.storageInstance,
