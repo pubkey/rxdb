@@ -34,7 +34,7 @@ The shortcomings below are the ones that show up most often when teams move off 
 - **Dated codebase and low activity.** New runtimes, new browser storage APIs (OPFS, modern IndexedDB usage patterns), and new bundler conventions are not being adopted.
 - **Maintenance mode.** Bug fixes and security patches arrive slowly, if at all.
 
-The numbers reflect this. As of July 30, 2026, [LokiJS](https://github.com/techfort/LokiJS) has 6,830 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296. The last commit to the [LokiJS repository](https://github.com/techfort/LokiJS) was in March 2022, .
+The numbers reflect this. As of December 10, 2026, [LokiJS](https://github.com/techfort/LokiJS) has 6,817 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449. The last commit to the [LokiJS repository](https://github.com/techfort/LokiJS) was in March 2022, .
 
 ## What RxDB Gives You Instead
 
@@ -92,9 +92,9 @@ await db.todos.insert({
 });
 
 // Observe a live query: the subscription fires on every change
-const query = db.todos
-  .find()
-  .sort({ dueAt: 'asc' });
+const query = db.todos.find({
+  sort: [{ dueAt: 'asc' }]
+});
 
 query.$.subscribe(todos => {
   console.log('current todos:', todos.map(t => t.name));

@@ -2,12 +2,13 @@
 
 > Create a blazing-fast vector database in JavaScript. Leverage RxDB and transformers.js for instant, offline semantic search - no servers required!
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {DocsAnimation} from '@site/src/components/docs-animation';
 import {VectorDatabase} from '@site/src/components/animations/vector-database';
 
 # Local Vector Database with RxDB and transformers.js in JavaScript
 
-The [local-first](../offline-first.md) revolution is here, changing the way we build apps! Imagine a world where your app's data lives right on the user's device, always available, even when there's no internet. That's the magic of local-first apps. Not only do they bring faster performance and limitless scalability, but they also empower users to work offline without missing a beat. And leading the charge in this space are local database solutions, like [RxDB](https://rxdb.info/).
+The [local-first](../offline-first.md) revolution is here, changing the way we build apps! Imagine a world where your app's data lives right on the user's device, always available, even when there's no internet. That's the magic of local-first apps. Not only do they bring faster performance and limitless scalability, but they also empower users to work offline without missing a beat. And leading the charge in this space are [local database](./local-database.md) solutions, like [RxDB](https://rxdb.info/).
 
 But here's where things get even more exciting: when building [local-first](./local-first-future.md) apps, traditional databases often fall short. They're great at searching for exact matches, like `numbers` or `strings`, but what if you want to search by **meaning**, like sifting through emails to find a specific topic? Sure, you could use **RegExp**, but to truly unlock the power of semantic search and similarity-based queries, you need something more cutting-edge. Something that really understands the content of the data.
 
@@ -83,8 +84,10 @@ Vector embeddings from different machine learning models or versions are not com
 To store the embeddings, first we have to create our [RxDB Database](../rx-database.md) with the [localstorage storage](../rx-storage-localstorage.md) that stores data in the browsers [localstorage](./localstorage.md). For more advanced projects, you can use any other [RxStorage](../rx-storage.md).
 
 ```ts
-import { createRxDatabase } from 'rxdb';
+import { createRxDatabase, addRxPlugin } from 'rxdb';
 import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
+import { RxDBPipelinePlugin } from 'rxdb/plugins/pipeline';
+addRxPlugin(RxDBPipelinePlugin);
 
 const db = await createRxDatabase({
     name: 'mydatabase',
@@ -146,7 +149,7 @@ await db.addCollections({
             embedding: {
                 type: 'array',
                 items: {
-                    type: 'string'
+                    type: 'number'
                 }
             }
         },
@@ -168,7 +171,7 @@ const pipeline = await itemsCollection.addPipeline({
     batchSize: 10,
     handler: async (docs) => {
         await Promise.all(docs.map(async(doc) => {
-            const embedding = await getVectorFromText(doc.text);
+            const embedding = await getEmbeddingFromText(doc.text);
             await vectorCollection.upsert({
                 id: doc.primary,
                 embedding
@@ -234,9 +237,9 @@ const pipeline = await itemsCollection.addPipeline({
     batchSize: navigator.hardwareConcurrency, // one per CPU core
     handler: async (docs) => {
         await Promise.all(docs.map(async (doc, i) => {
-            const embedding = await getVectorFromTextWithWorker(doc.body);
+            const embedding = await getVectorFromTextWithWorker(doc.text);
             /* ... */
-        });
+        }));
     }
 });
 ```
@@ -368,11 +371,21 @@ To populate these index fields, we modify the [RxPipeline](../rx-pipeline.md) ha
 ```ts
 import { euclideanDistance } from 'rxdb/plugins/vector';
 const sampleVectors: number[][] = [/* the index vectors */];
+
+// fixed-length strings keep the index values sortable
+function indexNrToString(nr: number): string {
+    return nr.toFixed(8).padStart(10, '0');
+}
+
 const pipeline = await itemsCollection.addPipeline({
+    // a new identifier, so that all documents are processed again
+    identifier: 'my-embeddings-pipeline-indexed',
+    destination: vectorCollection,
+    batchSize: 10,
     handler: async (docs) => {
         await Promise.all(docs.map(async(doc) => {
-            const embedding = await getEmbedding(doc.text);
-            const docData = { id: doc.primary, embedding };
+            const embedding = await getEmbeddingFromText(doc.text);
+            const docData: any = { id: doc.primary, embedding };
             // calculate distance to all samples
             // and store them in the index fields
             new Array(5).fill(0).map((_, idx) => {
@@ -397,6 +410,7 @@ There are multiple ways to leverage indexes for faster queries. Here are two eff
 async function vectorSearchIndexSimilarity(searchEmbedding: number[]) {
     const docsPerIndexSide = 100;
     const candidates = new Set<RxDocument>();
+    let docReads = 0;
     await Promise.all(
         new Array(5).fill(0).map(async (_, i) => {
             const distanceToIndex = euclideanDistance(
@@ -424,6 +438,7 @@ async function vectorSearchIndexSimilarity(searchEmbedding: number[]) {
             ]);
             docsBefore.map(d => candidates.add(d));
             docsAfter.map(d => candidates.add(d));
+            docReads = docReads + docsBefore.length + docsAfter.length;
         })
     );
     const docsWithDistance = Array.from(candidates).map(doc => {
@@ -565,14 +580,21 @@ const schemaV1 = {
 In the migration handler we recreate the new embeddings and index values.
 
 ```ts
-await myDatabase.addCollections({
-  vectors: {
+import { addRxPlugin } from 'rxdb';
+import { RxDBMigrationSchemaPlugin } from 'rxdb/plugins/migration-schema';
+addRxPlugin(RxDBMigrationSchemaPlugin);
+
+await db.addCollections({
+  vector: {
     schema: schemaV1,
     migrationStrategies: {
-      1: function(docData){
-        const embedding = await getEmbedding(docData.body);
+      1: async function(docData){
+        const item = await db.items.findOne(docData.id).exec(true);
+        const embedding = await getEmbeddingFromText(item.text);
+        docData.embedding = embedding;
         new Array(5).fill(0).map((_, idx) => {
-            docData['idx' + idx] = euclideanDistance(mySampleVectors[idx], embedding);
+            const indexValue = euclideanDistance(sampleVectors[idx], embedding);
+            docData['idx' + idx] = indexNrToString(indexValue);
         });
         return docData;
       },
@@ -588,6 +610,16 @@ For now our vector database works and we are good to go. However there are some 
 - **WebGPU** is [not fully supported](https://caniuse.com/webgpu) yet. When this changes, creating embeddings in the browser have the potential to become faster. You can check if your current chrome supports WebGPU by opening `chrome://gpu/`. Notice that WebGPU has been reported to sometimes be [even slower](https://github.com/huggingface/transformers.js/issues/894) compared to WASM but likely it will be faster in the long term.
 - **Cross-Modal AI Models**: While progress is being made, AI models that can understand and integrate multiple modalities are still in development. For example you could query for an **image** together with a **text** prompt to get a more detailed output.
 - **Multi-Step queries**: In this article we only talked about having a single query as input and an ordered list of outputs. But there is big potential in chaining models or queries together where you take the results of one query and input them into a different model with different embeddings or outputs.
+
+## FAQ
+
+Yes. A vector database can run inside the application when the embeddings are stored in a local database and compared in JavaScript. This article stores the embeddings in RxDB and builds the index with normal database indexes, so no server and no native extension is needed.
+
+Yes, when the embedding model and the vectors are both on the device. With transformers.js the model is downloaded once and then cached by the browser. After that, creating embeddings and searching them work without a network connection.
+
+Use a database that runs in the test process. RxDB with the [memory storage](../rx-storage-memory.md) starts without a container or a service, and the test creates a fresh database on each run. The embedding model can run in Node.js with transformers.js as well.
+
+The [benchmarks](#performance-benchmarks) in this article were measured on a dataset of about 10,000 embeddings. With an index, a query only reads a part of the vectors instead of all of them. For millions of vectors, a server-side vector database is the better fit.
 
 ## Follow Up
 - Shared/Like my [announcement tweet](https://x.com/rxdbjs/status/1833429569434427494)

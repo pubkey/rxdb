@@ -2,6 +2,8 @@
 
 > Explore RxDB's reactive data-base solution for web and mobile. Enable offline-first experiences, real-time syncing, and secure data handling with ease.
 
+import {Faq, FaqItem} from '@site/src/components/faq';
+
 # RxDB as a data base: Empowering Web Applications with Reactive Data Handling
 In the world of web applications, efficient data management plays a crucial role in delivering a seamless user experience. As mobile applications continue to dominate the digital landscape, the importance of robust data bases becomes evident. In this article, we will explore RxDB as a powerful data base solution for web applications. We will delve into its features, advantages, and advanced techniques, highlighting its ability to handle reactive data and enable an [offline-first](../offline-first.md) approach.
 
@@ -67,3 +69,11 @@ In scenarios where storage size is a concern, RxDB provides JSON [key compressio
 
 ## Conclusion
 RxDB provides an exceptional data base solution for web and mobile applications, empowering developers to create reactive, offline-ready, and synchronized applications. With its reactive data handling, offline-first approach, and replication plugins, RxDB simplifies the challenges of building real-time applications with data synchronization requirements. By embracing advanced features like indexing, encryption, change streams, and JSON key compression, developers can optimize performance, enhance security, and reduce storage requirements. As web and [mobile applications](./mobile-database.md) continue to evolve, RxDB proves to be a reliable and powerful
+
+## FAQ
+
+A reactive database notifies the application when data changes. You subscribe to a query and receive a new result each time a write changes that result. The UI then updates without polling and without manual refetching. In [RxDB](https://rxdb.info/) every [query](../rx-query.md), document, and document field can be observed.
+
+RxDB (Reactive Database) is a [local-first](../offline-first.md) NoSQL database for JavaScript applications. It stores JSON documents on the client, in browsers, Node.js, React Native, Electron, and Capacitor. It has observable queries and a [Sync Engine](../replication.md) that replicates the data with a backend.
+
+A realtime database, like Firebase Realtime Database, pushes changes from a server to the connected clients. A reactive database emits changes to the code that subscribed to a query, also when the write happened locally and the device is offline. RxDB does both: local writes update all subscribed queries, and the replication streams remote changes into the local database.

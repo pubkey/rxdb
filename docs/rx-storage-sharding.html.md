@@ -67,6 +67,7 @@ const mySchema = {
          * it will then create multiple stores per
          * IndexedDB database
          * and not multiple IndexedDB databases, which would be slower.
+         * (optional) [default='collection']
          */
         mode: 'collection'
     }

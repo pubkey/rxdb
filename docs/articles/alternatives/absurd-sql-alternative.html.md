@@ -1,11 +1,11 @@
-# RxDB as an absurd-sql Alternative for JS Apps That Need a Real Database
+# RxDB as an absurd-sql Alternative for JavaScript Apps
 
 > Looking beyond absurd-sql? RxDB offers schema validation, observable queries, replication, and pluggable storages like OPFS, IndexedDB, and SQLite without low-level SQL plumbing.
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 
-
+# RxDB as an absurd-sql Alternative for JS Apps That Need a Real Database
 
 [absurd-sql](https://github.com/jlongster/absurd-sql) is a clever piece of low-level plumbing. It maps SQLite-on-WASM file I/O onto IndexedDB blocks so SQLite can persist data in the browser with reasonable performance. That trick worked well in 2021, but most product teams do not want to maintain raw SQL boilerplate, hand-written migrations, transaction wrappers, and a custom query subscription layer on top of a SQLite VFS shim. They want indexes, reactive queries, replication, schema validation, and observability out of the box.
 
@@ -62,7 +62,7 @@ If a user opens your app in two tabs, both tabs talk to the same IndexedDB block
 
 These are common requirements for local-first apps. With absurd-sql you build them on top of SQL. RxDB ships them as plugins.
 
-The numbers reflect this. As of July 30, 2026, [absurd-sql](https://github.com/jlongster/absurd-sql) has 4,325 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296, and the `absurd-sql` package was downloaded 55,008 times on npm in the last 30 days compared to 270,494 downloads of `rxdb` ([npm trends](https://npmtrends.com/absurd-sql-vs-rxdb)). The last commit to the [absurd-sql repository](https://github.com/jlongster/absurd-sql) was in August 2023, .
+The numbers reflect this. As of July 30, 2026, [absurd-sql](https://github.com/jlongster/absurd-sql) has 4,325 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296. On December 10, 2026, the `absurd-sql` package had 199,901 downloads on npm in the last 30 days compared to 563,671 downloads of `rxdb` ([npm trends](https://npmtrends.com/absurd-sql-vs-rxdb)). The last commit to the [absurd-sql repository](https://github.com/jlongster/absurd-sql) was in August 2023, .
 
 ## Why RxDB Fits Better for Most Apps
 

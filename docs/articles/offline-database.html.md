@@ -245,7 +245,7 @@ Offline-first is not free. Conflicts can happen, initial replication takes time 
 
 A cache stores temporary copies of server responses and treats the server as the source of truth. An offline database like **[RxDB](../rx-database.md)** makes the local data the source of truth for the client. Writes succeed locally without a network connection, and the [Sync Engine](../replication.md) merges local and remote changes in the background, including conflict resolution.
 
-No, not on its own. [IndexedDB](../rx-storage-indexeddb.md) is a low-level browser storage API without sync, observable queries, or a schema. An offline database builds these features on top of a storage. RxDB uses IndexedDB as one of several [RxStorage](../rx-storage.md) options and adds replication, reactivity, encryption, and Mango queries.
+No, not on its own. [IndexedDB](../rx-storage-indexeddb.md) is a low-level [browser storage](./browser-storage.md) API without sync, observable queries, or a schema. An offline database builds these features on top of a storage. RxDB uses IndexedDB as one of several [RxStorage](../rx-storage.md) options and adds replication, reactivity, encryption, and Mango queries.
 
 RxDB syncs through its [Sync Engine](../replication.md), which needs only three endpoints on the backend: a pull handler for changed documents after a checkpoint, a push handler for client writes, and an event stream for live changes. All transfers run in batches, and conflicts are resolved on the client. This works with any backend, from a REST API over [GraphQL](../replication-graphql.md) to services like [Supabase](../replication-supabase.md) or [Firestore](../replication-firestore.md).
 
@@ -259,6 +259,7 @@ RxDB is a strong choice when you need one codebase across platforms, because it 
 
 - Start building with the [RxDB Quickstart](../quickstart.md).
 - Read how the [Sync Engine](../replication.md) replicates with any backend.
+- Follow a step by step guide: [How to Build a Local-First App with Sync](./how-to-build-local-first-app.md) for the web, or [How to Build an Offline-First React Native App with Sync](./offline-first-react-native-app.md) for mobile.
 - Learn why [offline-first](../offline-first.md) improves user experience and where it has [downsides](../downsides-of-offline-first.md).
 - Explore the [local-first movement](./local-first-future.md) and [zero-latency apps](./zero-latency-local-first.md).
 - Ask questions in the [RxDB Chat](/chat/) and leave a star ⭐ on [GitHub](/code/).

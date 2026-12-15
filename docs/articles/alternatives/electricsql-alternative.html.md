@@ -1,11 +1,11 @@
-# RxDB as an ElectricSQL Alternative for Local-First JavaScript Apps
+# RxDB as an ElectricSQL Alternative for Local-First JS Apps
 
 > Electric Cloud has shut down. Compare ElectricSQL with RxDB, a local-first JavaScript database with read and write replication and a backend you control.
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 
-
+# RxDB as an ElectricSQL Alternative for Local-First JavaScript Apps
 
 [ElectricSQL](https://electric.ax/) is a read-path sync engine that streams subsets of a Postgres database ("shapes") to clients over HTTP. Electric reached 1.0 in March 2025 and its open source projects, including [PGlite](https://pglite.dev/), are widely used. Teams that ran on Electric Cloud now have to self-host the Electric sync service or move to a different stack, which is why many of them are looking for an **ElectricSQL alternative**.
 
@@ -56,7 +56,7 @@ The sync service is written in Elixir and runs as its own process in front of Po
 
 ElectricSQL assumes Postgres is the source of truth. If your backend uses MongoDB, MySQL, DynamoDB, a custom service, or a mix of stores, ElectricSQL is the wrong fit. The shape model is tied to Postgres logical replication.
 
-As of October 27, 2026, [ElectricSQL](https://github.com/electric-sql/electric) has 10,418 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,416.
+As of December 10, 2026, [ElectricSQL](https://github.com/electric-sql/electric) has 10,442 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449.
 
 ## RxDB Advantages
 

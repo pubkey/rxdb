@@ -1,4 +1,4 @@
-# RxDB as a Couchbase Alternative - Local-First, Backend-Agnostic, and Framework-Ready
+# RxDB as a Couchbase Alternative for Local-First Apps
 
 > Compare RxDB and Couchbase for JavaScript applications. Learn why RxDB is a practical alternative to Couchbase and Couchbase Lite for offline-first web, mobile, and desktop apps without the enterprise infrastructure overhead.
 
@@ -88,7 +88,7 @@ const db = await createRxDatabase({
     name: 'myapp',
     storage: getRxStorageSharedWorker({
         // path to the file copied from node_modules/rxdb-premium/dist/workers
-        workerInput: '/indexeddb.shared-worker.js'
+        workerInput: '/indexeddb.worker.js'
     })
 });
 ```
@@ -161,7 +161,7 @@ const replicationState = replicateRxCollection({
 
 ---
 
-Couchbase Lite is a native-first product, and its JavaScript footprint is small. As of July 30, 2026, [couchbase-lite-core](https://github.com/couchbase/couchbase-lite-core) has 265 GitHub stars and the biggest per-platform SDK, [couchbase-lite-ios](https://github.com/couchbase/couchbase-lite-ios), has 1,663, while [RxDB](https://github.com/pubkey/rxdb) has 23,296. On npm, the React Native binding `cbl-reactnative` was downloaded 99 times in the last 30 days compared to 270,494 downloads of `rxdb` ([npm trends](https://npmtrends.com/cbl-reactnative-vs-rxdb)). Most Couchbase Lite installs happen through the native iOS, Android and .NET SDKs, so these numbers say nothing about the product's total install base. But they do describe the JavaScript ecosystem around it, and that ecosystem decides how many code examples, blog posts and answered questions exist for the stack you build on.
+Couchbase Lite is a native-first product, and its JavaScript footprint is small. As of December 10, 2026, [couchbase-lite-core](https://github.com/couchbase/couchbase-lite-core) has 266 GitHub stars and the biggest per-platform SDK, [couchbase-lite-ios](https://github.com/couchbase/couchbase-lite-ios), has 1,666, while [RxDB](https://github.com/pubkey/rxdb) has 23,449. On npm, the React Native binding `cbl-reactnative` was downloaded 374 times in the last 30 days compared to 563,671 downloads of `rxdb` ([npm trends](https://npmtrends.com/cbl-reactnative-vs-rxdb)). Most Couchbase Lite installs happen through the native iOS, Android and .NET SDKs, so these numbers say nothing about the product's total install base. But they do describe the JavaScript ecosystem around it, and that ecosystem decides how many code examples, blog posts and answered questions exist for the stack you build on.
 
 ## How RxDB Approaches the Same Problems
 

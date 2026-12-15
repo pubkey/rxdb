@@ -227,11 +227,11 @@ const foundDocuments = await myDatabase.todos.find({
 
 ### Update a Document
 
-In the first found document, set `done` to `true`:
+In the first found document, set `done` to `true`. RxDocuments are immutable, so `patch()` returns the new state of the document:
 
 ```ts
 const firstDocument = foundDocuments[0];
-await firstDocument.patch({
+const updatedDocument = await firstDocument.patch({
     done: true
 });
 ```
@@ -241,7 +241,7 @@ await firstDocument.patch({
 Delete the document so that it can no longer be found in queries:
 
 ```ts
-await firstDocument.remove();
+await updatedDocument.remove();
 ```
 
 ### Observe a Query
@@ -363,6 +363,7 @@ Explore all [replication plugins](/replication.html), including advanced conflic
 
 You are now ready to dive deeper into RxDB. 
 - Start reading the full documentation [here](./install.md).
+- Build a complete app with its own sync server in the step by step guide [How to Build a Local-First App with Sync](./articles/how-to-build-local-first-app.md).
 - There is a full implementation of the [quickstart guide](https://github.com/pubkey/rxdb-quickstart) so you can clone that repository and play with the code.
 - For frameworks and runtimes like Angular, React Native and others, check out the list of [example implementations](https://github.com/pubkey/rxdb/tree/master/examples).
 - Also please continue reading the documentation, join the community on our [Discord chat](/chat/), and star the [GitHub repo](https://github.com/pubkey/rxdb).

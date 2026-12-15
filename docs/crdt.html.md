@@ -1,6 +1,6 @@
-# CRDT - Conflict-free replicated data type Database
+# CRDT - Conflict-free Replicated Data Types in RxDB
 
-> Learn how RxDB's CRDT Plugin resolves document conflicts automatically in distributed systems, ensuring seamless merges and consistent data.
+> A CRDT (conflict-free replicated data type) is a data structure that several devices can change independently and merge without conflicts. Learn how the RxDB CRDT plugin stores CRDT operations in documents.
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {CenteredImage} from '@site/src/components/centered-image';
@@ -8,6 +8,8 @@ import {DocsAnimation} from '@site/src/components/docs-animation';
 import {CrdtMerge} from '@site/src/components/animations/crdt-merge';
 
 # RxDB CRDT Plugin
+
+A **CRDT** (conflict-free replicated data type) is a data structure that can be changed on several devices independently, also while they are offline, and that can be merged afterwards into the same state on all devices without a conflict that someone has to resolve. The RxDB CRDT plugin brings this to the documents of an [RxDB](./) database.
 
 Whenever there are multiple instances in a distributed system, data writes can cause conflicts. Two different clients could do a write to the same document at the same time or while they are both offline. When the clients replicate the document state with the server, a conflict emerges that must be resolved by the system.
 

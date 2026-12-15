@@ -1,4 +1,4 @@
-# IndexedDB Tutorial - How to Use the Browser Database API With Examples
+# IndexedDB Tutorial - The Browser Database API With Examples
 
 > IndexedDB tutorial with examples you can paste into the browser console. Open a database, create indexes, read and write records, and learn the limits.
 

@@ -1,4 +1,4 @@
-# React Storage - How to Store Data in localStorage, IndexedDB, and RxDB
+# React Storage - localStorage, IndexedDB, and RxDB Compared
 
 > How to store data in a React app. A useLocalStorage hook with useSyncExternalStore, the limits of localStorage, when to move to IndexedDB, and how RxDB adds queries, live updates, encryption, and sync.
 
@@ -170,7 +170,8 @@ export async function getDatabase() {
     }
   });
 
-  await db.todos.insert({ id: 'todo1', name: 'Learn RxDB', done: false });
+  // upsert and not insert, because the document is still there after a reload
+  await db.todos.upsert({ id: 'todo1', name: 'Learn RxDB', done: false });
 
   return db;
 }
@@ -306,9 +307,9 @@ The [Sync Engine](../replication.md) of RxDB replicates a collection with a back
 - **State of one tab that should end with the tab:** sessionStorage, which has the same API.
 - **The session of a logged-in user:** a cookie with the `HttpOnly` flag, set by the server.
 - **Data from the server that is only cached:** a fetching library with a cache, for example TanStack Query.
-- **Application data that is queried, has to work offline, or is synced:** a local database like RxDB on top of IndexedDB or OPFS.
+- **Application data that is queried, has to work offline, or is synced:** a [local database](./local-database.md) like RxDB on top of IndexedDB or OPFS.
 
-A comparison of the browser storage APIs with measured read and write times is in [LocalStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md).
+A comparison of the [browser storage](./browser-storage.md) APIs with measured read and write times is in [LocalStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md).
 
 ## FAQ
 

@@ -1,4 +1,4 @@
-# RxDB as a Meteor Alternative - Offline-First Without Framework Lock-In
+# RxDB as a Meteor Alternative Without Framework Lock-In
 
 > Compare RxDB and Meteor for local-first JavaScript applications. Learn why RxDB is a strong alternative for offline-first, reactive, framework-agnostic database needs.
 
@@ -155,7 +155,7 @@ import { useRxData } from 'rxdb-hooks';
 
 function TodoList() {
     const { result: todos, isFetching } = useRxData('todos', collection =>
-        collection.find().sort({ dueAt: 'asc' })
+        collection.find({ sort: [{ dueAt: 'asc' }] })
     );
 
     if (isFetching) return <p>Loading...</p>;
@@ -174,8 +174,7 @@ function TodoList() {
 
 ```ts
 const subscription = myDatabase.todos
-    .find()
-    .sort({ dueAt: 'asc' })
+    .find({ sort: [{ dueAt: 'asc' }] })
     .$
     .subscribe(todos => {
         renderTodos(todos);
@@ -253,8 +252,10 @@ RxDB's reactive system is built on [RxJS](https://rxjs.dev), which is one of the
 ```ts
 // Subscribe to all todos assigned to a specific person
 const aliceTodos$ = myDatabase.todos
-    .find({ selector: { 'assignee.name': 'Alice' } })
-    .sort({ dueAt: 'asc' })
+    .find({
+        selector: { 'assignee.name': 'Alice' },
+        sort: [{ dueAt: 'asc' }]
+    })
     .$;
 
 aliceTodos$.subscribe(todos => {
@@ -317,7 +318,7 @@ const myDatabase = await createRxDatabase({
     name: 'myapp',
     storage: getRxStorageSharedWorker({
         // path to the file copied from node_modules/rxdb-premium/dist/workers
-        workerInput: '/indexeddb.shared-worker.js'
+        workerInput: '/indexeddb.worker.js'
     })
 });
 ```
@@ -411,7 +412,7 @@ await myDatabase.todos.insert({
 });
 
 // Subscribe to all todos reactively
-myDatabase.todos.find().sort({ dueAt: 'asc' }).$.subscribe(todos => {
+myDatabase.todos.find({ sort: [{ dueAt: 'asc' }] }).$.subscribe(todos => {
     console.log('Current todos:', todos.map(t => t.name));
 });
 ```

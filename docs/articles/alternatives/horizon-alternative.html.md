@@ -1,4 +1,4 @@
-# RxDB as a Horizon Alternative - Offline-First, Client-Side Reactive Database
+# RxDB as a Horizon Alternative - Offline-First and Reactive
 
 > Compare RxDB and Horizon (RethinkDB's client library) for realtime JavaScript applications. Learn why RxDB is a strong alternative with true offline-first support, client-side reactive queries, flexible backends, and active long-term maintenance.
 
@@ -118,7 +118,7 @@ Horizon required a specific project structure, a specific server process (`hz se
 
 ---
 
-The numbers reflect this. As of July 30, 2026, [Horizon](https://github.com/rethinkdb/horizon) has 6,735 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296, and the `@horizon/client` package was downloaded 513 times on npm in the last 30 days compared to 270,494 downloads of `rxdb` ([npm trends](https://npmtrends.com/@horizon/client-vs-rxdb)). The last commit to the [Horizon repository](https://github.com/rethinkdb/horizon) was in January 2021, .
+The numbers reflect this. As of December 10, 2026, [Horizon](https://github.com/rethinkdb/horizon) has 6,738 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449, and the `@horizon/client` package was downloaded 1,174 times on npm in the last 30 days compared to 563,671 downloads of `rxdb` ([npm trends](https://npmtrends.com/@horizon/client-vs-rxdb)). The last commit to the [Horizon repository](https://github.com/rethinkdb/horizon) was in January 2021, .
 
 ## How RxDB Covers the Same Ground (and More)
 
@@ -192,7 +192,7 @@ const db = await createRxDatabase({
     name: 'myapp',
     storage: getRxStorageSharedWorker({
         // path to the file copied from node_modules/rxdb-premium/dist/workers
-        workerInput: '/indexeddb.shared-worker.js'
+        workerInput: '/indexeddb.worker.js'
     })
 });
 ```

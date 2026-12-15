@@ -246,7 +246,7 @@ Appwrite natively provides robust WebSocket subscriptions allowing clients to re
 
 ---
 
-## RxDB's CouchDB Replication Plugin
+## CouchDB Replication - Sync RxDB with a CouchDB Server
 
 import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
@@ -635,7 +635,7 @@ Keep in mind that you can not use inequality operators `(<, <=, !=, not-in, >, o
 
 ---
 
-## Google Drive Sync
+## Google Drive Sync - Replicate RxDB with the Google Drive API
 
 import {Steps} from '@site/src/components/steps';
 import {BetaBlock} from '@site/src/components/beta-block';
@@ -710,6 +710,8 @@ To achieve real-time updates, this plugin uses **WebRTC** to signal changes betw
 2.  Other devices detect these files, read the WebRTC connection data, and establish a direct P2P connection with each other.
 3.  When a device makes a write, it sends a "RESYNC" signal via WebRTC to all connected peers to notify them about the change.
 
+Each device deletes the signal files that are older than one day when it starts the signaling, so the `signaling` folder does not grow forever.
+
 The signaling and the WebRTC connections are closed on [`pause()`](./rx-replication-state.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
 
 #### Polyfill for Node.js
@@ -741,7 +743,7 @@ const replicationState = await replicateGoogleDrive({
     - It creates subfolders `docs` (for data) and `signaling` (for WebRTC).
 - **space** `'drive' | 'appDataFolder'` (optional): Defaults to `'drive'`. See the section below.
 - **apiEndpoint** `string` (optional): Defaults to `https://www.googleapis.com`. Useful for mocking or proxies.
-- **transactionTimeout** `number` (optional): Default `10000` (10s). The plugin uses a `transaction` file in Drive to ensure data integrity during writes. This is the timeout after which a lock is considered stale.
+- **transactionTimeout** `number` (optional): Default `60000` (60s). The plugin uses a `transaction` file in Drive to ensure data integrity during writes. This is the timeout after which a lock is considered stale.
 
 #### Using the appDataFolder
 
@@ -1395,6 +1397,8 @@ In this tutorial we will implement a HTTP replication between an RxDB client and
 
 To create a compatible server for replication, we will start a server and implement the correct HTTP routes and replication handlers. We need a push-handler, a pull-handler and for the ongoing changes `pull.stream` we use **Server-Sent Events**.
 
+For a complete todo app that is built on such endpoints, with offline writes and conflict handling, read the guide [How to Build a Local-First App with Sync](./articles/how-to-build-local-first-app.md).
+
 ### Setup
 
 #### Start the Replication on the RxDB Client
@@ -1466,6 +1470,9 @@ app.get('/pull', async (req, res) => {
                     id: { $gt: id }
                 }
             ]
+        }, {
+            // the _id field of MongoDB is not part of the RxDB schema
+            projection: { _id: 0 }
         })
         .sort({updatedAt: 1, id: 1})
         .limit(parseInt(req.query.limit, 10)).toArray();
@@ -1535,7 +1542,8 @@ app.post('/push', async (req, res) => {
     for(const changeRow of changeRows){
         const realMasterState =
             await mongoCollection.findOne(
-                {id: changeRow.newDocumentState.id}
+                {id: changeRow.newDocumentState.id},
+                { projection: { _id: 0 } }
             );
         if(
             realMasterState && !changeRow.assumedMasterState ||
@@ -1820,6 +1828,8 @@ To achieve real-time updates, this plugin uses **WebRTC** to signal changes betw
 2.  Other devices detect these files, read the WebRTC connection data, and establish a direct P2P connection with each other.
 3.  When a device makes a write, it sends a "RESYNC" signal via WebRTC to all connected peers to notify them about the change.
 
+Each device deletes the signal files that are older than one day when it starts the signaling, so the `signaling` folder does not grow forever.
+
 The signaling and the WebRTC connections are closed on [`pause()`](./rx-replication-state.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
 
 #### Polyfill for Node.js
@@ -1847,8 +1857,9 @@ const replicationState = await replicateMicrosoftOneDrive({
     - The plugin will ensure this folder exists.
     - It must **not** be the root folder.
     - It creates subfolders `docs` (for data) and `signaling` (for WebRTC).
-- **apiEndpoint** `string` (optional): Defaults to `https://graph.microsoft.com/v1.0/me/drive`. Useful for mocking or proxies.
-- **transactionTimeout** `number` (optional): Default `10000` (10s). The plugin uses a `transaction.json` file in OneDrive to ensure data integrity during writes. This is the timeout after which a lock is considered stale.
+- **apiEndpoint** `string` (optional): Defaults to `https://graph.microsoft.com/v1.0`. Useful for mocking or proxies.
+- **driveId** `string` (optional): Defaults to `me/drive`. The drive path that is appended to the `apiEndpoint`, so the requests go to `https://graph.microsoft.com/v1.0/me/drive` by default.
+- **transactionTimeout** `number` (optional): Default `60000` (60s). The plugin uses a `transaction.json` file in OneDrive to ensure data integrity during writes. This is the timeout after which a lock is considered stale.
 
 #### pull & push
 
@@ -2352,7 +2363,7 @@ const replicationState = await replicateServer({
 
 ---
 
-## Supabase Replication Plugin for RxDB - Real-Time, Offline-First Sync
+## Supabase Replication Plugin for RxDB - Offline-First Sync
 
 import {Tabs} from '@site/src/components/tabs';
 import {Steps} from '@site/src/components/steps';
@@ -2612,7 +2623,7 @@ import {P2pReplicationMesh} from '@site/src/components/animations/p2p-replicatio
 
 ## P2P WebRTC Replication with RxDB
 
-WebRTC P2P data connections are revolutionizing real-time web and mobile development by **eliminating central servers** in scenarios where clients can communicate directly. With the **RxDB** [Sync Engine](./replication.md), you can sync your local database state across multiple browsers or devices via **WebRTC P2P (Peer-to-Peer)** connections, ensuring scalable, secure, and **low-latency** data flows without traditional server bottlenecks.
+WebRTC P2P data connections are revolutionizing real-time web and mobile development by **eliminating central servers** in scenarios where clients can communicate directly. With the **RxDB** [Sync Engine](./replication.md), you can sync your [local database](./articles/local-database.md) state across multiple browsers or devices via **WebRTC P2P (Peer-to-Peer)** connections, ensuring scalable, secure, and **low-latency** data flows without traditional server bottlenecks.
 
 ### What is WebRTC?
 
@@ -3246,8 +3257,7 @@ Instead of writing the handlers yourself, you can also use one of the replicatio
 
 For better performance, the replication runs only in one instance when RxDB is used in multiple browser tabs or Node.js processes.
 By setting `waitForLeadership: false` you can enforce that each tab runs its own replication cycles.
-If used in a multi instance setting, so when at database creation `multiInstance: false` was not set,
-you need to import the [leader election plugin](./leader-election.md) so that RxDB can know how many instances exist and which browser tab should run the replication.
+In a multi instance setting, so when at database creation `multiInstance: false` was not set, RxDB uses the [leader election plugin](./leader-election.md) to decide which browser tab runs the replication. `replicateRxCollection()` adds that plugin by itself, so you do not have to import it.
 
 ### Security
 

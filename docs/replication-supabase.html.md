@@ -1,4 +1,4 @@
-# Supabase Replication Plugin for RxDB - Real-Time, Offline-First Sync
+# Supabase Replication Plugin for RxDB - Offline-First Sync
 
 > Build real-time, offline-capable apps with RxDB + Supabase. Push/pull changes via PostgREST, stream updates with Realtime, and keep data in sync across devices.
 

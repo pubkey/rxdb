@@ -1,11 +1,11 @@
-# RxDB as an InstantDB Alternative After the Instant Cloud Shutdown
+# RxDB as an InstantDB Alternative After the Cloud Shutdown
 
 > Instant Cloud shuts down on August 31, 2027. Compare RxDB and InstantDB and learn how to move a local-first app to a backend you control.
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 
-
+# RxDB as an InstantDB Alternative After the Instant Cloud Shutdown
 
 [InstantDB](https://www.instantdb.com/) made realtime, collaborative apps easy to start: a client SDK with optimistic updates, a Datalog-style query language, and a hosted sync service that just worked. Now that Instant Cloud is closing, many teams are looking for an **InstantDB alternative** and have a deadline to meet.
 
@@ -72,7 +72,7 @@ The InstantDB client picks its own persistence layer. RxDB exposes an [RxStorage
 
 InstantDB resolves write conflicts internally. You get optimistic updates and rollback, but the resolution policy is mostly fixed. RxDB lets you write a [custom conflict handler](../../transactions-conflicts-revisions.md) per collection, or use [CRDTs](../../crdt.md) when you need automatic merging.
 
-As of October 27, 2026, [InstantDB](https://github.com/instantdb/instant) has about 10,600 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,416.
+As of December 10, 2026, [InstantDB](https://github.com/instantdb/instant) has 10,584 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449.
 
 ## Why Teams Pick RxDB Instead
 

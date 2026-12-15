@@ -1,11 +1,11 @@
-# RxDB as an Apollo Client Alternative for Truly Offline-First Apps
+# RxDB as an Apollo Client Alternative for Offline-First Apps
 
 > Compare Apollo Client with RxDB for offline-first apps. Learn why a local database with GraphQL replication beats cache persistence for reliable sync.
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 
-
+# RxDB as an Apollo Client Alternative for Truly Offline-First Apps
 
 The Apollo GraphQL platform is built to move data between a server and UI applications over GraphQL endpoints. It ships with GraphQL clients for several languages, server libraries to build endpoints, and tools for federation and observability. Apollo Client offers caching features that can persist data for offline reads, but caching alone does not make an application fully usable when the user is offline. Teams that start with Apollo Client and try to push the cache into an [offline-first](../../offline-first.md) architecture often hit a wall, because the cache is a transport optimization, not a database.
 
@@ -70,7 +70,7 @@ Apollo's cache can grow without bound, and garbage collection through `cache.gc(
 
 RxDB documents stay in storage until you delete them. Storage size is bounded by the underlying engine (IndexedDB, OPFS, SQLite) rather than by query reachability.
 
-Both projects are under active development. As of July 30, 2026, [Apollo Client](https://github.com/apollographql/apollo-client) has 19,808 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296.
+Both projects are under active development. As of December 10, 2026, [Apollo Client](https://github.com/apollographql/apollo-client) has 19,785 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449.
 
 ## What RxDB Brings to the Table
 

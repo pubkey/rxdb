@@ -2,6 +2,7 @@
 
 > Experience a powerful JSON database with RxDB, built for JavaScript. Store, sync, and compress your data seamlessly across web and mobile apps.
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import { PerformanceChart } from '@site/src/components/performance-chart';
 import { PERFORMANCE_DATA_BROWSER, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
 import {CenteredImage} from '@site/src/components/centered-image';
@@ -94,6 +95,16 @@ For mobile app developers working with React Native, RxDB offers a convenient so
 
 ## Using SQLite as a JSON Database
 In some cases, you might want to use SQLite as a backend storage solution for your JSON data. RxDB can be configured [to work with SQLite](../rx-storage-sqlite.md), providing the benefits of both a relational database system and JSON document storage. This hybrid approach can be advantageous when dealing with complex data relationships while retaining the flexibility of JSON data representation.
+
+## FAQ
+
+A JSON database stores each record as a JSON document instead of as a row in a table. A document can contain nested objects and arrays, and documents are found by queries on their fields. MongoDB and CouchDB are JSON databases on the server. RxDB is a JSON database that runs on the client.
+
+For small data with a single process, yes. Each write has to rewrite the whole file, there are no indexes, and two writes at the same time can overwrite each other. A JSON database keeps the document format and adds indexes, queries, and safe writes.
+
+A SQL database stores rows in tables with fixed columns and joins the tables in queries. A JSON database stores whole documents and reads them without joins. Many SQL databases also have JSON columns, for example the JSONB type of PostgreSQL. The article about [JSON-based databases](./json-based-database.md) compares the approaches.
+
+It depends on where the data lives. On a server, MongoDB and CouchDB are common. In the browser, in Node.js, and in React Native, RxDB stores JSON documents locally, validates them against a [JSON schema](../rx-schema.md), and can [sync](../replication.md) them with a backend.
 
 ## Follow Up
 To further explore RxDB and get started with using it in your frontend applications, consider the following resources:

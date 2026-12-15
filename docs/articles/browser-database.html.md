@@ -2,6 +2,7 @@
 
 > Find out why RxDB is the go-to solution for browser databases. See how it boosts performance, simplifies replication, and powers real-time UIs.
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {CenteredImage} from '@site/src/components/centered-image';
 
 # RxDB: The benefits of Browser Databases
@@ -103,6 +104,16 @@ RxDB offers a flexible storage layer, enabling code reuse across different platf
 
 ### Replication Algorithm for compatibility with any backend
 RxDB incorporates a [Replication Algorithm](../replication.md) that is open-source and can be made compatible with various backend systems. This compatibility allows seamless data synchronization with different backend architectures, such as own servers, [Firebase](../replication-firestore.md), [CouchDB](../replication-couchdb.md), [NATS](../replication-nats.md) or [WebSocket](../replication-websocket.md).
+
+## FAQ
+
+A browser database stores data inside the web browser on the device of the user, instead of on a server. The data stays available after a page reload and without a network connection. The browser offers [localStorage, IndexedDB, and the Origin Private File System](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md) as storage APIs, and a database like [RxDB](https://rxdb.info/) adds queries, indexes, and [replication](../replication.md) on top of them.
+
+Browsers ship IndexedDB as their only built-in database. WebSQL was removed from Chrome and was never a web standard. Libraries add more options on top: RxDB and Dexie.js build on IndexedDB, and SQLite runs in the browser when it is compiled to WebAssembly. The [RxStorage overview](../rx-storage.md) lists the browser storages that RxDB supports.
+
+Yes, as a WebAssembly build. The browser has to download the WebAssembly file before the first query can run, and SQLite has no built-in way to observe a query or to sync with a server. A JavaScript database that uses the native browser storage does not need the extra download.
+
+The limit depends on the browser and on the free disk space of the device. It is far above the 5 MB of localStorage. The article about the [IndexedDB storage limit](./indexeddb-max-storage-limit.md) lists the limits per browser and shows how to read the quota with `navigator.storage.estimate()`.
 
 ## Follow Up
 To explore more about RxDB and leverage its capabilities for browser database development, check out the following resources:

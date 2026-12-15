@@ -1,4 +1,4 @@
-# Electron Database - Storage adapters for SQLite, Filesystem and In-Memory
+# Electron Database - SQLite, Filesystem and In-Memory Storage
 
 > Harness the database power of SQLite, Filesystem, and in-memory storage in Electron with RxDB. Build fast, offline-first apps that sync in real time.
 

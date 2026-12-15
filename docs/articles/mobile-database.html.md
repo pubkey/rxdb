@@ -1,55 +1,144 @@
-# Real-Time & Offline - RxDB for Mobile Apps
+# Mobile Database - How to Pick a Database for a Mobile App
 
-> Explore RxDB as your reliable mobile database. Enjoy offline-first capabilities, real-time sync, and seamless integration for hybrid app development.
+> A mobile database stores the data of an app on the phone. Compare SQLite, Room, Core Data, Realm, Firestore, WatermelonDB, PowerSync and RxDB by platform, data model, offline support and sync.
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 
 # Mobile Database - RxDB as Database for Mobile Applications
 
-In today's digital landscape, mobile applications have become an integral part of our lives. From social media platforms to e-commerce solutions, mobile apps have transformed the way we interact with digital services. At the heart of any mobile app lies the database, a critical component responsible for storing, retrieving, and managing data efficiently. In this article, we will delve into the world of mobile databases, exploring their significance, challenges, and the emergence of [RxDB](https://rxdb.info/) as a powerful database solution for hybrid app development in frameworks like React Native and Capacitor.
+A mobile database is a database that runs inside of a mobile app and stores its data on the device. The app reads and writes that data without a network request, so it starts fast and keeps working when the phone has no connection. Most mobile databases are [local databases](./local-database.md) that are embedded into the app, and some of them also sync the data with a backend.
 
-## Understanding Mobile Databases
+Which one fits depends on three questions: which framework the app is built with, if the data has to work offline, and if it has to sync with a server.
 
-Mobile databases are specialized software systems designed to handle data storage and management for mobile applications. These databases are optimized for the unique requirements of mobile environments, which often include limited device resources, fluctuations in network connectivity, and the need for offline functionality.
+## Mobile Database Options
 
-There are various types of mobile databases available, each with its own strengths and use cases. [Local databases](./local-database.md), such as [SQLite](../rx-storage-sqlite.md) and Realm, reside directly on the user's device, providing offline capabilities and faster data access. Cloud-based databases, like [Firebase Realtime Database](./realtime-database.md) and Amazon DynamoDB, rely on remote servers to store and retrieve data, enabling synchronization across multiple devices. Hybrid databases, as the name suggests, combine the benefits of both local and cloud-based approaches, offering a balance between offline functionality and data synchronization.
+| Database | Platforms | Data model | Works offline | Sync with a backend |
+| --- | --- | --- | --- | --- |
+| **SQLite** | All | Relational (SQL) | Yes | Not included |
+| **Room** | Android (Kotlin, Java) | Relational, on top of SQLite | Yes | Not included |
+| **Core Data, SwiftData** | iOS, macOS (Swift) | Object graph | Yes | Only with iCloud |
+| **Realm** | iOS, Android, React Native, Flutter | Objects | Yes | Removed in September 2025 |
+| **WatermelonDB** | React Native | Relational, on top of SQLite | Yes | Client protocol, you build the backend |
+| **Firestore** | iOS, Android, Web, Flutter, React Native | Documents | As a cache | Only with Firebase |
+| **PowerSync** | React Native, Flutter, Web, Kotlin, Swift | Relational, on top of SQLite | Yes | Hosted service for Postgres and MongoDB |
+| **RxDB** | React Native, Expo, Capacitor, Ionic, Web | JSON documents | Yes | Built in, with any backend |
 
-## Introducing RxDB: A Paradigm Shift in Mobile Database Solutions
+Notes on the rows, with sources checked on December 10, 2026:
 
-[RxDB](https://rxdb.info/), also known as Reactive Database, has emerged as a game-changer in the realm of mobile databases. Built on top of popular web technologies like JavaScript, TypeScript, and RxJS (Reactive Extensions for JavaScript), RxDB provides an elegant solution for seamless offline-first capabilities and real-time data synchronization in mobile applications.
+- **SQLite** is the engine below most of the other rows. Its authors estimate that ["there are over one trillion (1e12) SQLite databases in active use"](https://www.sqlite.org/mostdeployed.html). It is a library and not a service. It has no sync and does not tell the UI when data has changed.
+- **Realm** is still available as an on-device database, but MongoDB deprecated the Atlas Device SDKs in September 2024 and removed Device Sync on September 30, 2025 ([deprecation notice](https://www.mongodb.com/docs/atlas/app-services/sync/device-sync-deprecation/)). See the [Realm alternative](./alternatives/mongodb-realm-alternative.md) page.
+- **WatermelonDB** says about its sync that it "is only a local database" and that "you need to bring your own backend" ([sync docs](https://watermelondb.dev/docs/Sync/Intro)).
+- **Firestore** keeps an offline cache with a default size of 100 MB on mobile and resolves conflicts with "last write wins" ([offline data docs](https://firebase.google.com/docs/firestore/manage-data/enable-offline)). The cloud is the source of truth.
+- **PowerSync** pairs a local SQLite database with a sync service for Postgres and MongoDB ([overview](https://docs.powersync.com/intro/powersync-overview)).
 
-Benefits of RxDB for Hybrid App Development
+## How to Pick a Mobile Database
 
-1. Offline-First Approach: One of the major advantages of RxDB is its ability to work in an offline mode. It allows mobile applications to store and access data locally, ensuring uninterrupted functionality even when the network connection is weak or unavailable. The database automatically syncs the data with the server once the connection is reestablished, guaranteeing data consistency.
+### By Framework
 
-2. [Real-Time Data Synchronization](../replication.md): RxDB leverages the power of real-time data synchronization, making it an excellent choice for applications that require collaborative features or live updates. It uses the concept of change streams to detect modifications made to the database and instantly propagates those changes across connected devices. This real-time synchronization enables seamless collaboration and enhances user experience.
+- **Native Android** (Kotlin): Room, or SQLite directly.
+- **Native iOS** (Swift): SwiftData or Core Data, or SQLite through a wrapper.
+- **React Native and Expo**: SQLite libraries, WatermelonDB, or RxDB. The [React Native database](../react-native-database.md) and [Expo database](./expo-database.md) guides compare them in detail.
+- **Capacitor and Ionic**: SQLite plugins or RxDB. See the [Capacitor database](../capacitor-database.md) and [Ionic database](./ionic-database.md) guides.
+- **Flutter**: `sqflite`, Drift, or ObjectBox. RxDB runs in Flutter only through a JavaScript runtime, as shown in the [Flutter database](./flutter-database.md) article.
 
-3. Reactive Programming Paradigm: RxDB embraces the principles of reactive programming, which simplifies the development process by handling asynchronous events and data streams. By leveraging RxJS observables, developers can write concise, declarative code that reacts to changes in data, ensuring a highly responsive user experience. The reactive programming paradigm enhances code maintainability, scalability, and testability.
+### By What the App Does With Its Data
 
-4. Easy Integration with Hybrid App Frameworks: RxDB seamlessly integrates with popular hybrid app development frameworks like [React Native](../react-native-database.md) and [Capacitor](../capacitor-database.md). This compatibility allows developers to leverage the existing ecosystem and tools of these frameworks, making the transition to RxDB smoother and more efficient. By utilizing RxDB within these frameworks, developers can harness the power of a robust database solution without sacrificing the advantages of hybrid app development.
+| Your data | Good fit |
+| --- | --- |
+| Settings, flags, a login token | A key-value store. The keychain or keystore for secrets. |
+| Relational data that stays on one device | SQLite, Room, or Core Data |
+| Data that is shown while online and only cached | The SDK of your backend, like Firestore or Supabase |
+| Documents that must work offline and sync with your own backend | RxDB |
+| An existing Postgres backend and a wish for a managed sync service | PowerSync |
 
-5. Cross-Platform Support: RxDB enables developers to build cross-platform mobile applications that run seamlessly on both iOS and Android devices. This versatility eliminates the need for separate database implementations for different platforms, saving development time and effort. With RxDB, developers can focus on building a unified codebase and delivering a consistent user experience across platforms.
+## What Makes Mobile Different
 
-## Use Cases for RxDB in Hybrid App Development
+A database on a phone works under conditions that a server database does not have:
 
-1. [Offline-First Applications](../offline-first.md): [RxDB](https://rxdb.info/) is an ideal choice for applications that heavily rely on offline functionality. Whether it's a note-taking app, a task manager, or a survey application, RxDB ensures that users can continue working even when connectivity is compromised. The seamless synchronization capabilities of RxDB ensure that changes made offline are automatically propagated once the device reconnects to the internet.
+- **The network comes and goes.** A mobile app that sends each read to a server shows spinners in trains, elevators, and basements. With a local database the read is a function call. This is the idea of [offline-first](../offline-first.md) apps.
+- **Storage can be taken away.** In a mobile browser, storage is a quota that the browser can evict. Safari on iOS deletes script-written data after seven days without interaction with the site ([details](./indexeddb-max-storage-limit.md#is-there-a-time-limit-for-data-stored-in-indexeddb)). A native or hybrid app that stores its data in SQLite or in the file system of the app does not have this problem.
+- **The app is killed at any time.** The operating system stops apps in the background. Writes have to be durable when they return, and a sync has to resume from a checkpoint.
+- **Schema changes run on each device.** There is no single database to migrate. Each installed app migrates its own data when the user updates, and old versions stay in use for months.
+- **The same user has several devices.** When two devices change the same data while offline, the sync has to [resolve the conflict](../transactions-conflicts-revisions.md).
 
-2. Real-Time Collaboration: Applications that require real-time collaboration, such as messaging platforms or collaborative editing tools, can greatly benefit from RxDB. The real-time synchronization capabilities enable multiple users to work on the same data simultaneously, ensuring that everyone sees the latest updates in real-time.
+## RxDB as a Mobile Database
 
-3. Data-Intensive Applications: RxDB's performance and scalability make it suitable for data-intensive applications that handle large datasets or complex data structures. Whether it's a media-rich app, a data visualization tool, or an analytics platform, RxDB can handle the heavy lifting and provide a smooth user experience.
+[RxDB](/) is a local database for JavaScript apps. On mobile it runs in React Native, Expo, Capacitor, and Ionic apps, and the same code runs in the browser and in [Electron](../electron-database.md). It stores JSON documents in a [storage](../rx-storage.md) that you pick per platform, which on mobile is [SQLite](../rx-storage-sqlite.md) or the [Expo file system](../rx-storage-filesystem-expo.md).
 
-4. Cross-Platform Applications: Hybrid app frameworks like React Native and Capacitor have gained popularity due to their ability to build cross-platform applications. By utilizing RxDB within these frameworks, developers can create a unified codebase that runs seamlessly on both iOS and Android, significantly reducing development time and effort.
+```ts
+import { createRxDatabase } from 'rxdb/plugins/core';
+import {
+  getRxStorageSQLiteTrial,
+  getSQLiteBasicsExpoSQLiteAsync
+} from 'rxdb/plugins/storage-sqlite';
+import * as SQLite from 'expo-sqlite';
+
+const db = await createRxDatabase({
+  name: 'mobiledb',
+  storage: getRxStorageSQLiteTrial({
+    sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
+  })
+});
+
+await db.addCollections({
+  tasks: {
+    schema: {
+      version: 0,
+      primaryKey: 'id',
+      type: 'object',
+      properties: {
+        id: { type: 'string', maxLength: 100 },
+        title: { type: 'string' },
+        done: { type: 'boolean' }
+      },
+      required: ['id', 'title', 'done']
+    }
+  }
+});
+
+// the query emits again when a matching document changes
+db.tasks.find({ selector: { done: false } }).$.subscribe(openTasks => {
+  console.log('open tasks: ' + openTasks.length);
+});
+```
+
+What RxDB adds on top of the storage:
+
+- **Offline-first.** All reads and writes go to the local database. The app works without a connection.
+- **Sync with any backend.** The [Sync Engine](../replication.md) replicates with your own HTTP endpoints, GraphQL, CouchDB, Firestore, Supabase, or peer to peer over [WebRTC](../replication-webrtc.md). Changes that were made offline are pushed when the device is online again.
+- **Observable queries.** A [query](../rx-query.md) can be subscribed to, and the UI updates when its result changes, also when the change comes from the sync.
+- **Schema migrations.** When the schema changes, RxDB [migrates](../migration-schema.md) the stored documents on the device.
+- **Encryption.** The [encryption plugin](../encryption.md) encrypts the fields you mark in the schema before they are written to the disk.
+- **One codebase.** The same database code runs on iOS, Android, and the web.
+
+## When RxDB Is Not the Right Choice
+
+- **Native Swift or Kotlin apps.** RxDB is a JavaScript database. Use SwiftData, Core Data, or Room.
+- **Only settings.** A key-value store is enough.
+- **Heavy relational queries on the device.** RxDB is a document database. When the app needs joins over many tables, use SQLite directly.
+- **Free production storage on mobile.** The SQLite trial storage in the RxDB core is made for evaluation. The production storages for React Native and Capacitor are part of the paid [Premium Plugins](/premium/) .
 
 ## FAQ
 
-RxDB functions as the leading mobile database with built-in peer-to-peer networking support. You connect mobile applications directly to each other without requiring a central server. The [WebRTC replication](../replication-webrtc.md) plugin facilitates real-time data synchronization between devices using local networks or the internet. This peer-to-peer architecture reduces server costs and guarantees data availability during backend outages.
+A mobile database is a database that is embedded into a mobile app and stores the data on the device. The app reads and writes without a network request. Examples are SQLite, Room, Core Data, Realm, and RxDB.
 
-RxDB stands out as the premier real-time database platform for mobile applications. You build highly responsive mobile applications featuring observable query implementations. RxDB updates your application interface automatically whenever underlying local data changes. The replication protocol continuously synchronizes these changes between your mobile clients and backend servers. You create collaborative applications where multiple users interact with real-time data effortlessly.
+SQLite. It ships with Android and iOS, and its authors estimate that there are over one trillion SQLite databases in active use. Room, Core Data, WatermelonDB, and PowerSync store their data in SQLite, and RxDB uses it as a storage in mobile apps.
 
-For hybrid and React Native applications, the best solutions are embedded local-first NoSQL databases that bridge across pure JavaScript threads and native mobile storage cleanly. While SQLite and Realm offer strong native performance, they often require complex C++ bindings that complicate OTA (Over-The-Air) updates. **[RxDB](../rx-database.md)** bypasses this by operating entirely in JavaScript, providing full offline sync and [reactivity](../reactivity.md) while utilizing [Expo SQLite](../rx-storage-sqlite.md) natively under the hood for maximum I/O performance.
+It depends on the framework. In React Native, Expo, Capacitor, and Ionic apps, SQLite covers relational data on one device, and RxDB fits when documents have to work offline and sync with a backend. In Flutter apps, `sqflite`, Drift, and ObjectBox are the common choices. Apps that are online most of the time can use the SDK of their backend, like Firestore or Supabase.
 
-Mobile platforms enforce strict storage quotas on browser environments (like Safari on iOS) and often silently evict IndexedDB or LocalStorage data when the OS demands space. For reliable data synchronization on mobile, you must use native storage adapters (like SQLite plugins for Capacitor or React Native) which bypass these volatile browser quotas entirely, ensuring your offline-first [Replication](../replication.md) queue is never arbitrarily wiped by the operating system.
+The options are SQLite libraries like `expo-sqlite` and `op-sqlite` for relational data without sync, WatermelonDB when you build the sync backend yourself, PowerSync when you have Postgres and want a hosted sync service, and [RxDB](/) when you want offline documents, [observable queries](../reactivity.md), and a sync with your own backend. The [React Native database](../react-native-database.md) guide compares them in a table.
 
-## Conclusion
+RxDB has a [WebRTC replication](../replication-webrtc.md) plugin that syncs devices directly with each other. It needs a signaling server to connect the peers and no server that stores the data. Ditto syncs native apps device to device over Bluetooth and local networks and is covered on the [alternatives](../alternatives.md) page.
 
-Mobile databases play a vital role in the performance and functionality of mobile applications. RxDB, with its offline-first approach, real-time data synchronization, and seamless integration with hybrid app development frameworks like React Native and Capacitor, offers a robust solution for managing data in mobile apps. By leveraging the power of reactive programming, RxDB empowers developers to build highly responsive, scalable, and cross-platform applications that deliver an exceptional user experience. With its versatility and ease of use, RxDB is undoubtedly a database solution worth considering for hybrid app development. Embrace the power of RxDB and unlock the full potential of your mobile applications.
+There are two kinds. Cloud databases like Firestore and Supabase push changes from the server to the app while it is online. Local databases with sync, like RxDB, write to the device first, update the UI through observable queries, and replicate in the background, so the app is realtime and also works offline. See [realtime database](./realtime-database.md).
+
+In mobile browsers, storage is a quota and the browser can evict IndexedDB data, so a synced dataset can disappear. Native and hybrid apps avoid this by storing the data in SQLite or in the file system of the app. In both cases, sync only the data that the user needs, because the first sync of a large dataset takes time and battery on a phone.
+
+## Follow Up
+
+- Guides per framework: [React Native](../react-native-database.md), [Expo](./expo-database.md), [Capacitor](../capacitor-database.md), [Ionic](./ionic-database.md), [Flutter](./flutter-database.md).
+- Compare the storage options in [React Native Storage](./react-native-storage.md).
+- Build an app step by step: [How to Build an Offline-First React Native App with Sync](./offline-first-react-native-app.md).
+- Learn how the [Sync Engine](../replication.md) works.
+- Start with the [RxDB Quickstart](../quickstart.md).
+- The source code is on [GitHub](/code/).

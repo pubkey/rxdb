@@ -57,7 +57,7 @@ IndexedDB [version 3.0](https://w3c.github.io/IndexedDB/) is in the workings whi
 
 ### What is OPFS
 
-**OPFS** stands for **Origin Private File System**. It is a browser storage API where each origin gets its own private file system. The files are stored on the disk of the device, but they are not visible to the user and no other website can access them. You open it with `navigator.storage.getDirectory()` and then create directories and files in it.
+**OPFS** stands for **Origin Private File System**. It is a [browser storage](./browser-storage.md) API where each origin gets its own private file system. The files are stored on the disk of the device, but they are not visible to the user and no other website can access them. You open it with `navigator.storage.getDirectory()` and then create directories and files in it.
 
 ```ts
 // Open the private file system of the current origin.
@@ -333,7 +333,7 @@ Use **Cookies** exclusively for small, server-readable session identifiers or au
 
 **OPFS (Origin Private File System)** is a file system API of the browser that gives each origin a private, sandboxed place to store files. [IndexedDB](../rx-storage-indexeddb.md) is a key-value object store with indexes, while OPFS only reads and writes bytes and has no indexes or queries. Written naively with one file per document, OPFS is slower than IndexedDB: in the [benchmarks of this article](#performance-comparison), reading 100 documents took 25.61 milliseconds with OPFS in a WebWorker and 4.99 milliseconds with IndexedDB. OPFS becomes fast when a database layer stores all data in a few files and keeps its own indexes, like the [OPFS RxStorage](../rx-storage-opfs.md) of RxDB does. You can compare the results in the [RxStorage performance comparison](../rx-storage-performance.md).
 
-**Deno** inherently supports the standard `localStorage` JavaScript API natively out of the box, allowing you to persist data across execution runs seamlessly. However, **Bun** does *not* support the `localStorage` API natively as of its recent versions. For Bun, you must either polyfill the API, utilize the `bun:sqlite` module, or use a comprehensive local database like **[RxDB](../rx-database.md)** to manage state.
+**Deno** inherently supports the standard `localStorage` JavaScript API natively out of the box, allowing you to persist data across execution runs seamlessly. However, **Bun** does *not* support the `localStorage` API natively as of its recent versions. For Bun, you must either polyfill the API, utilize the `bun:sqlite` module, or use a comprehensive [local database](./local-database.md) like **[RxDB](../rx-database.md)** to manage state.
 
 The **File System Access API** allows web applications to read and write directly to the user's local, native device filesystem (with their explicit permission). In contrast, **[LocalStorage](./localstorage.md)** and **[IndexedDB](../rx-storage-indexeddb.md)** are strictly managed by the browser and sandboxed within the application's origin, meaning users cannot easily access or modify those raw database files on their hard drive. This makes the File System Access API ideal for local-first document editors, but less optimal for high-speed, indexed database operations.
 

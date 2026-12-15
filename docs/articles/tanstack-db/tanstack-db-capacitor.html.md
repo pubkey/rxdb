@@ -172,7 +172,7 @@ No, not the full version. The production SQLite storage is part of the **[RxDB P
 
 Yes. The `rxdbCollectionOptions()` function targets the framework-independent `createCollection()` API, so it works with `@tanstack/angular-db`, `@tanstack/vue-db`, and the other official bindings. **[RxDB](../../rx-database.md)** itself is framework-agnostic as well.
 
-Yes. Swap the SQLite storage for the **[IndexedDB RxStorage](../../rx-storage-indexeddb.md)** or another browser storage and the rest of the code stays identical. See [Building an Offline PWA with TanStack DB and RxDB](./tanstack-db-pwa.md) for the browser setup.
+Yes. Swap the SQLite storage for the **[IndexedDB RxStorage](../../rx-storage-indexeddb.md)** or another [browser storage](../browser-storage.md) and the rest of the code stays identical. See [Building an Offline PWA with TanStack DB and RxDB](./tanstack-db-pwa.md) for the browser setup.
 
 ## Follow Up
 

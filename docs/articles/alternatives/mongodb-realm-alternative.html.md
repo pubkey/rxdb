@@ -1,4 +1,4 @@
-# RxDB as a MongoDB Realm Alternative After Atlas Device Sync Deprecation
+# RxDB as a MongoDB Realm Alternative After Device Sync Ended
 
 > Replace MongoDB Realm and Atlas Device SDK with RxDB, a JavaScript local-first database with offline support, reactive queries, and flexible replication.
 
@@ -6,7 +6,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
-
+# RxDB as a MongoDB Realm Alternative After Atlas Device Sync Deprecation
 
 Teams that built mobile and web applications on top of [MongoDB Realm](https://www.mongodb.com/docs/realm/) and the Atlas Device SDKs are now in a difficult position. In September 2024, MongoDB announced the deprecation of the Atlas Device SDKs and Atlas Device Sync, with end of life targeted for September 2025. Applications that still rely on Realm for client storage and bidirectional sync need a JavaScript friendly replacement that does not lock the project to a single cloud vendor and that will keep receiving updates well past 2025.
 
@@ -40,7 +40,7 @@ The deprecation is the most pressing reason to migrate, but Realm had structural
 - **License and vendor lock in**: While the SDKs are open source, the sync server and conflict resolution logic live inside MongoDB Atlas. Migrating away from Atlas meant rebuilding sync from scratch.
 - **Schema migrations**: Schema changes in Realm required writing imperative migration functions in every client release, with limited tooling for testing migrations against production data.
 
-The numbers reflect this. As of July 30, 2026, [the Realm JavaScript SDK](https://github.com/realm/realm-js) has 6,000 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296, and the `realm` package was downloaded 217,533 times on npm in the last 30 days compared to 270,494 downloads of `rxdb` ([npm trends](https://npmtrends.com/realm-vs-rxdb)).
+The numbers reflect this. As of December 10, 2026, [the Realm JavaScript SDK](https://github.com/realm/realm-js) has 5,996 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449, and the `realm` package was downloaded 248,427 times on npm in the last 30 days compared to 563,671 downloads of `rxdb` ([npm trends](https://npmtrends.com/realm-vs-rxdb)).
 
 ## RxDB advantages for former Realm users
 

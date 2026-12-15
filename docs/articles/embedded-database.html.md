@@ -2,6 +2,8 @@
 
 > Unleash the power of embedded databases with RxDB. Explore real-time replication, offline access, and reactive queries for modern JavaScript apps.
 
+import {Faq, FaqItem} from '@site/src/components/faq';
+
 # Using RxDB as an Embedded Database
 In modern UI applications, efficient data storage is a crucial aspect for seamless user experiences. One powerful solution for achieving this is by utilizing an embedded database. In this article, we will explore the concept of an embedded database and delve into the benefits of using [RxDB](https://rxdb.info/) as an embedded database in UI applications. We will also discuss why RxDB stands out as a robust choice for real-time applications with embedded database functionality.
 
@@ -37,6 +39,16 @@ RxDB is a JavaScript-based embedded database that offers numerous advantages for
 - Storing Documents Compressed: RxDB offers the ability to store documents in a compressed format. This reduces the storage footprint and improves performance, especially when dealing with large datasets.
 - Flexible Storage Layer and Cross-Platform Compatibility: RxDB provides a flexible storage layer that can be reused across various platforms, including [Electron.js](../electron-database.md), [React Native](../react-native-database.md), hybrid apps (via Capacitor.js), and browsers. This cross-platform compatibility simplifies development and enables code reuse across different environments.
 - Replication Algorithm for Backend Compatibility: RxDB's replication algorithm is open-source and can be made compatible with various backend solutions, such as self-hosted servers, Firebase, [CouchDB](../replication-couchdb.md), NATS, WebSockets, and more. This flexibility allows developers to choose their preferred backend infrastructure while benefiting from RxDB's embedded database capabilities.
+
+## FAQ
+
+An embedded database runs inside the process of the application instead of as a separate server. The application calls it through a library, and the data is stored in local files or in the storage of the runtime. SQLite, LevelDB, and RxDB are embedded databases. PostgreSQL and MongoDB are client-server databases.
+
+A client-server database runs as its own process and is reached over a network connection, so many applications can share it. An embedded database has no network hop and needs no installation, but it serves one application on one device. To share the data between devices, an embedded database needs a sync layer, like the RxDB [Sync Engine](../replication.md).
+
+SQLite is available in Node.js through the built-in `node:sqlite` module and through libraries like `better-sqlite3`. LevelDB is a key-value option. RxDB runs in [Node.js](../nodejs-database.md) with the [Filesystem Node](../rx-storage-filesystem-node.md), [SQLite](../rx-storage-sqlite.md), or [memory](../rx-storage-memory.md) storage, and stores JSON documents with a schema.
+
+Yes. RxDB is an embedded NoSQL database that stores JSON documents and runs in browsers, Node.js, Electron, React Native, and Capacitor with the same API. Queries use the MongoDB-style Mango syntax and can be [observed](../rx-query.md).
 
 ## Follow Up
 To further explore [RxDB](https://rxdb.info/) and leverage its capabilities as an embedded database, the following resources can be helpful:

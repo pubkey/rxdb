@@ -19,6 +19,8 @@ In this tutorial we will implement a HTTP replication between an RxDB client and
 
 To create a compatible server for replication, we will start a server and implement the correct HTTP routes and replication handlers. We need a push-handler, a pull-handler and for the ongoing changes `pull.stream` we use **Server-Sent Events**.
 
+For a complete todo app that is built on such endpoints, with offline writes and conflict handling, read the guide [How to Build a Local-First App with Sync](./articles/how-to-build-local-first-app.md).
+
 ## Setup
 
 ### Start the Replication on the RxDB Client
@@ -90,6 +92,9 @@ app.get('/pull', async (req, res) => {
                     id: { $gt: id }
                 }
             ]
+        }, {
+            // the _id field of MongoDB is not part of the RxDB schema
+            projection: { _id: 0 }
         })
         .sort({updatedAt: 1, id: 1})
         .limit(parseInt(req.query.limit, 10)).toArray();
@@ -159,7 +164,8 @@ app.post('/push', async (req, res) => {
     for(const changeRow of changeRows){
         const realMasterState =
             await mongoCollection.findOne(
-                {id: changeRow.newDocumentState.id}
+                {id: changeRow.newDocumentState.id},
+                { projection: { _id: 0 } }
             );
         if(
             realMasterState && !changeRow.assumedMasterState ||

@@ -1,10 +1,11 @@
-# Zero Latency Local First Apps with RxDB - Sync, Encryption and Compression
+# Zero Latency Local First Apps with RxDB
 
 > Build blazing-fast, zero-latency local first apps with RxDB. Gain instant UI responses, robust offline capabilities, end-to-end encryption, and data compression for streamlined performance.
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {CenteredImage} from '@site/src/components/centered-image';
 
-
+# Zero Latency Local First Apps with RxDB - Sync, Encryption and Compression
 
 Creating a **zero-latency local first** application involves ensuring that most (if not all) user interactions occur instantaneously, without waiting on remote network responses. This design drastically enhances user experience, allowing apps to remain responsive and functional even when offline or experiencing poor connectivity. As developers, we can achieve this by storing data **locally on the client** and synchronizing it to the backend in the background. **RxDB** (Reactive Database) offers a comprehensive set of features - covering replication, offline support, encryption, compression, conflict handling, and more - that make it straightforward to build such high-performing apps.
 
@@ -125,7 +126,7 @@ In local first models, conflicts emerge if multiple devices or clients edit the 
 
 ### Schema Migrations
 
-Over time, apps evolve - new fields, changed field types, or altered indexes. RxDB allows incremental schema migrations so you can upgrade a user's local data from one schema version to another. You might, for instance, rename a property or transform data formats. Once you define your migration strategy, RxDB automatically applies it upon app initialization, ensuring the local database's structure aligns with your latest codebase.
+Over time, apps evolve - new fields, changed field types, or altered indexes. RxDB allows incremental schema migrations so you can upgrade a user's local data from one schema version to another. You might, for instance, rename a property or transform data formats. Once you define your migration strategy, RxDB automatically applies it upon app initialization, ensuring the [local database](./local-database.md)'s structure aligns with your latest codebase.
 
 ## Advanced Features
 
@@ -214,6 +215,16 @@ In a browser environment, you can move database operations into a Web Worker usi
 ### Sharding or Memory-Mapped Storages
 
 For large datasets or high concurrency, advanced techniques like [sharding](../rx-storage-sharding.md) collections across multiple storages or leveraging a [memory-mapped](../rx-storage-memory-mapped.md) variant can further boost performance. By splitting data into smaller subsets or streaming it only as needed, you can scale to handle complex usage scenarios without compromising on the zero-latency user experience.
+
+## FAQ
+
+Reads and writes go to a database on the device, so the UI does not wait for a network request. The result is visible within the time of a local storage operation. The sync with the server runs in the background and does not block the user.
+
+An [optimistic UI](./optimistic-ui.md) shows the expected result of a request before the server has answered and rolls it back when the request fails. In a local-first app the local database is the source of truth for the UI. A write is stored locally, and the replication sends it to the server later, also after a restart of the app.
+
+Yes, for sync, backups, and sharing data between users and devices. The server no longer answers each read of the UI. It receives changes and sends changes of other clients through the [replication](../replication.md).
+
+The server detects that a write is based on an outdated document state and the client runs a conflict handler. The default handler of RxDB keeps the server state. A custom handler can merge the two versions. See [conflict handling](../transactions-conflicts-revisions.md).
 
 ## Follow Up
 

@@ -29,7 +29,7 @@ The facts that matter for a React app:
 
 ## Why Use IndexedDB in React
 
-- **Instant UI**: Reading from a local database takes a few milliseconds instead of a network round trip, so you can render data without loading spinners. See [zero-latency local-first apps](./zero-latency-local-first.md).
+- **Instant UI**: Reading from a [local database](./local-database.md) takes a few milliseconds instead of a network round trip, so you can render data without loading spinners. See [zero-latency local-first apps](./zero-latency-local-first.md).
 - **Offline support**: The app keeps working without a connection. This is the base of every [local-first](./local-first-future.md) and [progressive web app](./progressive-web-app-database.md).
 - **Larger data than localStorage**: Thousands of documents, images, and files fit into IndexedDB. localStorage stops at about 5 MB and stores strings only.
 - **Less server load**: Queries run on the client. When you [replicate](../replication.md) the data once, the server no longer answers every filter and sort request of the UI.
@@ -172,7 +172,7 @@ npm install rxdb rxjs --save
 RxDB stores data through a swappable [RxStorage](../rx-storage.md). For IndexedDB there are two options:
 
 - The free [Dexie.js RxStorage](../rx-storage-dexie.md) (`getRxStorageDexie()`), which stores data in IndexedDB through Dexie.js. Use it for side projects and prototypes.
-- The premium [IndexedDB RxStorage ](../rx-storage-indexeddb.md) (`getRxStorageIndexedDB()`), which talks to IndexedDB directly. It has [faster reads and writes](../rx-storage-performance.md), a smaller bundle, and stores [attachments](../rx-attachment.md) as binary data instead of base64.
+- The premium [IndexedDB RxStorage ](../rx-storage-indexeddb.md) (`getRxStorageIndexedDB()`), which talks to IndexedDB directly. It has [faster reads and writes](../rx-storage-performance.md) and a smaller bundle.
 
 Switching storages is a configuration change, not a rewrite. The React code stays the same.
 
@@ -387,10 +387,10 @@ const openTodos = await db.todos.find({
 
 // update
 const doc = await db.todos.findOne('todo1').exec();
-await doc?.incrementalPatch({ done: true });
+const updatedDoc = await doc?.incrementalPatch({ done: true });
 
 // delete
-await doc?.remove();
+await updatedDoc?.remove();
 ```
 
 ### Signals Instead of Hooks

@@ -1,11 +1,11 @@
-# RxDB as a NeDB Alternative for Node.js, Electron, and the Browser
+# RxDB as a NeDB Alternative for Node.js, Electron and Browsers
 
 > Replace unmaintained NeDB with RxDB. Get schema validation, MongoDB-style queries, observable results, multi-tab support, and replication on Node, Electron, and browsers.
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 import {ComparisonTable} from '@site/src/components/comparison-table';
 
-
+# RxDB as a NeDB Alternative for Node.js, Electron, and the Browser
 
 If you arrived here, you are likely running a project that depends on **NeDB** and you are looking for a maintained replacement. NeDB served many Node.js, Electron, and browser applications well during its active years, but the project has been frozen since 2016. Modern apps need schema validation, observable queries, multi-tab coordination, and replication, and a database that still receives security updates. **RxDB** fills that gap while keeping the embedded, document-oriented model that NeDB users are familiar with.
 
@@ -47,7 +47,7 @@ A NeDB database opened in two browser tabs has no concept of shared state. Write
 ### 6. No Schema Validation
 NeDB is schemaless. Every document can have any shape, which sounds flexible at first but quickly leads to runtime errors when fields drift over time. There is no migration system either, so changing data shape has to be handled by the application.
 
-The numbers reflect this. As of July 30, 2026, [NeDB](https://github.com/louischatriot/nedb) has 13,542 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296, and the `nedb` package was downloaded 202,005 times on npm in the last 30 days compared to 270,494 downloads of `rxdb` ([npm trends](https://npmtrends.com/nedb-vs-rxdb)). The [NeDB repository](https://github.com/louischatriot/nedb/commits/master/) has not received a code change since May 2016, : the last commits, from May 2025, only touch the README.
+The numbers reflect this. As of December 10, 2026, [NeDB](https://github.com/louischatriot/nedb) has 13,527 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449, and the `nedb` package was downloaded 215,671 times on npm in the last 30 days compared to 563,671 downloads of `rxdb` ([npm trends](https://npmtrends.com/nedb-vs-rxdb)). The [NeDB repository](https://github.com/louischatriot/nedb/commits/master/) has not received a code change since May 2016, : the last commits, from May 2025, only touch the README.
 
 ## How RxDB Solves These Problems
 

@@ -1,4 +1,4 @@
-# SQLite Sync - How to Sync Local Data From Devices to Any Backend
+# SQLite Sync - How to Sync Local Data to Any Backend
 
 > Learn how device-to-server sync works, from change tracking and conflicts to its downsides, and how to sync SQLite or any local data with any backend using RxDB.
 

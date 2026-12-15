@@ -163,7 +163,7 @@ IndexedDB data has no expiration time. It stays until one of these events happen
 - **The browser evicts the origin.** When the overall limit is reached, Chrome, Firefox, and Safari delete the data of the least recently used origins that are not persistent. Eviction removes the whole origin. MDN states that "all of its data, not parts of it, is deleted at the same time".
 - **Safari deletes it after seven days without interaction.** MDN describes this rule: "If an origin has no user interaction, such as click or tap, in the last seven days of browser use, its data created from script will be deleted." It applies when cross-site tracking prevention is turned on. Web apps that were added to the home screen are exempt, according to [web.dev](https://web.dev/articles/storage-for-the-web).
 
-For an [offline-first](../offline-first.md) app this means the local database is a cache that can disappear. Request persistent storage and keep a copy of the data on a server. With RxDB, the [Sync Engine](../replication.md) pulls the documents from the backend again when the local database is empty.
+For an [offline-first](../offline-first.md) app this means the [local database](./local-database.md) is a cache that can disappear. Request persistent storage and keep a copy of the data on a server. With RxDB, the [Sync Engine](../replication.md) pulls the documents from the backend again when the local database is empty.
 
 ## FAQ
 
@@ -183,7 +183,7 @@ Yes. MDN gives [localStorage](./localstorage.md) a limit of 5 MiB per origin. In
 
 ## Follow Up
 
-- Compare the browser storage APIs in [localStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md).
+- Compare the [browser storage](./browser-storage.md) APIs in [localStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md).
 - Read why [IndexedDB is slow](../slow-indexeddb.md) and what you can do about it.
 - Learn the API in the [IndexedDB tutorial](./indexeddb/indexeddb-tutorial.md).
 - Start with the [RxDB Quickstart](../quickstart.md) to store and sync data on top of IndexedDB with compression and [conflict handling](../transactions-conflicts-revisions.md).

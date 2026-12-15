@@ -188,7 +188,7 @@ No, not in the traditional sense. TanStack DB is an in-memory reactive client st
 
 No, not out of the box. Collection data lives in memory and a reload clears it. TanStack ships SQLite persistence adapters and a LocalStorage collection for this, and the **[RxDB collection](./rxdb-collection-for-tanstack-db.md)** persists data through any [RxStorage](../../rx-storage.md) like localStorage, IndexedDB, OPFS, or SQLite.
 
-Yes, when the collection type supports it. With the RxDB collection, all reads and writes go against the local database first, so the app keeps working without a network connection, and RxDB's [Sync Engine](../../replication.md) resumes replication from a checkpoint when the client comes back online. The **[offline-first guide](./tanstack-db-offline-first.md)** shows the complete pattern.
+Yes, when the collection type supports it. With the RxDB collection, all reads and writes go against the [local database](../local-database.md) first, so the app keeps working without a network connection, and RxDB's [Sync Engine](../../replication.md) resumes replication from a checkpoint when the client comes back online. The **[offline-first guide](./tanstack-db-offline-first.md)** shows the complete pattern.
 
 No. The Query collection type uses TanStack Query to fetch data from REST APIs, but other collection types do not depend on it. The **[RxDB collection](./rxdb-collection-for-tanstack-db.md)** for example only needs `rxdb`, `rxjs`, and a TanStack DB framework binding.
 

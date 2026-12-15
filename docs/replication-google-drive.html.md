@@ -1,6 +1,6 @@
-# Google Drive Sync
+# Google Drive Sync - Replicate RxDB with the Google Drive API
 
-> Sync your RxDB application state with Google Drive.
+> Sync a client-side RxDB database to a folder in the Google Drive of the user. Cross-device sync for single users without your own backend server, built on the Google Drive API.
 
 import {Steps} from '@site/src/components/steps';
 import {BetaBlock} from '@site/src/components/beta-block';
@@ -75,6 +75,8 @@ To achieve real-time updates, this plugin uses **WebRTC** to signal changes betw
 2.  Other devices detect these files, read the WebRTC connection data, and establish a direct P2P connection with each other.
 3.  When a device makes a write, it sends a "RESYNC" signal via WebRTC to all connected peers to notify them about the change.
 
+Each device deletes the signal files that are older than one day when it starts the signaling, so the `signaling` folder does not grow forever.
+
 The signaling and the WebRTC connections are closed on [`pause()`](./rx-replication-state.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
 
 ### Polyfill for Node.js
@@ -106,7 +108,7 @@ const replicationState = await replicateGoogleDrive({
     - It creates subfolders `docs` (for data) and `signaling` (for WebRTC).
 - **space** `'drive' | 'appDataFolder'` (optional): Defaults to `'drive'`. See the section below.
 - **apiEndpoint** `string` (optional): Defaults to `https://www.googleapis.com`. Useful for mocking or proxies.
-- **transactionTimeout** `number` (optional): Default `10000` (10s). The plugin uses a `transaction` file in Drive to ensure data integrity during writes. This is the timeout after which a lock is considered stale.
+- **transactionTimeout** `number` (optional): Default `60000` (60s). The plugin uses a `transaction` file in Drive to ensure data integrity during writes. This is the timeout after which a lock is considered stale.
 
 ### Using the appDataFolder
 

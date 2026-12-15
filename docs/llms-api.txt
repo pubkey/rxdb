@@ -456,11 +456,11 @@ const foundDocuments = await myDatabase.todos.find({
 
 #### Update a Document
 
-In the first found document, set `done` to `true`:
+In the first found document, set `done` to `true`. RxDocuments are immutable, so `patch()` returns the new state of the document:
 
 ```ts
 const firstDocument = foundDocuments[0];
-await firstDocument.patch({
+const updatedDocument = await firstDocument.patch({
     done: true
 });
 ```
@@ -470,7 +470,7 @@ await firstDocument.patch({
 Delete the document so that it can no longer be found in queries:
 
 ```ts
-await firstDocument.remove();
+await updatedDocument.remove();
 ```
 
 #### Observe a Query
@@ -592,6 +592,7 @@ Explore all [replication plugins](/replication.html), including advanced conflic
 
 You are now ready to dive deeper into RxDB. 
 - Start reading the full documentation [here](./install.md).
+- Build a complete app with its own sync server in the step by step guide [How to Build a Local-First App with Sync](./articles/how-to-build-local-first-app.md).
 - There is a full implementation of the [quickstart guide](https://github.com/pubkey/rxdb-quickstart) so you can clone that repository and play with the code.
 - For frameworks and runtimes like Angular, React Native and others, check out the list of [example implementations](https://github.com/pubkey/rxdb/tree/master/examples).
 - Also please continue reading the documentation, join the community on our [Discord chat](/chat/), and star the [GitHub repo](https://github.com/pubkey/rxdb).
@@ -612,7 +613,7 @@ Attachments are binary data files that can be attachment to an `RxDocument`, lik
 Using attachments instead of adding the data to the normal document, ensures that you still have a good **performance** when querying and writing documents, even when a big amount of data, like an image file has to be stored.
 
 - You can store string, binary files, images and whatever you want side by side with your documents.
-- Deleted documents automatically loose all their attachments data.
+- Deleted documents automatically lose all their attachments data.
 - Not all [replication](./replication.md) plugins support the replication of attachments.
 - Attachments can be stored [encrypted](./encryption.md).
 
@@ -847,7 +848,7 @@ This option works with `upsert()`, `bulkUpsert()`, and `incrementalUpsert()`.
 
 ### Attachment compression {#attachment-compression}
 
-Storing many attachments can be a problem when the disc space of the device is exceeded.
+Storing many attachments can be a problem when the disk space of the device is exceeded.
 Therefore it can make sense to compress the attachments before storing them in the [RxStorage](./rx-storage.md).
 With the `attachments-compression` plugin you can compress the attachments data on write and decompress it on reads.
 This happens internally and will not change how you use the API. The compression is run with the [Compression Streams API](https://developer.mozilla.org/en-US/docs/Web/API/Compression_Streams_API) which is only supported on [newer browsers](https://caniuse.com/?search=compressionstream).
@@ -1161,9 +1162,11 @@ To find documents in your collection, use this method. [See RxQuery.find()](./rx
 ```js
 // find all todos with a priority greater than 5
 const importantTodos = await myDatabase.todos
-    .find()
-    .where('priority')
-    .gt(5)
+    .find({
+        selector: {
+            priority: { $gt: 5 }
+        }
+    })
     .exec(); // execute
 // > [RxDocument[todo1], RxDocument[todo3]]
 ```
@@ -1424,6 +1427,10 @@ If you want to use encrypted fields in the collections of a database, you have t
 `(optional=true)`
 When you create more than one instance of the same database in a single javascript-runtime, you should set `multiInstance` to ```true```. This will enable the event sharing between the two instances. For example when the user has opened multiple browser windows, events will be shared between them so that both windows react to the same changes.
 `multiInstance` should be set to `false` when you have single instances like a single Node.js process, a React Native app, a Cordova app or a single-window [Electron](./electron-database.md) app which can decrease the startup time because no instance coordination has to be done.
+
+:::warning
+Only set `multiInstance: false` when the same database is never open more than once at the same time. When you open it in multiple browser tabs, workers, or processes with `multiInstance: false`, the instances do not know about the writes of each other. Then observed queries can show outdated results, events can be missing, and writes can run into conflicts. This is a wrong configuration and not a bug of RxDB.
+:::
 
 #### eventReduce
 `(optional=true)`
@@ -2767,7 +2774,6 @@ const query = myDatabase.todos.count({
       $gt: 5
     }
   }
-  // 'limit' and 'skip' MUST NOT be set for count queries.
 });
 
 // get the count result once
@@ -2777,6 +2783,33 @@ const matchingAmount = await query.exec(); // > 2
 query.$.subscribe(amount => {
   console.log('Currently has ' + amount + ' documents');
 });
+```
+
+#### Count with Skip and Limit
+
+A count query respects `skip` and `limit` in the same way as a `find()` query. The result is the number of documents that the equivalent `find()` query returns, so it is never bigger than `limit`. This is useful when you only need to know if there are at least `n` matching documents, for example to show a "99+" badge.
+
+```ts
+// todo1, todo3 and todo4 are not done
+await myDatabase.todos.count({
+  selector: { done: { $eq: false } },
+  limit: 2
+}).exec(); // > 2
+
+await myDatabase.todos.count({
+  selector: { done: { $eq: false } },
+  skip: 2,
+  limit: 5
+}).exec(); // > 1
+
+// with the query-builder plugin
+await myDatabase.todos
+  .count({ selector: { done: { $eq: false } } })
+  .skip(1)
+  .exec(); // > 2
+
+// limit: 0 always counts zero documents
+await myDatabase.todos.count({ limit: 0 }).exec(); // > 0
 ```
 
 The result of a count query is a number, so there are no documents that can be changed or removed. In [dev-mode](./dev-mode.md), calling `remove()`, `patch()`, `modify()`, `update()`, or one of their incremental variants on a count query throws [`QU21`](./errors.md#QU21). Use `find()` with the same selector instead.
@@ -3757,7 +3790,7 @@ No, RxState is schema-less by default. Unlike standard RxDB collections, it acce
 
 ---
 
-## RxStorage Layer - Choose the Perfect RxDB Storage for Every Use Case
+## RxStorage Layer - Choose the RxDB Storage for Your Use Case
 
 import { IconStorage } from '@site/src/components/icons/storage';
 import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';

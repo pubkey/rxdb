@@ -1,4 +1,4 @@
-# CouchDB Alternatives - Server Databases and RxDB as the Client-Side Option
+# CouchDB Alternatives - Server Databases and RxDB on the Client
 
 > Compare the alternatives to CouchDB. See which server databases replace it and how RxDB adds local queries, offline support, and sync on the client.
 
@@ -148,7 +148,7 @@ const replicationState = replicateCouchDB({
     replicationIdentifier: 'my-couchdb-replication',
     collection: db.todos,
     // url to the CouchDB database
-    url: 'http://example.com/db/todos',
+    url: 'http://example.com/db/todos/',
     live: true,
     pull: {},
     push: {}

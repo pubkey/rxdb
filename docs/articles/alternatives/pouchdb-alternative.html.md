@@ -1,4 +1,4 @@
-# RxDB as a PouchDB Alternative - Reactive, Fast, and Backend-Agnostic
+# RxDB as a PouchDB Alternative - Reactive and Backend-Agnostic
 
 > Compare RxDB and PouchDB for offline-first JavaScript applications. Learn why RxDB is a modern alternative to PouchDB with reactive queries, pluggable storage engines, flexible replication, and no revision-tree overhead.
 
@@ -97,7 +97,7 @@ During RxDB's time as a PouchDB wrapper, many PouchDB bugs were encountered that
 
 ---
 
-Both projects are under active development. As of July 30, 2026, [PouchDB](https://github.com/apache/pouchdb) has 17,598 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,296.
+Both projects are under active development. As of December 10, 2026, [PouchDB](https://github.com/apache/pouchdb) has 17,636 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449.
 
 ## How RxDB Solves These Problems
 
@@ -424,7 +424,7 @@ const db = await createRxDatabase({
     name: 'myapp',
     storage: getRxStorageSharedWorker({
         // path to the file copied from node_modules/rxdb-premium/dist/workers
-        workerInput: '/indexeddb.shared-worker.js'
+        workerInput: '/indexeddb.worker.js'
     })
 });
 ```

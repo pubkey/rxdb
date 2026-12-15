@@ -1,6 +1,6 @@
-# Expo Filesystem RxStorage for React Native
+# Expo Filesystem RxStorage - A Database on expo-file-system
 
-> A high-performance RxStorage for React Native and Expo apps based on the expo-file-system library.
+> Store RxDB data in plain files with expo-file-system. An RxStorage for React Native and Expo apps that adds queries, live updates and sync on top of the Expo file system.
 
 import {BetaBlock} from '@site/src/components/beta-block';
 import {PremiumBlock} from '@site/src/components/premium-block';

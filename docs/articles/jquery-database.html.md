@@ -2,6 +2,7 @@
 
 > Level up your jQuery-based projects with RxDB. Build real-time, resilient, and responsive apps powered by a reactive NoSQL database right in the browser.
 
+import {Faq, FaqItem} from '@site/src/components/faq';
 import {VideoBox} from '@site/src/components/video-box';
 import {CenteredImage} from '@site/src/components/centered-image';
 
@@ -20,7 +21,7 @@ Modern, data-driven jQuery applications often need to:
 - **Handle offline scenarios** seamlessly.
 - **Handle large or complex data structures** without repeatedly hitting the server.
 
-Relying solely on server endpoints or basic browser storage (like `localStorage`) can quickly become unwieldy for larger or more complex use cases. Enter RxDB, a dedicated solution that manages data on the client side while offering real-time synchronization and offline-first capabilities.
+Relying solely on server endpoints or basic [browser storage](./browser-storage.md) (like `localStorage`) can quickly become unwieldy for larger or more complex use cases. Enter RxDB, a dedicated solution that manages data on the client side while offering real-time synchronization and offline-first capabilities.
 
 ## Introducing RxDB as a Database Solution
 RxDB (short for Reactive Database) is built on top of [IndexedDB](./browser-database.md) and leverages [RxJS](https://rxjs.dev/) to provide a modern, reactive approach to handling data in the browser. With RxDB, you can store documents locally, query them in real-time, and synchronize changes with a remote server whenever an internet connection is available.
@@ -194,6 +195,14 @@ If your data model has large or repetitive field names, [JSON key compression](.
 - Handle Subscriptions: If you create subscriptions in a single-page context, ensure you don't re-subscribe endlessly or create memory leaks. Clean them up if you're navigating away or removing DOM elements.
 - Offline Testing: Thoroughly test how your jQuery app behaves without a network connection. Simulate offline states in your browser's dev tools or with flight mode to ensure the user experience remains smooth.
 - Performance Profiling: For large data sets or frequent data updates, add indexes and carefully measure query performance. Optimize only where needed.
+
+## FAQ
+
+Not directly. jQuery is a library for DOM handling and Ajax requests and has no database driver. A jQuery application either sends requests to a backend with `$.ajax()`, or it uses a client-side database like RxDB that runs in the browser next to jQuery.
+
+For a few values, `localStorage` is enough. For structured data, a client-side database stores JSON documents in the browser and can query them. With RxDB you subscribe to a query and update the DOM with jQuery each time the result changes, as shown in the section [Updating the DOM with jQuery](#updating-the-dom-with-jquery).
+
+Yes. RxDB is a plain JavaScript library and does not depend on React, Angular, or Vue. Its queries return RxJS observables, which can be used from jQuery code or from code without any library.
 
 ## Follow Up
 To explore more about RxDB and leverage its capabilities for browser database development, check out the following resources:

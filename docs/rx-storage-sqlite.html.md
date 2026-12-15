@@ -23,7 +23,7 @@ The SQLite storage is a bit slower compared to other Node.js based storages like
 
 There are two versions of the SQLite storage available for RxDB:
 
-- The **trial version** which comes directly shipped with RxDB Core. It contains an SQLite storage that allows you to try out RxDB on devices that support SQLite, like React Native or Electron. While the trial version does pass the full RxDB storage test-suite, it is not made for production. It is not using indexes, has no [attachment support](./rx-attachment.md), is limited to store 500 non-deleted documents and fetches the whole storage state to run queries in memory. **Use it for evaluation and prototypes only!**
+- The **trial version** which comes directly shipped with RxDB Core. It contains an SQLite storage that allows you to try out RxDB on devices that support SQLite, like React Native or Electron. While the trial version does pass the full RxDB storage test-suite, it is not made for production. It is not using indexes, has no [attachment support](./rx-attachment.md), is limited to store 500 non-deleted documents, runs at most 500 operations per collection until the collection is closed, and fetches the whole storage state to run queries in memory. Each query, count, read by id, and cleanup run counts as one operation, and each write counts as one operation plus one for every inserted document. When a limit is reached, the storage throws the error [`SQL2`](./errors.md#SQL2) or [`SQL3`](./errors.md#SQL3). **Use it for evaluation and prototypes only!**
 
 - The **[RxDB Premium ](/premium/) version** which contains the full production-ready SQLite storage. It contains a full load of performance optimizations and full query support. To use the SQLite storage you have to import `getRxStorageSQLite` from the [RxDB Premium ](/premium/) package and then add the correct `sqliteBasics` adapter depending on which sqlite module you want to use. This can then be used as storage when creating the [RxDatabase](./rx-database.md). In the following you can see some examples for some of the most common SQLite packages.
 
@@ -154,9 +154,9 @@ import {
  * @link https://www.npmjs.com/package/wa-sqlite
  */
 import SQLiteESMFactory from 'wa-sqlite/dist/wa-sqlite-async.mjs';
-import SQLite from 'wa-sqlite';
+import * as SQLite from 'wa-sqlite';
 const sqliteModule = await SQLiteESMFactory();
-const sqlite3 = SQLite.Factory(module);
+const sqlite3 = SQLite.Factory(sqliteModule);
 
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
@@ -214,7 +214,7 @@ const storage = getRxStorageSQLite({
 For Expo apps, the **[Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md)** exists and has significantly better performance compared to SQLite.
 :::
 
-Notice that [expo-sqlite](https://www.npmjs.com/package/expo-sqlite) cannot be used on android (but it works on iOS) if you use Expo SDK version 50 or older. Please update to Version 50 or newer to use it.
+Notice that [expo-sqlite](https://www.npmjs.com/package/expo-sqlite) cannot be used on android (but it works on iOS) if you use an Expo SDK version older than 50. Please update to version 50 or newer to use it.
 
 In the latest expo SDK version, use the `getSQLiteBasicsExpoSQLiteAsync()` method:
 

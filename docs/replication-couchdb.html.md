@@ -1,6 +1,6 @@
-# RxDB's CouchDB Replication Plugin
+# CouchDB Replication - Sync RxDB with a CouchDB Server
 
-> Replicate your RxDB collections with CouchDB the fast way. Enjoy faster sync, easier conflict handling, and flexible storage using this modern plugin.
+> Replicate an RxDB collection with a CouchDB server. The plugin uses the RxDB Sync Engine and not the CouchDB replication protocol, which was made for server-to-server replication.
 
 import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 

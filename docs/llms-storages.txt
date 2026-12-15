@@ -88,7 +88,7 @@ This means the encryption works with all [RxStorage](./rx-storage.md) like **[SQ
 
 Keep in mind that everything which reads the documents through the collection sees the decrypted values. A [JSON dump](./json-import-export.md) therefore contains your encrypted fields in plain text, so treat such a dump as sensitive data.
 
-However, there's a limitation when it comes to querying encrypted fields. **Encrypted fields cannot be used as operators in queries**. This means you cannot perform queries like "find all documents where the encrypted field equals a certain value." RxDB does not expose the encrypted data in a way that allows direct querying based on the encrypted content. To filter or search for documents based on the contents of encrypted fields, you would need to first decrypt the data and then perform the query, which might not be efficient or practical in some cases. For the same reason an encrypted field cannot be part of the `indexes` of the schema. In [dev-mode](./dev-mode.md), `addCollections()` rejects such a schema with the error [`SC46`](./errors.md#SC46).
+However, there's a limitation when it comes to querying encrypted fields. **Encrypted fields cannot be used as operators in queries**. This means you cannot perform queries like "find all documents where the encrypted field equals a certain value." RxDB does not expose the encrypted data in a way that allows direct querying based on the encrypted content. To filter or search for documents based on the contents of encrypted fields, you would need to first decrypt the data and then perform the query, which might not be efficient or practical in some cases. For the same reason an encrypted field cannot be part of the `indexes` of the schema. In [dev-mode](./dev-mode.md), `addCollections()` rejects such a schema with the error [`SC46`](./errors.md#SC46). Also an encrypted field cannot be one of the `fields` of a [composite primary key](./rx-schema.md#composite-primary-key), because the primary key is stored in plain text. Dev-mode rejects such a schema with the error [`SC47`](./errors.md#SC47).
 You could however use the [memory mapped](./rx-storage-memory-mapped.md) RxStorage to replicate the encrypted documents into a non-encrypted in-memory storage and then query them like normal.
 
 ### Password handling
@@ -192,9 +192,9 @@ console.log(doc.note);
 ### Using the WebCrypto API
 
 ```ts
+import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    wrappedKeyEncryptionWebCryptoStorage,
-    createPassword
+    wrappedKeyEncryptionWebCryptoStorage
 } from 'rxdb-premium/plugins/encryption-web-crypto';
 import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
 
@@ -458,7 +458,6 @@ const loggingStorage = wrappedLoggerStorage({
         findDocumentsById: true,
         query: true,
         count: true,
-        info: true,
         getAttachmentData: true,
         getChangedDocumentsSince: true,
         cleanup: true,
@@ -584,7 +583,7 @@ const db = await createRxDatabase({
 
 ---
 
-## RxDB Dexie.js Database - Fast, Reactive, Sync with Any Backend
+## Dexie.js RxStorage - Store RxDB Data in IndexedDB with Dexie.js
 
 import { PerformanceChart } from '@site/src/components/performance-chart';
 import { PERFORMANCE_DATA_BROWSER, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
@@ -603,8 +602,7 @@ While Dexie.js [RxStorage](./rx-storage.md) can be used for free, most professio
 
 - It is faster and reduces build size by up to **36%**.
 - It has a way [better performance](./rx-storage-performance.md) on reads and writes.
-- It stores [attachments](./rx-attachment.md) data as binary instead of base64 which reduces used space by 33%.
-- It does not use a [Batched Cursor](./slow-indexeddb.md#batched-cursor) or [custom indexes](./slow-indexeddb.md#custom-indexes) which makes queries slower compared to the [IndexedDB RxStorage](./rx-storage-indexeddb.md).
+- It uses a [Batched Cursor](./slow-indexeddb.md#batched-cursor) and [custom indexes](./slow-indexeddb.md#custom-indexes), which the Dexie.js RxStorage does not use. This makes queries faster.
 - It supports **non-required indexes** which is [not possible](https://github.com/pubkey/rxdb/pull/6643#issuecomment-2505310082) with Dexie.js.
 - It runs in a **WAL-like mode** (similar to SQLite) for faster writes and improved responsiveness.
 - It support the [Storage Buckets API](./rx-storage-indexeddb.md#storage-buckets)
@@ -799,7 +797,7 @@ Dexie.js is a minimalist, Promise-based wrapper engineered specifically to resol
 
 ---
 
-## Expo Filesystem RxStorage for React Native
+## Expo Filesystem RxStorage - A Database on expo-file-system
 
 import {BetaBlock} from '@site/src/components/beta-block';
 import {PremiumBlock} from '@site/src/components/premium-block';
@@ -948,7 +946,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 The Filesystem Node [RxStorage](./rx-storage.md) for RxDB is built on top of the [Node.js Filesystem API](https://nodejs.org/api/fs.html).
 It stores data in plain JSON/txt files like any "normal" database does. It is a bit faster compared to the [SQLite storage](./rx-storage-sqlite.md) and its setup is less complex.
-Using the same database folder in parallel with multiple Node.js processes is supported when you set `multiInstance: true` while creating the [RxDatabase](./rx-database.md).
+A database folder must only be used by one Node.js process at a time. The storage coordinates its writes with locks and events that only exist inside of a single JavaScript process, so when multiple processes write to the same folder in parallel, their writes are not coordinated and the stored files can get corrupted. If multiple processes need the same data, let one process own the database and serve the others with the [RxServer](./rx-server.md) or the [replication](./replication.md).
 
 #### Pros
 
@@ -1141,14 +1139,13 @@ import { createRxDatabase } from 'rxdb';
 import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
 
 //> npm install fake-indexeddb --save
-const fakeIndexedDB = require('fake-indexeddb');
-const fakeIDBKeyRange = require('fake-indexeddb/lib/FDBKeyRange');
+import { indexedDB, IDBKeyRange } from 'fake-indexeddb';
 
 const db = await createRxDatabase({
     name: 'exampledb',
     storage: getRxStorageIndexedDB({
-        indexedDB: fakeIndexedDB,
-        IDBKeyRange: fakeIDBKeyRange
+        indexedDB,
+        IDBKeyRange
     })
 });
 
@@ -1231,7 +1228,7 @@ const database = await createRxDatabase({
 
 ---
 
-## RxDB LocalStorage - The Easiest Way to Persist Data in Your Web App
+## RxDB LocalStorage - The Easiest Way to Persist Data on the Web
 
 import {Steps} from '@site/src/components/steps';
 
@@ -1247,7 +1244,7 @@ RxDB can persist data in various ways. One of the simplest methods is using the 
 
 1. **Simplicity**: No complicated configurations or external dependencies - LocalStorage is already built into the browser.
 2. **Fast for small Datasets**: Writing and Reading small sets of data from localStorage is really fast as shown in [these benchmarks](./articles/localstorage-indexeddb-cookies-opfs-sqlite-wasm.md#performance-comparison).
-4.  **Ease of Setup**: Just import the plugin, import it, and pass `getRxStorageLocalstorage()` into `createRxDatabase()`. That’s it!
+3. **Ease of Setup**: Just import the plugin and pass `getRxStorageLocalstorage()` into `createRxDatabase()`. That’s it!
 
 ### Limitations
 
@@ -1643,7 +1640,7 @@ You should use this storage when you need a fast database configuration, such as
 
 The Memory storage is the recommended storage for testing RxDB applications. It provides two major benefits: speed and isolation. Because it keeps data only in memory, each test run can start with a clean state without needing to clean up leftover filesystem states or deleting IndexedDB databases. 
 
-You can also simulate multi-tab behavior inside a single Node.js process by creating multiple `RxDatabase` instances with the same name and the `ignoreDuplicate: true` setting. They will share the memory state and communicate with each other naturally.
+You can also simulate multi-tab behavior inside a single Node.js process by creating multiple `RxDatabase` instances with the same name and the `ignoreDuplicate: true` setting. They will share the memory state and communicate with each other naturally. Notice that `ignoreDuplicate` is only allowed in [dev-mode](./dev-mode.md). Without dev-mode, `createRxDatabase()` throws [`DB9`](./errors.md#DB9).
 
 #### 2. Server-Side Rendering (SSR)
 
@@ -1700,6 +1697,7 @@ The storage is made to work with any plain MongoDB Server, [MongoDB Replica Set]
 - Multiple Node.js servers using the same MongoDB database is currently not supported
 - [RxAttachments](./rx-attachment.md) are currently not supported
 - Doing non-RxDB writes on the MongoDB database is not supported. RxDB expects all writes to come from RxDB which update the required metadata. Doing non-RxDB writes can confuse the RxDatabase and lead to undefined behavior. But you can perform read-queries on the MongoDB storage from the outside at any time.
+- Some queries return other documents than on the other RxStorages, because the MongoDB server evaluates them and not the RxDB query matcher: `$eq`, `$ne`, `$in` and `$nin` with an object value (MongoDB also compares the order of the object keys), `$gte` and `$lte` with `null` (MongoDB also matches a missing field), `$type` (MongoDB also matches arrays that contain the type), `$mod` on decimal numbers (MongoDB truncates them), and a sort on a field that is missing in one document and `null` in another one (MongoDB sorts both as equal).
 
 ### Using the MongoDB RxStorage
 
@@ -1735,7 +1733,7 @@ const myRxDatabase = await createRxDatabase({
 
 ---
 
-## OPFS RxStorage - A Browser Database on the Origin Private File System
+## OPFS RxStorage - A Database on the Origin Private File System
 
 import { PerformanceChart } from '@site/src/components/performance-chart';
 import { PERFORMANCE_DATA_BROWSER, PERFORMANCE_DATA_OPFS, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
@@ -1747,7 +1745,7 @@ With the [RxDB](https://rxdb.info/) OPFS storage you can build a fully featured 
 
 ### What is OPFS
 
-The **Origin Private File System (OPFS)** is a native browser storage API that allows web applications to manage files in a private, sandboxed, **origin-specific virtual filesystem**. Unlike [IndexedDB](./rx-storage-indexeddb.md) and [LocalStorage](./articles/localstorage.md), which are optimized as object/key-value storage, OPFS provides more granular control for file operations, enabling byte-by-byte access, file streaming, and even low-level manipulations.
+The **Origin Private File System (OPFS)** is a native [browser storage](./articles/browser-storage.md) API that allows web applications to manage files in a private, sandboxed, **origin-specific virtual filesystem**. Unlike [IndexedDB](./rx-storage-indexeddb.md) and [LocalStorage](./articles/localstorage.md), which are optimized as object/key-value storage, OPFS provides more granular control for file operations, enabling byte-by-byte access, file streaming, and even low-level manipulations.
 OPFS is ideal for applications requiring **high-performance** file operations (**3x-4x faster compared to IndexedDB**) inside of a client-side application, offering advantages like improved speed, more efficient use of resources, and enhanced security and privacy features.
 
 #### OPFS limitations
@@ -1969,7 +1967,7 @@ When using RxDB on backend servers, you have different options compared to clien
 
 ### FAQ
 
-IndexedDB sits securely in the middle of browser storage performance. It is significantly slower than the fully synchronous [LocalStorage](./articles/localstorage.md) memory cache, but it completely avoids blocking the main UI thread. However, compared to modern APIs like the **[Origin Private File System (OPFS)](./rx-storage-opfs.md)**, IndexedDB's complex internal B-tree implementations combined with serialization overhead make it significantly slower for high-throughput I/O operations and raw bulk writes.
+IndexedDB sits securely in the middle of [browser storage](./articles/browser-storage.md) performance. It is significantly slower than the fully synchronous [LocalStorage](./articles/localstorage.md) memory cache, but it completely avoids blocking the main UI thread. However, compared to modern APIs like the **[Origin Private File System (OPFS)](./rx-storage-opfs.md)**, IndexedDB's complex internal B-tree implementations combined with serialization overhead make it significantly slower for high-throughput I/O operations and raw bulk writes.
 
 ---
 
@@ -2261,6 +2259,7 @@ const mySchema = {
          * it will then create multiple stores per
          * IndexedDB database
          * and not multiple IndexedDB databases, which would be slower.
+         * (optional) [default='collection']
          */
         mode: 'collection'
     }
@@ -2324,8 +2323,6 @@ import {
     createRxDatabase
 } from 'rxdb';
 import { getRxStorageSharedWorker } from 'rxdb-premium/plugins/storage-worker';
-import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
-
 
 const database = await createRxDatabase({
     name: 'mydatabase',
@@ -2377,7 +2374,7 @@ const database = await createRxDatabase({
              * file from node_modules/rxdb-premium/dist/workers
              * is reachable from the webserver.
              */
-            workerInput: '/indexeddb.shared-worker.js'
+            workerInput: '/indexeddb.worker.js'
         }
     )
 });
@@ -2469,7 +2466,7 @@ The SQLite storage is a bit slower compared to other Node.js based storages like
 
 There are two versions of the SQLite storage available for RxDB:
 
-- The **trial version** which comes directly shipped with RxDB Core. It contains an SQLite storage that allows you to try out RxDB on devices that support SQLite, like React Native or Electron. While the trial version does pass the full RxDB storage test-suite, it is not made for production. It is not using indexes, has no [attachment support](./rx-attachment.md), is limited to store 500 non-deleted documents and fetches the whole storage state to run queries in memory. **Use it for evaluation and prototypes only!**
+- The **trial version** which comes directly shipped with RxDB Core. It contains an SQLite storage that allows you to try out RxDB on devices that support SQLite, like React Native or Electron. While the trial version does pass the full RxDB storage test-suite, it is not made for production. It is not using indexes, has no [attachment support](./rx-attachment.md), is limited to store 500 non-deleted documents, runs at most 500 operations per collection until the collection is closed, and fetches the whole storage state to run queries in memory. Each query, count, read by id, and cleanup run counts as one operation, and each write counts as one operation plus one for every inserted document. When a limit is reached, the storage throws the error [`SQL2`](./errors.md#SQL2) or [`SQL3`](./errors.md#SQL3). **Use it for evaluation and prototypes only!**
 
 - The **[RxDB Premium ](/premium/) version** which contains the full production-ready SQLite storage. It contains a full load of performance optimizations and full query support. To use the SQLite storage you have to import `getRxStorageSQLite` from the [RxDB Premium ](/premium/) package and then add the correct `sqliteBasics` adapter depending on which sqlite module you want to use. This can then be used as storage when creating the [RxDatabase](./rx-database.md). In the following you can see some examples for some of the most common SQLite packages.
 
@@ -2600,9 +2597,9 @@ import {
  * @link https://www.npmjs.com/package/wa-sqlite
  */
 import SQLiteESMFactory from 'wa-sqlite/dist/wa-sqlite-async.mjs';
-import SQLite from 'wa-sqlite';
+import * as SQLite from 'wa-sqlite';
 const sqliteModule = await SQLiteESMFactory();
-const sqlite3 = SQLite.Factory(module);
+const sqlite3 = SQLite.Factory(sqliteModule);
 
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
@@ -2660,7 +2657,7 @@ const storage = getRxStorageSQLite({
 For Expo apps, the **[Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md)** exists and has significantly better performance compared to SQLite.
 :::
 
-Notice that [expo-sqlite](https://www.npmjs.com/package/expo-sqlite) cannot be used on android (but it works on iOS) if you use Expo SDK version 50 or older. Please update to Version 50 or newer to use it.
+Notice that [expo-sqlite](https://www.npmjs.com/package/expo-sqlite) cannot be used on android (but it works on iOS) if you use an Expo SDK version older than 50. Please update to version 50 or newer to use it.
 
 In the latest expo SDK version, use the `getSQLiteBasicsExpoSQLiteAsync()` method:
 
@@ -2966,7 +2963,8 @@ const database = await createRxDatabase({
     storage: getRxStorageWorker(
         {
             /**
-             * Path to where the copied file from node_modules/rxdb/dist/workers
+             * Path where the copied file from
+             * node_modules/rxdb-premium/dist/workers
              * is reachable from the webserver.
              */
             workerInput: '/indexeddb.worker.js'
@@ -2988,7 +2986,8 @@ const projectRootPath = path.resolve(
     '../../' // path from webpack-config to the root folder of the repo
 );
 const babelConfig = require(path.join(projectRootPath, 'babel.config'));
-const baseDir = './dist/workers/'; // output path
+// input folder that contains the transpiled worker files
+const baseDir = './dist/esm/workers/';
 module.exports = {
     target: 'webworker',
     entry: {
@@ -3091,7 +3090,7 @@ WebWorkers (and Worker Threads in Node.js) execute in entirely separate, wholly 
 
 ---
 
-## RxStorage Layer - Choose the Perfect RxDB Storage for Every Use Case
+## RxStorage Layer - Choose the RxDB Storage for Your Use Case
 
 import { IconStorage } from '@site/src/components/icons/storage';
 import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
@@ -3364,7 +3363,7 @@ const db = await createRxDatabase({
 Keep in mind that:
 - You have to rerun the build script whenever a schema changes, because any change also changes the hash.
 - During a [schema migration](./migration-schema.md), RxDB opens the storage instance of the previous schema version. So you have to include the validators of previous schema versions as long as clients can still have data stored with them.
-- The storage instances that RxDB creates for its own data (the internal store, [local documents](./rx-local-document.md) and replication meta data) are not validated and need no validator.
+- The storage instances that RxDB creates for its own data (the internal store, [local documents](./rx-local-document.md), [RxState](./rx-state.md) and replication meta data) are not validated and need no validator.
 - The hash is equal to `await myCollection.schema.hash` when the database uses the default `hashFunction`.
 
 The validation itself runs at the same speed as with `validate-ajv`, because ajv generates the same validation code in both cases. The difference is the startup time: `validate-ajv` compiles each schema when the first document is written, while `validate-ajv-standalone` only looks up the precompiled validator. The following results were measured with the [Memory RxStorage](./rx-storage-memory.md) on Node.js 22 (lower is better). Each test run takes the median of 40 runs, and the chart shows the best of 5 test runs. Each run uses a new schema, so that `validate-ajv` cannot reuse a compiled validator. You can reproduce them with `npm run test:performance:validation`.

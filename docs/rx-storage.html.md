@@ -1,4 +1,4 @@
-# RxStorage Layer - Choose the Perfect RxDB Storage for Every Use Case
+# RxStorage Layer - Choose the RxDB Storage for Your Use Case
 
 > Discover how RxDB's modular RxStorage lets you swap engines and unlock top performance, no matter the environment or use case.
 

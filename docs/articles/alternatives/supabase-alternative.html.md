@@ -1,4 +1,4 @@
-# RxDB as a Supabase Alternative - Offline-First, Local Storage, Reactive Queries
+# RxDB as a Supabase Alternative - Offline-First and Reactive
 
 > Compare RxDB and Supabase for local-first JavaScript applications. Learn why Supabase lacks offline support, how the RxDB Supabase replication plugin bridges that gap, and when to choose RxDB as a client-side database paired with a Supabase backend.
 
@@ -368,7 +368,7 @@ const db = await createRxDatabase({
     name: 'myapp',
     storage: getRxStorageSharedWorker({
         // path to the file copied from node_modules/rxdb-premium/dist/workers
-        workerInput: '/indexeddb.shared-worker.js'
+        workerInput: '/indexeddb.worker.js'
     })
 });
 ```

@@ -1,4 +1,4 @@
-# React Native Database - Compare the Options and Sync with Any Backend
+# React Native Database - Options Compared, Sync with Any Backend
 
 > Compare React Native database options like AsyncStorage, MMKV, SQLite, WatermelonDB, Realm, and RxDB. Learn which one fits your app and how to add sync.
 
@@ -14,7 +14,7 @@ When you look for a **React Native database**, you usually want three things:
 2. **Reactivity**: Automatically update the UI when data changes.
 3. **Sync**: Replicate data with a backend server in realtime.
 
-React Native does not ship a database. You have to pick a library, and the right one depends on what you store. This page compares the common options with their documented limits, and shows how [RxDB](https://rxdb.info/), a [local-first](./articles/local-first-future.md) NoSQL database, covers all three requirements. For Expo projects there is a separate [Expo database guide](./articles/expo-database.md).
+React Native does not ship a database. You have to pick a library, and the right one depends on what you store. This page compares the common options with their documented limits, and shows how [RxDB](https://rxdb.info/), a [local-first](./articles/local-first-future.md) NoSQL database, covers all three requirements. For Expo projects there is a separate [Expo database guide](./articles/expo-database.md). The simpler storage options are covered in [React Native storage](./articles/react-native-storage.md), and the full app setup in [how to build an offline-first React Native app](./articles/offline-first-react-native-app.md).
 
 ## Which Database for Which Job
 
@@ -227,7 +227,7 @@ const signals = db.todos.find().$$; // Returns a Signal<Doc[]>
 
 ## Sync with Backend
 
-A local database alone is useful. But most real-world apps also have to sync their data with a backend.
+A [local database](./articles/local-database.md) alone is useful. But most real-world apps also have to sync their data with a backend.
 RxDB has a [replication](./replication.md) protocol that can sync with **any backend**.
 
 It has dedicated plugins for popular backend solutions:
@@ -270,6 +270,8 @@ In the following you can see how RxDB compares to the most common React Native s
 | **Query Engine** | ❌ None | ❌ None | ✅ SQL Strings | ✅ Query builder | ✅ Custom API | ✅ Limited | ✅ **Mango JSON Query** |
 | **Schema** | ❌ None | ❌ None | ✅ SQL Schema | ✅ Schema + Models | ✅ Class Schema | ❌ Loose | ✅ **[JSON Schema](./rx-schema.md)** |
 | **Migration** | ❌ Manual | ❌ Manual | ❌ Manual SQL | ✅ Migration API | ✅ Migration API | ❌ None | ✅ **[Migration strategies](./migration-schema.md)** |
+
+For Expo apps, the [Expo database comparison](./articles/expo-database.md#expo-database-comparison) adds which of these libraries run in Expo Go and on Expo for web.
 
 ### Summary
 

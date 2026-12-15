@@ -1,6 +1,6 @@
-# Build Smarter Offline-First Angular Apps - How RxDB Beats IndexedDB Alone
+# IndexedDB in Angular - Offline-First Apps with RxDB
 
-> Discover how to harness IndexedDB in Angular with RxDB for robust offline apps. Learn reactive queries, advanced features, and more.
+> How to use IndexedDB in an Angular app. See what the raw IndexedDB API lacks and how RxDB adds reactive queries, schemas, encryption and sync on top of it.
 
 import { PerformanceChart } from '@site/src/components/performance-chart';
 import { PERFORMANCE_DATA_BROWSER, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
@@ -201,12 +201,12 @@ const todos = await db.todos.find().exec();
 const report = await db.todos.findOne({ selector: { name: 'Write report' } }).exec();
 
 // update
-const doc = await db.todos.findOne({ selector: { id: 'todo2' } }).exec();
-await doc.update({ $set: { done: true } });
+const reportDoc = await db.todos.findOne('todo2').exec();
+await reportDoc.patch({ done: true });
 
 // delete
-const doc = await db.todos.findOne({ selector: { id: 'todo3' } }).exec();
-await doc.remove();
+const dentistDoc = await db.todos.findOne('todo3').exec();
+await dentistDoc.remove();
 ```
 
 ## Reactive Queries and Live Updates
@@ -316,7 +316,7 @@ While IndexedDB works well for many use cases, it does have a few constraints:
 
 Depending on your needs, you might explore:
 
-- **Origin Private File System (OPFS)**: A newer browser storage mechanism that can offer better performance. RxDB supports [OPFS storage](../rx-storage-opfs.md).
+- **Origin Private File System (OPFS)**: A newer [browser storage](./browser-storage.md) mechanism that can offer better performance. RxDB supports [OPFS storage](../rx-storage-opfs.md).
 
 - **SQLite**: When building a mobile or hybrid app (e.g., with [Capacitor](../capacitor-database.md) or [Ionic](./ionic-database.md)), you can use SQLite locally. See [RxDB with SQLite](../rx-storage-sqlite.md).
 
@@ -324,6 +324,8 @@ Depending on your needs, you might explore:
 Here is a [performance overview](../rx-storage-performance.md) of the various browser based storage implementation of RxDB:
 
 ## FAQ
+
+In the browser, IndexedDB is built in and needs no download, while SQLite has to be loaded as a WebAssembly file of [about 938.9 kB](https://sqlite.org/download.html). In a Capacitor or Ionic app, native SQLite is the better storage. With RxDB the choice is a configuration option: the same Angular code runs on the [IndexedDB storage](../rx-storage-indexeddb.md) in the browser and on the [SQLite storage](../rx-storage-sqlite.md) in a hybrid app. The [Angular database](./angular-database.md#angular-vs-sqlite) page compares Angular with SQLite in detail.
 
 You should avoid interacting with the raw IndexedDB callback API inside Angular components. Instead, you wrap IndexedDB in a reactive abstraction like **[RxDB](https://rxdb.info)**. RxDB seamlessly translates IndexedDB data changes into standard RxJS Observables. By configuring a custom reactivity factory with `toSignal` from `@angular/core/rxjs-interop`, you can extract pure Angular Signals straight from local IndexedDB queries, guaranteeing extremely fast and fully reactive UI renders.
 
