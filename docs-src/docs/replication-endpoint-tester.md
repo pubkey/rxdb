@@ -126,7 +126,7 @@ console.log(replicationEndpointTestReportToString(report));
 // >         are different, do NOT write and put the current server state
 // >         into the returned array.
 // >
-// > 21 passed, 1 failed, 0 warnings, 0 skipped
+// > 25 passed, 1 failed, 0 warnings, 13 skipped
 ```
 
 In a unit test you can assert on the report:
@@ -165,7 +165,7 @@ type ReplicationEndpointTestReport = {
 
 - **failed**: The endpoint breaks the replication protocol. Clients can lose writes or miss documents.
 - **warning**: The replication works, but the endpoint does more work than required or returns documents in a different shape than they were pushed.
-- **skipped**: The check needs a handler that was not given. Without `pull.stream$` the stream checks are skipped. You can also test a pull-only or a push-only endpoint.
+- **skipped**: The check needs a handler or an option that was not given. Without `pull.stream$` the stream checks are skipped, and without `attachments: true` the attachment checks are skipped. You can also test a pull-only or a push-only endpoint.
 
 ## Checks
 
@@ -177,6 +177,7 @@ type ReplicationEndpointTestReport = {
 | `pull-iteration-ends` | Move the checkpoint forward with each batch, so that pulling reaches the end of the data. |
 | `pull-deterministic` | Return the same documents in the same order when called twice with the same checkpoint. |
 | `pull-no-skipped-documents` | Return all documents that were written at the same time, also when they are pulled with a small `batchSize`. This fails when the [checkpoint](./replication.md#checkpoint-iteration) only contains `updatedAt` and no unique field. |
+| `pull-special-character-ids` | Handle primary keys with characters like `&`, `?`, `/`, quotes and emojis, also when they are part of the checkpoint. This fails when the checkpoint is sent in a URL without `encodeURIComponent()`. |
 | `pull-batch-size` | Return at most `batchSize` documents, and fewer only when there are no more documents. |
 | `pull-returns-pushed-state` | Return a document with exactly the fields that were pushed. |
 
@@ -191,10 +192,12 @@ type ReplicationEndpointTestReport = {
 | `push-conflict-update` | Reject an update with an outdated `assumedMasterState`, return the server state and keep it unchanged. |
 | `push-conflict-insert` | Reject a row without `assumedMasterState` when the document already exists. |
 | `push-conflict-delete` | Reject a delete with an outdated `assumedMasterState`. |
+| `push-conflict-deleted` | Reject a write with an outdated or missing `assumedMasterState` when the document is deleted on the server, and return the deleted state. |
 | `push-mixed-batch` | Write the rows without a conflict and return only the conflicts. |
 | `push-delete` | Keep deleted documents and return them from the pull handler with the deleted flag. |
 | `push-insert-after-delete` | Accept a write on a deleted document. |
-| `push-retry` | Not throw when the same row is pushed a second time. RxDB does this when the response of the first request got lost. |
+| `push-many-documents` | Write all rows of a push with 50 documents. |
+| `push-retry` | Not throw when the same insert, update or delete is pushed a second time. RxDB does this when the response of the first request got lost. |
 | `push-concurrent-update` | Accept exactly one of two updates that arrive at the same time with the same `assumedMasterState`. |
 | `push-concurrent-insert` | Accept exactly one of two inserts of the same primary key that arrive at the same time. |
 
@@ -205,8 +208,36 @@ The two `push-concurrent-*` checks detect a conflict detection that is not atomi
 | Check | What the endpoint has to do |
 | --- | --- |
 | `stream-emits-writes` | Emit `{ documents, checkpoint }` or `'RESYNC'` after a document was written. |
+| `stream-emits-updates` | Emit updated documents with their new state. |
 | `stream-emits-deletes` | Emit deleted documents with the deleted flag. |
 | `stream-checkpoint` | Emit a checkpoint that the pull handler accepts and continues from. |
+
+### Attachments
+
+The attachment checks run when you set `attachments: true`. Use this when your collection has [attachments](./rx-attachment.md) and your endpoint replicates them. The tester then sends documents in the same format as the [attachment replication](./replicate-rx-collection.md#attachment-replication) of RxDB: Each pushed document has an `_attachments` object, and only the attachments that have been added or changed contain the `data` as a `Blob`. Pulled documents must contain the `data` of all attachments.
+
+```ts
+const report = await testReplicationEndpoint({
+    attachments: true,
+    /* ... */
+});
+```
+
+| Check | What the endpoint has to do |
+| --- | --- |
+| `attachment-insert` | Store a pushed attachment and return it from the pull handler with the same `digest`, `length`, `type` and with its `data` as a `Blob`. |
+| `attachment-multiple` | Store multiple attachments of one document, each with its own type, also when the attachment id contains a slash or a space. |
+| `attachment-binary` | Return binary data without changed bytes. This fails when the data is converted to a UTF-8 string. |
+| `attachment-empty` | Store an attachment with zero bytes. |
+| `attachment-large` | Store an attachment with 1 MB of data. A failure is reported as warning and mostly comes from a body size limit of the server. |
+| `attachment-keep-on-update` | Keep the data of an attachment that is pushed without `data` because it has not changed. |
+| `attachment-add` | Add an attachment to a document that already has one. |
+| `attachment-replace` | Replace the data of an attachment and keep the other attachments. |
+| `attachment-remove` | Remove an attachment that is missing in the pushed `_attachments`. |
+| `attachment-after-delete` | Not return the old attachments when a deleted document is written again. |
+| `attachment-shared-data` | Keep the attachment data of a document when another document with the same attachment content is deleted. |
+| `attachment-conflict` | Report a conflict when only the `digest` of an attachment differs from the `assumedMasterState`, and return the server state with its attachment data. |
+| `attachment-stream` | Emit documents with their attachment data on `pull.stream$`. |
 
 ## Options
 
@@ -234,6 +265,15 @@ const report = await testReplicationEndpoint({
      * (optional) Same as in replicateRxCollection().
      */
     push: { handler: pushHandler },
+    /**
+     * (optional) Run the attachment checks. [default=false]
+     */
+    attachments: false,
+    /**
+     * (optional) Creates the digest of the attachment data. Must be equal
+     * to the hashFunction of your RxDatabase. [default=sha256]
+     */
+    hashFunction: myHashFunction,
     /**
      * (optional) Must be equal to the deletedField of your replication.
      * [default='_deleted']
@@ -266,4 +306,4 @@ const report = await testReplicationEndpoint({
 - It only finds problems that are visible through the handlers. It does not check authentication, permissions or the performance of the endpoint.
 - Other clients must not write to the endpoint while the tester runs, because some checks compare the results of two pulls.
 - The two concurrency checks send two requests at the same time. A race condition on the server does not show on each run. When these checks pass, the endpoint can still have a race condition with a smaller time window.
-- Attachments are not tested.
+- The tester writes about 150 documents to the endpoint. With `attachments: true` one of them has an attachment with 1 MB of data.

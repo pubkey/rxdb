@@ -4,10 +4,13 @@
  * The checks only call the handlers, so no RxDatabase is required.
  */
 import {
+    blobToBase64String,
     deepEqual,
+    defaultHashSha256,
     promiseWait,
     randomToken
 } from '../utils/index.ts';
+import type { HashFunction } from '../../types/index.d.ts';
 import type {
     ReplicationEndpointTestReport,
     ReplicationEndpointTestResult,
@@ -17,7 +20,7 @@ import type {
 
 export * from './types.ts';
 
-type Requirement = 'pull' | 'push' | 'stream';
+type Requirement = 'pull' | 'push' | 'stream' | 'attachments';
 
 /**
  * Thrown inside of a check to end it with a 'failed' or 'warning' status.
@@ -43,6 +46,8 @@ type TesterContext = {
     primaryPath: string;
     deletedField: string;
     batchSize: number;
+    attachments: boolean;
+    hashFunction: HashFunction;
     /**
      * Latest checkpoint that is known to the tester,
      * so that it does not have to pull the whole server state in each check.
@@ -95,6 +100,21 @@ const RECOMMENDATIONS = {
     streamNoEvent: 'Emit an object like { documents: [...], checkpoint: {...} } on pull.stream$ for each write that happens on the server, including deletes and writes of other clients. Emit "RESYNC" when events might have been missed.',
     streamFormat: 'Each event of pull.stream$ must either be the string "RESYNC" or an object like { documents: [...], checkpoint: {...} } where the checkpoint has the same format as the one of the pull handler.',
     streamCheckpoint: 'The checkpoint of a stream event must have the same format as the checkpoint of the pull handler and must point to the last document of the event, because RxDB continues pulling from it.',
+    attachmentStore: 'Store the attachments of the pushed documents. The newDocumentState contains them in the _attachments field as { [attachmentId]: { digest, length, type, data } } and the pull handler must return them in the same format.',
+    attachmentNoData: 'Return the data of all attachments with each pulled document, because the server does not know which attachments a client already has. The data field must be a Blob. When the server sends base64 strings, convert them in the handler with createBlobFromBase64(base64, type).',
+    attachmentMeta: 'Store the digest, length and type of each attachment as they have been pushed and return them unchanged. Do not calculate an own digest on the server, RxDB compares the digest to detect changed attachments.',
+    attachmentCorrupt: 'Transfer and store the attachment data as binary data or as a base64 string. Do not convert it to a UTF-8 string, which changes all bytes that are not valid text.',
+    attachmentKeep: 'An attachment that has no data field in the newDocumentState has not been changed, it has the same digest as in the assumedMasterState. Keep the stored data of that attachment and only overwrite the attachments that come with data.',
+    attachmentFalseConflict: 'Compare the attachments in the conflict detection only by their digest, length and type. The data field is only set on attachments that have been added or changed and must be ignored in the comparison.',
+    attachmentRemove: 'An attachment that is missing in the _attachments of the newDocumentState has been removed. Replace the stored attachment list with the pushed one instead of merging both, and delete the data of the removed attachments.',
+    attachmentConflictNotDetected: 'Include the _attachments in the conflict detection. When the digest of an attachment in the assumedMasterState is different from the server state, or an attachment exists only on one side, report a conflict.',
+    attachmentConflictData: 'The documents that the push handler returns as conflicts must contain the data of all attachments, like the documents of the pull handler. The client writes the conflicting server state to its local storage and needs the attachment data for that.',
+    attachmentShared: 'Store the attachment data per document, or count the references when the data is stored once per digest. Removing an attachment from one document must not remove the data that another document with the same attachment content still uses.',
+    attachmentLarge: 'Raise the size limit of the request and response body on the server and on the proxies in front of it. For example express.json() rejects bodies over 100kb by default. A base64 encoded attachment is about 33% bigger than its binary data.',
+    attachmentStream: 'The documents of the pull stream events must contain the _attachments with the data of all attachments, like the documents of the pull handler. When that is too expensive, emit "RESYNC" instead so that the client runs the pull handler.',
+    deletedConflict: 'A deleted document is still a server state. Run the same conflict detection for it as for other documents and return the deleted document as conflict when the assumedMasterState does not match.',
+    manyDocuments: 'Do not use a fixed limit for the number of rows in one push. Write all rows of the push, or set push.batchSize in the replication to the limit of the server.',
+    specialIds: 'Encode all values that are sent in a URL with encodeURIComponent(), including the fields of the checkpoint, and use parameterized queries on the server. A primary key can contain any character that the schema allows.',
     handlerThrew: 'The handler must not throw or reject for a valid request. Check the server logs for the cause of the error.'
 };
 
@@ -136,18 +156,183 @@ function json(value: any): string {
  */
 function matches(actual: any, expected: any): boolean {
     return isPlainObject(actual) && Object.keys(expected)
-        .every(key => deepEqual(actual[key], expected[key]));
+        .every(key => key === '_attachments' ?
+            deepEqual(attachmentStubs(actual), attachmentStubs(expected)) :
+            deepEqual(actual[key], expected[key])
+        );
 }
 
-function newDocument(ctx: TesterContext): any {
-    const id = ctx.idPrefix + '-' + (ctx.idCounter++);
+/**
+ * Returns the meta data of the attachments of a document without the binary data.
+ * A missing _attachments field is handled like a document without attachments.
+ */
+function attachmentStubs(doc: any): Record<string, any> {
+    const ret: Record<string, any> = {};
+    const attachments = isPlainObject(doc) && isPlainObject(doc._attachments) ? doc._attachments : {};
+    Object.keys(attachments).sort().forEach(id => {
+        const attachment = attachments[id] || {};
+        ret[id] = {
+            digest: attachment.digest,
+            length: attachment.length,
+            type: attachment.type
+        };
+    });
+    return ret;
+}
+
+/**
+ * Returns the document in the format of an assumedMasterState,
+ * where the attachments have no data.
+ */
+function withoutAttachmentData(doc: any): any {
+    if (!isPlainObject(doc) || !doc._attachments) {
+        return doc;
+    }
+    return Object.assign({}, doc, { _attachments: attachmentStubs(doc) });
+}
+
+async function createAttachment(
+    ctx: TesterContext,
+    content: string | Uint8Array,
+    type: string = 'text/plain'
+) {
+    const data = new Blob([content as any], { type });
+    return {
+        digest: await ctx.hashFunction(data),
+        length: data.size,
+        type,
+        data
+    };
+}
+
+function withAttachments(doc: any, attachments: Record<string, any>): any {
+    return Object.assign({}, doc, { _attachments: attachments });
+}
+
+/**
+ * Pushes a document state like RxDB does it:
+ * Only the attachments that have been added or changed contain the data.
+ */
+function pushWithAttachments(
+    ctx: TesterContext,
+    newState: any,
+    assumedState?: any
+): Promise<any[]> {
+    const assumedStubs = assumedState && !assumedState[ctx.deletedField] ? attachmentStubs(assumedState) : {};
+    const attachments: Record<string, any> = {};
+    const newStubs = attachmentStubs(newState);
+    Object.keys(newStubs).forEach(id => {
+        const isUnchanged = assumedStubs[id] && assumedStubs[id].digest === newStubs[id].digest;
+        attachments[id] = isUnchanged || newState[ctx.deletedField] ? newStubs[id] : newState._attachments[id];
+    });
+    const row: any = {
+        newDocumentState: withAttachments(newState, attachments)
+    };
+    if (assumedState) {
+        row.assumedMasterState = withoutAttachmentData(assumedState);
+    }
+    return push(ctx, [row]);
+}
+
+async function acceptWithAttachments(
+    ctx: TesterContext,
+    newState: any,
+    assumedState: any,
+    what: string,
+    recommendation: string
+): Promise<void> {
+    const result = await pushWithAttachments(ctx, newState, assumedState);
+    if (result.length > 0) {
+        throw fail(
+            'The push handler reported the conflict ' + json(result) + ' for the ' + what + ' although the assumedMasterState is equal to the state that was written before.',
+            recommendation
+        );
+    }
+}
+
+/**
+ * Ensures that a document from the endpoint contains exactly
+ * the expected attachments together with their binary data.
+ */
+async function expectAttachmentData(
+    actual: any,
+    expected: any,
+    source: string,
+    noDataRecommendation: string = RECOMMENDATIONS.attachmentNoData
+): Promise<void> {
+    const actualAttachments = isPlainObject(actual._attachments) ? actual._attachments : {};
+    const expectedStubs = attachmentStubs(expected);
+    const notRemoved = Object.keys(actualAttachments).filter(id => !expectedStubs[id]);
+    if (notRemoved.length > 0) {
+        throw fail(
+            'The ' + source + ' returned a document with the attachments ' + json(notRemoved) + ' which are not part of the pushed state.',
+            RECOMMENDATIONS.attachmentRemove
+        );
+    }
+    for (const id of Object.keys(expectedStubs)) {
+        const attachment = actualAttachments[id];
+        if (!isPlainObject(attachment)) {
+            throw fail(
+                'The ' + source + ' returned a document without the attachment "' + id + '". Returned attachments: ' + json(attachmentStubs(actual)),
+                RECOMMENDATIONS.attachmentStore
+            );
+        }
+        if (!deepEqual(attachmentStubs(actual)[id], expectedStubs[id])) {
+            throw fail(
+                'The ' + source + ' returned the attachment "' + id + '" with the meta data ' + json(attachmentStubs(actual)[id]) + ' but ' + json(expectedStubs[id]) + ' was pushed.',
+                RECOMMENDATIONS.attachmentMeta
+            );
+        }
+        if (typeof Blob === 'undefined' || !(attachment.data instanceof Blob)) {
+            throw fail(
+                'The ' + source + ' returned the attachment "' + id + '" with ' + (isNullish(attachment.data) ? 'no data' : 'data of the type ' + typeof attachment.data + ' instead of a Blob') + '.',
+                noDataRecommendation
+            );
+        }
+        const [actualData, expectedData] = await Promise.all([
+            blobToBase64String(attachment.data),
+            blobToBase64String(expected._attachments[id].data)
+        ]);
+        if (actualData !== expectedData) {
+            throw fail(
+                'The ' + source + ' returned the attachment "' + id + '" with ' + attachment.data.size + ' bytes of data that are not equal to the ' + expectedStubs[id].length + ' bytes that have been pushed.',
+                RECOMMENDATIONS.attachmentCorrupt
+            );
+        }
+    }
+}
+
+/**
+ * Inserts a document with attachments and ensures
+ * that the pull handler returns it with the same attachment data.
+ */
+async function insertAndPullAttachments(
+    ctx: TesterContext,
+    attachments: Record<string, any>
+): Promise<any> {
+    const checkpoint = await latestCheckpoint(ctx);
+    const doc = withAttachments(newDocument(ctx), attachments);
+    await acceptWithAttachments(ctx, doc, undefined, 'insert of a document with attachments', RECOMMENDATIONS.insertRejected);
+    const pulled = await expectPulled(ctx, checkpoint, doc, 'insert of a document with attachments', RECOMMENDATIONS.attachmentStore);
+    await expectAttachmentData(pulled, doc, 'pull handler');
+    return doc;
+}
+
+function newDocument(ctx: TesterContext, idSuffix: string = ''): any {
+    const id = ctx.idPrefix + '-' + (ctx.idCounter++) + idSuffix;
     const doc = Object.assign({}, ctx.options.createDocument(id));
     doc[ctx.deletedField] = false;
+    if (ctx.attachments) {
+        doc._attachments = {};
+    }
     return doc;
 }
 function modified(ctx: TesterContext, doc: any): any {
     const ret = Object.assign({}, ctx.options.modifyDocument(doc));
     ret[ctx.deletedField] = false;
+    if (doc._attachments) {
+        ret._attachments = doc._attachments;
+    }
     return ret;
 }
 function deleted(ctx: TesterContext, doc: any): any {
@@ -251,7 +436,7 @@ async function push(ctx: TesterContext, rows: any[]): Promise<any[]> {
     rows.forEach(row => {
         const id = idOf(ctx, row.newDocumentState);
         if (!findById(ctx, result, id)) {
-            ctx.written.set(id, row.newDocumentState);
+            ctx.written.set(id, withoutAttachmentData(row.newDocumentState));
         }
     });
     if (ctx.options.waitAfterPush) {
@@ -313,7 +498,14 @@ async function expectPulled(
             recommendation
         );
     }
-    const compare = expected[ctx.deletedField] ? { [ctx.deletedField]: true } : expected;
+    /**
+     * The attachments are compared by expectAttachmentData()
+     * which reports what exactly is wrong with them.
+     */
+    const compare = expected[ctx.deletedField] ?
+        { [ctx.deletedField]: true } :
+        Object.assign({}, expected);
+    delete compare._attachments;
     if (!matches(doc, compare)) {
         throw fail(
             'After the ' + what + ' the pull handler returned ' + json(doc) + ' but the pushed state is ' + json(expected) + '.',
@@ -537,7 +729,7 @@ const CHECKS: Check[] = [
             const checkpoint = await latestCheckpoint(ctx);
             const doc = await insertNew(ctx);
             const pulled = await expectPulled(ctx, checkpoint, doc, 'insert');
-            if (!deepEqual(pulled, doc)) {
+            if (!matches(pulled, doc) || !matches(doc, pulled)) {
                 throw warn(
                     'The document ' + json(doc) + ' was pushed but the pull handler returned ' + json(pulled) + '. RxDB writes the pulled state to the client again, and additional fields fail the schema validation when the schema does not know them.',
                     RECOMMENDATIONS.roundtrip
@@ -670,6 +862,31 @@ const CHECKS: Check[] = [
         }
     },
     {
+        id: 'push-conflict-deleted',
+        title: 'A write with an outdated assumedMasterState on a deleted document returns the deleted state as conflict',
+        requires: ['push'],
+        run: async (ctx) => {
+            const doc = await insertNew(ctx);
+            const master = deleted(ctx, doc);
+            await pushAccepted(ctx, master, doc);
+            const checkpoint = await latestCheckpoint(ctx);
+            const rows = [
+                { assumedMasterState: doc, newDocumentState: modified(ctx, doc) },
+                { newDocumentState: modified(ctx, doc) }
+            ];
+            for (const row of rows) {
+                const result = await push(ctx, [row]);
+                if (result.length !== 1 || idOf(ctx, result[0]) !== idOf(ctx, doc) || result[0][ctx.deletedField] !== true) {
+                    throw fail(
+                        'Another client has deleted the document "' + idOf(ctx, doc) + '". The push handler returned ' + json(result) + ' for a write with ' + (row.assumedMasterState ? 'the outdated assumedMasterState ' + json(row.assumedMasterState) : 'no assumedMasterState') + ', but it must return the deleted server state as conflict.',
+                        RECOMMENDATIONS.deletedConflict
+                    );
+                }
+            }
+            await expectUnchanged(ctx, checkpoint, { [ctx.primaryPath]: idOf(ctx, doc), [ctx.deletedField]: true });
+        }
+    },
+    {
         id: 'push-insert-after-delete',
         title: 'A deleted document can be written again',
         requires: ['push'],
@@ -701,7 +918,8 @@ const CHECKS: Check[] = [
             const update = modified(ctx, doc);
             const rows = [
                 { newDocumentState: doc },
-                { assumedMasterState: doc, newDocumentState: update }
+                { assumedMasterState: doc, newDocumentState: update },
+                { assumedMasterState: update, newDocumentState: deleted(ctx, update) }
             ];
             for (const row of rows) {
                 const master = row.newDocumentState;
@@ -774,6 +992,81 @@ const CHECKS: Check[] = [
         }
     },
     {
+        id: 'push-many-documents',
+        title: 'A push with 50 documents writes all of them',
+        requires: ['push'],
+        run: async (ctx) => {
+            const checkpoint = await latestCheckpoint(ctx);
+            const docs = new Array(50).fill(0).map(() => newDocument(ctx));
+            const result = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
+            if (result.length > 0) {
+                throw fail(
+                    'The push handler reported ' + result.length + ' conflicts for a push with 50 new documents.',
+                    RECOMMENDATIONS.manyDocuments
+                );
+            }
+            if (!ctx.options.pull) {
+                return;
+            }
+            const pulled = await pullAll(ctx, checkpoint);
+            const missing = docs.filter(doc => !findById(ctx, pulled.documents, idOf(ctx, doc)));
+            if (missing.length > 0) {
+                throw fail(
+                    'A push with 50 new documents was accepted but ' + missing.length + ' of them are not returned by the pull handler.',
+                    RECOMMENDATIONS.manyDocuments
+                );
+            }
+        }
+    },
+    {
+        id: 'pull-special-character-ids',
+        title: 'Primary keys with special characters work in documents and checkpoints',
+        requires: ['push', 'pull'],
+        run: async (ctx) => {
+            const checkpoint = await latestCheckpoint(ctx);
+            const docs = [
+                newDocument(ctx, ' &?=#/%+'),
+                newDocument(ctx, ' "\'\\<>'),
+                newDocument(ctx, ' \u00e4\u20ac\u{1F600}'),
+                newDocument(ctx)
+            ];
+            let result: any[];
+            try {
+                result = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
+            } catch (err: any) {
+                if (err && err.isCheckProblem) {
+                    throw err;
+                }
+                throw warn(
+                    'The push handler threw for documents with the primary keys ' + json(docs.map(doc => idOf(ctx, doc))) + ': ' + (err && err.message ? err.message : json(err)) + ' This is only a problem when the schema allows these characters in the primary key.',
+                    RECOMMENDATIONS.specialIds
+                );
+            }
+            if (result.length > 0) {
+                throw warn(
+                    'The push handler reported the conflicts ' + json(result) + ' for the insert of documents with special characters in the primary key.',
+                    RECOMMENDATIONS.specialIds
+                );
+            }
+            let pulledIds: string[];
+            try {
+                pulledIds = (await pullAll(ctx, checkpoint, 1)).documents.map(doc => idOf(ctx, doc));
+            } catch (err: any) {
+                throw fail(
+                    'Pulling with a batchSize of 1 failed after documents with the primary keys ' + json(docs.map(doc => idOf(ctx, doc))) + ' have been written, so that these primary keys are part of the checkpoint: ' + (err && err.message ? err.message : json(err)),
+                    RECOMMENDATIONS.specialIds
+                );
+            }
+            const missing = docs.map(doc => idOf(ctx, doc)).filter(id => !pulledIds.includes(id));
+            if (missing.length > 0) {
+                throw fail(
+                    'Documents with special characters in the primary key have been written. When pulling them with a batchSize of 1, the documents ' + json(missing) + ' were not returned.',
+                    RECOMMENDATIONS.specialIds
+                );
+            }
+        }
+    },
+    {
         id: 'pull-no-skipped-documents',
         title: 'Documents that are written at the same time are all pulled with a small batch size',
         requires: ['push', 'pull'],
@@ -834,6 +1127,27 @@ const CHECKS: Check[] = [
         }
     },
     {
+        id: 'stream-emits-updates',
+        title: 'Pull stream emits updated documents with their new state',
+        requires: ['stream', 'push'],
+        run: async (ctx) => {
+            const doc = await insertNew(ctx);
+            const update = modified(ctx, doc);
+            const isDone = (event: any) => event === 'RESYNC' || (
+                isPlainObject(event) &&
+                Array.isArray(event.documents) &&
+                matches(findById(ctx, event.documents, idOf(ctx, doc)), update)
+            );
+            const events = await observeStream(ctx, () => pushAccepted(ctx, update, doc), isDone);
+            if (!events.some(isDone)) {
+                throw fail(
+                    'The document "' + idOf(ctx, doc) + '" was updated to ' + json(update) + ' but the pull stream did not emit that state within ' + (ctx.options.streamTimeout ?? 3000) + ' milliseconds. Emitted events: ' + json(events),
+                    RECOMMENDATIONS.streamNoEvent
+                );
+            }
+        }
+    },
+    {
         id: 'stream-emits-deletes',
         title: 'Pull stream emits deleted documents',
         requires: ['stream', 'push'],
@@ -881,6 +1195,225 @@ const CHECKS: Check[] = [
                 );
             }
         }
+    },
+    {
+        id: 'attachment-insert',
+        title: 'An inserted attachment is returned by the pull handler with its data',
+        requires: ['attachments', 'push', 'pull'],
+        run: async (ctx) => {
+            await insertAndPullAttachments(ctx, {
+                'a.txt': await createAttachment(ctx, 'first attachment')
+            });
+        }
+    },
+    {
+        id: 'attachment-multiple',
+        title: 'Multiple attachments of one document are stored with their own type',
+        requires: ['attachments', 'push', 'pull'],
+        run: async (ctx) => {
+            await insertAndPullAttachments(ctx, {
+                'a.txt': await createAttachment(ctx, 'first attachment'),
+                'b.json': await createAttachment(ctx, '{"second": "attachment"}', 'application/json'),
+                'folder/c d.txt': await createAttachment(ctx, 'attachment id with slash and space')
+            });
+        }
+    },
+    {
+        id: 'attachment-binary',
+        title: 'Binary attachment data is returned without changed bytes',
+        requires: ['attachments', 'push', 'pull'],
+        run: async (ctx) => {
+            const bytes = new Uint8Array(256).map((_v, i) => i);
+            await insertAndPullAttachments(ctx, {
+                'binary.bin': await createAttachment(ctx, bytes, 'application/octet-stream')
+            });
+        }
+    },
+    {
+        id: 'attachment-empty',
+        title: 'An attachment with zero bytes is stored',
+        requires: ['attachments', 'push', 'pull'],
+        run: async (ctx) => {
+            await insertAndPullAttachments(ctx, {
+                'empty.txt': await createAttachment(ctx, '')
+            });
+        }
+    },
+    {
+        id: 'attachment-large',
+        title: 'An attachment with 1 MB of data is stored',
+        requires: ['attachments', 'push', 'pull'],
+        run: async (ctx) => {
+            const bytes = new Uint8Array(1024 * 1024).map((_v, i) => (i * 31 + (i >> 8)) % 256);
+            try {
+                await insertAndPullAttachments(ctx, {
+                    'large.bin': await createAttachment(ctx, bytes, 'application/octet-stream')
+                });
+            } catch (err: any) {
+                throw warn(
+                    'A document with a 1 MB attachment could not be replicated: ' + (err && err.message ? err.message : json(err)),
+                    RECOMMENDATIONS.attachmentLarge
+                );
+            }
+        }
+    },
+    {
+        id: 'attachment-keep-on-update',
+        title: 'An unchanged attachment keeps its data when the document is updated',
+        requires: ['attachments', 'push', 'pull'],
+        run: async (ctx) => {
+            const doc = await insertAndPullAttachments(ctx, {
+                'a.txt': await createAttachment(ctx, 'first attachment')
+            });
+            const checkpoint = await latestCheckpoint(ctx);
+            const update = modified(ctx, doc);
+            await acceptWithAttachments(ctx, update, doc, 'update of a document with an unchanged attachment', RECOMMENDATIONS.attachmentFalseConflict);
+            const pulled = await expectPulled(ctx, checkpoint, update, 'update of a document with an unchanged attachment', RECOMMENDATIONS.attachmentKeep);
+            await expectAttachmentData(pulled, update, 'pull handler', RECOMMENDATIONS.attachmentKeep);
+        }
+    },
+    {
+        id: 'attachment-add',
+        title: 'An attachment can be added to a document that already has one',
+        requires: ['attachments', 'push', 'pull'],
+        run: async (ctx) => {
+            const doc = await insertAndPullAttachments(ctx, {
+                'a.txt': await createAttachment(ctx, 'first attachment')
+            });
+            const checkpoint = await latestCheckpoint(ctx);
+            const update = withAttachments(doc, Object.assign({}, doc._attachments, {
+                'b.txt': await createAttachment(ctx, 'second attachment')
+            }));
+            await acceptWithAttachments(ctx, update, doc, 'add of a second attachment', RECOMMENDATIONS.attachmentFalseConflict);
+            const pulled = await expectPulled(ctx, checkpoint, update, 'add of a second attachment', RECOMMENDATIONS.attachmentStore);
+            await expectAttachmentData(pulled, update, 'pull handler', RECOMMENDATIONS.attachmentKeep);
+        }
+    },
+    {
+        id: 'attachment-replace',
+        title: 'The data of an attachment can be replaced',
+        requires: ['attachments', 'push', 'pull'],
+        run: async (ctx) => {
+            const doc = await insertAndPullAttachments(ctx, {
+                'a.txt': await createAttachment(ctx, 'first attachment'),
+                'b.txt': await createAttachment(ctx, 'second attachment')
+            });
+            const checkpoint = await latestCheckpoint(ctx);
+            const update = withAttachments(doc, Object.assign({}, doc._attachments, {
+                'a.txt': await createAttachment(ctx, 'replaced data of the first attachment')
+            }));
+            await acceptWithAttachments(ctx, update, doc, 'replacement of an attachment', RECOMMENDATIONS.attachmentFalseConflict);
+            const pulled = await expectPulled(ctx, checkpoint, update, 'replacement of an attachment', RECOMMENDATIONS.attachmentStore);
+            await expectAttachmentData(pulled, update, 'pull handler', RECOMMENDATIONS.attachmentKeep);
+        }
+    },
+    {
+        id: 'attachment-remove',
+        title: 'A removed attachment is no longer returned by the pull handler',
+        requires: ['attachments', 'push', 'pull'],
+        run: async (ctx) => {
+            const doc = await insertAndPullAttachments(ctx, {
+                'a.txt': await createAttachment(ctx, 'first attachment'),
+                'b.txt': await createAttachment(ctx, 'second attachment')
+            });
+            const checkpoint = await latestCheckpoint(ctx);
+            const update = withAttachments(doc, { 'b.txt': doc._attachments['b.txt'] });
+            await acceptWithAttachments(ctx, update, doc, 'removal of an attachment', RECOMMENDATIONS.attachmentFalseConflict);
+            const pulled = await expectPulled(ctx, checkpoint, update, 'removal of an attachment', RECOMMENDATIONS.attachmentRemove);
+            await expectAttachmentData(pulled, update, 'pull handler', RECOMMENDATIONS.attachmentKeep);
+        }
+    },
+    {
+        id: 'attachment-after-delete',
+        title: 'A document that is written again after its deletion has no old attachments',
+        requires: ['attachments', 'push', 'pull'],
+        run: async (ctx) => {
+            const doc = await insertAndPullAttachments(ctx, {
+                'a.txt': await createAttachment(ctx, 'first attachment')
+            });
+            const deletedDoc = deleted(ctx, doc);
+            await acceptWithAttachments(ctx, deletedDoc, doc, 'delete of a document with an attachment', RECOMMENDATIONS.attachmentFalseConflict);
+            const checkpoint = await latestCheckpoint(ctx);
+            const restored = withAttachments(modified(ctx, doc), {
+                'new.txt': await createAttachment(ctx, 'attachment of the restored document')
+            });
+            await acceptWithAttachments(ctx, restored, deletedDoc, 'write of a deleted document', RECOMMENDATIONS.reinsert);
+            const pulled = await expectPulled(ctx, checkpoint, restored, 'write of a deleted document', RECOMMENDATIONS.attachmentRemove);
+            await expectAttachmentData(pulled, restored, 'pull handler');
+        }
+    },
+    {
+        id: 'attachment-shared-data',
+        title: 'Two documents with the same attachment data do not affect each other',
+        requires: ['attachments', 'push', 'pull'],
+        run: async (ctx) => {
+            const checkpoint = await latestCheckpoint(ctx);
+            const attachments = {
+                'same.txt': await createAttachment(ctx, 'same data in two documents')
+            };
+            const keep = await insertAndPullAttachments(ctx, attachments);
+            const other = await insertAndPullAttachments(ctx, attachments);
+            const otherWithout = withAttachments(other, {});
+            await acceptWithAttachments(ctx, otherWithout, other, 'removal of an attachment', RECOMMENDATIONS.attachmentFalseConflict);
+            await acceptWithAttachments(ctx, deleted(ctx, otherWithout), otherWithout, 'delete of a document', RECOMMENDATIONS.falseConflict);
+            const pulled = findById(ctx, (await pullAll(ctx, checkpoint)).documents, idOf(ctx, keep));
+            if (!pulled) {
+                throw fail(
+                    'The document "' + idOf(ctx, keep) + '" was no longer returned by the pull handler after another document was deleted.',
+                    RECOMMENDATIONS.writeNotPulled
+                );
+            }
+            await expectAttachmentData(pulled, keep, 'pull handler', RECOMMENDATIONS.attachmentShared);
+        }
+    },
+    {
+        id: 'attachment-conflict',
+        title: 'A changed attachment on the server causes a conflict',
+        requires: ['attachments', 'push'],
+        run: async (ctx) => {
+            const doc = withAttachments(newDocument(ctx), {
+                'a.txt': await createAttachment(ctx, 'first attachment')
+            });
+            await acceptWithAttachments(ctx, doc, undefined, 'insert of a document with attachments', RECOMMENDATIONS.insertRejected);
+            const master = withAttachments(doc, {
+                'a.txt': await createAttachment(ctx, 'attachment data of the first client')
+            });
+            await acceptWithAttachments(ctx, master, doc, 'replacement of an attachment', RECOMMENDATIONS.attachmentFalseConflict);
+            const checkpoint = await latestCheckpoint(ctx);
+            const update = withAttachments(doc, {
+                'a.txt': await createAttachment(ctx, 'attachment data of the second client')
+            });
+            const result = await pushWithAttachments(ctx, update, doc);
+            if (result.length === 0) {
+                throw fail(
+                    'Two clients replaced the data of the same attachment while the other document fields stayed equal. The push handler accepted the second write although its assumedMasterState contains an outdated attachment digest. The attachment of the first client is lost.',
+                    RECOMMENDATIONS.attachmentConflictNotDetected
+                );
+            }
+            expectConflict(ctx, result, master, { assumedMasterState: withoutAttachmentData(doc) }, RECOMMENDATIONS.attachmentConflictNotDetected);
+            await expectAttachmentData(result[0], master, 'push handler as conflict', RECOMMENDATIONS.attachmentConflictData);
+            await expectUnchanged(ctx, checkpoint, master);
+        }
+    },
+    {
+        id: 'attachment-stream',
+        title: 'Pull stream emits documents with their attachment data',
+        requires: ['attachments', 'stream', 'push'],
+        run: async (ctx) => {
+            const doc = withAttachments(newDocument(ctx), {
+                'a.txt': await createAttachment(ctx, 'first attachment')
+            });
+            const isDone = streamEventWith(ctx, idOf(ctx, doc), false);
+            const events = await observeStream(
+                ctx,
+                () => acceptWithAttachments(ctx, doc, undefined, 'insert of a document with attachments', RECOMMENDATIONS.insertRejected),
+                isDone
+            );
+            const event = events.find(ev => ev !== 'RESYNC' && isDone(ev));
+            if (event) {
+                await expectAttachmentData(findById(ctx, event.documents, idOf(ctx, doc)), doc, 'pull stream', RECOMMENDATIONS.attachmentStream);
+            }
+        }
     }
 ];
 
@@ -911,6 +1444,8 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType = any>(
         primaryPath: options.primaryPath,
         deletedField: options.deletedField ?? '_deleted',
         batchSize: (options.pull && options.pull.batchSize) || 100,
+        attachments: !!options.attachments,
+        hashFunction: options.hashFunction || defaultHashSha256,
         checkpoint: undefined,
         written: new Map(),
         idPrefix: 'rxdb-endpoint-test-' + randomToken(10),
@@ -919,7 +1454,8 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType = any>(
     const available: Record<Requirement, boolean> = {
         pull: !!options.pull,
         push: !!options.push,
-        stream: !!(options.pull && options.pull.stream$)
+        stream: !!(options.pull && options.pull.stream$),
+        attachments: !!options.attachments
     };
     const results: ReplicationEndpointTestResult[] = [];
     for (const check of CHECKS) {
@@ -932,7 +1468,13 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType = any>(
         const missing = check.requires.filter(requirement => !available[requirement]);
         if (missing.length > 0) {
             result.status = 'skipped';
-            result.message = 'Not run because the options contain no ' + missing.map(m => m === 'stream' ? 'pull.stream$' : m + '.handler').join(' and no ') + '.';
+            const labels: Record<Requirement, string> = {
+                pull: 'pull.handler',
+                push: 'push.handler',
+                stream: 'pull.stream$',
+                attachments: 'attachments: true'
+            };
+            result.message = 'Not run because the options contain no ' + missing.map(m => labels[m]).join(' and no ') + '.';
             continue;
         }
         try {

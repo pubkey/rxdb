@@ -1,5 +1,6 @@
 import type { Observable } from 'rxjs';
 import type {
+    HashFunction,
     ReplicationPullHandler,
     ReplicationPushHandler,
     RxReplicationPullStreamItem
@@ -46,6 +47,19 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
      * like (doc) => ({ ...doc, priority: doc.priority + 1 })
      */
     modifyDocument: (doc: RxDocType) => RxDocType;
+    /**
+     * Set this to true when the collection has attachments
+     * and the endpoint replicates them. The test documents then
+     * contain the _attachments field and the attachment checks are run.
+     * [default=false]
+     */
+    attachments?: boolean;
+    /**
+     * Creates the digest of the attachment data.
+     * Must be equal to the hashFunction of the RxDatabase.
+     * [default=sha256]
+     */
+    hashFunction?: HashFunction;
     /**
      * Time in milliseconds to wait after each push
      * before the state is pulled. Use it for eventually consistent backends.
