@@ -4,7 +4,7 @@
 
 Whenever you change something in this folder, run `npm run test:replication-webdav` to verify that the changes are correct.
 
-The tests run against real WebDAV servers (Apache `mod_dav` and Nextcloud) in Docker. Start them with `bash scripts/webdav-survey/start-servers.sh` and wait until Nextcloud answers. Set `WEBDAV_SERVER=apache` or `WEBDAV_SERVER=nextcloud` to only run against one of them.
+The tests run against real WebDAV servers (Apache `mod_dav` and Nextcloud) in Docker. Start them with `bash scripts/webdav-survey/start-servers.sh apache nextcloud` and wait until Nextcloud answers. Set `WEBDAV_SERVER=apache` or `WEBDAV_SERVER=nextcloud` to only run against one of them.
 
 ## Design rules
 
