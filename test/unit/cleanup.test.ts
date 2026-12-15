@@ -167,6 +167,56 @@ describe('cleanup.test.js', () => {
 
             await Promise.all(instances.map(instance => instance.db.close()));
         });
+        it('must not take over the cleanup lock of an instance whose cleanup runs longer than the lock timeout', async function () {
+            if (!config.storage.hasMultiInstance) {
+                return;
+            }
+            const name = randomToken(10);
+            let running = 0;
+            let maxRunning = 0;
+            const createCollection = async () => {
+                const db = await createRxDatabase({
+                    name,
+                    storage: config.storage.getStorage(),
+                    ignoreDuplicate: true
+                });
+                const cols = await db.addCollections({
+                    humans: {
+                        schema: schemas.human
+                    }
+                });
+                const storageInstance = cols.humans.storageInstance;
+                const cleanupBefore = storageInstance.cleanup.bind(storageInstance);
+                storageInstance.cleanup = async (t: number) => {
+                    running++;
+                    maxRunning = Math.max(maxRunning, running);
+                    // runs much longer than the timeout of the lock
+                    await wait(1000);
+                    try {
+                        return await cleanupBefore(t);
+                    } finally {
+                        running--;
+                    }
+                };
+                return cols.humans;
+            };
+            const collections = await Promise.all([createCollection(), createCollection()]);
+
+            const timingBefore = Object.assign({}, CLEANUP_LOCK_TIMING);
+            CLEANUP_LOCK_TIMING.timeout = 300;
+            CLEANUP_LOCK_TIMING.heartbeatInterval = 50;
+            try {
+                const results = await Promise.all(
+                    collections.map(collection => collection.cleanup(0))
+                );
+                assert.deepStrictEqual(results, [true, true]);
+                assert.strictEqual(maxRunning, 1);
+            } finally {
+                Object.assign(CLEANUP_LOCK_TIMING, timingBefore);
+            }
+
+            await Promise.all(collections.map(collection => collection.database.close()));
+        });
         it('must take over the cleanup lock of an instance that no longer refreshes it', async function () {
             if (!config.storage.hasMultiInstance) {
                 return;
