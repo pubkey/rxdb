@@ -35,6 +35,42 @@ export async function fetchChanges<DocType>(
         documents: contents.ordered
     };
 }
+/**
+ * A Drive docs-folder listing can return a just-created document
+ * file without modifiedTime (the field is optional in the API
+ * contract), and the checkpoint below is built from the
+ * last listed entry, so the pull then fails on a falsy assert.
+ * The by-id read is not served from the listing view, so fetch the
+ * timestamps there when the listing lacks modifiedTime, and fall
+ * back to createdTime, which every Drive file carries, when even
+ * that read has no modifiedTime.
+ */
+function fileTimestamp(file: DriveFileMetadata): string | undefined {
+    return file.modifiedTime ?? file.createdTime;
+}
+async function fetchFileTimestamps(
+    googleDriveOptions: GoogleDriveOptionsWithDefaults,
+    fileId: string
+): Promise<DriveFileMetadata> {
+    const params = new URLSearchParams({
+        fields: 'id,name,modifiedTime,createdTime',
+        supportsAllDrives: 'true'
+    });
+    const url =
+        googleDriveOptions.apiEndpoint +
+        '/drive/v3/files/' + encodeURIComponent(fileId) +
+        '?' + params.toString();
+    const res = await fetch(url, {
+        headers: {
+            Authorization: 'Bearer ' + googleDriveOptions.authToken
+        }
+    });
+    if (!res.ok) {
+        throw await newRxFetchError(res);
+    }
+    return await res.json();
+}
+
 export async function fetchChangesFiles(
     googleDriveOptions: GoogleDriveOptionsWithDefaults,
     init: DriveStructure,
@@ -64,7 +100,7 @@ export async function fetchChangesFiles(
         q: queryParts.join(' '),
         pageSize: (batchSize + OVERFETCH_AMOUNT) + '',
         orderBy: "modifiedTime asc,name asc",
-        fields: "nextPageToken,files(id,name,mimeType,parents,modifiedTime,size)",
+        fields: "nextPageToken,files(id,name,mimeType,parents,modifiedTime,createdTime,size)",
         supportsAllDrives: "true",
         includeItemsFromAllDrives: "true",
     });
@@ -94,7 +130,7 @@ export async function fetchChangesFiles(
         let pageFiles = data.files;
         if (checkpoint) {
             pageFiles = pageFiles
-                .filter(file => !(file.modifiedTime === checkpoint.modifiedTime && checkpoint.docIdsWithSameModifiedTime.includes(file.name)));
+                .filter(file => !(fileTimestamp(file) === checkpoint.modifiedTime && checkpoint.docIdsWithSameModifiedTime.includes(file.name)));
         }
         files = files.concat(pageFiles);
         pageToken = data.nextPageToken;
@@ -106,12 +142,20 @@ export async function fetchChangesFiles(
     let newCheckpoint = checkpoint;
     const last = lastOfArray(files);
     if (last) {
-        const lastModified = ensureNotFalsy(last.modifiedTime);
+        let lastModified = last.modifiedTime;
+        if (!lastModified) {
+            const fetched = await fetchFileTimestamps(googleDriveOptions, last.id);
+            if (fetched.modifiedTime) {
+                last.modifiedTime = fetched.modifiedTime;
+            }
+            lastModified = fileTimestamp(last) ?? fetched.createdTime;
+        }
+        lastModified = ensureNotFalsy(lastModified, 'modifiedTime missing on pulled Drive file ' + last.name);
         let docIdsWithSameModifiedTime = files
-            .filter(file => file.modifiedTime === lastModified)
+            .filter(file => fileTimestamp(file) === lastModified)
             .map(file => file.name);
 
-        if (checkpoint && first.modifiedTime === checkpoint.modifiedTime) {
+        if (checkpoint && fileTimestamp(first) === checkpoint.modifiedTime) {
             docIdsWithSameModifiedTime = docIdsWithSameModifiedTime.concat(checkpoint.docIdsWithSameModifiedTime);
         }
 
