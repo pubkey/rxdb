@@ -169,7 +169,7 @@ PowerSync is a strong fit when:
 
 - The team is SQL-first and wants to keep writing SQL on both client and server.
 - The backend is already Postgres or Mongo and you want managed CDC without writing pull and push handlers.
-- The product targets Flutter, Kotlin, or Swift in addition to web, and you want a single vendor SDK across all of them.
+- The product targets Kotlin or Swift in addition to web, or Flutter without a JavaScript runtime in between, and you want a single vendor SDK across all of them.
 - The license terms are acceptable for the product you are building.
 
 If those constraints match, PowerSync gives you a coherent path. If you need browser-first performance, a NoSQL query model, custom backends, or unrestricted licensing, RxDB is the better tool.
@@ -182,7 +182,7 @@ Yes. RxDB does not ship a built-in Postgres connector, but the [HTTP replication
 
 PowerSync is source-available under the Functional Source License (FSL), which permits non-competing use and converts to Apache 2.0 two years after each release. There is also a hosted cloud tier with usage-based pricing. RxDB core is Apache 2.0 with no field-of-use restriction.
 
-No. RxDB targets JavaScript and TypeScript runtimes, including the browser, Node.js, Electron, Capacitor, and [React Native](../../react-native-database.md). PowerSync ships native SDKs for Flutter, Kotlin, and Swift, so if those platforms are required without a JavaScript bridge, PowerSync covers more ground.
+Yes for Flutter, no for Kotlin and Swift. RxDB targets JavaScript and TypeScript runtimes, including the browser, Node.js, Electron, Capacitor, and [React Native](../../react-native-database.md). For Flutter, the [rxdb Dart package](../flutter-database.md) runs RxDB inside of QuickJS and stores the data in SQLite, so queries, observables, and replication handlers are written in Dart. PowerSync ships native SDKs for Flutter, Kotlin, and Swift, so if those platforms are required without a JavaScript runtime in between, PowerSync covers more ground.
 
 RxDB schemas are versioned. When you bump the version of a [collection schema](../../rx-schema.md), you provide a migration strategy that maps documents from the previous version to the new one. The migration runs on the client when the database opens. PowerSync handles migrations through SQL DDL on the server plus client schema definitions that mirror the SQL tables.
 
@@ -196,7 +196,7 @@ RxDB schemas are versioned. When you bump the version of a [collection schema](.
 | Reactivity | Observable queries via RxJS | Watched SQL queries |
 | Backend | Bring your own via [HTTP](../../replication-http.md), [GraphQL](../../replication-graphql.md), WebRTC, Firestore, CouchDB | Managed sync service connected to Postgres or MongoDB |
 | Conflict resolution | Per-collection custom handler on the client | Server-authoritative through Sync Rules |
-| Client SDKs | JavaScript and TypeScript across browser, Node.js, Electron, [React Native](../../react-native-database.md) | JavaScript, Flutter, Kotlin, Swift |
+| Client SDKs | JavaScript and TypeScript across browser, Node.js, Electron, [React Native](../../react-native-database.md), plus [Flutter](../flutter-database.md) via a Dart package | JavaScript, Flutter, Kotlin, Swift |
 | Multi-tab | Built-in leader election and broadcast | Limited, depends on storage configuration |
 | Self-hosting | Full client and replication code is open source | Self-hosted service available, gated by FSL terms |
 
