@@ -82,14 +82,14 @@ myDatabase.todos.find({ selector: { done: false } })
 
 export const SNIPPET_REACT_NATIVE = `import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const myDatabase = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(
             SQLite.openDatabaseAsync
         )

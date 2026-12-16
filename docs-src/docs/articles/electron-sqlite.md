@@ -118,7 +118,7 @@ Create the SQLite storage with the `node:sqlite` module and expose it to the ren
 import { app, ipcMain } from 'electron';
 import { exposeIpcMainRxStorage } from 'rxdb/plugins/electron';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
@@ -126,7 +126,7 @@ import { DatabaseSync } from 'node:sqlite';
 app.on('ready', () => {
     exposeIpcMainRxStorage({
         key: 'main-storage',
-        storage: getRxStorageSQLiteTrial({
+        storage: getRxStorageSQLite({
             sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
         }),
         ipcMain
@@ -209,12 +209,12 @@ The trial storage passes the full RxDB test suite but is limited to 500 non-dele
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
 });
 ```

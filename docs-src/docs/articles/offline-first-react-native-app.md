@@ -45,7 +45,7 @@ Create the database in its own file. The schema has an `updatedAt` field, which 
 // database.ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
@@ -53,7 +53,7 @@ import * as SQLite from 'expo-sqlite';
 export async function getDatabase() {
     const db = await createRxDatabase({
         name: 'todoapp',
-        storage: getRxStorageSQLiteTrial({
+        storage: getRxStorageSQLite({
             sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
         }),
         multiInstance: false

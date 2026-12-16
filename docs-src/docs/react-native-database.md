@@ -45,14 +45,14 @@ npm install rxdb rxjs
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     }),
     multiInstance: false
@@ -120,14 +120,14 @@ npm install rxdb rxjs react-native-nitro-sqlite react-native-nitro-modules
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsQuickSQLite
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { open } from 'react-native-nitro-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsQuickSQLite(open)
     }),
     multiInstance: false,
@@ -150,14 +150,14 @@ npm install rxdb rxjs
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb-premium/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     }),
     multiInstance: false,

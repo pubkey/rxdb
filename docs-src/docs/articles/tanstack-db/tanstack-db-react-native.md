@@ -30,8 +30,8 @@ React Native does not ship a database engine, so RxDB brings its own storage lay
 
 The [SQLite RxStorage](../../rx-storage-sqlite.md) works on all mobile platforms and uses the SQLite engine that Android and iOS already ship. There are two versions:
 
-- The **trial version** ships directly with RxDB Core as `getRxStorageSQLiteTrial()`. It passes the full storage test suite, but it is made for evaluation and prototypes only: it does not use indexes, has no attachment support, is limited to `500` non-deleted documents and `500` operations per collection instance, and fetches the whole storage state to run queries in memory.
-- The **[RxDB Premium <PremiumIcon />](/premium/)** version `getRxStorageSQLite()` is the production-ready storage with full query support and performance optimizations.
+- The **trial version** ships directly with RxDB Core as `getRxStorageSQLite()`. It passes the full storage test suite, but it is made for evaluation and prototypes only: it does not use indexes, has no attachment support, is limited to `500` non-deleted documents and `500` operations per collection instance, and fetches the whole storage state to run queries in memory.
+- The **[RxDB Premium <PremiumIcon />](/premium/)** version `getRxStoragePremiumSQLite()` is the production-ready storage with full query support and performance optimizations.
 
 Both versions connect to the concrete SQLite library through a so called `sqliteBasics` adapter:
 
@@ -73,14 +73,14 @@ npm install rxdb rxjs @tanstack/react-db @tanstack/rxdb-db-collection
 // database.ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 export const db = await createRxDatabase({
     name: 'todosdb',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     }),
     // React Native runs a single JavaScript process.
@@ -185,7 +185,7 @@ For production, only the storage import changes:
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb-premium/plugins/storage-sqlite';
 ```

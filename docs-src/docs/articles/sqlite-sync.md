@@ -143,7 +143,7 @@ import { createRxDatabase } from 'rxdb';
 import { replicateRxCollection } from 'rxdb/plugins/replication';
 import { deepEqual } from 'rxdb/plugins/utils';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb-premium/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
@@ -152,7 +152,7 @@ import * as SQLite from 'expo-sqlite';
 const myDatabase = await createRxDatabase({
     name: 'tododb',
     multiInstance: false,
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     })
 });

@@ -164,14 +164,14 @@ Import the SQL plugin and pass it to `getSQLiteBasicsTauri()`. This function wra
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsTauri
 } from 'rxdb/plugins/storage-sqlite';
 import sqlite3 from '@tauri-apps/plugin-sql';
 
 const myDatabase = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsTauri(sqlite3)
     })
 });
@@ -212,12 +212,12 @@ For production, use the SQLite RxStorage from [RxDB Premium <PremiumIcon />](/pr
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsTauri
 } from 'rxdb-premium/plugins/storage-sqlite';
 import sqlite3 from '@tauri-apps/plugin-sql';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsTauri(sqlite3)
 });
 ```

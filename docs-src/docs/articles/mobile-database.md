@@ -73,14 +73,14 @@ A database on a phone works under conditions that a server database does not hav
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-  getRxStorageSQLiteTrial,
+  getRxStorageSQLite,
   getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
   name: 'mobiledb',
-  storage: getRxStorageSQLiteTrial({
+  storage: getRxStorageSQLite({
     sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
   })
 });

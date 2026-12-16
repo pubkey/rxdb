@@ -11,6 +11,7 @@ import { isNode } from '../../plugins/test-utils/index.mjs';
 import { RxDBMigrationPlugin } from '../../plugins/migration-schema/index.mjs';
 import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
 import {
+    getRxStorageSQLite,
     getRxStorageSQLiteTrial,
     getSQLiteBasicsNodeNative
 } from '../../plugins/storage-sqlite/index.mjs';
@@ -205,6 +206,19 @@ describe('rx-storage-sqlite.test.ts', function () {
             assert.deepStrictEqual(villains.map(doc => doc.id), ['villain-valid']);
 
             await db.close();
+        });
+    });
+
+    describe('deprecated getRxStorageSQLiteTrial()', () => {
+        it('must return the same storage as getRxStorageSQLite()', async () => {
+            const settings = {
+                sqliteBasics: await getNodeNativeBasics(),
+                databaseNamePrefix: './test_tmp/'
+            };
+            const oldStorage = getRxStorageSQLiteTrial(settings);
+            const newStorage = getRxStorageSQLite(settings);
+            assert.strictEqual(oldStorage.name, newStorage.name);
+            assert.strictEqual(oldStorage.constructor, newStorage.constructor);
         });
     });
 

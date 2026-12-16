@@ -59,13 +59,13 @@ Another alternative storage is the [SQLite RxStorage](./rx-storage-sqlite.md) th
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNode
 } from 'rxdb-premium/plugins/storage-sqlite';
 import sqlite3 from 'sqlite3';
 const myRxDatabase = await createRxDatabase({
     name: 'path/to/database/file/foobar.db',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsNode(sqlite3)
     })
 });
@@ -76,13 +76,13 @@ Because the SQLite RxStorage is not free and you might not want to set up a Foun
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 const myRxDatabase = await createRxDatabase({
     name: 'path/to/database/file/foobar.db',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
     })
 });

@@ -46,9 +46,18 @@ export class RxStorageSQLiteTrial implements RxStorage<SQLiteInternals, SQLiteIn
  * Pricing and license: https://rxdb.info/premium/
  * Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html
  */
-export function getRxStorageSQLiteTrial(
+export function getRxStorageSQLite(
     settings: SQLiteStorageSettings
 ): RxStorageSQLiteTrial {
     const storage = new RxStorageSQLiteTrial(settings);
     return storage;
+}
+
+/**
+ * @deprecated Use getRxStorageSQLite() instead, it returns the same storage.
+ */
+export function getRxStorageSQLiteTrial(
+    settings: SQLiteStorageSettings
+): RxStorageSQLiteTrial {
+    return getRxStorageSQLite(settings);
 }

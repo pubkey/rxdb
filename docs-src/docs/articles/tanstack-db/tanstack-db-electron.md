@@ -26,7 +26,7 @@ This is exactly the shape of the TanStack DB integration. RxDB persists document
 
 RxDB abstracts persistence behind the [RxStorage](../../rx-storage.md) interface, and several storages fit the Electron main process:
 
-- **[SQLite RxStorage](../../rx-storage-sqlite.md)**: The recommended production option. It stores everything in a single `.sqlite` file, and since Node.js version 22 the `node:sqlite` module ships with Node itself, which recent Electron versions include. No native module rebuilds needed. A free **trial version** (`getRxStorageSQLiteTrial`) comes with RxDB Core for evaluation. It is limited to 500 non-deleted documents and 500 operations per collection instance, skips indexes, and runs queries in memory. The full version is part of [RxDB Premium <PremiumIcon />](/premium/).
+- **[SQLite RxStorage](../../rx-storage-sqlite.md)**: The recommended production option. It stores everything in a single `.sqlite` file, and since Node.js version 22 the `node:sqlite` module ships with Node itself, which recent Electron versions include. No native module rebuilds needed. A free **trial version** (`getRxStorageSQLite`) comes with RxDB Core for evaluation. It is limited to 500 non-deleted documents and 500 operations per collection instance, skips indexes, and runs queries in memory. The full version is part of [RxDB Premium <PremiumIcon />](/premium/).
 - **[Filesystem Node RxStorage](../../rx-storage-filesystem-node.md)** <PremiumIcon />: Stores documents as plain JSON files through the Node.js filesystem API. It is a bit faster than the SQLite storage because it skips the boundary between the JavaScript process and the SQLite engine, and its setup is less complex.
 - **[LocalStorage](../../rx-storage-localstorage.md) or [IndexedDB](../../rx-storage-indexeddb.md) in the renderer**: Good for a quick prototype without any main-process code, slower for large datasets.
 - **[Memory RxStorage](../../rx-storage-memory.md)**: Keeps everything in RAM, useful for tests.
@@ -67,7 +67,7 @@ The trial storage ships with RxDB Core. The `sqliteBasics` adapter tells RxDB ho
 import { app, ipcMain } from 'electron';
 import { exposeIpcMainRxStorage } from 'rxdb/plugins/electron';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
@@ -75,7 +75,7 @@ import { DatabaseSync } from 'node:sqlite';
 app.on('ready', () => {
     exposeIpcMainRxStorage({
         key: 'main-storage',
-        storage: getRxStorageSQLiteTrial({
+        storage: getRxStorageSQLite({
             sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
         }),
         ipcMain
@@ -184,12 +184,12 @@ The trial storage is for evaluation and prototypes only. For production, exchang
 ```ts
 // main.js, production variant
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
 });
 ```

@@ -8,7 +8,7 @@ import { getRxStorageMemory } from '../../plugins/storage-memory/index.mjs';
 import { getRxStorageIpcRenderer } from '../../plugins/electron/index.mjs';
 import { getRxStorageDenoKV } from '../../plugins/storage-denokv/index.mjs';
 import { getRxStorageLocalstorage, getLocalStorageMock } from '../../plugins/storage-localstorage/index.mjs';
-import { getRxStorageSQLiteTrial, getSQLiteBasicsNodeNative } from '../../plugins/storage-sqlite/index.mjs';
+import { getRxStorageSQLite, getSQLiteBasicsNodeNative } from '../../plugins/storage-sqlite/index.mjs';
 import { CUSTOM_STORAGE } from './custom-storage.ts';
 import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
 import { randomNumber } from 'async-test-util';
@@ -329,7 +329,7 @@ export function getStorage(storageKey: string): RxTestStorage {
                     initDone = true;
                     const nativeSqlitePromise = await import('node:sqlite').then(module => module.DatabaseSync);
                     sqliteBasics = getSQLiteBasicsNodeNative(nativeSqlitePromise);
-                    sqliteStorage = getRxStorageSQLiteTrial({
+                    sqliteStorage = getRxStorageSQLite({
                         sqliteBasics: ensureNotFalsy(sqliteBasics),
                         databaseNamePrefix: './test_tmp/'
                     });

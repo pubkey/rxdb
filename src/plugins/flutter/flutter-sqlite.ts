@@ -3,7 +3,7 @@ import type {
     SQLiteQueryWithParams
 } from '../storage-sqlite/sqlite-types.ts';
 import { boolParamsToInt } from '../storage-sqlite/sqlite-helpers.ts';
-import { getRxStorageSQLiteTrial } from '../storage-sqlite/index.ts';
+import { getRxStorageSQLite } from '../storage-sqlite/index.ts';
 import type { RxStorage } from '../../types/index.d.ts';
 import { callDart } from './flutter-bridge.ts';
 
@@ -66,7 +66,7 @@ export function getSQLiteBasicsFlutter(): SQLiteBasics<FlutterSQLiteDatabaseHand
 let defaultStorage: RxStorage<any, any> | undefined;
 export function getRxStorageFlutterDefault(): RxStorage<any, any> {
     if (!defaultStorage) {
-        defaultStorage = getRxStorageSQLiteTrial({
+        defaultStorage = getRxStorageSQLite({
             sqliteBasics: getSQLiteBasicsFlutter()
         });
     }

@@ -314,10 +314,10 @@ import {
     startRxDBFlutterBridge,
     getSQLiteBasicsFlutter
 } from 'rxdb/plugins/flutter';
-import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';
+import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';
 
 startRxDBFlutterBridge({
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsFlutter()
     })
 });
@@ -380,7 +380,7 @@ Yes. The rxdb Dart package ships a prebuilt JavaScript bundle and all APIs are a
 </FaqItem>
 <FaqItem question="Can I use the RxDB Premium SQLite storage in Flutter?">
 
-Yes. Build a JavaScript bundle that calls `startRxDBFlutterBridge()` with the premium `getRxStorageSQLite()` storage and pass it to `createRxDatabase()` with `jsBundleAsset`. The premium storage uses the same `getSQLiteBasicsFlutter()` adapter, so the data is still stored with the sqlite3 package in Dart. Your **[RxDB](../rx-database.md)** code in Dart does not change.
+Yes. Build a JavaScript bundle that calls `startRxDBFlutterBridge()` with the premium `getRxStoragePremiumSQLite()` storage and pass it to `createRxDatabase()` with `jsBundleAsset`. The premium storage uses the same `getSQLiteBasicsFlutter()` adapter, so the data is still stored with the sqlite3 package in Dart. Your **[RxDB](../rx-database.md)** code in Dart does not change.
 
 </FaqItem>
 <FaqItem question="Which platforms does the RxDB Flutter package support?">
