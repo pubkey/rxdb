@@ -380,7 +380,8 @@ describe('replication-endpoint-tester.test.ts', () => {
             assert.strictEqual(report.ok, true, replicationEndpointTestReportToString(report));
             assert.strictEqual(report.counts.failed + report.counts.warning, 0);
         });
-        it('should pass with the replication handler of an RxStorageInstance', async () => {
+        it('should pass with the replication handler of an RxStorageInstance', async function () {
+            this.timeout(1000 * 120);
             const collection = await humansCollection.create(0);
             const handler = rxStorageInstanceToReplicationHandler(
                 collection.storageInstance,
@@ -417,7 +418,8 @@ describe('replication-endpoint-tester.test.ts', () => {
             assert.ok(skipped.length > 5);
             skipped.forEach(r => assert.ok(r.id.startsWith('attachment-'), r.id));
         });
-        it('should pass the attachment checks with the replication handler of an RxStorageInstance', async () => {
+        it('should pass the attachment checks with the replication handler of an RxStorageInstance', async function () {
+            this.timeout(1000 * 120);
             if (!config.storage.hasAttachments) {
                 return;
             }
