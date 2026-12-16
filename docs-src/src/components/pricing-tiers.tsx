@@ -35,7 +35,7 @@ export const PRICING_TIERS: PricingTier[] = [
         features: [
             'RxDB core (schemas, queries, hooks)',
             'Replication & realtime sync',
-            'Default RxStorage (Dexie, Memory, LokiJS)',
+            'Default RxStorage (Dexie, Memory)',
             'Schema validation & migration',
             <>Up to <a href="/rx-collection.html#faq" target="_blank">{NON_PREMIUM_COLLECTION_LIMIT} open collections</a> in parallel.</>,
             'Community support on GitHub & Discord',
