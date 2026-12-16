@@ -264,7 +264,7 @@ Topic-specific documentation files:
                 generateMarkdownFiles: true,
                 /**
                  * Order docs by logical sections matching the sidebar structure
-                 * so that LLMs see foundational concepts first.
+                 * so that foundational concepts come first.
                  */
                 includeOrder: [
                     // Getting Started
