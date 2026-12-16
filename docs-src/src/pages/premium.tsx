@@ -5,7 +5,7 @@ import React, { useEffect } from 'react';
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import { NON_PREMIUM_COLLECTION_LIMIT, PRICE_CORPORATE_YEARLY, PRICE_PRO_MONTHLY, PRICE_PRO_PLUS_MONTHLY } from '../constants';
 import { triggerTrackingEvent } from '../components/trigger-event';
-import { PricingTiers } from '../components/pricing-tiers';
+import { PricingTiers, yearlyPrice } from '../components/pricing-tiers';
 import { Faq, FaqItem } from '../components/faq';
 import { CenteredHero, SemResponsiveStyles } from '../components/sem/sem-sections';
 import { CheckedList } from '../components/checked-list';
@@ -67,7 +67,7 @@ const PRODUCT_JSON_LD = {
         {
             '@type': 'Offer',
             'name': 'Pro',
-            'description': 'Starting price per month, billed annually. Unlimited developers. Everything in Free plus the OPFS, IndexedDB, SQLite and Filesystem storages, WebCrypto encryption and fulltext search.',
+            'description': 'Price per month for one app, billed annually as ' + yearlyPrice(PRICE_PRO_MONTHLY * 12) + '. Unlimited developers. Everything in Free plus the OPFS, IndexedDB, SQLite and Filesystem storages, WebCrypto encryption and fulltext search.',
             'price': String(PRICE_PRO_MONTHLY),
             'priceCurrency': 'USD',
             'priceSpecification': monthlyBilledAnnually(PRICE_PRO_MONTHLY),
@@ -79,7 +79,7 @@ const PRODUCT_JSON_LD = {
         {
             '@type': 'Offer',
             'name': 'Pro Plus',
-            'description': 'Starting price per month, billed annually. Unlimited developers. Everything in Pro plus the Worker, SharedWorker, Sharding and Memory-Mapped storages, the localStorage meta optimizer, the query optimizer, RxServer adapters for Fastify and Koa, and the logger plugin.',
+            'description': 'Price per month for one app, billed annually as ' + yearlyPrice(PRICE_PRO_PLUS_MONTHLY * 12) + '. Unlimited developers. Everything in Pro plus the Worker, SharedWorker, Sharding and Memory-Mapped storages, the localStorage meta optimizer, the query optimizer, RxServer adapters for Fastify and Koa, and the logger plugin.',
             'price': String(PRICE_PRO_PLUS_MONTHLY),
             'priceCurrency': 'USD',
             'priceSpecification': monthlyBilledAnnually(PRICE_PRO_PLUS_MONTHLY),
@@ -91,7 +91,7 @@ const PRODUCT_JSON_LD = {
         {
             '@type': 'Offer',
             'name': 'Corporate',
-            'description': 'Price per month, billed annually. Unlimited developers. Everything in Pro Plus plus consulting sessions, architecture review, a named engineer, source code access, a private support channel, code review, migration help and priority bug fixes.',
+            'description': 'Price per month for one app, billed annually as ' + yearlyPrice(PRICE_CORPORATE_YEARLY) + '. Unlimited developers. Everything in Pro Plus plus consulting sessions, architecture review, a named engineer, source code access, a private support channel, code review, migration help and priority bug fixes.',
             'price': String(PRICE_CORPORATE_YEARLY / 12),
             'priceCurrency': 'USD',
             'priceSpecification': monthlyBilledAnnually(PRICE_CORPORATE_YEARLY / 12),
@@ -331,9 +331,13 @@ export default function Premium() {
                                 <br />
                                 Your previous payments are fully credited towards the new license.
                             </FaqItem>
+                            <FaqItem question="How many licenses do I need for several apps?">
+                                One license per app. Each app is a named project in the license agreement and has its own fee, and this also applies to internal apps.
+                                When you already have a license, each further license costs 30% less.
+                            </FaqItem>
                             <FaqItem question="Can I get a discount?">
-                                We only offer discounts to developers who publicly speak about RxDB or are technical influencers.
-                                If you give talks at conferences, create educational content for a large audience, or can otherwise help spread the word about RxDB, please reach out to discuss a potential discount.
+                                Yes, in two cases. Customers who already have a license pay 30% less for each further license.
+                                Developers who give talks at conferences, create educational content for a large audience, or otherwise help spread the word about RxDB can reach out to discuss a discount.
                             </FaqItem>
                             <FaqItem question="Why do I have to pay taxes?">
                                 Taxation depends on your country and entity type. We recommend that you add a correct address and, importantly, your Tax ID when filling out the form.
