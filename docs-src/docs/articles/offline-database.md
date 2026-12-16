@@ -111,7 +111,7 @@ RxDB replicates data with its own [Sync Engine](../replication.md), a protocol t
 
 On the document level, the replication works like git. The client is a fork of the server state. Local writes pile up on the fork, and the client pushes them to the server together with the last known server state. When the server state has moved on in the meantime, the push is rejected and the client resolves the [conflict](../transactions-conflicts-revisions.md) locally before pushing again. **All conflicts are resolved on the client**, with a conflict handler you can customize per collection. The default handler drops the local state in favor of the server state, so a device that was offline for months cannot silently overwrite newer changes from other users.
 
-On the transfer level, your backend only has to provide three endpoints:
+On the transfer level, your backend has to provide two endpoints. A third endpoint for realtime updates is optional:
 
 - **Pull handler**: returns all documents that changed after a given checkpoint, in batches.
 - **Push handler**: accepts batches of client writes and returns the current server state of any conflicting documents.
@@ -265,7 +265,7 @@ No, not on its own. [IndexedDB](../rx-storage-indexeddb.md) is a low-level [brow
 </FaqItem>
 <FaqItem question="How does an offline database sync data with the server?">
 
-RxDB syncs through its [Sync Engine](../replication.md), which needs only three endpoints on the backend: a pull handler for changed documents after a checkpoint, a push handler for client writes, and an event stream for live changes. All transfers run in batches, and conflicts are resolved on the client. This works with any backend, from a REST API over [GraphQL](../replication-graphql.md) to services like [Supabase](../replication-supabase.md) or [Firestore](../replication-firestore.md).
+RxDB syncs through its [Sync Engine](../replication.md), which needs only two endpoints on the backend: a pull handler for changed documents after a checkpoint and a push handler for client writes. An optional event stream adds live changes. All transfers run in batches, and conflicts are resolved on the client. This works with any backend, from a REST API over [GraphQL](../replication-graphql.md) to services like [Supabase](../replication-supabase.md) or [Firestore](../replication-firestore.md).
 
 </FaqItem>
 <FaqItem question="What happens when two users edit the same document while offline?">

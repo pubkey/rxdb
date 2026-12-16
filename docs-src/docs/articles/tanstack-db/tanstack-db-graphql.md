@@ -16,7 +16,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 ## How TanStack DB Talks to GraphQL
 
-It does not, and that is the point. TanStack DB never contacts your backend. The RxDB collection underneath handles storage and replication, and the RxDB [Sync Engine](../../replication.md) needs three endpoints: a pull handler that returns documents changed after a checkpoint, a push handler that accepts local writes and returns conflicts, and an optional pull stream for realtime events. The [GraphQL replication plugin](../../replication-graphql.md) maps these to a GraphQL `Query`, a `Mutation`, and a `Subscription`.
+It does not, and that is the point. TanStack DB never contacts your backend. The RxDB collection underneath handles storage and replication, and the RxDB [Sync Engine](../../replication.md) needs two endpoints: a pull handler that returns documents changed after a checkpoint and a push handler that accepts local writes and returns conflicts. An optional pull stream adds realtime events. The [GraphQL replication plugin](../../replication-graphql.md) maps these to a GraphQL `Query`, a `Mutation`, and a `Subscription`.
 
 Every document that arrives through replication is written to the local [RxStorage](../../rx-storage.md) first and then streams into the TanStack DB collection through RxDB's change feed. Every local mutation on the TanStack DB collection is persisted to RxDB and pushed to the GraphQL server in the background. Your components only ever see the TanStack DB collection.
 

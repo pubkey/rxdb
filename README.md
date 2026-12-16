@@ -90,7 +90,7 @@ A write on one device shows up in the UI of all other devices, browser tabs, and
 
 ## <img height="20" src="./docs-src/static/files/icons/readme/replication.svg" alt="" />&nbsp;&nbsp;Replicate with Your Existing Infrastructure
 
-RxDB provides a **battle-tested** [Sync Engine](https://rxdb.info/replication.html?github=readme) for realtime replication with your existing infrastructure. You do not have to use a specific cloud or backend database. The protocol works by implementing [three HTTP endpoints](https://rxdb.info/replication-http.html?github=readme) on your server.
+RxDB provides a **battle-tested** [Sync Engine](https://rxdb.info/replication.html?github=readme) for realtime replication with your existing infrastructure. You do not have to use a specific cloud or backend database. The protocol works by implementing [two HTTP endpoints](https://rxdb.info/replication-http.html?github=readme) on your server, one to pull and one to push changes. A third endpoint that streams changes is optional and adds realtime updates.
 
 There are also plugins that replicate with these backends out of the box:
 

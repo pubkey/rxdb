@@ -1,7 +1,7 @@
 ---
 title: How to Build a Local-First App with Sync - A Step by Step Guide
 slug: how-to-build-local-first-app.html
-description: Build a local-first app in six steps. Store data in a local database, render the UI from live queries, add three HTTP endpoints, and sync between devices with conflict handling.
+description: Build a local-first app in six steps. Store data in a local database, render the UI from live queries, add the sync endpoints, and sync between devices with conflict handling.
 image: /headers/how-to-build-local-first-app.jpg
 ---
 
@@ -24,7 +24,7 @@ A local-first app has four parts. Each step of this guide adds one of them.
 |:--- |:--- |:--- |
 | **Local database** | Stores the data on the device and answers queries without the network | RxDB on [localStorage](../rx-storage-localstorage.md) |
 | **Reactive UI** | Renders from the local database and updates when the data changes | Observable queries |
-| **Sync endpoints** | Let clients pull changes from the server and push their own | Three HTTP routes |
+| **Sync endpoints** | Let clients pull changes from the server and push their own | Two HTTP routes, plus an optional stream route |
 | **Conflict handling** | Decides what happens when two devices changed the same data while offline | The conflict handler of RxDB |
 
 The term comes from the essay ["Local-first software: You own your data, in spite of the cloud"](https://www.inkandswitch.com/essay/local-first/) by Ink & Switch, published in 2019.
@@ -112,7 +112,7 @@ This is also the reason why a local-first app has an [optimistic UI](./optimisti
 
 ### Add the Sync Endpoints to Your Server
 
-The [replication protocol](../replication.md) of RxDB needs three endpoints. They can be added to any backend, in any language. This example uses Express and keeps the data in a `Map`, so that the whole server fits on one screen.
+The [replication protocol](../replication.md) of RxDB needs two endpoints, one to pull and one to push changes. A third endpoint that streams changes is optional and adds realtime updates. They can be added to any backend, in any language. This example implements all three with Express and keeps the data in a `Map`, so that the whole server fits on one screen.
 
 - `GET /api/todos/pull` returns the documents that changed after a checkpoint.
 - `POST /api/todos/push` accepts changed documents from a client and returns the ones that had a conflict.
@@ -189,7 +189,7 @@ Two details make this server correct:
 
 ### Start the Replication on the Client
 
-On the client, `replicateRxCollection()` connects the collection with the three endpoints.
+On the client, `replicateRxCollection()` connects the collection with the endpoints.
 
 ```ts
 import { replicateRxCollection } from 'rxdb/plugins/replication';
@@ -270,7 +270,7 @@ Local-first is not the right architecture for each app. The data of one user has
 <Faq>
 <FaqItem question="How do I build a local-first app?">
 
-Store the data in a local database on the device, render the UI from live queries on that database, and add a background sync with your backend. The sync needs an endpoint to pull changes, an endpoint to push changes, and a rule for conflicts. With **[RxDB](https://rxdb.info/)** the local database, the live queries, and the sync protocol are included, and you write the three endpoints on your server.
+Store the data in a local database on the device, render the UI from live queries on that database, and add a background sync with your backend. The sync needs an endpoint to pull changes, an endpoint to push changes, and a rule for conflicts. With **[RxDB](https://rxdb.info/)** the local database, the live queries, and the sync protocol are included, and you write the pull and push endpoints on your server.
 
 </FaqItem>
 <FaqItem question="What backend do I need for a local-first app?">
@@ -295,7 +295,7 @@ Yes. In the browser the local database stores its data in IndexedDB, OPFS, or lo
 </FaqItem>
 <FaqItem question="How long does it take to add sync to an existing app?">
 
-That depends on the backend. The client side is one call to `replicateRxCollection()` per collection. On the server you need the three endpoints from this guide and a sequence number or another checkpoint on each table that is synced.
+That depends on the backend. The client side is one call to `replicateRxCollection()` per collection. On the server you need the endpoints from this guide and a sequence number or another checkpoint on each table that is synced.
 
 </FaqItem>
 </Faq>
