@@ -320,24 +320,86 @@ export function replicateFirestore<RxDocType>(
     );
 
     /**
-     * Use long polling to get live changes for the pull.stream$
+     * Emit the documents that are written on the server to the pull.stream$.
      */
     if (options.live && options.pull) {
-        openStreamWhileStarted(replicationState, () => {
-            const lastChangeQuery = query(
-                pullQuery,
-                orderBy(serverTimestampField, 'desc'),
-                limit(1)
+        openStreamWhileStarted(replicationState, async () => {
+            /**
+             * Only the documents that are written after the stream was opened
+             * must be observed, so the listener starts at the serverTimestamp
+             * of the latest document. Without that lower bound,
+             * the first snapshot would load all documents of the collection.
+             */
+            await waitForPendingWrites(options.firestore.database);
+            const latestDocResult = await getDocs(
+                query(
+                    pullQuery,
+                    orderBy(serverTimestampField, 'desc'),
+                    limit(1)
+                )
             );
+            const latestDoc: any = latestDocResult.docs[0];
+            const latestTimestamp = latestDoc ? latestDoc.data()[serverTimestampField] : undefined;
+            const changesQuery = latestTimestamp ?
+                query(
+                    pullQuery,
+                    where(serverTimestampField, '>=', latestTimestamp),
+                    orderBy(serverTimestampField, 'asc')
+                ) :
+                query(
+                    pullQuery,
+                    orderBy(serverTimestampField, 'asc')
+                );
+
+            let firstSnapshot = true;
             const unsubscribe = onSnapshot(
-                lastChangeQuery,
-                (_querySnapshot: any) => {
+                changesQuery,
+                (querySnapshot: any) => {
                     /**
-                     * There is no good way to observe the event stream in firestore.
-                     * So instead we listen to any write to the collection
-                     * and then emit a 'RESYNC' flag.
+                     * The first snapshot contains the documents that existed
+                     * when the listener was attached. A RESYNC pulls them
+                     * together with the writes that happened while the stream was closed.
                      */
-                    replicationState.reSync();
+                    if (firstSnapshot) {
+                        firstSnapshot = false;
+                        replicationState.reSync();
+                        return;
+                    }
+
+                    /**
+                     * A document with a pending write has no serverTimestamp yet.
+                     * It is emitted by a later snapshot when the server has confirmed the write.
+                     */
+                    const rows: QueryDocumentSnapshot<RxDocType>[] = querySnapshot.docChanges()
+                        .filter((change: any) => change.type !== 'removed' && !change.doc.metadata.hasPendingWrites)
+                        .map((change: any) => change.doc);
+                    if (rows.length === 0) {
+                        return;
+                    }
+                    const sortedRows = rows
+                        .map(row => ({
+                            row,
+                            serverTimestamp: serverTimestampToIsoString(serverTimestampField, row.data())
+                        }))
+                        .sort((x, y) => {
+                            if (x.serverTimestamp === y.serverTimestamp) {
+                                return x.row.id < y.row.id ? -1 : 1;
+                            }
+                            return x.serverTimestamp < y.serverTimestamp ? -1 : 1;
+                        });
+                    const lastRow = ensureNotFalsy(lastOfArray(sortedRows));
+                    pullStream$.next({
+                        documents: sortedRows.map(sortedRow => firestoreRowToDocData(
+                            serverTimestampField,
+                            primaryPath,
+                            sortedRow.row,
+                            schemaHasIdField
+                        )),
+                        checkpoint: {
+                            id: lastRow.row.id,
+                            serverTimestamp: lastRow.serverTimestamp
+                        }
+                    });
                 },
                 (error: FirestoreError) => {
                     replicationState.subjects.error.next(

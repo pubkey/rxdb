@@ -260,12 +260,16 @@ export function runReplicationBaseTestSuite(config: ReplicationBaseTestSuiteConf
                 const collection = await humansCollection.create(0, undefined, false);
                 const replicationState = await Promise.resolve(config.startReplication(collection));
                 await replicationState.awaitInitialReplication();
-                await ensureReplicationEndpointIsValid<any>(replicationState, {
+                const report = await ensureReplicationEndpointIsValid<any>(replicationState, {
                     createDocument: id => schemaObjects.humanData(id, 1),
                     modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
                     waitAfterPush: waitTime,
                     skipChecks: config.skipEndpointChecks
                 }, config.noBackendStream);
+                if (!config.noBackendStream && replicationState.pull && replicationState.pull.stream$) {
+                    const streamResult = report.results.find(result => result.id === 'stream-emits-writes');
+                    assert.strictEqual(ensureNotFalsy(streamResult).status, 'passed');
+                }
                 await collection.database.close();
                 await config.cleanUpServer();
             });
