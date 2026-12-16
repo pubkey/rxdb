@@ -157,6 +157,11 @@ describe('replication-firestore.test.ts', function () {
      */
     const baseFirestoreState = getFirestoreState();
     runReplicationBaseTestSuite({
+        /**
+         * The plugin does not emit events on the pull.stream$.
+         * It runs a RESYNC when the collection in Firestore has changed.
+         */
+        noBackendStream: true,
         startReplication(collection) {
             const replicationState = replicateFirestore({
                 replicationIdentifier: randomToken(10),
