@@ -223,7 +223,7 @@ export default function Premium() {
                         <div className={'premium-hero-pricing variant-' + variant} id="pricing">
                             <CenteredHero
                                 eyebrow="RxDB Premium Pricing"
-                                title={<>One License per App. Unlimited <b>Developers</b>.</>}
+                                title="One License per App. Unlimited Developers."
                                 text={heroSub}
                                 below={<>
                                     {variant === 'l3' ? <div className="premium-hero-checks">
