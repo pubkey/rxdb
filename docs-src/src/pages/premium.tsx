@@ -234,6 +234,7 @@ export default function Premium() {
                                     {variant === 'l3' ? <PriceLine /> : null}
                                 </>}
                                 visualMaxWidth={1140}
+                                plainBackground
                                 visual={<PricingTiers className={variant === 'l2' ? 'swipe-mobile' : undefined} mobileTabs={variant === 'l1'} />}
                             />
                         </div>

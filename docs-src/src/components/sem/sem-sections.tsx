@@ -281,10 +281,14 @@ export function CenteredHero(props: {
      * (optional) Maximum width of the visual in pixels. [default=860]
      */
     visualMaxWidth?: number;
+    /**
+     * (optional) Shows the hero without its background gradient. [default=false]
+     */
+    plainBackground?: boolean;
 }) {
     return <section className="rxui-hero-centered sem-hero" style={{
         ...semStyles.section,
-        background: 'radial-gradient(ellipse at 50% -10%, rgba(237, 22, 143, 0.30), transparent 60%), #0D0F18',
+        background: props.plainBackground ? '#0D0F18' : 'radial-gradient(ellipse at 50% -10%, rgba(237, 22, 143, 0.30), transparent 60%), #0D0F18',
         textAlign: 'center',
     }}>
         <div style={{ ...semStyles.inner, maxWidth: 860 }}>
