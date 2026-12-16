@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX replication-google-drive against Drive rate-limit (403 rateLimitExceeded) request storms: `findFolder`, the `createEmptyFile` confirm search, `readFolder` and `isTransactionTimedOut` now surface a refused listing or metadata read as its fetch error instead of reading the error body as an empty result and burning the create-retry budget before failing on an empty id; the generic pull and push handler retry loops back off exponentially (retryTime, 2x, 4x, capped at a minute) across consecutive rate-limited failures (FETCH 429, or 403 naming a quota reason) while other failures keep the flat retryTime wait; a fresh polling-only `SignalingState` primes its standing message backlog from the folder listing alone instead of downloading every accumulated message file on its first poll, while messages with an unparseable createdTime keep the download-and-resync path and WebRTC mode keeps downloading the backlog for peer discovery. Added testcases in the downstream app suite pinning the refused-listing error, the signaling priming and the bounded pull-retry request rate",
+    "links": [],
+    "priority": 5
+}

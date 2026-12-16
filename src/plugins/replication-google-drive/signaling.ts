@@ -236,7 +236,14 @@ export class SignalingState {
             }
             standing.forEach(file => {
                 const createdMs = Date.parse(file.createdTime ?? '');
-                if (!Number.isFinite(createdMs) || createdMs <= this.bornAtMs) {
+                /**
+                 * Only a parseable stamp at or before this state's
+                 * birth proves the message stood before it started.
+                 * An unparseable stamp stays unprocessed, so the
+                 * normal path downloads it and resyncs instead of
+                 * silently dropping the update it announced.
+                 */
+                if (Number.isFinite(createdMs) && createdMs <= this.bornAtMs) {
                     this.processedMessageIds.add(messageIdByFilename(file.name));
                 }
             });
