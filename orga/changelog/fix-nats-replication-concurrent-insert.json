@@ -3,8 +3,8 @@
     "text": "FIX the NATS replication push handler accepted two concurrent inserts of the same document instead of returning a conflict for one of them",
     "links": [
         {
-            "url": "https://github.com/pubkey/rxdb/pull/10248",
-            "linkText": "#10248"
+            "url": "https://github.com/pubkey/rxdb/pull/10272",
+            "linkText": "#10272"
         }
     ],
     "priority": 5
