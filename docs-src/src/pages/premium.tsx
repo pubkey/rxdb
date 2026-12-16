@@ -7,6 +7,7 @@ import { NON_PREMIUM_COLLECTION_LIMIT, PRICE_CORPORATE_YEARLY, PRICE_PRO_MONTHLY
 import { triggerTrackingEvent } from '../components/trigger-event';
 import { PricingTiers } from '../components/pricing-tiers';
 import { Faq, FaqItem } from '../components/faq';
+import { CenteredHero, SemResponsiveStyles } from '../components/sem/sem-sections';
 import { CheckedList } from '../components/checked-list';
 import { PartnerTrophy } from '../components/trophy';
 import { PERFORMANCE_BROWSER_DEXIE, PERFORMANCE_BROWSER_INDEXEDDB, PERFORMANCE_OPFS_WORKER } from '../components/performance-data';
@@ -16,7 +17,7 @@ import { OFFER_RETURN_POLICY, offerShippingDetails } from '../components/offer-s
 
 
 /**
- * The Pro tiers show a monthly price but are only sold as annual licenses,
+ * The paid tiers show a monthly price but are only sold as annual licenses,
  * which the billingDuration of one year expresses.
  */
 function monthlyBilledAnnually(price: number) {
@@ -90,20 +91,10 @@ const PRODUCT_JSON_LD = {
         {
             '@type': 'Offer',
             'name': 'Corporate',
-            'description': 'Per year. Unlimited developers. Everything in Pro Plus plus consulting sessions, architecture review, a named engineer, source code access, a private support channel, code review, migration help and priority bug fixes.',
-            'price': String(PRICE_CORPORATE_YEARLY),
+            'description': 'Price per month, billed annually. Unlimited developers. Everything in Pro Plus plus consulting sessions, architecture review, a named engineer, source code access, a private support channel, code review, migration help and priority bug fixes.',
+            'price': String(PRICE_CORPORATE_YEARLY / 12),
             'priceCurrency': 'USD',
-            'priceSpecification': {
-                '@type': 'UnitPriceSpecification',
-                'price': String(PRICE_CORPORATE_YEARLY),
-                'priceCurrency': 'USD',
-                'unitCode': 'ANN',
-                'referenceQuantity': {
-                    '@type': 'QuantitativeValue',
-                    'value': 1,
-                    'unitCode': 'ANN',
-                },
-            },
+            'priceSpecification': monthlyBilledAnnually(PRICE_CORPORATE_YEARLY / 12),
             'url': 'https://rxdb.info/premium/',
             'availability': 'https://schema.org/InStock',
             'hasMerchantReturnPolicy': OFFER_RETURN_POLICY,
@@ -170,7 +161,7 @@ export default function Premium() {
     return (
         <>
             <Head>
-                <body className="homepage" />
+                <body className="homepage sem-template" />
                 <link rel="canonical" href="/premium/" />
                 <script type="application/ld+json">
                     {JSON.stringify(PRODUCT_JSON_LD)}
@@ -182,15 +173,30 @@ export default function Premium() {
                 description="RxDB plugins for professionals. FAQ, pricing and license"
             >
                 <main>
-                    <div className="block first hero dark" style={{
-                        background: 'linear-gradient(to bottom, rgba(15, 23, 42, 0.8), #05060a)',
-                        paddingBottom: 90
-                    }}>
+                    <SemResponsiveStyles />
+                    <div className="premium-hero-pricing" id="pricing">
+                        <CenteredHero
+                            eyebrow="RxDB Premium Pricing"
+                            title="One License per App. Unlimited Developers."
+                            text="The RxDB Premium plugins extend RxDB with faster storages, better encryption, fulltext search, and performance plugins like sharding and the query optimizer."
+                            visualMaxWidth={1140}
+                            plainBackground
+                            visual={<PricingTiers />}
+                        />
+                    </div>
+
+                    <PartnerTrophy
+                        href="https://www.mongodb.com/company/blog/innovation/from-local-global-scalable-edge-apps-rxdb"
+                        title="MongoDB"
+                        imgUrl="/files/icons/mongodb-icon.svg"
+                    />
+
+                    <div className="block trophy-before trophy-after">
                         <div className="content">
-                            <h1 style={{ textAlign: 'center' }}>
-                                RxDB for <b>Professionals</b>
-                            </h1>
-                            <div className="inner">
+                            <h2 style={{ textAlign: 'center' }}>
+                                Why <b>Premium</b>
+                            </h2>
+                            <div className="inner" style={{ marginTop: 40 }}>
                                 <div className="half left">
                                     <p style={{ marginTop: 0, marginBottom: 0 }} className='centered-mobile-p'>
                                         The core of RxDB is free and open-source.
@@ -213,21 +219,6 @@ export default function Premium() {
                                     <PremiumBenchmark />
                                 </div>
                             </div>
-                        </div>
-                    </div>
-
-                    <PartnerTrophy
-                        href="https://www.mongodb.com/company/blog/innovation/from-local-global-scalable-edge-apps-rxdb"
-                        title="MongoDB"
-                        imgUrl="/files/icons/mongodb-icon.svg"
-                    />
-
-                    <div className="block trophy-before trophy-after" id="pricing">
-                        <div className="content centered">
-                            <h2 style={{ textAlign: 'center' }}>
-                                Pick your <b>Plan</b>
-                            </h2>
-                            <PricingTiers />
                         </div>
                     </div>
 
