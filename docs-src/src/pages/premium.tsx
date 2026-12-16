@@ -5,9 +5,12 @@ import React, { useEffect } from 'react';
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import { NON_PREMIUM_COLLECTION_LIMIT, PRICE_CORPORATE_YEARLY, PRICE_PRO_MONTHLY, PRICE_PRO_PLUS_MONTHLY } from '../constants';
 import { triggerTrackingEvent } from '../components/trigger-event';
-import { PricingTiers, PriceStrip, PriceList } from '../components/pricing-tiers';
+import { PricingTiers } from '../components/pricing-tiers';
 import { Faq, FaqItem } from '../components/faq';
 import { CheckedList } from '../components/checked-list';
+import { Button } from '../components/button';
+import { IconCheck } from '../components/icons/check';
+import { IconChevronsRight } from '../components/icons/chevrons-right';
 import { PartnerTrophy } from '../components/trophy';
 import { PERFORMANCE_BROWSER_DEXIE, PERFORMANCE_BROWSER_INDEXEDDB, PERFORMANCE_OPFS_WORKER } from '../components/performance-data';
 import { OFFER_RETURN_POLICY, offerShippingDetails } from '../components/offer-structured-data';
@@ -16,7 +19,7 @@ import { OFFER_RETURN_POLICY, offerShippingDetails } from '../components/offer-s
 
 
 /**
- * The Pro tiers show a monthly price but are only sold as annual licenses,
+ * The paid tiers show a monthly price but are only sold as annual licenses,
  * which the billingDuration of one year expresses.
  */
 function monthlyBilledAnnually(price: number) {
@@ -90,20 +93,10 @@ const PRODUCT_JSON_LD = {
         {
             '@type': 'Offer',
             'name': 'Corporate',
-            'description': 'Per year. Unlimited developers. Everything in Pro Plus plus consulting sessions, architecture review, a named engineer, source code access, a private support channel, code review, migration help and priority bug fixes.',
-            'price': String(PRICE_CORPORATE_YEARLY),
+            'description': 'Price per month, billed annually. Unlimited developers. Everything in Pro Plus plus consulting sessions, architecture review, a named engineer, source code access, a private support channel, code review, migration help and priority bug fixes.',
+            'price': String(PRICE_CORPORATE_YEARLY / 12),
             'priceCurrency': 'USD',
-            'priceSpecification': {
-                '@type': 'UnitPriceSpecification',
-                'price': String(PRICE_CORPORATE_YEARLY),
-                'priceCurrency': 'USD',
-                'unitCode': 'ANN',
-                'referenceQuantity': {
-                    '@type': 'QuantitativeValue',
-                    'value': 1,
-                    'unitCode': 'ANN',
-                },
-            },
+            'priceSpecification': monthlyBilledAnnually(PRICE_CORPORATE_YEARLY / 12),
             'url': 'https://rxdb.info/premium/',
             'availability': 'https://schema.org/InStock',
             'hasMerchantReturnPolicy': OFFER_RETURN_POLICY,
@@ -172,6 +165,8 @@ export default function Premium() {
         background: 'linear-gradient(to bottom, rgba(15, 23, 42, 0.8), #05060a)',
         paddingBottom: 90
     };
+    const heroSub = 'The core of RxDB is free and open-source. The paid tiers add faster storages, encryption, and consulting.';
+    const checkStyle = { width: 18, height: 13, display: 'inline-block', marginRight: 10 };
     const heroText = <>
         <p style={{ marginTop: 0, marginBottom: 0 }} className='centered-mobile-p'>
             The core of RxDB is free and open-source.
@@ -224,16 +219,30 @@ export default function Premium() {
                 description="RxDB plugins for professionals. FAQ, pricing and license"
             >
                 <main>
-                    {variant === 'a' ? <>
-                        <div className="block first hero dark premium-hero-pricing" id="pricing" style={heroStyle}>
+                    {variant ? <>
+                        <div className={'block first hero dark premium-hero-pricing variant-' + variant} id="pricing" style={heroStyle}>
                             <div className="content centered">
                                 <h1 style={{ textAlign: 'center' }}>
                                     RxDB for <b>Professionals</b>
                                 </h1>
-                                <p className="premium-hero-sub">
-                                    The core of RxDB is free and open-source. The paid tiers add faster storages, encryption, and consulting.
-                                </p>
-                                <PricingTiers collapsibleFeatures />
+                                {variant === 'a1' || variant === 'a2' ? <p className="premium-hero-sub">{heroSub}</p> : null}
+                                {variant === 'a5' ? <div className="premium-hero-checks">
+                                    <span><IconCheck style={checkStyle} />Faster <b>Storages</b></span>
+                                    <span><IconCheck style={checkStyle} />Smaller <b>build size</b></span>
+                                    <span><IconCheck style={checkStyle} />WebCrypto <b>Encryption</b></span>
+                                    <span><IconCheck style={checkStyle} />Unlimited <b>developers</b></span>
+                                </div> : null}
+                                {variant === 'a1' || variant === 'a5' ? <PricingTiers collapsibleFeatures /> : null}
+                                {variant === 'a2' ? <PricingTiers collapsibleFeatures layout="price-first" /> : null}
+                                {variant === 'a3' ? <>
+                                    <div className="premium-free-banner">
+                                        <span className="free-banner-text"><b>Free</b> Open-source core with replication, under the Apache 2.0 License.</span>
+                                        <span className="free-banner-price">$0<span>/ forever</span></span>
+                                        <Button href="/quickstart.html" icon={<IconChevronsRight />} style={{ padding: '0 22px', whiteSpace: 'nowrap' }}>Get started</Button>
+                                    </div>
+                                    <PricingTiers collapsibleFeatures tiers={['pro', 'pro-plus', 'corporate']} />
+                                </> : null}
+                                {variant === 'a4' ? <PricingTiers layout="table" tableIntro={heroSub} /> : null}
                             </div>
                         </div>
                         {mongoTrophy}
@@ -249,49 +258,6 @@ export default function Premium() {
                             </div>
                         </div>
                         {supabaseTrophy}
-                    </> : null}
-
-                    {variant === 'b' ? <>
-                        <div className="block first hero dark" style={heroStyle}>
-                            <div className="content">
-                                <h1 style={{ textAlign: 'center' }}>
-                                    RxDB for <b>Professionals</b>
-                                </h1>
-                                <PriceStrip />
-                                <div className="inner">
-                                    <div className="half left">{heroText}</div>
-                                    <div className="half right premium-bench-half"><PremiumBenchmark /></div>
-                                </div>
-                            </div>
-                        </div>
-                        {mongoTrophy}
-                        {pricingBlock}
-                        {supabaseTrophy}
-                    </> : null}
-
-                    {variant === 'c' ? <>
-                        <div className="block first hero dark" style={heroStyle}>
-                            <div className="content">
-                                <h1 style={{ textAlign: 'center' }}>
-                                    RxDB for <b>Professionals</b>
-                                </h1>
-                                <div className="inner">
-                                    <div className="half left">{heroText}</div>
-                                    <div className="half right premium-price-list-half"><PriceList /></div>
-                                </div>
-                            </div>
-                        </div>
-                        {mongoTrophy}
-                        {pricingBlock}
-                        {supabaseTrophy}
-                        <div className="block dark trophy-before premium-bench-block">
-                            <div className="content centered">
-                                <h2 style={{ textAlign: 'center' }}>
-                                    Faster <b>Storages</b>
-                                </h2>
-                                <PremiumBenchmark />
-                            </div>
-                        </div>
                     </> : null}
 
                     {!variant ? <>
