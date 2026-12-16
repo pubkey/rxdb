@@ -5,7 +5,7 @@ import React, { useEffect } from 'react';
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import { NON_PREMIUM_COLLECTION_LIMIT, PRICE_CORPORATE_YEARLY, PRICE_PRO_MONTHLY, PRICE_PRO_PLUS_MONTHLY } from '../constants';
 import { triggerTrackingEvent } from '../components/trigger-event';
-import { PricingTiers, PriceStrip } from '../components/pricing-tiers';
+import { PricingTiers, PriceLine } from '../components/pricing-tiers';
 import { Faq, FaqItem } from '../components/faq';
 import { CheckedList } from '../components/checked-list';
 import { IconCheck } from '../components/icons/check';
@@ -163,7 +163,7 @@ export default function Premium() {
         background: 'linear-gradient(to bottom, rgba(15, 23, 42, 0.8), #05060a)',
         paddingBottom: 90
     };
-    const heroSub = 'The core of RxDB is free and open-source. The paid tiers add faster storages, encryption, and consulting.';
+    const heroSub = 'The core of RxDB is free and open source. The paid plans add commercial plugins. One license covers one app for one year, with unlimited developers.';
     const checkStyle = { width: 18, height: 13, display: 'inline-block', marginRight: 10 };
     const heroText = <>
         <p style={{ marginTop: 0, marginBottom: 0 }} className='centered-mobile-p'>
@@ -233,8 +233,8 @@ export default function Premium() {
                                     <span><IconCheck style={checkStyle} />WebCrypto <b>Encryption</b></span>
                                     <span><IconCheck style={checkStyle} />Unlimited <b>developers</b></span>
                                 </div> : null}
-                                {variant === 'l2' ? null : <PriceStrip />}
-                                <PricingTiers className={variant === 'l2' ? 'swipe-mobile' : undefined} />
+                                {variant === 'l3' ? <PriceLine /> : null}
+                                <PricingTiers className={variant === 'l2' ? 'swipe-mobile' : undefined} mobileTabs={variant === 'l1'} />
                             </div>
                         </div>
                         {mongoTrophy}
