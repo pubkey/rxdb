@@ -251,7 +251,10 @@ async function getFileMetadataV2(
     }
     const meta = await res.json();
     return {
-        etag: ensureNotFalsy(res.headers.get('ETag'), 'ETag missing'),
+        // A browser cross-origin fetch hides the ETag response header
+        // unless the server exposes it, but the v2 File resource carries
+        // the same value in its body, so fall back to that field.
+        etag: ensureNotFalsy(res.headers.get('ETag') ?? meta.etag, 'ETag missing'),
         // v2 uses "fileSize" and "createdDate" instead of the v3 "size" and "createdTime"
         size: parseInt(meta.fileSize ?? '0', 10),
         createdTime: ensureNotFalsy(meta.createdDate)
@@ -383,36 +386,55 @@ export async function readJsonFileContent<T>(
         `${googleDriveOptions.apiEndpoint}` +
         `/drive/v2/files/${encodeURIComponent(fileId)}?alt=media`;
 
-    const res = await fetch(url, {
-        method: "GET",
-        headers: {
-            Authorization: `Bearer ${googleDriveOptions.authToken}`,
-            Accept: "application/json",
-        },
-    });
-
-    if (!res.ok) {
-        throw await newRxFetchError(res, {
-            args: {
-                fileId
-            }
+    async function fetchMedia() {
+        const mediaRes = await fetch(url, {
+            method: "GET",
+            headers: {
+                Authorization: `Bearer ${googleDriveOptions.authToken}`,
+                Accept: "application/json",
+            },
         });
+
+        if (!mediaRes.ok) {
+            throw await newRxFetchError(mediaRes, {
+                args: {
+                    fileId
+                }
+            });
+        }
+
+        const contentType = mediaRes.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+            const err = new Error("NOT_A_JSON_FILE but " + contentType);
+            (err as any).code = "NOT_A_JSON_FILE";
+            (err as any).contentType = contentType;
+            throw err;
+        }
+        return mediaRes;
     }
 
+    let res = await fetchMedia();
+    let etag = res.headers.get('etag');
+    if (!etag) {
+        // A browser hides the ETag header unless the server exposes it.
+        // Take the etag from a metadata read instead, then refetch the
+        // content: the etag is then never newer than the content, so a
+        // later If-Match write still fails safe with a 412 instead of
+        // silently overwriting a concurrent change.
+        etag = await getFileEtag(googleDriveOptions, fileId);
+        res = await fetchMedia();
+    }
+
+    // The Date response header is likewise hidden from a browser and
+    // is only carried through as serverTime, which no caller decides
+    // on, so fall back to the local clock when it is absent.
     const dateHeader = res.headers.get('date');
-    const unixMs = Date.parse(ensureNotFalsy(dateHeader));
-
-    const contentType = res.headers.get("content-type") || "";
-    if (!contentType.includes("application/json")) {
-        const err = new Error("NOT_A_JSON_FILE but " + contentType);
-        (err as any).code = "NOT_A_JSON_FILE";
-        (err as any).contentType = contentType;
-        throw err;
-    }
+    const parsedDate = dateHeader ? Date.parse(dateHeader) : NaN;
+    const unixMs = Number.isFinite(parsedDate) ? parsedDate : Date.now();
 
     const contentText = await res.text();
     const content = contentText.length > 0 ? JSON.parse(contentText) : undefined;
-    const etag = ensureNotFalsy(res.headers.get('etag'));
+    etag = ensureNotFalsy(etag);
     return {
         etag,
         content: content as T,

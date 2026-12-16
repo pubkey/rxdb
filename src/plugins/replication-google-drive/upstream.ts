@@ -128,7 +128,9 @@ export async function writeToWal<RxDocType>(
         });
     }
 
-    const etag = ensureNotFalsy(metaRes.headers.get("etag"), 'etag missing');
+    // The etag header is hidden from a browser unless exposed, but
+    // this metadata read already requests the body's etag field.
+    const etag = ensureNotFalsy(metaRes.headers.get("etag") ?? meta.etag, 'etag missing');
     const writeResult = await fillFileIfEtagMatches(
         googleDriveOptions,
         walFileId,
@@ -169,12 +171,25 @@ export async function readWalContent<RxDocType>(
     if (!res.ok) {
         throw await newRxFetchError(res);
     }
-    const etag = ensureNotFalsy(
-        res.headers.get("etag"),
-        "etag missing on WAL read"
-    );
-
-    const text = await res.text();
+    let etag = res.headers.get("etag");
+    let text = await res.text();
+    if (!etag) {
+        // Hidden from a browser: take the etag from a metadata read,
+        // then refetch the content so the etag is never newer than the
+        // rows it arrived with.
+        etag = await getFileEtag(googleDriveOptions, walFileId);
+        const refetchRes = await fetch(contentUrl, {
+            method: "GET",
+            headers: {
+                Authorization: `Bearer ${googleDriveOptions.authToken}`,
+            },
+        });
+        if (!refetchRes.ok) {
+            throw await newRxFetchError(refetchRes);
+        }
+        text = await refetchRes.text();
+    }
+    etag = ensureNotFalsy(etag, "etag missing on WAL read");
 
     // If empty or whitespace → no WAL entries
     if (!text || !text.trim()) {

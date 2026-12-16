@@ -23,6 +23,16 @@ export const TRANSACTION_BLOCKED_FLAG = {
     retry: true
 } as const;
 
+/**
+ * First local observation of each pending transaction file version,
+ * keyed by file id plus its server modifiedDate. Only the hidden-Date
+ * branch of isTransactionTimedOut() reads this (see below).
+ */
+const TRANSACTION_FILE_OBSERVED_AT = new Map<string, {
+    modifiedDate: string;
+    firstSeenLocalMs: number;
+}>();
+
 export async function startTransactionTryOnce(
     googleDriveOptions: GoogleDriveOptionsWithDefaults,
     init: DriveStructure,
@@ -132,8 +142,21 @@ export async function isTransactionTimedOut(
     );
     const data = await request.json();
 
+    // A browser hides the Date header unless the server exposes it. The
+    // local clock must not be compared against the server-stamped
+    // modifiedDate below: the two are different clocks, so any skew
+    // between them reads directly as transaction age and a contending
+    // client steals a just-acquired transaction as "timed out", which
+    // the holder then fails at commit. Without a server Date, expiry
+    // instead requires this same modifiedDate to have been observed
+    // unchanged for a full timeout of local elapsed time - a duration
+    // both clocks agree on - so a live holder is never stolen on the
+    // first check, while a crashed holder stamp still expires, just
+    // one timeout later than the server-clock path would.
     const dateHeader = request.headers.get('date');
-    let serverTime = Date.parse(ensureNotFalsy(dateHeader, 'header time'));
+    const parsedHeaderTime = dateHeader ? Date.parse(dateHeader) : NaN;
+    const hasServerTime = Number.isFinite(parsedHeaderTime);
+    let serverTime = hasServerTime ? parsedHeaderTime : Date.now();
 
     // v2 uses modifiedDate instead of modifiedTime
     const transactionCreation = Date.parse(ensureNotFalsy(data.modifiedDate, 'tx time'));
@@ -148,14 +171,36 @@ export async function isTransactionTimedOut(
         serverTime = transactionCreation;
     }
 
-    const transactionAge = serverTime - transactionCreation;
-    const timeLeft = googleDriveOptions.transactionTimeout - transactionAge;
+    let transactionAge = serverTime - transactionCreation;
+    let timeLeft = googleDriveOptions.transactionTimeout - transactionAge;
+    let expired = timeLeft <= 0;
+    if (hasServerTime) {
+        TRANSACTION_FILE_OBSERVED_AT.delete(init.transactionFile.fileId);
+    } else {
+        const observed = TRANSACTION_FILE_OBSERVED_AT.get(init.transactionFile.fileId);
+        const localNow = Date.now();
+        if (!observed || observed.modifiedDate !== data.modifiedDate) {
+            TRANSACTION_FILE_OBSERVED_AT.set(init.transactionFile.fileId, {
+                modifiedDate: data.modifiedDate,
+                firstSeenLocalMs: localNow
+            });
+            expired = false;
+            timeLeft = googleDriveOptions.transactionTimeout;
+        } else {
+            const locallyObservedMs = localNow - observed.firstSeenLocalMs;
+            expired = locallyObservedMs >= googleDriveOptions.transactionTimeout;
+            timeLeft = googleDriveOptions.transactionTimeout - locallyObservedMs;
+        }
+        transactionAge = googleDriveOptions.transactionTimeout - timeLeft;
+    }
 
     return {
         timeLeft,
         transactionAge,
-        expired: timeLeft <= 0,
-        etag: ensureNotFalsy(request.headers.get('ETag'), 'etag')
+        expired,
+        // The ETag header can likewise be hidden from a browser; the
+        // v2 File body parsed above carries the same value.
+        etag: ensureNotFalsy(request.headers.get('ETag') ?? data.etag, 'etag')
     }
 }
 
