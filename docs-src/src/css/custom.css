@@ -2719,60 +2719,13 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
 /**
  * Premium page: the pricing cards inside of the hero.
  */
-.premium-hero-pricing .premium-hero-sub {
-    max-width: 720px;
-    margin: 0 auto;
-    text-align: center;
-    color: #d1d5db;
-}
-
 .premium-hero-pricing .pricing-tiers {
-    margin-top: 32px;
+    margin-top: 0;
 }
 
-/**
- * Subtitle below the text of the HeadlineWithIcon component.
- */
-.rxui-headline-with-icon .rxui-headline-subtitle {
-    display: inline-block;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    line-height: 1.4;
-    color: var(--color-top);
-    margin-top: 10px;
-    margin-bottom: 14px;
-}
-
-.block.premium-hero-pricing .premium-hero-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 40px;
-    text-align: left;
-}
-
-.block.premium-hero-pricing .premium-hero-row h1 {
-    width: auto;
-    margin: 0;
-    white-space: nowrap;
-    font-size: 2rem;
-}
-
-.block.premium-hero-pricing .premium-hero-row p {
-    margin: 0;
-    max-width: 640px;
-    font-size: 15px;
-    line-height: 1.5;
-    color: #d1d5db;
-}
-
-.block.premium-hero-pricing.variant-l2 {
-    padding-top: 32px;
-}
-
-.premium-hero-pricing.variant-l2 .pricing-tiers {
-    margin-top: 24px;
+.premium-hero-pricing .pricing-tier {
+    scroll-margin-top: 90px;
+    background: var(--bg-color);
 }
 
 .premium-hero-checks {
@@ -2804,34 +2757,25 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
 }
 
 @media (max-width: 700px) {
-    .block.premium-hero-pricing {
-        padding-top: 20px;
-    }
-
-    .block.premium-hero-pricing h1 {
-        margin-bottom: 8px;
-    }
-
-    .premium-hero-pricing .premium-hero-sub,
-    .premium-hero-checks,
-    .block.premium-hero-pricing .premium-hero-row p {
+    .premium-hero-checks {
         display: none;
     }
 
-    .block.premium-hero-pricing .premium-hero-row {
-        justify-content: center;
-    }
-
-    .block.premium-hero-pricing .premium-hero-row h1 {
-        font-size: 26px;
-        white-space: normal;
-        text-align: center;
+    .premium-hero-pricing .rxui-hero-centered > div:last-child {
+        margin-top: 24px !important;
     }
 
     .premium-hero-pricing .pricing-tiers {
-        margin-top: 16px;
-        margin-left: auto;
-        margin-right: auto;
+        width: 100%;
+    }
+
+    .premium-hero-pricing .mobile-tabs .pricing-tiers {
+        margin-top: 14px;
+    }
+
+    .premium-hero-pricing .rxui-pricing-tiers.mobile-tabs .pricing-tabs {
+        width: 100%;
+        margin-top: 0;
     }
 
     .rxui-price-line {

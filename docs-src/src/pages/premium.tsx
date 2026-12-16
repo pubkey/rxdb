@@ -7,7 +7,7 @@ import { NON_PREMIUM_COLLECTION_LIMIT, PRICE_CORPORATE_YEARLY, PRICE_PRO_MONTHLY
 import { triggerTrackingEvent } from '../components/trigger-event';
 import { PricingTiers, PriceLine } from '../components/pricing-tiers';
 import { Faq, FaqItem } from '../components/faq';
-import { HeadlineWithIcon } from '../components/headline-with-icon';
+import { CenteredHero, SemResponsiveStyles } from '../components/sem/sem-sections';
 import { CheckedList } from '../components/checked-list';
 import { IconCheck } from '../components/icons/check';
 import { PartnerTrophy } from '../components/trophy';
@@ -164,7 +164,6 @@ export default function Premium() {
         background: 'linear-gradient(to bottom, rgba(15, 23, 42, 0.8), #05060a)',
         paddingBottom: 90
     };
-    const headline = <HeadlineWithIcon h1 subtitle="One License per App. Unlimited Developers.">RxDB Premium <b>Pricing</b></HeadlineWithIcon>;
     const heroSub = 'The core of RxDB is free and open source. The paid plans add commercial plugins. One license covers one app for one year, with unlimited developers.';
     const checkStyle = { width: 18, height: 13, display: 'inline-block', marginRight: 10 };
     const heroText = <>
@@ -207,7 +206,7 @@ export default function Premium() {
     return (
         <>
             <Head>
-                <body className="homepage" />
+                <body className={variant ? 'homepage sem-template' : 'homepage'} />
                 <link rel="canonical" href="/premium/" />
                 <script type="application/ld+json">
                     {JSON.stringify(PRODUCT_JSON_LD)}
@@ -220,22 +219,23 @@ export default function Premium() {
             >
                 <main>
                     {variant ? <>
-                        <div className={'block first hero dark premium-hero-pricing variant-' + variant} id="pricing" style={heroStyle}>
-                            <div className="content centered">
-                                {variant === 'l2' ? <div className="premium-hero-row">
-                                    <h1>{headline}</h1>
-                                    <p>{heroSub}</p>
-                                </div> : <h1 style={{ textAlign: 'center' }}>{headline}</h1>}
-                                {variant === 'l1' ? <p className="premium-hero-sub">{heroSub}</p> : null}
-                                {variant === 'l3' ? <div className="premium-hero-checks">
-                                    <span><IconCheck style={checkStyle} />Faster <b>Storages</b></span>
-                                    <span><IconCheck style={checkStyle} />Smaller <b>build size</b></span>
-                                    <span><IconCheck style={checkStyle} />WebCrypto <b>Encryption</b></span>
-                                    <span><IconCheck style={checkStyle} />Unlimited <b>developers</b></span>
-                                </div> : null}
-                                {variant === 'l3' ? <PriceLine /> : null}
-                                <PricingTiers className={variant === 'l2' ? 'swipe-mobile' : undefined} mobileTabs={variant === 'l1'} />
-                            </div>
+                        <SemResponsiveStyles />
+                        <div className={'premium-hero-pricing variant-' + variant} id="pricing">
+                            <CenteredHero
+                                eyebrow="RxDB Premium Pricing"
+                                title={<>One License per App. Unlimited <b>Developers</b>.</>}
+                                text={heroSub}
+                                below={<>
+                                    {variant === 'l3' ? <div className="premium-hero-checks">
+                                        <span><IconCheck style={checkStyle} />Faster <b>Storages</b></span>
+                                        <span><IconCheck style={checkStyle} />Smaller <b>build size</b></span>
+                                        <span><IconCheck style={checkStyle} />WebCrypto <b>Encryption</b></span>
+                                    </div> : null}
+                                    {variant === 'l3' ? <PriceLine /> : null}
+                                </>}
+                                visualMaxWidth={1140}
+                                visual={<PricingTiers className={variant === 'l2' ? 'swipe-mobile' : undefined} mobileTabs={variant === 'l1'} />}
+                            />
                         </div>
                         {mongoTrophy}
                         <div className="block trophy-before trophy-after">
@@ -255,7 +255,7 @@ export default function Premium() {
                     {!variant ? <>
                         <div className="block first hero dark" style={heroStyle}>
                             <div className="content">
-                                <h1 style={{ textAlign: 'center' }}>{headline}</h1>
+                                <h1 style={{ textAlign: 'center' }}>RxDB Premium <b>Pricing</b></h1>
                                 <div className="inner">
                                     <div className="half left">{heroText}</div>
                                     <div className="half right premium-bench-half"><PremiumBenchmark /></div>

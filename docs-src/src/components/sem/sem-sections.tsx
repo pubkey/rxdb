@@ -277,6 +277,10 @@ export function CenteredHero(props: {
     text: ReactNode;
     below?: ReactNode;
     visual?: ReactNode;
+    /**
+     * (optional) Maximum width of the visual in pixels. [default=860]
+     */
+    visualMaxWidth?: number;
 }) {
     return <section className="rxui-hero-centered sem-hero" style={{
         ...semStyles.section,
@@ -289,7 +293,7 @@ export function CenteredHero(props: {
             <p style={{ ...semStyles.lead, fontSize: 19, marginBottom: 32 }}>{props.text}</p>
             {props.below}
         </div>
-        {props.visual ? <div style={{ ...semStyles.inner, maxWidth: 860, marginTop: 48, textAlign: 'left' }}>{props.visual}</div> : null}
+        {props.visual ? <div style={{ ...semStyles.inner, maxWidth: props.visualMaxWidth ?? 860, marginTop: 48, textAlign: 'left' }}>{props.visual}</div> : null}
     </section>;
 }
 
