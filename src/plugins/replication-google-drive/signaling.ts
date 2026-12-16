@@ -3,7 +3,8 @@ import type {
 } from 'simple-peer';
 import _Peer from 'simple-peer';
 import {
-    ensureProcessNextTickIsSet,
+    isProcessNextTickAvailable,
+    isWebRTCAvailable,
     SimplePeerConfig,
     SimplePeerWrtc
 } from '../replication-webrtc/connection-handler-simple-peer';
@@ -81,18 +82,49 @@ export class SignalingState {
     private backoffStepId = 0;
     private skipBackoffTime?: () => void;
 
+    /**
+     * When this state was created, and whether its first poll has
+     * primed the backlog: messages already standing when the state
+     * started are marked processed from the folder listing alone
+     * (see _processNewMessages), so a restarted replication does not
+     * re-download the whole signaling history before it can poll.
+     */
+    private readonly bornAtMs = now();
+    private backlogPrimed = false;
+
 
     public closed = false;
     public resetReaderFn = () => {
         this.resetReadLoop();
     };
 
+    /**
+     * Whether WebRTC peers can be created in this runtime. simple-peer
+     * needs process.nextTick and an RTCPeerConnection implementation;
+     * neither exists in every runtime (for example a SharedWorker
+     * has no process shim and may have no RTCPeerConnection global).
+     * When false, no peers are created, but the signaling-file
+     * polling loop below still runs and every new message still
+     * emits resync$, so live replication keeps converging through
+     * polling alone. Only the instant peer-to-peer ping is lost.
+     */
+    public readonly webRtcEnabled: boolean;
+
     constructor(
         private googleDriveOptions: GoogleDriveOptionsWithDefaults,
         private init: DriveStructure,
         private signalingOptions: SignalingOptions
     ) {
-        ensureProcessNextTickIsSet();
+        this.webRtcEnabled =
+            isProcessNextTickAvailable() &&
+            isWebRTCAvailable(signalingOptions.wrtc);
+        if (!this.webRtcEnabled) {
+            console.warn(
+                'RxDB Google Drive replication: WebRTC is not available in this runtime ' +
+                '(process.nextTick and/or RTCPeerConnection missing, e.g. in a SharedWorker). ' +
+                'Continuing with signaling-file polling only; peers will resync via polling instead of WebRTC pings.'
+            );
+        }
         cleanupOldSignalingMessages(
             this.googleDriveOptions,
             this.init.signalingFolderId
@@ -104,8 +136,13 @@ export class SignalingState {
 
         if (typeof window !== 'undefined') {
             window.addEventListener('online', this.resetReaderFn);
+        } else if (typeof (globalThis as any).addEventListener === 'function') {
+            // SharedWorker / DedicatedWorker global scope: no window,
+            // but an 'online' listener can still be registered.
+            (globalThis as any).addEventListener('online', this.resetReaderFn);
+        }
+        if (typeof document !== 'undefined') {
             document.addEventListener('visibilitychange', this.resetReaderFn);
-
         }
 
         // start processing loop
@@ -171,6 +208,54 @@ export class SignalingState {
         if (this.closed) {
             return;
         }
+        if (!this.backlogPrimed && !this.webRtcEnabled) {
+            /**
+             * First poll of a fresh polling-only state: mark every
+             * message that already stands in the folder processed.
+             * The stamp comparison pits the local birth time against
+             * Drive-server stamps, so under clock skew a message
+             * created just after birth can read as standing before
+             * it and be primed; the window is only the
+             * construct-to-first-poll gap, and the next peer message
+             * or runner cycle resyncs regardless. Marking happens
+             * from the listing alone and without downloading contents
+             * or emitting a resync. The replication this state
+             * belongs to runs its initial pull when it starts, which
+             * already covers the remote state those messages
+             * announced, and polling-only mode never reads message
+             * contents beyond the resync emit; re-downloading the
+             * accumulated history (one file per peer push batch, kept
+             * for a day) on every restart turned each restart into a
+             * download storm. Messages created after this state was
+             * born keep the normal download-and-resync path. A
+             * refused listing throws before the flag flips, so the
+             * next poll retries the priming. WebRTC mode keeps the
+             * old path: peers signaled while this state was down can
+             * only be connected from their backlog contents.
+             */
+            const standing = await listSignalingFiles(
+                this.googleDriveOptions,
+                this.init
+            );
+            if (this.closed) {
+                return;
+            }
+            standing.forEach(file => {
+                const createdMs = Date.parse(file.createdTime ?? '');
+                /**
+                 * Only a parseable stamp at or before this state's
+                 * birth proves the message stood before it started.
+                 * An unparseable stamp stays unprocessed, so the
+                 * normal path downloads it and resyncs instead of
+                 * silently dropping the update it announced.
+                 */
+                if (Number.isFinite(createdMs) && createdMs <= this.bornAtMs) {
+                    this.processedMessageIds.add(messageIdByFilename(file.name));
+                }
+            });
+            this.backlogPrimed = true;
+            return;
+        }
         const messages = await readMessages(
             this.googleDriveOptions,
             this.init,
@@ -181,6 +266,12 @@ export class SignalingState {
         }
         if (messages.length > 0) {
             this._resync$.next();
+        }
+        if (!this.webRtcEnabled) {
+            // No WebRTC in this runtime: the resync above is the
+            // whole notification. Creating simple-peer instances
+            // would throw without RTCPeerConnection/process.nextTick.
+            return;
         }
         messages.forEach(message => {
             const senderId = message.senderId;
@@ -257,8 +348,17 @@ export class SignalingState {
 
     close() {
         this.closed = true;
+        // Abort a pending backoff wait so the polling loop wakes,
+        // re-checks `closed` and exits instead of sleeping on.
+        if (this.skipBackoffTime) {
+            this.skipBackoffTime();
+        }
         if (typeof window !== 'undefined') {
             window.removeEventListener('online', this.resetReaderFn);
+        } else if (typeof (globalThis as any).removeEventListener === 'function') {
+            (globalThis as any).removeEventListener('online', this.resetReaderFn);
+        }
+        if (typeof document !== 'undefined') {
             document.removeEventListener('visibilitychange', this.resetReaderFn);
         }
         Array.from(this.peerBySenderId.values()).forEach(peer => peer.destroy())
@@ -267,11 +367,16 @@ export class SignalingState {
 }
 
 
-export async function readMessages(
+/**
+ * List the signaling folder's files newest-page-first, oldest in the
+ * returned order. Shared by readMessages (which downloads the new
+ * ones) and the SignalingState backlog priming (which only reads the
+ * names). A refused listing throws its fetch error.
+ */
+export async function listSignalingFiles(
     googleDriveOptions: GoogleDriveOptionsWithDefaults,
-    init: DriveStructure,
-    processedMessageIds: Set<string>
-): Promise<{ senderId: string; data: any }[]> {
+    init: DriveStructure
+): Promise<DriveFileMetadata[]> {
     // ----------------------------
     // INLINE: readFolderById logic
     // ----------------------------
@@ -314,8 +419,16 @@ export async function readMessages(
     }
 
     const listData = await listResponse.json();
-    let folderData: DriveFileMetadata[] = listData.files || [];
-    folderData = folderData.reverse();
+    const folderData: DriveFileMetadata[] = listData.files || [];
+    return folderData.reverse();
+}
+
+export async function readMessages(
+    googleDriveOptions: GoogleDriveOptionsWithDefaults,
+    init: DriveStructure,
+    processedMessageIds: Set<string>
+): Promise<{ senderId: string; data: any }[]> {
+    const folderData = await listSignalingFiles(googleDriveOptions, init);
 
     const useFiles = folderData.filter(file => {
         const messageId = messageIdByFilename(file.name);

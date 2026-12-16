@@ -3,7 +3,8 @@ import type {
 } from 'simple-peer';
 import _Peer from 'simple-peer';
 import {
-    ensureProcessNextTickIsSet,
+    isProcessNextTickAvailable,
+    isWebRTCAvailable,
     SimplePeerConfig,
     SimplePeerWrtc
 } from '../replication-webrtc/connection-handler-simple-peer';
@@ -86,12 +87,33 @@ export class SignalingState {
         this.resetReadLoop();
     };
 
+    /**
+     * Whether WebRTC peers can be created in this runtime. simple-peer
+     * needs process.nextTick and an RTCPeerConnection implementation;
+     * neither exists in every runtime (for example a SharedWorker
+     * has no process shim and may have no RTCPeerConnection global).
+     * When false, no peers are created, but the signaling-file
+     * polling loop below still runs and every new message still
+     * emits resync$, so live replication keeps converging through
+     * polling alone. Only the instant peer-to-peer ping is lost.
+     */
+    public readonly webRtcEnabled: boolean;
+
     constructor(
         private oneDriveState: OneDriveState,
         private init: DriveStructure,
         private signalingOptions: SignalingOptions
     ) {
-        ensureProcessNextTickIsSet();
+        this.webRtcEnabled =
+            isProcessNextTickAvailable() &&
+            isWebRTCAvailable(signalingOptions.wrtc);
+        if (!this.webRtcEnabled) {
+            console.warn(
+                'RxDB Microsoft OneDrive replication: WebRTC is not available in this runtime ' +
+                '(process.nextTick and/or RTCPeerConnection missing, e.g. in a SharedWorker). ' +
+                'Continuing with signaling-file polling only; peers will resync via polling instead of WebRTC pings.'
+            );
+        }
         cleanupOldSignalingMessages(
             this.oneDriveState,
             this.init.signalingFolderId
@@ -103,8 +125,13 @@ export class SignalingState {
 
         if (typeof window !== 'undefined') {
             window.addEventListener('online', this.resetReaderFn);
+        } else if (typeof (globalThis as any).addEventListener === 'function') {
+            // SharedWorker / DedicatedWorker global scope: no window,
+            // but an 'online' listener can still be registered.
+            (globalThis as any).addEventListener('online', this.resetReaderFn);
+        }
+        if (typeof document !== 'undefined') {
             document.addEventListener('visibilitychange', this.resetReaderFn);
-
         }
 
         // start processing loop
@@ -223,6 +250,12 @@ export class SignalingState {
              */
             this.backoffStepId = 0;
         }
+        if (!this.webRtcEnabled) {
+            // No WebRTC in this runtime: the resync above is the
+            // whole notification. Creating simple-peer instances
+            // would throw without RTCPeerConnection/process.nextTick.
+            return;
+        }
         messages.forEach(message => {
             const senderId = message.senderId;
             if (senderId === this.sessionId) {
@@ -298,8 +331,17 @@ export class SignalingState {
 
     close() {
         this.closed = true;
+        // Abort a pending backoff wait so the polling loop wakes,
+        // re-checks `closed` and exits instead of sleeping on.
+        if (this.skipBackoffTime) {
+            this.skipBackoffTime();
+        }
         if (typeof window !== 'undefined') {
             window.removeEventListener('online', this.resetReaderFn);
+        } else if (typeof (globalThis as any).removeEventListener === 'function') {
+            (globalThis as any).removeEventListener('online', this.resetReaderFn);
+        }
+        if (typeof document !== 'undefined') {
             document.removeEventListener('visibilitychange', this.resetReaderFn);
         }
         Array.from(this.peerBySenderId.values()).forEach(peer => peer.destroy())

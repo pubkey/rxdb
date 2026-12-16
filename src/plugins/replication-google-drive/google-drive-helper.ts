@@ -116,6 +116,19 @@ export async function findFolder(
             Authorization: 'Bearer ' + googleDriveOptions.authToken
         }
     });
+    /**
+     * A refused listing (for example Drive's 403 rate-limit quota) must
+     * surface as its fetch error, never as "folder not found": reading
+     * the error body as an empty result sent callers down the create
+     * path, where a duplicate refusal then burned the whole
+     * create-visibility retry budget before failing on an empty id.
+     */
+    if (!searchResponse.ok) {
+        throw await newRxFetchError(searchResponse, {
+            folderName,
+            parentId
+        });
+    }
     const searchData = await searchResponse.json();
 
     if (searchData.files && searchData.files.length > 0) {
@@ -205,6 +218,16 @@ export async function createEmptyFile(
             Authorization: 'Bearer ' + googleDriveOptions.authToken,
         },
     });
+    /**
+     * As in findFolder: a refused search is an error to surface,
+     * not an invisible file to keep re-searching for.
+     */
+    if (!res.ok) {
+        throw await newRxFetchError(res, {
+            folderName: fileName,
+            parentId
+        });
+    }
     const data = await res.json();
     const fileId = ensureNotFalsy(data.files[0]?.id);
 
@@ -438,6 +461,12 @@ export async function readFolder(
                 Authorization: 'Bearer ' + googleDriveOptions.authToken
             }
         });
+        if (!searchResponse.ok) {
+            throw await newRxFetchError(searchResponse, {
+                folderName: part,
+                parentId
+            });
+        }
         const searchData = await searchResponse.json();
         if (searchData.files && searchData.files.length > 0) {
             parentId = searchData.files[0].id;
