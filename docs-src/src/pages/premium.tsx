@@ -169,8 +169,8 @@ export default function Premium() {
             </Head>
 
             <Layout
-                title={'RxDB for Professionals'}
-                description="RxDB plugins for professionals. FAQ, pricing and license"
+                title="RxDB Premium Pricing"
+                description={`RxDB Premium pricing: Pro is $${PRICE_PRO_MONTHLY} and Pro Plus is $${PRICE_PRO_PLUS_MONTHLY} per month, billed annually. One license per app, unlimited developers, faster storages and encryption.`}
             >
                 <main>
                     <SemResponsiveStyles />
