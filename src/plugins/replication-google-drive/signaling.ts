@@ -6,7 +6,7 @@ import {
     ensureProcessNextTickIsSet,
     SimplePeerConfig,
     SimplePeerWrtc
-} from '../replication-webrtc/connection-handler-simple-peer';
+} from '../replication-webrtc/connection-handler-simple-peer.ts';
 import {
     ensureNotFalsy,
     getFromMapOrCreate,
