@@ -2715,3 +2715,45 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
 .rxui-admonition ol:last-child {
     margin-bottom: 0;
 }
+
+/**
+ * Premium page: the pricing cards inside of the hero.
+ */
+.premium-hero-pricing .pricing-tiers {
+    margin-top: 0;
+}
+
+.premium-hero-pricing .pricing-tier {
+    background: var(--bg-color);
+}
+
+@media (max-width: 700px) {
+    .premium-hero-pricing .rxui-hero-centered > div:last-child {
+        margin-top: 24px !important;
+    }
+
+    .premium-hero-pricing .rxui-pricing-tiers {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    /* the cards in one row that is swiped sideways */
+    .premium-hero-pricing .pricing-tiers {
+        display: flex;
+        width: 100%;
+        gap: 12px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        box-sizing: border-box;
+        scrollbar-width: none;
+    }
+
+    .premium-hero-pricing .pricing-tier {
+        flex: 0 0 66%;
+        min-width: 0;
+        scroll-snap-align: center;
+        box-sizing: border-box;
+    }
+}
