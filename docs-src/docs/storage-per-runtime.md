@@ -15,7 +15,7 @@ The table is correct for RxDB `17.7.2` (December 16, 2026). Each cell links to t
 
 | Runtime | Free and persistent | Free, but limited | Premium <PremiumIcon /> | Free storage for production |
 | --- | --- | --- | --- | --- |
-| **Browser** | [LocalStorage](./rx-storage-localstorage.md), [Dexie.js](./rx-storage-dexie.md) (IndexedDB) | | [IndexedDB](./rx-storage-indexeddb.md), [OPFS](./rx-storage-opfs.md) | ✅ Yes. Premium adds speed and a smaller build size. |
+| **Browser** | [LocalStorage](./rx-storage-localstorage.md), [Dexie.js](./rx-storage-dexie.md) (IndexedDB) | | [IndexedDB](./rx-storage-indexeddb.md), [OPFS](./rx-storage-opfs.md) | Optional, see [performance](./rx-storage-performance.md). |
 | **Node.js** | [MongoDB](./rx-storage-mongodb.md) and [FoundationDB](./rx-storage-foundationdb.md) (both need a database server), [LocalStorage](./nodejs-database.md#free-persistence-for-small-data) with the Node.js web storage flags (small data only) | [SQLite trial](./rx-storage-sqlite.md) | [Filesystem Node](./rx-storage-filesystem-node.md), [SQLite](./rx-storage-sqlite.md) | ❌ No embedded storage without limits. |
 | **React Native** | None | [SQLite trial](./rx-storage-sqlite.md) | [SQLite](./rx-storage-sqlite.md), [Expo Filesystem](./rx-storage-filesystem-expo.md) | ❌ No. |
 | **Expo** | None | [SQLite trial](./rx-storage-sqlite.md) | [SQLite](./rx-storage-sqlite.md) with `expo-sqlite`, [Expo Filesystem](./rx-storage-filesystem-expo.md) | ❌ No. |
@@ -38,7 +38,7 @@ The production [SQLite RxStorage](./rx-storage-sqlite.md) has none of these limi
 
 ## Where a Paid Storage Becomes Necessary
 
-- **Browser**: Not necessary. Start with the [LocalStorage RxStorage](./rx-storage-localstorage.md) for small data and switch to [Dexie.js](./rx-storage-dexie.md) when the data grows. The premium [IndexedDB](./rx-storage-indexeddb.md) and [OPFS](./rx-storage-opfs.md) storages are faster and smaller.
+- **Browser**: Not necessary. Start with the [LocalStorage RxStorage](./rx-storage-localstorage.md) for small data and switch to [Dexie.js](./rx-storage-dexie.md) when the data grows. The premium [IndexedDB](./rx-storage-indexeddb.md) and [OPFS](./rx-storage-opfs.md) storages are faster, see [RxStorage Performance](./rx-storage-performance.md) for the numbers.
 - **Node.js**: When you need an embedded database that stores more than fits into the [small localStorage](./nodejs-database.md#free-persistence-for-small-data). The other free options are a database server and the trial storage with its limits.
 - **React Native and Expo**: In production. The [React Native guide](./react-native-database.md) states that a production app needs one of the two premium storages.
 - **Capacitor and Tauri**: When the data must survive for sure on the device. The free storages live in the WebView.

@@ -275,7 +275,7 @@ Store the data in a local database on the device, render the UI from live querie
 </FaqItem>
 <FaqItem question="What backend do I need for a local-first app?">
 
-Any backend that can store documents and answer three requests: return the changes after a checkpoint, accept changed documents, and notify clients about new changes. The backend does not have to be written in JavaScript. RxDB also has plugins for [Supabase](../replication-supabase.md), [Firestore](../replication-firestore.md), [GraphQL](../replication-graphql.md), and [CouchDB](../replication-couchdb.md).
+Any backend that can store documents and answer two requests, return the changes after a checkpoint and accept changed documents. Optionally it notifies clients about new changes with a stream. The backend does not have to be written in JavaScript. RxDB also has plugins for [Supabase](../replication-supabase.md), [Firestore](../replication-firestore.md), [GraphQL](../replication-graphql.md), and [CouchDB](../replication-couchdb.md).
 
 </FaqItem>
 <FaqItem question="How are conflicts resolved in a local-first app?">
