@@ -211,7 +211,13 @@ export class SignalingState {
         if (!this.backlogPrimed && !this.webRtcEnabled) {
             /**
              * First poll of a fresh polling-only state: mark every
-             * message that already stands in the folder processed,
+             * message that already stands in the folder processed.
+             * The stamp comparison pits the local birth time against
+             * Drive-server stamps, so under clock skew a message
+             * created just after birth can read as standing before
+             * it and be primed; the window is only the
+             * construct-to-first-poll gap, and the next peer message
+             * or runner cycle resyncs regardless. Marking happens
              * from the listing alone and without downloading contents
              * or emitting a resync. The replication this state
              * belongs to runs its initial pull when it starts, which

@@ -96,12 +96,14 @@ const RETRY_MAX_MS = 60_000;
 
 /**
  * Whether a handler failure is a provider rate limit: a FETCH error
- * with status 429, or status 403 whose body names Drive's
- * rateLimitExceeded / userRateLimitExceeded quota reasons (the
- * parameters newRxFetchError records). Other failures keep the flat
+ * with status 429, or status 403 whose recorded error text names a
+ * quota reason (the regex matches `rateLimitExceeded` and
+ * `quotaExceeded` case-insensitively, which also covers Drive's
+ * `userRateLimitExceeded` spelling). Other failures keep the flat
  * retryTime wait, so ordinary transient errors recover as before.
+ * Exported so downstream suites can pin the predicate directly.
  */
-function isRateLimitedHandlerError(err: unknown): boolean {
+export function isRateLimitedHandlerError(err: unknown): boolean {
     const parameters = (err as RxError | undefined)?.parameters;
     const status: unknown = parameters?.status;
     if (status === 429) {
@@ -112,7 +114,7 @@ function isRateLimitedHandlerError(err: unknown): boolean {
     }
     const errorText: unknown = parameters?.errorText;
     return typeof errorText === 'string' &&
-        /rateLimitExceeded|userRateLimitExceeded|quotaExceeded/i.test(errorText);
+        /rateLimitExceeded|quotaExceeded/i.test(errorText);
 }
 
 /**
@@ -445,12 +447,22 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                              * again. awaitRetry still wakes early when
                              * the browser comes back online.
                              */
+                            const rateLimited = isRateLimitedHandlerError(err);
                             const retryDelay = handlerRetryDelayMs(
                                 ensureNotFalsy(this.retryTime),
                                 retryAttempt,
-                                isRateLimitedHandlerError(err)
+                                rateLimited
                             );
-                            retryAttempt++;
+                            /**
+                             * Only rate-limited failures advance the
+                             * exponent, so the first quota refusal
+                             * after flat failures still waits just
+                             * retryTime, and interleaved flat failures
+                             * do not inflate the next backoff.
+                             */
+                            if (rateLimited) {
+                                retryAttempt++;
+                            }
                             await awaitRetry(this.collection, retryDelay);
                         }
                     }
@@ -562,12 +574,22 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                              * exponentially, other failures wait the
                              * flat retryTime.
                              */
+                            const rateLimited = isRateLimitedHandlerError(err);
                             const retryDelay = handlerRetryDelayMs(
                                 ensureNotFalsy(this.retryTime),
                                 retryAttempt,
-                                isRateLimitedHandlerError(err)
+                                rateLimited
                             );
-                            retryAttempt++;
+                            /**
+                             * Only rate-limited failures advance the
+                             * exponent, so the first quota refusal
+                             * after flat failures still waits just
+                             * retryTime, and interleaved flat failures
+                             * do not inflate the next backoff.
+                             */
+                            if (rateLimited) {
+                                retryAttempt++;
+                            }
                             await awaitRetry(this.collection, retryDelay);
                         }
                     }
