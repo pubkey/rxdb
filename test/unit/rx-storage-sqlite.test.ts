@@ -147,68 +147,6 @@ describe('rx-storage-sqlite.test.ts', function () {
         return getSQLiteBasicsNodeNative(DatabaseSync);
     }
 
-    describe('failed transactions', () => {
-        it('must still accept writes and close after a write was rejected by the trial document limit', async () => {
-            const storage = wrappedValidateAjvStorage({
-                storage: getRxStorageSQLiteTrial({
-                    sqliteBasics: await getNodeNativeBasics(),
-                    databaseNamePrefix: './test_tmp/'
-                })
-            });
-            const db = await createRxDatabase({
-                name: 'failed-transaction-' + randomToken(10),
-                storage,
-                multiInstance: false
-            });
-            await db.addCollections({
-                heroes: {
-                    schema: HEROES_SCHEMA_V0
-                },
-                villains: {
-                    schema: HEROES_SCHEMA_V0
-                }
-            });
-
-            /**
-             * The trial version is limited to 500 non-deleted documents,
-             * so this write is expected to be rejected.
-             */
-            const tooManyDocs = new Array(501).fill(0).map((_v, idx) => ({
-                id: 'hero-' + idx,
-                name: 'alice'
-            }));
-            await assert.rejects(
-                () => db.heroes.bulkInsert(tooManyDocs),
-                (err: any) => {
-                    assert.strictEqual(err.code, 'SQL2');
-                    return true;
-                }
-            );
-
-            // nothing of the rejected write must be stored
-            const docsAfterFailedWrite = await db.heroes.find().exec();
-            assert.strictEqual(docsAfterFailedWrite.length, 0);
-
-            // a valid write to the same collection must work
-            await db.heroes.insert({
-                id: 'hero-valid',
-                name: 'alice'
-            });
-            const heroes = await db.heroes.find().exec();
-            assert.deepStrictEqual(heroes.map(doc => doc.id), ['hero-valid']);
-
-            // a valid write to another collection of the same database must work
-            await db.villains.insert({
-                id: 'villain-valid',
-                name: 'bob'
-            });
-            const villains = await db.villains.find().exec();
-            assert.deepStrictEqual(villains.map(doc => doc.id), ['villain-valid']);
-
-            await db.close();
-        });
-    });
-
     describe('deprecated getRxStorageSQLiteTrial()', () => {
         it('must return the same storage as getRxStorageSQLite()', async () => {
             const settings = {
@@ -219,48 +157,6 @@ describe('rx-storage-sqlite.test.ts', function () {
             const newStorage = getRxStorageSQLite(settings);
             assert.strictEqual(oldStorage.name, newStorage.name);
             assert.strictEqual(oldStorage.constructor, newStorage.constructor);
-        });
-    });
-
-    describe('trial limit warning', () => {
-        it('must print the near-limit warning only once per collection instance', async () => {
-            const storage = wrappedValidateAjvStorage({
-                storage: getRxStorageSQLiteTrial({
-                    sqliteBasics: await getNodeNativeBasics(),
-                    databaseNamePrefix: './test_tmp/'
-                })
-            });
-            const db = await createRxDatabase({
-                name: 'trial-warning-' + randomToken(10),
-                storage,
-                multiInstance: false
-            });
-            await db.addCollections({
-                heroes: {
-                    schema: HEROES_SCHEMA_V0
-                }
-            });
-
-            const originalWarn = console.warn;
-            const warnings: string[] = [];
-            console.warn = (...args: any[]) => {
-                warnings.push(args.join(' '));
-            };
-            try {
-                for (let idx = 0; idx < 220; idx++) {
-                    await db.heroes.insert({
-                        id: 'hero-' + idx,
-                        name: 'alice'
-                    });
-                }
-            } finally {
-                console.warn = originalWarn;
-            }
-            const limitWarnings = warnings.filter(w => w.includes('Limit Almost Reached'));
-            assert.strictEqual(limitWarnings.length, 1);
-            assert.ok(limitWarnings[0].includes('heroes'));
-
-            await db.close();
         });
     });
 

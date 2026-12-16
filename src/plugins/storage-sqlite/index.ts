@@ -38,12 +38,11 @@ export class RxStorageSQLiteTrial implements RxStorage<SQLiteInternals, SQLiteIn
 
 
 /**
- * The trial version of the SQLite RxStorage, made for evaluation and prototypes.
- * Limits per collection instance: 500 non-deleted documents (error SQL2) and
- * 500 operations (error SQL3), where queries, reads and writes all count.
+ * The SQLite RxStorage of the RxDB core.
  * It has no indexes and no attachments, and it runs queries in memory.
- * The SQLite storage for production is part of RxDB Premium.
+ * The getRxStoragePremiumSQLite() storage of RxDB Premium exists and is faster.
  * Pricing and license: https://rxdb.info/premium/
+ * Performance comparison: https://rxdb.info/rx-storage-performance.html
  * Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html
  */
 export function getRxStorageSQLite(

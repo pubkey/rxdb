@@ -15,7 +15,7 @@ Full documentation: [RxDB as Flutter Database](https://rxdb.info/articles/flutte
 
 RxDB is written in TypeScript. This package runs the RxDB JavaScript bundle inside of QuickJS via the [fjs](https://pub.dev/packages/fjs) package. The SQL queries of the RxDB [SQLite storage](https://rxdb.info/rx-storage-sqlite.html) are executed in Dart with the sqlite3 package. Dart and JavaScript exchange JSON messages, so every RxDB feature behaves the same as in JavaScript.
 
-By default the **SQLite trial storage** is used. It is limited to 500 stored documents and 500 operations per collection instance, which is enough to try out RxDB. For production apps, switch to the [RxDB Premium](https://rxdb.info/premium/) SQLite storage (see below).
+By default the **core SQLite storage** is used. It does not use indexes. For a faster storage, switch to the [RxDB Premium](https://rxdb.info/premium/) SQLite storage (see below).
 
 ## Installation
 
@@ -124,7 +124,7 @@ await replication.awaitInitialReplication();
 
 ## Switching to the RxDB Premium SQLite storage
 
-The default SQLite trial storage is limited to 500 documents and 500 operations per collection instance. For production apps, switch to the [RxDB Premium](https://rxdb.info/premium/) SQLite storage. Its code cannot ship inside this public package, so you build a small JavaScript bundle that contains it. Your Dart code stays the same.
+The default SQLite storage does not use indexes. For a faster storage, switch to the [RxDB Premium](https://rxdb.info/premium/) SQLite storage. Its code cannot ship inside this public package, so you build a small JavaScript bundle that contains it. Your Dart code stays the same.
 
 1. Install the npm packages in a folder next to your app. The `rxdb` npm version must match the version of this Dart package.
 

@@ -190,7 +190,7 @@ How to combine these types is shown in the [TypeScript tutorial](./tutorials/typ
 | [Memory](./rx-storage-memory.md) | `import { getRxStorageMemory } from 'rxdb/plugins/storage-memory';` |
 | [LocalStorage](./rx-storage-localstorage.md) | `import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';` |
 | [Dexie.js](./rx-storage-dexie.md) | `import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';` |
-| [SQLite Trial](./rx-storage-sqlite.md) | `import { getRxStorageSQLite } from 'rxdb/plugins/storage-sqlite';` |
+| [SQLite](./rx-storage-sqlite.md) | `import { getRxStorageSQLite } from 'rxdb/plugins/storage-sqlite';` |
 | [MongoDB](./rx-storage-mongodb.md) | `import { getRxStorageMongoDB } from 'rxdb/plugins/storage-mongodb';` |
 | [DenoKV](./rx-storage-denokv.md) (deprecated) | `import { getRxStorageDenoKV } from 'rxdb/plugins/storage-denokv';` |
 | [FoundationDB](./rx-storage-foundationdb.md) | `import { getRxStorageFoundationDB } from 'rxdb/plugins/storage-foundationdb';` |

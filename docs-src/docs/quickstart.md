@@ -83,7 +83,7 @@ let storage = getRxStorageDexie();
 
 #### SQLite
 
-[SQLite](./rx-storage-sqlite.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. Use the <PremiumIcon /> premium storage for production; a trial version exists for quick experimentation.
+[SQLite](./rx-storage-sqlite.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. The core version is free, the <PremiumIcon /> premium storage is faster.
 
 **Premium SQLite (Node.js example)**
 
@@ -103,7 +103,7 @@ const storage = getRxStoragePremiumSQLite({
 });
 ```
 
-**SQLite trial storage (Node.js, free)**
+**SQLite storage (Node.js, free)**
 
 ```ts
 import {
@@ -142,7 +142,7 @@ There are many more storages such as [MongoDB](./rx-storage-mongodb.md), [Filesy
         RxDB provides a wide range of storages depending on your JavaScript runtime and performance needs.
         <ul>
     <li>In the Browser: Use the <a href="/rx-storage-localstorage.html">LocalStorage</a> storage for simple setup and small build size. For bigger datasets, use either the <a href="/rx-storage-dexie.html">dexie.js storage</a> (free) or the <a href="/rx-storage-indexeddb.html">IndexedDB RxStorage</a> if you have <a href="/premium/"><PremiumIcon /> premium access</a> which is a bit faster and has a smaller build size.</li>
-    <li>In <a href="/electron-database.html">Electron</a> and <a href="/react-native-database.html">React Native</a>: Use the <a href="./rx-storage-sqlite.html">SQLite RxStorage</a> if you have <a href="/premium/"><PremiumIcon /> premium access</a> or the <a href="/rx-storage-sqlite.html">SQLite Trial RxStorage</a> for tryouts.</li>
+    <li>In <a href="/electron-database.html">Electron</a> and <a href="/react-native-database.html">React Native</a>: Use the <a href="./rx-storage-sqlite.html">SQLite RxStorage</a> if you have <a href="/premium/"><PremiumIcon /> premium access</a> for more speed or the <a href="/rx-storage-sqlite.html">free core SQLite RxStorage</a>.</li>
     <li>In Capacitor: Use the <a href="/rx-storage-sqlite.html">SQLite RxStorage</a> if you have <a href="/premium/"><PremiumIcon /> premium access</a>, otherwise use the <a href="/rx-storage-localstorage.html">LocalStorage</a> storage.</li>
 </ul>
 

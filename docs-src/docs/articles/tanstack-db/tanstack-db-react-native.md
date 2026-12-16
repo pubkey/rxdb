@@ -30,7 +30,7 @@ React Native does not ship a database engine, so RxDB brings its own storage lay
 
 The [SQLite RxStorage](../../rx-storage-sqlite.md) works on all mobile platforms and uses the SQLite engine that Android and iOS already ship. There are two versions:
 
-- The **trial version** ships directly with RxDB Core as `getRxStorageSQLite()`. It passes the full storage test suite, but it is made for evaluation and prototypes only: it does not use indexes, has no attachment support, is limited to `500` non-deleted documents and `500` operations per collection instance, and fetches the whole storage state to run queries in memory.
+- The **core version** ships directly with RxDB Core as `getRxStorageSQLite()`. It passes the full storage test suite, but it does not use indexes, has no attachment support, and fetches the whole storage state to run queries in memory.
 - The **[RxDB Premium <PremiumIcon />](/premium/)** version `getRxStoragePremiumSQLite()` is the production-ready storage with full query support and performance optimizations.
 
 Both versions connect to the concrete SQLite library through a so called `sqliteBasics` adapter:
@@ -56,7 +56,7 @@ The RxDB collection is the better fit when you want a full database under your s
 
 ## Example: Expo App with SQLite Storage
 
-The following example uses the free SQLite trial storage with `expo-sqlite`. For production you would swap in the [premium <PremiumIcon /> storage](/premium/) or the [Expo Filesystem storage](../../rx-storage-filesystem-expo.md), the rest of the code stays the same. The basics of `rxdbCollectionOptions()` are explained in the [hub article](./rxdb-collection-for-tanstack-db.md).
+The following example uses the free core SQLite storage with `expo-sqlite`. For production you would swap in the [premium <PremiumIcon /> storage](/premium/) or the [Expo Filesystem storage](../../rx-storage-filesystem-expo.md), the rest of the code stays the same. The basics of `rxdbCollectionOptions()` are explained in the [hub article](./rxdb-collection-for-tanstack-db.md).
 
 <Steps>
 
@@ -214,7 +214,7 @@ Yes, this works through the collection implementation. The `@tanstack/rxdb-db-co
 
 <FaqItem question="Can I use TanStack DB with SQLite in Expo?">
 
-Yes. Install `expo-sqlite` and create the RxDatabase with the **[SQLite RxStorage](../../rx-storage-sqlite.md)** using the `getSQLiteBasicsExpoSQLiteAsync()` adapter. The free trial version is fine for prototypes, the production version is part of [RxDB Premium <PremiumIcon />](/premium/).
+Yes. Install `expo-sqlite` and create the RxDatabase with the **[SQLite RxStorage](../../rx-storage-sqlite.md)** using the `getSQLiteBasicsExpoSQLiteAsync()` adapter. The free version is fine for prototypes, the production version is part of [RxDB Premium <PremiumIcon />](/premium/).
 
 </FaqItem>
 

@@ -1266,12 +1266,8 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
                 const instanceA = await createInstance();
                 const instanceB = await createInstance();
 
-                /**
-                 * The trial SQLite storage throws SQL2
-                 * when it contains more than 500 documents.
-                 */
                 const rounds = 10;
-                const docsPerRound = config.storage.name === 'sqlite-trial' ? 20 : 200;
+                const docsPerRound = 200;
 
                 const existingDoc = getWriteData({ key: 'existing' });
                 const insertResult = await instanceA.bulkWrite([{ document: existingDoc }], testContext);

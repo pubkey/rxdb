@@ -101,7 +101,7 @@ Each row of the left column is code you would write and maintain yourself. The I
 
 The recommended architecture runs the SQLite storage in the main process and connects each renderer window to it with the [RxDB Electron plugin](../electron.md). The renderer creates a normal `RxDatabase`, while all SQLite operations happen in the main process and never block the UI.
 
-RxDB ships a free **trial version** of the SQLite storage that you can use to evaluate the setup. For production apps, the full [SQLite RxStorage](../rx-storage-sqlite.md) is part of the [RxDB Premium <PremiumIcon />](/premium/) plugins.
+RxDB ships a free SQLite storage in the core. The faster [SQLite RxStorage](../rx-storage-sqlite.md) is part of the [RxDB Premium <PremiumIcon />](/premium/) plugins.
 
 ### 1. Install RxDB
 
@@ -205,7 +205,7 @@ This last snippet is the reason RxDB and SQLite work so well together in Electro
 
 ## Production: the Premium SQLite storage
 
-The trial storage passes the full RxDB test suite but is limited to 500 non-deleted documents and 500 operations per collection instance, skips indexes and runs queries in memory. For production, switch to the [Premium SQLite RxStorage](../rx-storage-sqlite.md), which uses real SQLite indexes and runs the queries inside SQLite with its JSON functions. The switch is a two-line change:
+The core storage passes the full RxDB test suite but skips indexes and runs queries in memory. For more speed, switch to the [Premium SQLite RxStorage](../rx-storage-sqlite.md), which uses real SQLite indexes and runs the queries inside SQLite with its JSON functions. The switch is a two-line change:
 
 ```ts
 import {

@@ -28,15 +28,15 @@ The SQLite storage is a bit slower compared to other Node.js based storages like
 
 There are two versions of the SQLite storage available for RxDB:
 
-- The **trial version** which comes directly shipped with RxDB Core. It contains an SQLite storage that allows you to try out RxDB on devices that support SQLite, like React Native or Electron. While the trial version does pass the full RxDB storage test-suite, it is not made for production. It is not using indexes, has no [attachment support](./rx-attachment.md), is limited to store 500 non-deleted documents, runs at most 500 operations per collection until the collection is closed, and fetches the whole storage state to run queries in memory. Each query, count, read by id, and cleanup run counts as one operation, and each write counts as one operation plus one for every inserted document. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on each runtime. When a limit is reached, the storage throws the error [`SQL2`](./errors.md#SQL2) or [`SQL3`](./errors.md#SQL3). **Use it for evaluation and prototypes only!**
+- The **core version** which comes directly shipped with RxDB Core as `getRxStorageSQLite()`. It contains an SQLite storage that works on devices that support SQLite, like React Native or Electron. It passes the full RxDB storage test-suite. It is not using indexes, has no [attachment support](./rx-attachment.md), and fetches the whole storage state to run queries in memory. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on each runtime.
 
 - The **[RxDB Premium <PremiumIcon />](/premium/) version** which contains the full production-ready SQLite storage. It contains a full load of performance optimizations and full query support. To use the SQLite storage you have to import `getRxStoragePremiumSQLite` from the [RxDB Premium <PremiumIcon />](/premium/) package and then add the correct `sqliteBasics` adapter depending on which sqlite module you want to use. This can then be used as storage when creating the [RxDatabase](./rx-database.md). In the following you can see some examples for some of the most common SQLite packages.
 
 <Tabs>
 
-## Trial Version
+## Core Version
 ```ts
-// Import the Trial SQLite Storage
+// Import the core SQLite Storage
 import {
     getRxStorageSQLite,
     getSQLiteBasicsNodeNative
@@ -56,7 +56,7 @@ const myRxDatabase = await createRxDatabase({
 });
 ```
 
-The function was named `getRxStorageSQLiteTrial()` before. That name is deprecated, still exported and returns the same storage. The production storage of the [RxDB Premium <PremiumIcon />](/premium/) package is named `getRxStoragePremiumSQLite()`. The older name `getRxStorageSQLite()` of that package is deprecated as well.
+The function was named `getRxStorageSQLiteTrial()` before. That name is deprecated, still exported and returns the same storage. The premium function `getRxStoragePremiumSQLite()` exists and is faster. The production storage of the [RxDB Premium <PremiumIcon />](/premium/) package is named `getRxStoragePremiumSQLite()`. The older name `getRxStorageSQLite()` of that package is deprecated as well.
 
 ## RxDB Premium <PremiumIcon />
 
@@ -83,7 +83,7 @@ const myRxDatabase = await createRxDatabase({
 
 </Tabs>
 
-In the following, all examples are shown with the premium SQLite storage. Still they work the same with the trial version.
+In the following, all examples are shown with the premium SQLite storage. Still they work the same with the core version, imported as `getRxStorageSQLite` from `rxdb/plugins/storage-sqlite`.
 
 ## SQLiteBasics
 
@@ -424,7 +424,7 @@ Keep in mind that a query with an operator that is run in memory has to read and
 
 Also notice that `count()` cannot run in SQL when the selector contains an operator that is run in memory. The storage then counts the rows in memory and reports a slow count, which throws the error [`QU14`](./errors.md#QU14) unless you set [`allowSlowCount`](./rx-query.md#allowslowcount) when creating the database.
 
-The trial version of the SQLite storage does not translate any operator to SQL. It always fetches all documents and runs the query in memory.
+The core version of the SQLite storage does not translate any operator to SQL. It always fetches all documents and runs the query in memory.
 
 ## Known Problems of SQLite in JavaScript apps
 
@@ -432,7 +432,7 @@ The trial version of the SQLite storage does not translate any operator to SQL. 
 
 - The SQlite RxStorage works on SQLite libraries that use SQLite in version `3.38.0 (2022-02-22)` or newer, because it uses the [SQLite JSON](https://www.sqlite.org/json1.html) methods like `JSON_EXTRACT`. If you get an error like `[Error: no such function: JSON_EXTRACT (code 1 SQLITE_ERROR[1])`, you might have a too old version of SQLite.
 
-- To debug all SQL operations, you can pass a log function to `getRxStoragePremiumSQLite()` like this. This does not work with the trial version:
+- To debug all SQL operations, you can pass a log function to `getRxStoragePremiumSQLite()` like this. This does not work with the core version:
 ```ts
 const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor),
