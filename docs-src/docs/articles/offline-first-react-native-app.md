@@ -80,7 +80,7 @@ export async function getDatabase() {
 }
 ```
 
-The trial storage is part of the open source RxDB core and is limited to `500` non-deleted documents. For production, change the import to the [SQLite storage](../rx-storage-sqlite.md) or the [Expo Filesystem storage](../rx-storage-filesystem-expo.md) of [RxDB Premium <PremiumIcon />](/premium/). The rest of the code stays the same.
+The trial storage is part of the open source RxDB core and is limited to `500` non-deleted documents and `500` operations per collection instance. For production, change the import to the [SQLite storage](../rx-storage-sqlite.md) or the [Expo Filesystem storage](../rx-storage-filesystem-expo.md) of [RxDB Premium <PremiumIcon />](/premium/). The rest of the code stays the same.
 
 ### Provide the Database to the App
 
@@ -237,7 +237,7 @@ When two phones change the same to-do while one of them is offline, the server r
 
 ## What to Add for Production
 
-- **A production storage.** The trial storage is limited to `500` documents and runs queries in memory.
+- **A production storage.** The trial storage is limited to `500` documents and `500` operations per collection instance and runs queries in memory.
 - **Authentication.** Send the token of the user in the `headers` of both `fetch()` calls and check it on the server. Store the token in [secure storage](./react-native-storage.md#secure-storage-for-tokens), not in the database.
 - **Partial sync.** Pull only the documents of the current user or team, as described in [partial sync](../partial-sync.md).
 - **Schema migration.** Each installed app migrates its own data after an update with the [migration plugin](../migration-schema.md). Old app versions stay in use for months, so the server has to accept them for a while.

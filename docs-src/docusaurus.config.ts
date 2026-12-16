@@ -257,6 +257,7 @@ Community and support: For help beyond these docs, the RxDB Discord is the faste
 Topic-specific documentation files:
 - [Core API](https://rxdb.info/llms-api.txt): RxDatabase, RxSchema, RxCollection, RxDocument, RxQuery
 - [Storages](https://rxdb.info/llms-storages.txt): RxStorage layer, all storage backends and wrappers
+- [Storage per runtime](https://rxdb.info/storage-per-runtime.html.md): which storage is free, limited, or part of RxDB Premium on the browser, Node.js, React Native, Expo, Capacitor, Electron, and Tauri
 - [Replication](https://rxdb.info/llms-replication.txt): Sync engine, HTTP, GraphQL, WebSocket, CouchDB, Firestore, Supabase, WebRTC P2P`,
                 excludeImports: false,
                 removeDuplicateHeadings: true,
@@ -280,6 +281,7 @@ Topic-specific documentation files:
                     'rx-query.md',
                     // Storages
                     'rx-storage.md',
+                    'storage-per-runtime.md',
                     'rx-storage-localstorage.md',
                     'rx-storage-indexeddb.md',
                     'rx-storage-opfs.md',
@@ -385,6 +387,7 @@ Topic-specific documentation files:
                         filename: 'llms-storages.txt',
                         includePatterns: [
                             'rx-storage.md',
+                            'storage-per-runtime.md',
                             'rx-storage-*.md',
                             'schema-validation.md',
                             'encryption.md',
