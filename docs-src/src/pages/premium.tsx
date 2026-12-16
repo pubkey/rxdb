@@ -5,8 +5,9 @@ import React, { useEffect } from 'react';
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import { NON_PREMIUM_COLLECTION_LIMIT, PRICE_CORPORATE_YEARLY, PRICE_PRO_MONTHLY, PRICE_PRO_PLUS_MONTHLY } from '../constants';
 import { triggerTrackingEvent } from '../components/trigger-event';
-import { PricingTiers } from '../components/pricing-tiers';
+import { PricingTiers, yearlyPrice } from '../components/pricing-tiers';
 import { Faq, FaqItem } from '../components/faq';
+import { CenteredHero, SemResponsiveStyles } from '../components/sem/sem-sections';
 import { CheckedList } from '../components/checked-list';
 import { PartnerTrophy } from '../components/trophy';
 import { PERFORMANCE_BROWSER_DEXIE, PERFORMANCE_BROWSER_INDEXEDDB, PERFORMANCE_OPFS_WORKER } from '../components/performance-data';
@@ -16,7 +17,7 @@ import { OFFER_RETURN_POLICY, offerShippingDetails } from '../components/offer-s
 
 
 /**
- * The Pro tiers show a monthly price but are only sold as annual licenses,
+ * The paid tiers show a monthly price but are only sold as annual licenses,
  * which the billingDuration of one year expresses.
  */
 function monthlyBilledAnnually(price: number) {
@@ -66,7 +67,7 @@ const PRODUCT_JSON_LD = {
         {
             '@type': 'Offer',
             'name': 'Pro',
-            'description': 'Starting price per month, billed annually. Unlimited developers. Everything in Free plus the OPFS, IndexedDB, SQLite and Filesystem storages, WebCrypto encryption and fulltext search.',
+            'description': 'Price per month for one app, billed annually as ' + yearlyPrice(PRICE_PRO_MONTHLY * 12) + '. Unlimited developers. Everything in Free plus the OPFS, IndexedDB, SQLite and Filesystem storages, WebCrypto encryption and fulltext search.',
             'price': String(PRICE_PRO_MONTHLY),
             'priceCurrency': 'USD',
             'priceSpecification': monthlyBilledAnnually(PRICE_PRO_MONTHLY),
@@ -78,7 +79,7 @@ const PRODUCT_JSON_LD = {
         {
             '@type': 'Offer',
             'name': 'Pro Plus',
-            'description': 'Starting price per month, billed annually. Unlimited developers. Everything in Pro plus the Worker, SharedWorker, Sharding and Memory-Mapped storages, the localStorage meta optimizer, the query optimizer, RxServer adapters for Fastify and Koa, and the logger plugin.',
+            'description': 'Price per month for one app, billed annually as ' + yearlyPrice(PRICE_PRO_PLUS_MONTHLY * 12) + '. Unlimited developers. Everything in Pro plus the Worker, SharedWorker, Sharding and Memory-Mapped storages, the localStorage meta optimizer, the query optimizer, RxServer adapters for Fastify and Koa, and the logger plugin.',
             'price': String(PRICE_PRO_PLUS_MONTHLY),
             'priceCurrency': 'USD',
             'priceSpecification': monthlyBilledAnnually(PRICE_PRO_PLUS_MONTHLY),
@@ -90,20 +91,10 @@ const PRODUCT_JSON_LD = {
         {
             '@type': 'Offer',
             'name': 'Corporate',
-            'description': 'Per year. Unlimited developers. Everything in Pro Plus plus consulting sessions, architecture review, a named engineer, source code access, a private support channel, code review, migration help and priority bug fixes.',
-            'price': String(PRICE_CORPORATE_YEARLY),
+            'description': 'Price per month for one app, billed annually as ' + yearlyPrice(PRICE_CORPORATE_YEARLY) + '. Unlimited developers. Everything in Pro Plus plus consulting sessions, architecture review, a named engineer, source code access, a private support channel, code review, migration help and priority bug fixes.',
+            'price': String(PRICE_CORPORATE_YEARLY / 12),
             'priceCurrency': 'USD',
-            'priceSpecification': {
-                '@type': 'UnitPriceSpecification',
-                'price': String(PRICE_CORPORATE_YEARLY),
-                'priceCurrency': 'USD',
-                'unitCode': 'ANN',
-                'referenceQuantity': {
-                    '@type': 'QuantitativeValue',
-                    'value': 1,
-                    'unitCode': 'ANN',
-                },
-            },
+            'priceSpecification': monthlyBilledAnnually(PRICE_CORPORATE_YEARLY / 12),
             'url': 'https://rxdb.info/premium/',
             'availability': 'https://schema.org/InStock',
             'hasMerchantReturnPolicy': OFFER_RETURN_POLICY,
@@ -170,7 +161,7 @@ export default function Premium() {
     return (
         <>
             <Head>
-                <body className="homepage" />
+                <body className="homepage sem-template" />
                 <link rel="canonical" href="/premium/" />
                 <script type="application/ld+json">
                     {JSON.stringify(PRODUCT_JSON_LD)}
@@ -178,19 +169,34 @@ export default function Premium() {
             </Head>
 
             <Layout
-                title={'RxDB for Professionals'}
-                description="RxDB plugins for professionals. FAQ, pricing and license"
+                title="RxDB Premium Pricing"
+                description={`RxDB Premium pricing: Pro is $${PRICE_PRO_MONTHLY} and Pro Plus is $${PRICE_PRO_PLUS_MONTHLY} per month, billed annually. One license per app, unlimited developers, faster storages and encryption.`}
             >
                 <main>
-                    <div className="block first hero dark" style={{
-                        background: 'linear-gradient(to bottom, rgba(15, 23, 42, 0.8), #05060a)',
-                        paddingBottom: 90
-                    }}>
+                    <SemResponsiveStyles />
+                    <div className="premium-hero-pricing" id="pricing">
+                        <CenteredHero
+                            eyebrow="RxDB Premium Pricing"
+                            title="One License per App. Unlimited Developers."
+                            text="The RxDB Premium plugins extend RxDB with faster storages, better encryption, fulltext search, and performance plugins like sharding and the query optimizer."
+                            visualMaxWidth={1140}
+                            plainBackground
+                            visual={<PricingTiers />}
+                        />
+                    </div>
+
+                    <PartnerTrophy
+                        href="https://www.mongodb.com/company/blog/innovation/from-local-global-scalable-edge-apps-rxdb"
+                        title="MongoDB"
+                        imgUrl="/files/icons/mongodb-icon.svg"
+                    />
+
+                    <div className="block trophy-before trophy-after">
                         <div className="content">
-                            <h1 style={{ textAlign: 'center' }}>
-                                RxDB for <b>Professionals</b>
-                            </h1>
-                            <div className="inner">
+                            <h2 style={{ textAlign: 'center' }}>
+                                Why <b>Premium</b>
+                            </h2>
+                            <div className="inner" style={{ marginTop: 40 }}>
                                 <div className="half left">
                                     <p style={{ marginTop: 0, marginBottom: 0 }} className='centered-mobile-p'>
                                         The core of RxDB is free and open-source.
@@ -213,21 +219,6 @@ export default function Premium() {
                                     <PremiumBenchmark />
                                 </div>
                             </div>
-                        </div>
-                    </div>
-
-                    <PartnerTrophy
-                        href="https://www.mongodb.com/company/blog/innovation/from-local-global-scalable-edge-apps-rxdb"
-                        title="MongoDB"
-                        imgUrl="/files/icons/mongodb-icon.svg"
-                    />
-
-                    <div className="block trophy-before trophy-after" id="pricing">
-                        <div className="content centered">
-                            <h2 style={{ textAlign: 'center' }}>
-                                Pick your <b>Plan</b>
-                            </h2>
-                            <PricingTiers />
                         </div>
                     </div>
 
@@ -340,9 +331,13 @@ export default function Premium() {
                                 <br />
                                 Your previous payments are fully credited towards the new license.
                             </FaqItem>
+                            <FaqItem question="How many licenses do I need for several apps?">
+                                One license per app. Each app is a named project in the license agreement and has its own fee, and this also applies to internal apps.
+                                When you already have a license, each further license costs 30% less.
+                            </FaqItem>
                             <FaqItem question="Can I get a discount?">
-                                We only offer discounts to developers who publicly speak about RxDB or are technical influencers.
-                                If you give talks at conferences, create educational content for a large audience, or can otherwise help spread the word about RxDB, please reach out to discuss a potential discount.
+                                Yes, in two cases. Customers who already have a license pay 30% less for each further license.
+                                Developers who give talks at conferences, create educational content for a large audience, or otherwise help spread the word about RxDB can reach out to discuss a discount.
                             </FaqItem>
                             <FaqItem question="Why do I have to pay taxes?">
                                 Taxation depends on your country and entity type. We recommend that you add a correct address and, importantly, your Tax ID when filling out the form.

@@ -619,7 +619,7 @@
     "cross-env": "10.1.0",
     "delete": "1.1.0",
     "dependency-check": "4.1.0",
-    "electron": "44.12.1",
+    "electron": "44.12.2",
     "esbuild": "0.28.2",
     "eslint": "10.15.0",
     "eslint-plugin-import": "2.32.0",
@@ -652,7 +652,7 @@
     "microsoft-onedrive-mock": "1.0.8",
     "mini-css-extract-plugin": "2.10.2",
     "mocha": "12.0.3",
-    "mongodb": "7.9.1",
+    "mongodb": "7.10.0",
     "nats": "2.29.3",
     "node-appwrite": "30.0.1",
     "node-datachannel": "0.33.7",
@@ -679,11 +679,11 @@
     "webpack": "5.113.0",
     "webpack-bundle-analyzer": "5.4.3",
     "webpack-cli": "7.3.3",
-    "webpack-dev-server": "6.1.0"
+    "webpack-dev-server": "6.2.1"
   },
   "overrides": {
     "eslint": "10.15.0",
-    "webpack-dev-server": "6.1.0",
+    "webpack-dev-server": "6.2.1",
     "dexie": "4.4.2",
     "graphql-http": {
       "graphql": "$graphql"

@@ -7,7 +7,7 @@
     "prestart": "node ../scripts/docs-download-video-thumbnails.mjs",
     "start": "docusaurus start",
     "prebuild": "node ../scripts/docs-download-video-thumbnails.mjs",
-    "build": "docusaurus build",
+    "build": "docusaurus build && node ../scripts/fix-markdown-links.mjs",
     "typecheck": "tsc --noEmit -p .",
     "swizzle": "docusaurus swizzle",
     "deploy": "docusaurus deploy",

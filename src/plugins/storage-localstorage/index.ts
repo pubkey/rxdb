@@ -44,6 +44,13 @@ export class RxStorageLocalstorage implements RxStorage<
 }
 
 
+/**
+ * The free RxStorage that persists to the localStorage of the browser.
+ * Made for small amounts of data. The storage quota of localStorage applies.
+ * The IndexedDB and OPFS storages for larger data are part of RxDB Premium.
+ * Pricing and license: https://rxdb.info/premium/
+ * Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html
+ */
 export function getRxStorageLocalstorage(
     settings: Partial<LocalstorageStorageSettings> = {}
 ): RxStorageLocalstorage {

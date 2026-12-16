@@ -18,6 +18,8 @@ import {CenteredImage} from '@site/src/components/centered-image';
 
 ## Persistent Database
 
+The page [Storage per Runtime](./storage-per-runtime.md) lists what is free and what is premium on Node.js and the other runtimes.
+
 To get a "normal" database connection where the data is persisted to a file system, the RxDB real time database provides multiple [storage implementations](./rx-storage.md) that work in Node.js.
 
 The [FoundationDB](./rx-storage-foundationdb.md) storage connects to a [FoundationDB](https://github.com/apple/foundationdb) cluster which itself is just a distributed key-value engine. RxDB adds the NoSQL query-engine, indexes and other features on top of it.
@@ -69,7 +71,7 @@ const myRxDatabase = await createRxDatabase({
 });
 ```
 
-Because the SQLite RxStorage is not free and you might not want to set up a FoundationDB cluster, there is also the [SQLite trial storage](./rx-storage-sqlite.md) which ships with RxDB Core. It uses the `node:sqlite` module that is built into Node.js. The trial storage is limited to 500 documents and does not use indexes, so it works for prototypes but is not made for production.
+Because the SQLite RxStorage is not free and you might not want to set up a FoundationDB cluster, there is also the [SQLite trial storage](./rx-storage-sqlite.md) which ships with RxDB Core. It uses the `node:sqlite` module that is built into Node.js. The trial storage is limited to 500 non-deleted documents and 500 operations per collection instance, and it does not use indexes, so it works for prototypes but is not made for production. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on Node.js and the other runtimes.
 
 ```ts
 import { createRxDatabase } from 'rxdb';
@@ -89,6 +91,28 @@ const myRxDatabase = await createRxDatabase({
 Here is a performance comparison chart of the different storages (lower is better):
 
 <PerformanceChart title="Node/Native Storages" data={PERFORMANCE_DATA_NODE} metrics={PERFORMANCE_METRICS} />
+
+## Free Persistence for Small Data
+
+Node.js has a built-in `localStorage` that is persisted to a file. You enable it with two flags and pass it to the [LocalStorage RxStorage](./rx-storage-localstorage.md). The flags `--experimental-webstorage` and `--localstorage-file` exist in Node.js `22` and are described in the [Node.js CLI documentation](https://nodejs.org/docs/latest-v22.x/api/cli.html#--experimental-webstorage).
+
+```bash
+node --experimental-webstorage --localstorage-file=./rxdb-data.db app.mjs
+```
+
+```ts
+import { createRxDatabase } from 'rxdb';
+import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';
+
+const myDatabase = await createRxDatabase({
+    name: 'exampledb',
+    storage: getRxStorageLocalstorage({
+        localStorage: globalThis.localStorage
+    })
+});
+```
+
+This storage is free, has no document limit, and keeps the data after a restart. It is also limited in size. In a test on Node.js `22.23.5`, `6,000` documents with a `200` character string field were stored and found again after a restart. The next write failed with a `QuotaExceededError`, and the file on disk had a size of `13 MB`. For more data use the [SQLite RxStorage](./rx-storage-sqlite.md) of [RxDB Premium <PremiumIcon />](/premium/) or one of the storages that connect to a database server.
 
 ## RxDB as Node.js In-Memory Database
 

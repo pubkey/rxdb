@@ -1347,13 +1347,13 @@ export const ERROR_MESSAGES = {
     SQL2: {
         message: 'The trial version of the SQLite storage is limited to contain 500 non-deleted documents',
         cause: 'You reached the document limit of the trial version. Deleted documents do not count towards this limit.',
-        fix: 'Upgrade to the full version.',
+        fix: 'Upgrade to the full version. Pricing and license: https://rxdb.info/premium/?console=errors&code=SQL2',
         docs: 'https://rxdb.info/rx-storage-sqlite.html?console=errors&code=SQL2'
     },
     SQL3: {
         message: 'The trial version of the SQLite storage is limited to running 500 operations',
-        cause: 'You reached the operation limit of the trial version.',
-        fix: 'Upgrade to the full version.',
+        cause: 'You reached the operation limit of the trial version. The limit is counted per collection instance until the collection is closed. Queries, reads and writes all count, so 250 single inserts reach it.',
+        fix: 'Upgrade to the full version. Pricing and license: https://rxdb.info/premium/?console=errors&code=SQL3',
         docs: 'https://rxdb.info/rx-storage-sqlite.html?console=errors&code=SQL3'
     },
 

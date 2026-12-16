@@ -37,28 +37,18 @@ export class RxStorageSQLiteTrial implements RxStorage<SQLiteInternals, SQLiteIn
 }
 
 
-let warningShown = false;
-
-
+/**
+ * The trial version of the SQLite RxStorage, made for evaluation and prototypes.
+ * Limits per collection instance: 500 non-deleted documents (error SQL2) and
+ * 500 operations (error SQL3), where queries, reads and writes all count.
+ * It has no indexes and no attachments, and it runs queries in memory.
+ * The SQLite storage for production is part of RxDB Premium.
+ * Pricing and license: https://rxdb.info/premium/
+ * Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html
+ */
 export function getRxStorageSQLiteTrial(
     settings: SQLiteStorageSettings
 ): RxStorageSQLiteTrial {
-    if (!warningShown) {
-        warningShown = true;
-        console.warn(
-            [
-                '-------------- RxDB SQLite Trial Version in Use -------------------------------',
-                'You are using the trial version of the SQLite RxStorage from RxDB https://rxdb.info/rx-storage-sqlite.html?console=sqlite ',
-                'While this is a great option to try out RxDB itself, notice that you should never use the trial version in production. It is way slower compared to the "real" SQLite storage',
-                'and it has several limitations like not using indexes and being limited to store a maximum of 500 documents.',
-                'For production environments, use the premium SQLite RxStorage:',
-                ' https://rxdb.info/premium/?console=sqlite ',
-                'If you already purchased premium access, ensure that you have imported the correct sqlite storage from the premium plugins.',
-                '-------------------------------------------------------------------------------'
-            ].join('\n')
-        );
-    }
-
     const storage = new RxStorageSQLiteTrial(settings);
     return storage;
 }

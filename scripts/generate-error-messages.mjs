@@ -11,8 +11,17 @@ const outputFile = path.join(__dirname, '../ERROR-MESSAGES.md');
 
 const content = fs.readFileSync(errorMessagesFile, 'utf8');
 
-// Mock dependencies
-const NON_PREMIUM_COLLECTION_LIMIT = 16;
+/**
+ * error-messages.ts imports the collection limit from another file.
+ * That value is read from its source so that the generated
+ * file always states the limit that RxDB really enforces.
+ */
+const premiumUtilsFile = path.join(__dirname, '../src/plugins/utils/utils-premium.ts');
+const limitMatch = fs.readFileSync(premiumUtilsFile, 'utf8').match(/export const NON_PREMIUM_COLLECTION_LIMIT = (\d+);/);
+if (!limitMatch) {
+    throw new Error('NON_PREMIUM_COLLECTION_LIMIT not found in ' + premiumUtilsFile);
+}
+const NON_PREMIUM_COLLECTION_LIMIT = parseInt(limitMatch[1], 10);
 
 // Strip imports and exports to make it evaluatable
 let evalContent = content.replace(/import .*?;\n/g, '');
@@ -29,7 +38,11 @@ md += 'This file is generated automatically. Do not edit it manually.\n\n';
 
 for (const key of Object.keys(ERROR_MESSAGES)) {
     const err = ERROR_MESSAGES[key];
-    md += `## ${err.code}\n\n`;
+    /**
+     * The error code is the key of the entry.
+     * The entries themselves have no code field.
+     */
+    md += `## ${key}\n\n`;
     md += `**Message**: \`${err.message}\`\n\n`;
     if (err.cause) md += `**Cause**: ${err.cause}\n\n`;
     if (err.fix) md += `**Fix**: ${err.fix}\n\n`;

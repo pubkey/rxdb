@@ -47,17 +47,21 @@ let shownNonPremiumLog = false;
 let instanceId = 0;
 
 /**
- * Limits of the free trial SQLite storage.
- * Reaching them throws an error, see the error codes SQL2 and SQL3.
+ * Limits of the free trial SQLite storage, counted per
+ * collection instance until the collection is closed:
+ * - 500 non-deleted documents, error SQL2.
+ * - 500 operations, error SQL3. Queries, reads and writes all count,
+ *   so 250 single inserts reach the limit.
+ * The trial storage also has no indexes and no attachments.
  * Deleted documents are kept as tombstones for the replication but do
  * NOT count towards the document limit.
- * Use the premium SQLite storage to remove these limits:
+ * The production SQLite storage is part of RxDB Premium:
  * @link https://rxdb.info/premium/
  */
 export const TRIAL_SQLITE_DOCUMENT_LIMIT = 500;
 export const TRIAL_SQLITE_OPERATION_LIMIT = 500;
 /**
- * Ratio of the limits at which a loud warning is logged on each write.
+ * Ratio of the limits at which a warning is logged once per collection instance.
  */
 const TRIAL_SQLITE_WARN_RATIO = 0.8;
 
@@ -78,6 +82,7 @@ export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
 
 
     private opCount = 0;
+    private shownLimitWarning = false;
 
     constructor(
         public readonly storage: RxStorageSQLiteTrial,
@@ -154,11 +159,16 @@ export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
             console.warn(
                 [
                     '-------------- RxDB SQLite Trial Storage ---------------------------------',
-                    'You are using the free *trial* SQLite-based RxStorage implementation: https://rxdb.info/rx-storage-sqlite.html?console=sqlite-trial',
-                    'This storage is intended only for evaluation purposes and comes with strict limitations (no indexes, no attachments, and a ~500-document cap).',
-                    'For production use and optimal performance, we strongly recommend upgrading to the premium SQLite storage.',
-                    'Premium version: https://rxdb.info/premium/?console=sqlite',
-                    'If you already have premium access, you can disable this message by calling setPremiumFlag() from rxdb-premium/plugins/shared.',
+                    'You are using the trial version of the SQLite RxStorage: https://rxdb.info/rx-storage-sqlite.html?console=sqlite-trial',
+                    'It is made for evaluation and prototypes, not for production. The limits per collection instance are ' +
+                    TRIAL_SQLITE_DOCUMENT_LIMIT + ' non-deleted documents and ' + TRIAL_SQLITE_OPERATION_LIMIT +
+                    ' operations (queries, reads and writes all count).',
+                    'It has no indexes and no attachments, and it runs queries in memory.',
+                    'When a limit is reached, the error SQL2 (documents) or SQL3 (operations) is thrown.',
+                    'Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html?console=sqlite-trial-runtimes',
+                    'The SQLite storage for production is part of RxDB Premium. Pricing and license: https://rxdb.info/premium/?console=sqlite',
+                    'If you already have premium access, import the SQLite storage from rxdb-premium/plugins/storage-sqlite',
+                    'and disable this message by calling setPremiumFlag() from rxdb-premium/plugins/shared.',
                     '----------------------------------------------------------------------------'
                 ].join('\n')
             );
@@ -230,20 +240,22 @@ export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
 
                 if (
                     !isPremium &&
+                    !this.shownLimitWarning &&
                     (
                         liveDocCount >= Math.floor(TRIAL_SQLITE_DOCUMENT_LIMIT * TRIAL_SQLITE_WARN_RATIO) ||
                         this.opCount >= Math.floor(TRIAL_SQLITE_OPERATION_LIMIT * TRIAL_SQLITE_WARN_RATIO)
                     )
                 ) {
+                    this.shownLimitWarning = true;
                     console.warn(
                         [
                             '-------------- RxDB SQLite Trial Storage - Limit Almost Reached ----------------',
-                            'You are close to the limits of the free *trial* SQLite RxStorage.',
+                            'The trial SQLite RxStorage of the collection ' + this.collectionName + ' is close to its limits.',
                             'Current usage: ' + liveDocCount + ' / ' + TRIAL_SQLITE_DOCUMENT_LIMIT + ' documents and ' +
                             this.opCount + ' / ' + TRIAL_SQLITE_OPERATION_LIMIT + ' operations.',
-                            'When a limit is reached, your read and write operations will start to throw errors.',
-                            'Upgrade to the premium SQLite storage to remove these limits and get full performance:',
-                            'https://rxdb.info/premium/?console=sqlite-trial-limit',
+                            'When a limit is reached, reads and writes throw the error SQL2 (documents) or SQL3 (operations).',
+                            'This warning is printed once per collection instance.',
+                            'The SQLite storage for production is part of RxDB Premium. Pricing and license: https://rxdb.info/premium/?console=sqlite-trial-limit',
                             '--------------------------------------------------------------------------------'
                         ].join('\n')
                     );
