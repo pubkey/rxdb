@@ -2724,158 +2724,34 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
 }
 
 .premium-hero-pricing .pricing-tier {
-    scroll-margin-top: 90px;
     background: var(--bg-color);
 }
 
-.premium-hero-checks {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 12px 40px;
-    font-weight: 700;
-}
-
-.premium-hero-checks span {
-    display: inline-flex;
-    align-items: center;
-    white-space: nowrap;
-}
-
-.premium-hero-checks b {
-    color: var(--color-top);
-    margin-left: 0.6em;
-}
-
-/**
- * Tabs and text line with the price of each tier, shown
- * with the pricing cards on small screens.
- */
-.rxui-price-line,
-.rxui-pricing-tiers .pricing-tabs {
-    display: none;
-}
-
 @media (max-width: 700px) {
-    .premium-hero-checks {
-        display: none;
-    }
-
     .premium-hero-pricing .rxui-hero-centered > div:last-child {
         margin-top: 24px !important;
     }
 
-    .premium-hero-pricing .pricing-tiers {
-        width: 100%;
-    }
-
-    .premium-hero-pricing .mobile-tabs .pricing-tiers {
-        margin-top: 14px;
-    }
-
-    .premium-hero-pricing .rxui-pricing-tiers.mobile-tabs .pricing-tabs {
-        width: 100%;
-        margin-top: 0;
-    }
-
-    .rxui-price-line {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 6px 18px;
-        width: 92%;
-        margin: 10px auto 0 auto;
-        font-size: 15px;
-    }
-
-    .rxui-price-line a {
-        color: #d1d5db;
-        text-decoration: none;
-        white-space: nowrap;
-    }
-
-    .rxui-price-line a b {
-        color: #fff;
-        font-weight: 800;
-        margin-left: 4px;
-    }
-
-    .rxui-price-line a.recommended {
-        color: var(--color-top);
-    }
-
-    .rxui-pricing-tiers.mobile-tabs .pricing-tabs {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        width: 92%;
-        margin: 14px auto 0 auto;
-        border-bottom: 2px solid rgba(255, 255, 255, 0.14);
-    }
-
-    .rxui-pricing-tiers.mobile-tabs .pricing-tab {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 4px;
-        padding: 10px 2px 10px 2px;
-        margin-bottom: -2px;
-        background: none;
-        border: none;
-        border-bottom: 2px solid transparent;
-        color: #a0a4b8;
-        font: inherit;
-        cursor: pointer;
-    }
-
-    .rxui-pricing-tiers.mobile-tabs .pricing-tab-name {
-        font-size: 12px;
-        white-space: nowrap;
-    }
-
-    .rxui-pricing-tiers.mobile-tabs .pricing-tab-price {
-        font-size: 19px;
-        font-weight: 800;
-        color: #d1d5db;
-    }
-
-    .rxui-pricing-tiers.mobile-tabs .pricing-tab.active {
-        border-bottom-color: var(--color-top);
-        color: #fff;
-    }
-
-    .rxui-pricing-tiers.mobile-tabs .pricing-tab.active .pricing-tab-price {
-        color: var(--color-top);
-    }
-
-    .rxui-pricing-tiers.mobile-tabs .pricing-tier {
-        display: none;
-    }
-
-    .rxui-pricing-tiers.mobile-tabs .pricing-tier.tab-active {
-        display: flex;
-    }
-
-    /* the cards in one row that is swiped sideways */
-    .rxui-pricing-tiers.swipe-mobile {
+    .premium-hero-pricing .rxui-pricing-tiers {
         width: 100%;
         max-width: 100%;
         min-width: 0;
         overflow: hidden;
     }
 
-    .rxui-pricing-tiers.swipe-mobile .pricing-tiers {
+    /* the cards in one row that is swiped sideways */
+    .premium-hero-pricing .pricing-tiers {
         display: flex;
         width: 100%;
         gap: 12px;
         overflow-x: auto;
         scroll-snap-type: x mandatory;
-        padding: 0 4%;
         box-sizing: border-box;
         scrollbar-width: none;
     }
 
-    .rxui-pricing-tiers.swipe-mobile .pricing-tier {
-        flex: 0 0 62%;
+    .premium-hero-pricing .pricing-tier {
+        flex: 0 0 66%;
         min-width: 0;
         scroll-snap-align: center;
         box-sizing: border-box;

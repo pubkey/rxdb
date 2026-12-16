@@ -135,15 +135,8 @@ export function PricingTiers(props: {
      */
     tiers?: (PricingTierId | PricingTierOverride)[];
     className?: string;
-    /**
-     * (optional) On small screens, shows one tab per tier with its
-     * price and only the card of the selected tab.
-     * [default=false]
-     */
-    mobileTabs?: boolean;
 }) {
     const [openDialog, setOpenDialog] = useState<PricingTierId | undefined>(undefined);
-    const [activeTab, setActiveTab] = useState<PricingTierId | undefined>(undefined);
     const tiers: PricingTier[] = props.tiers
         ? props.tiers.flatMap(entry => {
             const override: PricingTierOverride = typeof entry === 'string' ? { id: entry } : entry;
@@ -166,27 +159,10 @@ export function PricingTiers(props: {
     };
     const close = () => setOpenDialog(undefined);
 
-    const activeTier = tiers.find(tier => tier.id === activeTab) || tiers.find(tier => tier.recommended) || tiers[0];
-
-    return <div className={'rxui-pricing-tiers' + (props.mobileTabs ? ' mobile-tabs' : '') + (props.className ? ' ' + props.className : '')}>
-        {props.mobileTabs ? <div className="pricing-tabs" role="tablist">
-            {tiers.map(tier => (
-                <button
-                    key={tier.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={tier.id === activeTier.id}
-                    className={'pricing-tab' + (tier.id === activeTier.id ? ' active' : '')}
-                    onClick={() => setActiveTab(tier.id)}
-                >
-                    <span className="pricing-tab-name">{tier.name}</span>
-                    <span className="pricing-tab-price">${tier.price}</span>
-                </button>
-            ))}
-        </div> : null}
+    return <div className={'rxui-pricing-tiers' + (props.className ? ' ' + props.className : '')}>
         <div className="pricing-tiers">
             {tiers.map(tier => (
-                <div key={tier.id} id={'tier-' + tier.id} className={'pricing-tier' + (tier.recommended ? ' pro-tier' : '') + (tier.id === activeTier.id ? ' tab-active' : '')}>
+                <div key={tier.id} className={'pricing-tier' + (tier.recommended ? ' pro-tier' : '')}>
                     {tier.recommended ? <div className="badge-recommended">RECOMMENDED</div> : null}
                     <h3>{tier.name}</h3>
                     <p className="tier-desc">{tier.description}</p>
@@ -214,20 +190,6 @@ export function PricingTiers(props: {
         <CorporateFormDialog open={openDialog === 'corporate'} onClose={close} />
         <ProFormDialog open={openDialog === 'pro'} onClose={close} />
         <ProPlusFormDialog open={openDialog === 'pro-plus'} onClose={close} />
-    </div>;
-}
-
-/**
- * One line of text with the name and the price of each tier.
- * Each entry jumps to the card of its tier.
- */
-export function PriceLine() {
-    return <div className="rxui-price-line">
-        {PRICING_TIERS.map(tier => (
-            <a key={tier.id} href={'#tier-' + tier.id} className={tier.recommended ? 'recommended' : ''}>
-                {tier.name} <b>${tier.price}</b>
-            </a>
-        ))}
     </div>;
 }
 
