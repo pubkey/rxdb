@@ -159,6 +159,12 @@ describe('replication-mongodb.test.ts', function () {
             mongoCollection = await mongoDatabase.createCollection(mongoCollectionName, {
                 changeStreamPreAndPostImages: { enabled: true }
             });
+            /**
+             * Without a unique index on the primary key,
+             * two clients that insert the same document at the same time
+             * would both get their write accepted.
+             */
+            await mongoCollection.createIndex({ [primaryPath]: 1 }, { unique: true });
         });
         it('clean up database', async () => {
             await cleanUpServer();

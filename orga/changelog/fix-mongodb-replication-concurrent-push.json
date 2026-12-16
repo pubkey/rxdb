@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the MongoDB replication push handler threw a write conflict error when two clients pushed the same document at the same time. The transaction now runs again and returns the server state as conflict",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10248",
+            "linkText": "#10248"
+        }
+    ],
+    "priority": 5
+}

@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the CouchDB replication push handler did not detect conflicts with a deleted document on the server and threw `Cannot read properties of null` when a delete was pushed a second time",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10248",
+            "linkText": "#10248"
+        }
+    ],
+    "priority": 5
+}

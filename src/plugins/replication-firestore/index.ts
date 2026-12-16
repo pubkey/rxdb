@@ -15,10 +15,8 @@ import {
     orderBy,
     limit,
     getDocs,
-    getDoc,
     onSnapshot,
     runTransaction,
-    writeBatch,
     serverTimestamp,
     deleteField,
     QueryDocumentSnapshot,
@@ -57,7 +55,6 @@ import type {
 import { Subject } from 'rxjs';
 import {
     firestoreRowToDocData,
-    getContentByIds,
     isoStringToServerTimestamp,
     serverTimestampToIsoString,
     stripPrimaryKey
@@ -251,86 +248,56 @@ export function replicateFirestore<RxDocType>(
                  * @link https://firebase.google.com/docs/firestore/manage-data/transactions#transaction_failure
                  * @link https://firebase.google.com/docs/firestore/manage-data/transactions
                  */
-                await runTransaction(options.firestore.database, async (_tx: any) => {
+                await runTransaction(options.firestore.database, async (tx: any) => {
                     conflicts = []; // reset in case the tx has re-run.
-                    /**
-                     * @link https://stackoverflow.com/a/48423626/3443137
-                     */
-
-                    const getQuery = (ids: string[]) => {
-                        return getDocs(
-                            query(
-                                options.firestore.collection,
-                                where(documentId(), 'in', ids)
-                            )
-                        )
-                        .then((result: any) => result.docs)
-                        .catch((error: any) => {
-                            if (error?.code && (error as FirestoreError).code === 'permission-denied') {
-                                // Query may fail due to rules using 'resource' with non existing ids
-                                // So try to get the docs one by one
-                                return Promise.all(
-                                    ids.map(
-                                        id => getDoc(doc(options.firestore.collection, id))
-                                    )
-                                )
-                                .then((docs: any[]) => docs.filter((doc: any) => doc.exists()));
-                            }
-                            throw error;
-                        });
-                    };
-
-                    const docsInDbResult = await getContentByIds<RxDocType>(docIds, getQuery);
-
-                    const docsInDbById: ById<RxDocType> = Object.create(null);
-                    docsInDbResult.forEach(row => {
-                        docsInDbById[row.id] = firestoreRowToDocData(serverTimestampField, primaryPath, row, schemaHasIdField);
-                    });
 
                     /**
-                     * @link https://firebase.google.com/docs/firestore/manage-data/transactions#batched-writes
+                     * The documents must be read through the transaction.
+                     * Firestore then re-runs the transaction when another client
+                     * writes to one of these documents before the commit.
                      */
-                    const batch = writeBatch(options.firestore.database);
-                    let hasWrite = false;
-                    await Promise.all(
-                        Object.entries(writeRowsById).map(async ([docId, writeRow]) => {
-                            const docInDb: RxDocType | undefined = docsInDbById[docId];
-
-                            if (
-                                docInDb &&
-                                (
-                                    !writeRow.assumedMasterState ||
-                                    collection.conflictHandler.isEqual(docInDb as any, writeRow.assumedMasterState, 'replication-firestore-push') === false
-                                )
-                            ) {
-                                // conflict
-                                conflicts.push(docInDb as any);
-                            } else {
-                                // no conflict
-                                hasWrite = true;
-                                const docRef = doc(options.firestore.collection, docId);
-                                const writeDocData = flatClone(writeRow.newDocumentState);
-                                (writeDocData as any)[serverTimestampField] = serverTimestamp();
-                                if (!docInDb) {
-                                    // insert
-                                    batch.set(docRef, stripPrimaryKey(primaryPath, writeDocData));
-                                } else {
-                                    // update
-                                    const updateData = stripPrimaryKey(primaryPath, writeDocData);
-                                    Object.keys(ensureNotFalsy(writeRow.assumedMasterState)).forEach(key => {
-                                        if (!hasOwnProperty(writeDocData, key)) {
-                                            updateData[key] = deleteField();
-                                        }
-                                    });
-                                    batch.update(docRef, updateData);
-                                }
-                            }
-                        })
+                    const docsInDbResult: any[] = await Promise.all(
+                        docIds.map(docId => tx.get(doc(options.firestore.collection, docId)))
                     );
+                    const docsInDbById: ById<RxDocType> = Object.create(null);
+                    docsInDbResult
+                        .filter(row => row.exists())
+                        .forEach(row => {
+                            docsInDbById[row.id] = firestoreRowToDocData(serverTimestampField, primaryPath, row, schemaHasIdField);
+                        });
 
-                    if (hasWrite) {
-                        await batch.commit();
-                    }
+                    Object.entries(writeRowsById).forEach(([docId, writeRow]) => {
+                        const docInDb: RxDocType | undefined = docsInDbById[docId];
+
+                        if (
+                            docInDb &&
+                            (
+                                !writeRow.assumedMasterState ||
+                                collection.conflictHandler.isEqual(docInDb as any, writeRow.assumedMasterState, 'replication-firestore-push') === false
+                            )
+                        ) {
+                            // conflict
+                            conflicts.push(docInDb as any);
+                        } else {
+                            // no conflict
+                            const docRef = doc(options.firestore.collection, docId);
+                            const writeDocData = flatClone(writeRow.newDocumentState);
+                            (writeDocData as any)[serverTimestampField] = serverTimestamp();
+                            if (!docInDb) {
+                                // insert
+                                tx.set(docRef, stripPrimaryKey(primaryPath, writeDocData));
+                            } else {
+                                // update
+                                const updateData = stripPrimaryKey(primaryPath, writeDocData);
+                                Object.keys(ensureNotFalsy(writeRow.assumedMasterState)).forEach(key => {
+                                    if (!hasOwnProperty(writeDocData, key)) {
+                                        updateData[key] = deleteField();
+                                    }
+                                });
+                                tx.update(docRef, updateData);
+                            }
+                        }
+                    });
                 });
                 await waitForPendingWrites(options.firestore.database);
                 return conflicts;
@@ -353,24 +320,86 @@ export function replicateFirestore<RxDocType>(
     );
 
     /**
-     * Use long polling to get live changes for the pull.stream$
+     * Emit the documents that are written on the server to the pull.stream$.
      */
     if (options.live && options.pull) {
-        openStreamWhileStarted(replicationState, () => {
-            const lastChangeQuery = query(
-                pullQuery,
-                orderBy(serverTimestampField, 'desc'),
-                limit(1)
+        openStreamWhileStarted(replicationState, async () => {
+            /**
+             * Only the documents that are written after the stream was opened
+             * must be observed, so the listener starts at the serverTimestamp
+             * of the latest document. Without that lower bound,
+             * the first snapshot would load all documents of the collection.
+             */
+            await waitForPendingWrites(options.firestore.database);
+            const latestDocResult = await getDocs(
+                query(
+                    pullQuery,
+                    orderBy(serverTimestampField, 'desc'),
+                    limit(1)
+                )
             );
+            const latestDoc: any = latestDocResult.docs[0];
+            const latestTimestamp = latestDoc ? latestDoc.data()[serverTimestampField] : undefined;
+            const changesQuery = latestTimestamp ?
+                query(
+                    pullQuery,
+                    where(serverTimestampField, '>=', latestTimestamp),
+                    orderBy(serverTimestampField, 'asc')
+                ) :
+                query(
+                    pullQuery,
+                    orderBy(serverTimestampField, 'asc')
+                );
+
+            let firstSnapshot = true;
             const unsubscribe = onSnapshot(
-                lastChangeQuery,
-                (_querySnapshot: any) => {
+                changesQuery,
+                (querySnapshot: any) => {
                     /**
-                     * There is no good way to observe the event stream in firestore.
-                     * So instead we listen to any write to the collection
-                     * and then emit a 'RESYNC' flag.
+                     * The first snapshot contains the documents that existed
+                     * when the listener was attached. A RESYNC pulls them
+                     * together with the writes that happened while the stream was closed.
                      */
-                    replicationState.reSync();
+                    if (firstSnapshot) {
+                        firstSnapshot = false;
+                        replicationState.reSync();
+                        return;
+                    }
+
+                    /**
+                     * A document with a pending write has no serverTimestamp yet.
+                     * It is emitted by a later snapshot when the server has confirmed the write.
+                     */
+                    const rows: QueryDocumentSnapshot<RxDocType>[] = querySnapshot.docChanges()
+                        .filter((change: any) => change.type !== 'removed' && !change.doc.metadata.hasPendingWrites)
+                        .map((change: any) => change.doc);
+                    if (rows.length === 0) {
+                        return;
+                    }
+                    const sortedRows = rows
+                        .map(row => ({
+                            row,
+                            serverTimestamp: serverTimestampToIsoString(serverTimestampField, row.data())
+                        }))
+                        .sort((x, y) => {
+                            if (x.serverTimestamp === y.serverTimestamp) {
+                                return x.row.id < y.row.id ? -1 : 1;
+                            }
+                            return x.serverTimestamp < y.serverTimestamp ? -1 : 1;
+                        });
+                    const lastRow = ensureNotFalsy(lastOfArray(sortedRows));
+                    pullStream$.next({
+                        documents: sortedRows.map(sortedRow => firestoreRowToDocData(
+                            serverTimestampField,
+                            primaryPath,
+                            sortedRow.row,
+                            schemaHasIdField
+                        )),
+                        checkpoint: {
+                            id: lastRow.row.id,
+                            serverTimestamp: lastRow.serverTimestamp
+                        }
+                    });
                 },
                 (error: FirestoreError) => {
                     replicationState.subjects.error.next(
