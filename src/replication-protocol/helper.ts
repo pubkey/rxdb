@@ -147,11 +147,19 @@ export async function serializeDocAttachments<T>(doc: T, serializeData: boolean)
  * (digest / length / type). Used to compare two document states without
  * being affected by attachment binary data that lives in different shapes on
  * each side (Blobs in memory vs base64 in the serialised JSON file).
+ * Also strips the replication-internal `_meta`/`_rev` stamps:
+ * the same content written by two different devices (or materialized
+ * from a device's own WAL row) carries different stamps on each side,
+ * and a stamp-sensitive comparison reads that own content-identical
+ * write as a fresh conflict on every pass.
  */
 export function stripAllAttachmentDataForComparison<T>(doc: T): T {
     const stripped = stripAttachmentsDataFromDocument(doc as any) as any;
-    delete stripped._attachments_data;
-    return stripped;
+    const ret = stripped === doc ? flatClone(stripped) : stripped;
+    delete ret._attachments_data;
+    delete ret._meta;
+    delete ret._rev;
+    return ret;
 }
 
 /**
