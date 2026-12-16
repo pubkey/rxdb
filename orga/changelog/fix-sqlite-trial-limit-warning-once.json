@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the SQLite trial storage printed its limit warning on every write once 80% of a limit was used (52 times for 250 single inserts). It is now printed once per collection instance",
+    "links": [],
+    "priority": 3
+}
