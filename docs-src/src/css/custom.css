@@ -78,16 +78,16 @@
 
 /* You can override the default Infima variables here. */
 :root {
-    --ifm-color-primary: #ED168F;
-    --ifm-color-primary-dark: #ED168F;
+    --ifm-color-primary: var(--color-top);
+    --ifm-color-primary-dark: var(--color-top);
     --ifm-color-primary-darker: #8d2089;
     --ifm-code-font-size: var(--fontSizes-s);
 }
 
 /* For readability concerns, you should choose a lighter palette in dark mode. */
 [data-theme="dark"] {
-    --ifm-color-primary: #ED168F;
-    --ifm-color-primary-dark: #ED168F;
+    --ifm-color-primary: var(--color-top);
+    --ifm-color-primary-dark: var(--color-top);
     --ifm-color-primary-darker: #8d2089;
 }
 
@@ -139,8 +139,8 @@ pre code {
     --ifm-hero-text-color: #fff;
     --fontColor-gray: lightgray;
 
-    --color-top: #ED168F;
-    --color-middle: #b2218b;
+    --color-top: #b2218b;
+    --color-middle: #ED168F;
     --color-bottom: #752a8a;
 }
 
