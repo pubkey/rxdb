@@ -2730,6 +2730,31 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
     margin-top: 32px;
 }
 
+.premium-hero-subheadline {
+    text-align: center;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #fff;
+    margin: -8px 0 24px 0;
+}
+
+.premium-hero-row .premium-hero-subheadline {
+    text-align: left;
+    margin: 10px 0 0 0;
+    font-size: 1.05rem;
+    white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+    .premium-hero-subheadline,
+    .premium-hero-row .premium-hero-subheadline {
+        text-align: center;
+        font-size: 15px;
+        margin: 0 0 4px 0;
+        white-space: normal;
+    }
+}
+
 .premium-hero-pricing .pricing-tier {
     scroll-margin-top: 90px;
 }

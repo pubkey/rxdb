@@ -163,6 +163,7 @@ export default function Premium() {
         background: 'linear-gradient(to bottom, rgba(15, 23, 42, 0.8), #05060a)',
         paddingBottom: 90
     };
+    const heroSubheadline = 'One License per App. Unlimited Developers.';
     const heroSub = 'The core of RxDB is free and open source. The paid plans add commercial plugins. One license covers one app for one year, with unlimited developers.';
     const checkStyle = { width: 18, height: 13, display: 'inline-block', marginRight: 10 };
     const heroText = <>
@@ -221,11 +222,17 @@ export default function Premium() {
                         <div className={'block first hero dark premium-hero-pricing variant-' + variant} id="pricing" style={heroStyle}>
                             <div className="content centered">
                                 {variant === 'l2' ? <div className="premium-hero-row">
-                                    <h1>RxDB for <b>Professionals</b></h1>
+                                    <div>
+                                        <h1>RxDB Premium <b>Pricing</b></h1>
+                                        <div className="premium-hero-subheadline">{heroSubheadline}</div>
+                                    </div>
                                     <p>{heroSub}</p>
-                                </div> : <h1 style={{ textAlign: 'center' }}>
-                                    RxDB for <b>Professionals</b>
-                                </h1>}
+                                </div> : <>
+                                    <h1 style={{ textAlign: 'center' }}>
+                                        RxDB Premium <b>Pricing</b>
+                                    </h1>
+                                    <div className="premium-hero-subheadline">{heroSubheadline}</div>
+                                </>}
                                 {variant === 'l1' ? <p className="premium-hero-sub">{heroSub}</p> : null}
                                 {variant === 'l3' ? <div className="premium-hero-checks">
                                     <span><IconCheck style={checkStyle} />Faster <b>Storages</b></span>
@@ -256,8 +263,9 @@ export default function Premium() {
                         <div className="block first hero dark" style={heroStyle}>
                             <div className="content">
                                 <h1 style={{ textAlign: 'center' }}>
-                                    RxDB for <b>Professionals</b>
+                                    RxDB Premium <b>Pricing</b>
                                 </h1>
+                                <div className="premium-hero-subheadline" style={{ marginBottom: 40 }}>{heroSubheadline}</div>
                                 <div className="inner">
                                     <div className="half left">{heroText}</div>
                                     <div className="half right premium-bench-half"><PremiumBenchmark /></div>
