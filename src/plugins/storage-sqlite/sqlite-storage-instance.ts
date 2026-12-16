@@ -165,6 +165,7 @@ export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
                     ' operations (queries, reads and writes all count).',
                     'It has no indexes and no attachments, and it runs queries in memory.',
                     'When a limit is reached, the error SQL2 (documents) or SQL3 (operations) is thrown.',
+                    'Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html?console=sqlite-trial-runtimes',
                     'The SQLite storage for production is part of RxDB Premium. Pricing and license: https://rxdb.info/premium/?console=sqlite',
                     'If you already have premium access, import the SQLite storage from rxdb-premium/plugins/storage-sqlite',
                     'and disable this message by calling setPremiumFlag() from rxdb-premium/plugins/shared.',
