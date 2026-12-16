@@ -1,7 +1,7 @@
 import type { GoogleDriveOptionsWithDefaults } from './google-drive-types.ts';
 import {
     ensureFolderExists,
-    readFolder,
+    readFolderById,
     createEmptyFile,
     fillFileIfEtagMatches,
     readJsonFileContent
@@ -45,7 +45,11 @@ export async function initDriveStructure(
     // root folder
     const rootFolderId = await ensureFolderExists(googleDriveOptions, googleDriveOptions.folderPath);
 
-    const rootFolderContent = await readFolder(googleDriveOptions, googleDriveOptions.folderPath);
+    // List by the id ensureFolderExists just returned instead of
+    // re-walking the path by name search: a just-created folder can
+    // still be hidden from name searches at this point, and the
+    // single-shot walk threw SNH for it (see readFolderById).
+    const rootFolderContent = await readFolderById(googleDriveOptions, rootFolderId, googleDriveOptions.folderPath);
 
     /**
      * Folder but either be empty

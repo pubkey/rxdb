@@ -446,8 +446,27 @@ export async function readFolder(
         }
     }
 
-    // List children
-    const query = "'" + parentId + "' in parents and trashed = false";
+    return readFolderById(googleDriveOptions, parentId, folderPath);
+}
+
+/**
+ * List a folder's children by the folder id the caller already holds.
+ *
+ * A real Drive name search can lag behind a just-created folder, so
+ * re-walking the folder path segment by segment right after
+ * ensureFolderExists (which already returned the folder id, from a
+ * search or the creation response) can miss the folder it just
+ * created and throw SNH. Listing by the known id needs no name
+ * search, and a lagging name index cannot hide the folder itself;
+ * children created earlier are listed by the same parent query the
+ * path walk ended with.
+ */
+export async function readFolderById(
+    googleDriveOptions: GoogleDriveOptionsWithDefaults,
+    folderId: string,
+    folderPath: string
+): Promise<DriveFileMetadata[]> {
+    const query = "'" + folderId + "' in parents and trashed = false";
     const listUrl = googleDriveOptions.apiEndpoint + '/drive/v3/files?fields=files(id,name,mimeType,trashed,parents)&q=' + encodeURIComponent(query) + driveSpaceQuerySuffix(googleDriveOptions);
     const listResponse = await fetch(listUrl, {
         method: 'GET',
