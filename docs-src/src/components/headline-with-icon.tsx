@@ -30,7 +30,7 @@ export function HeadlineWithIcon({ children, icon, subtitle, h1, h2, h3 }: { chi
             )}
             <span style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                 <span style={{ lineHeight: '1.2' }}>{children}</span>
-                {subtitle && <span style={{ fontSize: '0.65em', opacity: 0.7, fontWeight: 'normal', lineHeight: '1.2', marginTop: '4px' }}>{subtitle}</span>}
+                {subtitle && <span className="rxui-headline-subtitle">{subtitle}</span>}
             </span>
         </span>
     );
