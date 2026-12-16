@@ -24,6 +24,7 @@ export interface DriveFileMetadata {
     mimeType: string;
     parents?: string[];
     modifiedTime?: string;
+    createdTime?: string;
     size?: string; // Drive returns size as string
     fileSize?: string; // v2
     etag?: string;
