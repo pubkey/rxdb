@@ -41,6 +41,16 @@ export type GoogleDriveSpace = 'drive' | 'appDataFolder';
 
 export type GoogleDriveOptions = {
     oauthClientId: string;
+    /**
+     * A static OAuth access token. Google access tokens expire
+     * (typically after about one hour) and there is no refresh
+     * callback in this plugin: a long-lived replication state
+     * keeps sending the token it was created with. Recreate the
+     * replication state with a fresh token before it expires (or
+     * on an auth error) and cancel the old state; schedule that
+     * recreation for any handle that stays alive longer than the
+     * token lifetime, live replication included.
+     */
     authToken: string;
     /**
      * like "https://www.googleapis.com"

@@ -27,9 +27,6 @@ import { DriveStructure, initDriveStructure } from './init.ts';
 import { handleUpstreamBatch } from './upstream.ts';
 import { fetchChanges } from './downstream.ts';
 import { commitTransaction, runInTransaction, startTransaction } from './transaction.ts';
-import {
-    ensureProcessNextTickIsSet
-} from '../replication-webrtc/connection-handler-simple-peer.ts';
 import { SignalingOptions, SignalingState } from './signaling.ts';
 import {
     deserializeDocAttachments,
@@ -255,7 +252,10 @@ export async function replicateMicrosoftOneDrive<RxDocType>(
      * to exchange signaling data.
      */
     if (options.live) {
-        ensureProcessNextTickIsSet();
+        // Do not throw here when process.nextTick/RTCPeerConnection
+        // are unavailable (e.g. in a SharedWorker): SignalingState
+        // detects that and falls back to signaling-file polling
+        // without WebRTC peers (see signaling.ts).
         openStreamWhileStarted(replicationState, () => {
             replicationState.signalingState = new SignalingState(
                 replicationState.oneDrive,

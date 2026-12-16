@@ -668,3 +668,30 @@ export function ensureProcessNextTickIsSet() {
         throw newRxError('RC7');
     }
 }
+
+/**
+ * True when the runtime provides process.nextTick, which simple-peer
+ * needs internally. Browsers and SharedWorkers without a Node shim
+ * do not provide it. Callers that can degrade gracefully instead of
+ * throwing RC7 (for example file-based signaling) check this first.
+ */
+export function isProcessNextTickAvailable(): boolean {
+    return (
+        typeof process !== 'undefined' &&
+        typeof process.nextTick === 'function'
+    );
+}
+
+/**
+ * True when a WebRTC RTCPeerConnection implementation is reachable,
+ * either from an explicitly passed wrtc polyfill or from the global.
+ * SharedWorkers and some browser contexts have no global
+ * RTCPeerConnection; callers that can fall back to polling should
+ * check this before creating peers.
+ */
+export function isWebRTCAvailable(wrtc?: SimplePeerWrtc): boolean {
+    if (wrtc) {
+        return true;
+    }
+    return typeof (globalThis as any).RTCPeerConnection === 'function';
+}
