@@ -1,4 +1,5 @@
 {
+    "$schema": "./schema.json",
     "text": "FIX the CouchDB replication push handler did not detect conflicts with a deleted document on the server and threw `Cannot read properties of null` when a delete was pushed a second time",
     "links": [
         {

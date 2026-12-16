@@ -238,10 +238,14 @@ export function replicateNats<RxDocType>(
                                         getNatsDocumentSubject(options.subjectPrefix, docId),
                                         jc.encode(writeRow.newDocumentState),
                                         {
-                                            expect: remoteDocState && !legacyDocState ? {
+                                            /**
+                                             * The sequence 0 makes the server reject the write
+                                             * when another client has inserted the document in the meantime.
+                                             */
+                                            expect: {
                                                 streamName: options.streamName,
-                                                lastSubjectSequence: remoteDocState.seq
-                                            } : undefined
+                                                lastSubjectSequence: remoteDocState && !legacyDocState ? remoteDocState.seq : 0
+                                            }
                                         }
                                     );
                                     if (legacyDocState) {
