@@ -126,7 +126,7 @@ console.log(replicationEndpointTestReportToString(report));
 // >         are different, do NOT write and put the current server state
 // >         into the returned array.
 // >
-// > 31 passed, 1 failed, 0 warnings, 15 skipped
+// > 32 passed, 1 failed, 0 warnings, 15 skipped
 ```
 
 In a unit test you can assert on the report:
@@ -165,7 +165,7 @@ type ReplicationEndpointTestReport = {
 
 - **failed**: The endpoint breaks the replication protocol. Clients can lose writes or miss documents.
 - **warning**: The replication works, but the endpoint does more work than required or returns documents in a different shape than they were pushed.
-- **skipped**: The check needs a handler or an option that was not given. Without `pull.stream$` the stream checks are skipped, and without `attachments: true` the attachment checks are skipped. You can also test a pull-only or a push-only endpoint.
+- **skipped**: The check needs a handler or an option that was not given, or it is listed in `skipChecks`. Without `pull.stream$` the stream checks are skipped, and without `attachments: true` the attachment checks are skipped. You can also test a pull-only or a push-only endpoint.
 
 ## Checks
 
@@ -195,7 +195,8 @@ type ReplicationEndpointTestReport = {
 | `push-conflict-update` | Reject an update with an outdated `assumedMasterState`, return the server state and keep it unchanged. |
 | `push-conflict-insert` | Reject a row without `assumedMasterState` when the document already exists. |
 | `push-conflict-delete` | Reject a delete with an outdated `assumedMasterState`. |
-| `push-conflict-deleted` | Reject a write with an outdated or missing `assumedMasterState` when the document is deleted on the server, and return the deleted state. |
+| `push-conflict-deleted` | Reject a write with an outdated `assumedMasterState` when the document is deleted on the server, and return the deleted state. |
+| `push-conflict-deleted-insert` | Reject a row without `assumedMasterState` when the document is deleted on the server, and return the deleted state. |
 | `push-update-after-conflict` | Accept a write that uses a returned conflict document as `assumedMasterState`, so that the client can resolve the conflict. |
 | `push-multiple-conflicts` | Return the server state of each conflicting row of a push. |
 | `push-insert-deleted` | Accept a deleted document without `assumedMasterState`. RxDB pushes this when a document was inserted and deleted before the first push. |
@@ -309,7 +310,12 @@ const report = await testReplicationEndpoint({
     /**
      * (optional) Flag all test documents as deleted afterwards. [default=true]
      */
-    cleanup: true
+    cleanup: true,
+    /**
+     * (optional) Ids of checks that are not run. Use this when the endpoint
+     * cannot fulfill a check by design. [default=[]]
+     */
+    skipChecks: ['push-conflict-deleted-insert']
 });
 ```
 

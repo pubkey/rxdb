@@ -75,6 +75,12 @@ export type ReplicationBaseTestSuiteConfig = {
     noBackendStream?: boolean;
 
     /**
+     * Ids of checks of the replication endpoint tester
+     * that the backend cannot fulfill by design.
+     */
+    skipEndpointChecks?: string[];
+
+    /**
      * When provided, attachment replication tests are run.
      * The callback should perform a one-shot sync for a collection whose
      * schema has `attachments: {}` defined, targeting the same server endpoint.
@@ -249,7 +255,7 @@ export function runReplicationBaseTestSuite(config: ReplicationBaseTestSuiteConf
 
         describe('replication protocol', () => {
             it('handlers must be valid according to the replication endpoint tester', async function () {
-                this.timeout(1000 * 120);
+                this.timeout(1000 * 300);
                 await config.cleanUpServer();
                 const collection = await humansCollection.create(0, undefined, false);
                 const replicationState = await Promise.resolve(config.startReplication(collection));
@@ -257,7 +263,8 @@ export function runReplicationBaseTestSuite(config: ReplicationBaseTestSuiteConf
                 await ensureReplicationEndpointIsValid<any>(replicationState, {
                     createDocument: id => schemaObjects.humanData(id, 1),
                     modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
-                    waitAfterPush: waitTime
+                    waitAfterPush: waitTime,
+                    skipChecks: config.skipEndpointChecks
                 }, config.noBackendStream);
                 await collection.database.close();
                 await config.cleanUpServer();

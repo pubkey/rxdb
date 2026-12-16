@@ -474,6 +474,18 @@ describe('replication-endpoint-tester.test.ts', () => {
             assert.strictEqual(statusOf(pushOnly, 'pull-iteration-ends'), 'skipped');
         });
     });
+    describe('options', () => {
+        it('should not run the checks of skipChecks', async () => {
+            const endpoint = createEndpoint({ hardDeletes: true });
+            const report = await testReplicationEndpoint({
+                ...endpoint.options,
+                skipChecks: ['push-delete', 'push-conflict-deleted', 'push-conflict-deleted-insert']
+            });
+            assert.strictEqual(statusOf(report, 'push-delete'), 'skipped');
+            assert.strictEqual(statusOf(report, 'push-conflict-deleted-insert'), 'skipped');
+            assert.strictEqual(statusOf(report, 'push-insert'), 'passed');
+        });
+    });
     describe('broken endpoints', () => {
         it('missing conflict detection', async () => {
             await assertProblems({ noConflictDetection: true }, {
@@ -481,6 +493,7 @@ describe('replication-endpoint-tester.test.ts', () => {
                 'push-conflict-insert': 'failed',
                 'push-conflict-delete': 'failed',
                 'push-conflict-deleted': 'failed',
+                'push-conflict-deleted-insert': 'failed',
                 'push-multiple-conflicts': 'failed',
                 'push-mixed-batch': 'failed',
                 'push-concurrent-update': 'failed',
@@ -490,7 +503,7 @@ describe('replication-endpoint-tester.test.ts', () => {
         it('upsert when the assumedMasterState is missing', async () => {
             await assertProblems({ upsertOnInsert: true }, {
                 'push-conflict-insert': 'failed',
-                'push-conflict-deleted': 'failed',
+                'push-conflict-deleted-insert': 'failed',
                 'push-concurrent-insert': 'failed'
             });
         });
@@ -500,6 +513,7 @@ describe('replication-endpoint-tester.test.ts', () => {
                 'push-conflict-insert': 'failed',
                 'push-conflict-delete': 'failed',
                 'push-conflict-deleted': 'failed',
+                'push-conflict-deleted-insert': 'failed',
                 'push-update-after-conflict': 'failed',
                 'push-multiple-conflicts': 'failed',
                 'push-mixed-batch': 'failed'
@@ -508,7 +522,8 @@ describe('replication-endpoint-tester.test.ts', () => {
         it('hard deletes', async () => {
             const report = await assertProblems({ hardDeletes: true }, {
                 'push-delete': 'failed',
-                'push-conflict-deleted': 'failed'
+                'push-conflict-deleted': 'failed',
+                'push-conflict-deleted-insert': 'failed'
             });
             const result = report.results.find(r => r.id === 'push-delete');
             assert.ok(result && result.recommendation && result.recommendation.includes('Do not remove deleted documents'));

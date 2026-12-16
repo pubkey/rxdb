@@ -89,6 +89,13 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
      * [default=true]
      */
     cleanup?: boolean;
+    /**
+     * Ids of checks that are not run.
+     * Use this when the endpoint cannot fulfill a check by design,
+     * for example when the backend stores no deleted documents.
+     * (optional)
+     */
+    skipChecks?: string[];
 };
 
 export type ReplicationEndpointTestStatus = 'passed' | 'failed' | 'warning' | 'skipped';

@@ -107,9 +107,17 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
             async handler(
                 rows: RxReplicationWriteToMasterRow<RxDocType>[]
             ) {
-                const conflicts: WithDeleted<RxDocType>[] = [];
+                let conflicts: WithDeleted<RxDocType>[] = [];
                 const session: ClientSession = mongoClient.startSession();
-                try {
+                /**
+                 * When another client writes to one of the documents at the same time,
+                 * MongoDB aborts the transaction with a write conflict
+                 * or with a duplicate key error for an insert into a unique index.
+                 * The transaction is then run again so that it reads the new server state
+                 * and returns it as conflict.
+                 */
+                const runTransaction = async () => {
+                    conflicts = [];
                     session.startTransaction(options.mongodb.pushTransactionOptions);
                     const ids = rows.map(row => (row.newDocumentState as any)[primaryPath]);
                     const currentDocsArray = await mongoCollection.find(
@@ -120,7 +128,7 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                     currentDocsArray.forEach((doc: any) => {
                         currentDocsMap.set(doc[primaryPath], doc);
                     });
-                    let promises: Promise<any>[] = [];
+                    const promises: Promise<any>[] = [];
                     rows.forEach(row => {
                         const toMongoDoc = rxdbDocToMongo(row.newDocumentState as any);
                         const docId = (row.newDocumentState as any)[primaryPath];
@@ -236,7 +244,25 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                     });
                     await Promise.all(promises);
                     await session.commitTransaction();
-                    return conflicts;
+                };
+                try {
+                    while (true) {
+                        try {
+                            await runTransaction();
+                            return conflicts;
+                        } catch (err: any) {
+                            if (session.inTransaction()) {
+                                await session.abortTransaction();
+                            }
+                            const isWriteCollision = err && (
+                                err.code === 11000 ||
+                                (typeof err.hasErrorLabel === 'function' && err.hasErrorLabel('TransientTransactionError'))
+                            );
+                            if (!isWriteCollision) {
+                                throw err;
+                            }
+                        }
+                    }
                 } finally {
                     await session.endSession();
                 }

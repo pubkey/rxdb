@@ -983,18 +983,31 @@ const CHECKS: Check[] = [
             const master = deleted(ctx, doc);
             await pushAccepted(ctx, master, doc);
             const checkpoint = await latestCheckpoint(ctx);
-            const rows = [
-                { assumedMasterState: doc, newDocumentState: modified(ctx, doc) },
-                { newDocumentState: modified(ctx, doc) }
-            ];
-            for (const row of rows) {
-                const result = await push(ctx, [row]);
-                if (result.length !== 1 || idOf(ctx, result[0]) !== idOf(ctx, doc) || result[0][ctx.deletedField] !== true) {
-                    throw fail(
-                        'Another client has deleted the document "' + idOf(ctx, doc) + '". The push handler returned ' + json(result) + ' for a write with ' + (row.assumedMasterState ? 'the outdated assumedMasterState ' + json(row.assumedMasterState) : 'no assumedMasterState') + ', but it must return the deleted server state as conflict.',
-                        RECOMMENDATIONS.deletedConflict
-                    );
-                }
+            const result = await push(ctx, [{ assumedMasterState: doc, newDocumentState: modified(ctx, doc) }]);
+            if (result.length !== 1 || idOf(ctx, result[0]) !== idOf(ctx, doc) || result[0][ctx.deletedField] !== true) {
+                throw fail(
+                    'Another client has deleted the document "' + idOf(ctx, doc) + '". The push handler returned ' + json(result) + ' for a write with the outdated assumedMasterState ' + json(doc) + ', but it must return the deleted server state as conflict.',
+                    RECOMMENDATIONS.deletedConflict
+                );
+            }
+            await expectUnchanged(ctx, checkpoint, { [ctx.primaryPath]: idOf(ctx, doc), [ctx.deletedField]: true });
+        }
+    },
+    {
+        id: 'push-conflict-deleted-insert',
+        title: 'An insert of a document that is deleted on the server returns the deleted state as conflict',
+        requires: ['push'],
+        run: async (ctx) => {
+            const doc = await insertNew(ctx);
+            const master = deleted(ctx, doc);
+            await pushAccepted(ctx, master, doc);
+            const checkpoint = await latestCheckpoint(ctx);
+            const result = await push(ctx, [{ newDocumentState: modified(ctx, doc) }]);
+            if (result.length !== 1 || idOf(ctx, result[0]) !== idOf(ctx, doc) || result[0][ctx.deletedField] !== true) {
+                throw fail(
+                    'Another client has deleted the document "' + idOf(ctx, doc) + '". The push handler returned ' + json(result) + ' for a write with no assumedMasterState, but it must return the deleted server state as conflict.',
+                    RECOMMENDATIONS.deletedConflict
+                );
             }
             await expectUnchanged(ctx, checkpoint, { [ctx.primaryPath]: idOf(ctx, doc), [ctx.deletedField]: true });
         }
@@ -1684,6 +1697,11 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType = any>(
             status: 'passed'
         };
         results.push(result);
+        if (options.skipChecks && options.skipChecks.includes(check.id)) {
+            result.status = 'skipped';
+            result.message = 'Not run because the check is listed in the skipChecks option.';
+            continue;
+        }
         const missing = check.requires.filter(requirement => !available[requirement]);
         if (missing.length > 0) {
             result.status = 'skipped';
