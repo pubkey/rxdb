@@ -27,7 +27,7 @@ This split has a practical benefit: sync is configured in exactly one place, on 
 
 ## How the RxDB Sync Engine Works
 
-The RxDB [Sync Engine](../../replication.md) works in a simple "git-like" way. The client holds a fork of the server state, and the backend only has to implement three endpoints:
+The RxDB [Sync Engine](../../replication.md) works in a simple "git-like" way. The client holds a fork of the server state, and the backend has to implement two endpoints and can add an optional third:
 
 - **Pull handler**: gets the last checkpoint (or `null`) and returns all documents written after that checkpoint, plus a new checkpoint.
 - **Push handler**: gets an array of client-side writes and returns the conflicting documents. When there are no conflicts, it returns an empty array.

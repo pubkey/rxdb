@@ -97,6 +97,11 @@ const sidebars = {
         },
         {
           type: 'doc',
+          id: 'storage-per-runtime',
+          label: 'Storage per Runtime'
+        },
+        {
+          type: 'doc',
           id: 'rx-storage-localstorage',
           label: 'LocalStorage (Browser)'
         },

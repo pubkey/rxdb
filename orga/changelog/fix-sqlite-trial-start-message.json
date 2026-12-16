@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the SQLite trial storage printed two start messages that described the limits differently. It now prints one message with the exact limits: 500 non-deleted documents and 500 operations per collection instance, no indexes, no attachments",
+    "links": [],
+    "priority": 3
+}

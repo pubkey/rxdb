@@ -205,7 +205,7 @@ This last snippet is the reason RxDB and SQLite work so well together in Electro
 
 ## Production: the Premium SQLite storage
 
-The trial storage passes the full RxDB test suite but is limited to 500 non-deleted documents, skips indexes and runs queries in memory. For production, switch to the [Premium SQLite RxStorage](../rx-storage-sqlite.md), which uses real SQLite indexes and runs the queries inside SQLite with its JSON functions. The switch is a two-line change:
+The trial storage passes the full RxDB test suite but is limited to 500 non-deleted documents and 500 operations per collection instance, skips indexes and runs queries in memory. For production, switch to the [Premium SQLite RxStorage](../rx-storage-sqlite.md), which uses real SQLite indexes and runs the queries inside SQLite with its JSON functions. The switch is a two-line change:
 
 ```ts
 import {

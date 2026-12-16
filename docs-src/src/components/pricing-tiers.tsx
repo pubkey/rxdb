@@ -48,7 +48,7 @@ export const PRICING_TIERS: PricingTier[] = [
             'Community support on GitHub & Discord',
         ],
         notIncluded: [
-            'Premium storages (OPFS, SQLite, Filesystem)',
+            'Premium storages (IndexedDB, OPFS, SQLite, Filesystem)',
             'Performance plugins (Sharding, Memory Mapped)',
         ],
         cta: 'Get started',

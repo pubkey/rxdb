@@ -89,11 +89,11 @@ RxDB does not write to disk itself. It uses a swappable [RxStorage](./rx-storage
 
 | RxStorage | Tier | Use it for |
 |:--- |:--- |:--- |
-| **[SQLite Trial](./rx-storage-sqlite.md#trial-version)** | Free, part of the RxDB core | Evaluation and prototypes. It is limited to `500` non-deleted documents and runs queries in memory. |
+| **[SQLite Trial](./rx-storage-sqlite.md#trial-version)** | Free, part of the RxDB core | Evaluation and prototypes. It is limited to `500` non-deleted documents and `500` operations per collection instance and runs queries in memory. |
 | **[SQLite](./rx-storage-sqlite.md)** | <PremiumIcon /> [Premium](/premium/) | Production apps. Uses SQLite indexes and translates queries to SQL. |
 | **[Expo Filesystem](./rx-storage-filesystem-expo.md)** | <PremiumIcon /> [Premium](/premium/) | Production apps that need the highest read and write speed. |
 
-Notice that the trial storage is not made for production. A production React Native app needs one of the two [Premium](/premium/) storages.
+Notice that the trial storage is not made for production. A production React Native app needs one of the two [Premium](/premium/) storages. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on each runtime.
 
 ### <PremiumIcon /> Expo Filesystem (Highest Performance)
 
@@ -307,7 +307,7 @@ Performance claims are cheap. You can find measured numbers for the different Rx
 - **You only store settings**: Use MMKV or AsyncStorage. A database is more than you need.
 - **You need SQL**: When your data is strongly relational and you want joins and SQL transactions on the device, use SQLite directly or with an ORM.
 - **Your app is online-only**: When the app has no offline requirement and the server renders the truth, a plain API client with a cache is simpler.
-- **You have no budget for the storage**: The free trial storage is limited to `500` documents. When a paid storage is not an option, pick a fully free library.
+- **You have no budget for the storage**: The free trial storage is limited to `500` documents and `500` operations per collection instance. When a paid storage is not an option, pick a fully free library.
 
 ## FAQ
 
@@ -324,7 +324,7 @@ Yes. The Expo documentation lists RxDB in its [local-first guide](https://docs.e
 </FaqItem>
 <FaqItem question="Is RxDB free for React Native apps?">
 
-The RxDB core, the React hooks, and all replication plugins are open source under the Apache 2.0 license. The storages that are made for production in React Native, the [SQLite RxStorage](./rx-storage-sqlite.md) and the [Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md), are part of the paid [Premium Plugins](/premium/). The free trial storage is limited to `500` documents and is made for evaluation.
+The RxDB core, the React hooks, and all replication plugins are open source under the Apache 2.0 license. The storages that are made for production in React Native, the [SQLite RxStorage](./rx-storage-sqlite.md) and the [Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md), are part of the paid [Premium Plugins](/premium/). The free trial storage is limited to `500` documents and `500` operations per collection instance and is made for evaluation.
 
 </FaqItem>
 <FaqItem question="Is AsyncStorage a database?">

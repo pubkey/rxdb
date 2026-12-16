@@ -208,6 +208,48 @@ describe('rx-storage-sqlite.test.ts', function () {
         });
     });
 
+    describe('trial limit warning', () => {
+        it('must print the near-limit warning only once per collection instance', async () => {
+            const storage = wrappedValidateAjvStorage({
+                storage: getRxStorageSQLiteTrial({
+                    sqliteBasics: await getNodeNativeBasics(),
+                    databaseNamePrefix: './test_tmp/'
+                })
+            });
+            const db = await createRxDatabase({
+                name: 'trial-warning-' + randomToken(10),
+                storage,
+                multiInstance: false
+            });
+            await db.addCollections({
+                heroes: {
+                    schema: HEROES_SCHEMA_V0
+                }
+            });
+
+            const originalWarn = console.warn;
+            const warnings: string[] = [];
+            console.warn = (...args: any[]) => {
+                warnings.push(args.join(' '));
+            };
+            try {
+                for (let idx = 0; idx < 220; idx++) {
+                    await db.heroes.insert({
+                        id: 'hero-' + idx,
+                        name: 'alice'
+                    });
+                }
+            } finally {
+                console.warn = originalWarn;
+            }
+            const limitWarnings = warnings.filter(w => w.includes('Limit Almost Reached'));
+            assert.strictEqual(limitWarnings.length, 1);
+            assert.ok(limitWarnings[0].includes('heroes'));
+
+            await db.close();
+        });
+    });
+
     describe('.close()', () => {
         it('must close the SQLite connection when the database is closed', async () => {
             const nativeBasics = await getNodeNativeBasics();

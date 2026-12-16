@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the generated `ERROR-MESSAGES.md` in the npm package: all headings read `## undefined` instead of the error code, and `COL23` stated a collection limit of 16 instead of 13",
+    "links": [],
+    "priority": 3
+}
