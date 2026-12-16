@@ -164,7 +164,7 @@ export default function Premium() {
         background: 'linear-gradient(to bottom, rgba(15, 23, 42, 0.8), #05060a)',
         paddingBottom: 90
     };
-    const heroSub = 'The core of RxDB is free and open source. The paid plans add commercial plugins. One license covers one app for one year, with unlimited developers.';
+    const heroSub = 'The RxDB Premium plugins extend RxDB with faster storages, better encryption, fulltext search, and performance plugins like sharding and the query optimizer.';
     const checkStyle = { width: 18, height: 13, display: 'inline-block', marginRight: 10 };
     const heroText = <>
         <p style={{ marginTop: 0, marginBottom: 0 }} className='centered-mobile-p'>
