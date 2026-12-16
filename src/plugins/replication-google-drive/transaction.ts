@@ -28,6 +28,13 @@ export type TransactionFileContent = {
 };
 
 export const TRANSACTION_FILE_NAME = 'transaction.json';
+/**
+ * Bounded commit-clear retries in commitTransaction when the file
+ * still holds this transaction's own marker. Three covers successive
+ * lagging reads without turning a genuinely refused clear into a long
+ * stall; a marker replaced by another writer breaks out immediately.
+ */
+const COMMIT_CLEAR_ATTEMPTS = 3;
 export const TRANSACTION_BLOCKED_FLAG = {
     retry: true
 } as const;
@@ -245,7 +252,7 @@ export async function commitTransaction(
      * clearing their transaction. Bounded retries cover successive
      * lagging reads; each retry re-checks the marker before clearing.
      */
-    for (let attempt = 0; attempt < 3 && writeResult.status !== 200; attempt++) {
+    for (let attempt = 0; attempt < COMMIT_CLEAR_ATTEMPTS && writeResult.status !== 200; attempt++) {
         const current = await readJsonFileContent<TransactionFileContent>(
             googleDriveOptions,
             init.transactionFile.fileId
