@@ -1352,7 +1352,7 @@ export const ERROR_MESSAGES = {
     },
     SQL3: {
         message: 'The trial version of the SQLite storage is limited to running 500 operations',
-        cause: 'You reached the operation limit of the trial version.',
+        cause: 'You reached the operation limit of the trial version. The limit is counted per collection instance until the collection is closed. Queries, reads and writes all count, so 250 single inserts reach it.',
         fix: 'Upgrade to the full version.',
         docs: 'https://rxdb.info/rx-storage-sqlite.html?console=errors&code=SQL3'
     },
