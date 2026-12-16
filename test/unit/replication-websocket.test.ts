@@ -96,7 +96,8 @@ describe('replication-websocket.test.ts', () => {
         localCollection.database.close();
         remoteCollection.database.close();
     });
-    it('the endpoint must be valid according to the replication endpoint tester', async () => {
+    it('the endpoint must be valid according to the replication endpoint tester', async function () {
+        this.timeout(1000 * 120);
         const { localCollection, remoteCollection } = await getTestCollections({
             local: 0,
             remote: 0

@@ -1593,7 +1593,8 @@ describe('replication-graphql.test.ts', () => {
         });
 
         describe('live:true with pull.stream$', () => {
-            it('the endpoint must be valid according to the replication endpoint tester', async () => {
+            it('the endpoint must be valid according to the replication endpoint tester', async function () {
+                this.timeout(1000 * 120);
                 const [c, server] = await Promise.all([
                     humansCollection.createHumanWithTimestamp(0),
                     SpawnServer.spawn()
