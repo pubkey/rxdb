@@ -135,8 +135,15 @@ export function PricingTiers(props: {
      */
     tiers?: (PricingTierId | PricingTierOverride)[];
     className?: string;
+    /**
+     * (optional) Hides the feature lists behind a toggle on small screens,
+     * so that the prices of several tiers fit on one screen.
+     * [default=false]
+     */
+    collapsibleFeatures?: boolean;
 }) {
     const [openDialog, setOpenDialog] = useState<PricingTierId | undefined>(undefined);
+    const [openFeatures, setOpenFeatures] = useState<PricingTierId[]>([]);
     const tiers: PricingTier[] = props.tiers
         ? props.tiers.flatMap(entry => {
             const override: PricingTierOverride = typeof entry === 'string' ? { id: entry } : entry;
@@ -159,10 +166,10 @@ export function PricingTiers(props: {
     };
     const close = () => setOpenDialog(undefined);
 
-    return <div className={'rxui-pricing-tiers' + (props.className ? ' ' + props.className : '')}>
+    return <div className={'rxui-pricing-tiers' + (props.collapsibleFeatures ? ' features-collapsible' : '') + (props.className ? ' ' + props.className : '')}>
         <div className="pricing-tiers">
             {tiers.map(tier => (
-                <div key={tier.id} className={'pricing-tier' + (tier.recommended ? ' pro-tier' : '')}>
+                <div key={tier.id} className={'pricing-tier' + (tier.recommended ? ' pro-tier' : '') + (openFeatures.includes(tier.id) ? ' features-open' : '')}>
                     {tier.recommended ? <div className="badge-recommended">RECOMMENDED</div> : null}
                     <h3>{tier.name}</h3>
                     <p className="tier-desc">{tier.description}</p>
@@ -179,6 +186,11 @@ export function PricingTiers(props: {
                                 }} style={{ width: '100%', whiteSpace: 'nowrap' }} icon={<IconChevronsRight />}>{tier.cta}</Button>
                         }
                     </div>
+                    <button
+                        type="button"
+                        className="tier-features-toggle"
+                        onClick={() => setOpenFeatures(open => open.includes(tier.id) ? open.filter(id => id !== tier.id) : open.concat([tier.id]))}
+                    >{openFeatures.includes(tier.id) ? 'Hide features' : 'Show features'}</button>
                     <div className="tier-includes-title">INCLUDES</div>
                     <ul className="tier-features">
                         {tier.features.map((feature, i) => <li key={i}>{feature}</li>)}
@@ -190,6 +202,39 @@ export function PricingTiers(props: {
         <CorporateFormDialog open={openDialog === 'corporate'} onClose={close} />
         <ProFormDialog open={openDialog === 'pro'} onClose={close} />
         <ProPlusFormDialog open={openDialog === 'pro-plus'} onClose={close} />
+    </div>;
+}
+
+/**
+ * One row of cells with the name and the price of each tier.
+ * Each cell jumps to the pricing cards.
+ */
+export function PriceStrip() {
+    return <div className="rxui-price-strip">
+        {PRICING_TIERS.map(tier => (
+            <a key={tier.id} href="#pricing" className={'price-strip-cell' + (tier.recommended ? ' recommended' : '')}>
+                <span className="price-strip-name">{tier.name}</span>
+                <span className="price-strip-price">${tier.price}<span>/ {tier.per}</span></span>
+            </a>
+        ))}
+    </div>;
+}
+
+/**
+ * A panel that lists each tier with its description and price.
+ */
+export function PriceList() {
+    return <div className="rxui-price-list">
+        {PRICING_TIERS.map(tier => (
+            <a key={tier.id} href="#pricing" className={'price-list-row' + (tier.recommended ? ' recommended' : '')}>
+                <span className="price-list-text">
+                    <span className="price-list-name">{tier.name}</span>
+                    <span className="price-list-desc">{tier.description}</span>
+                </span>
+                <span className="price-list-price">${tier.price}<span>/ {tier.per}</span></span>
+            </a>
+        ))}
+        <Button primary href="#pricing" style={{ width: '100%', marginTop: 16 }} icon={<IconChevronsRight />}>Compare all plans</Button>
     </div>;
 }
 

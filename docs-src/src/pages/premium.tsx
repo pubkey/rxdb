@@ -5,7 +5,7 @@ import React, { useEffect } from 'react';
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import { NON_PREMIUM_COLLECTION_LIMIT, PRICE_CORPORATE_YEARLY, PRICE_PRO_MONTHLY, PRICE_PRO_PLUS_MONTHLY } from '../constants';
 import { triggerTrackingEvent } from '../components/trigger-event';
-import { PricingTiers } from '../components/pricing-tiers';
+import { PricingTiers, PriceStrip, PriceList } from '../components/pricing-tiers';
 import { Faq, FaqItem } from '../components/faq';
 import { CheckedList } from '../components/checked-list';
 import { PartnerTrophy } from '../components/trophy';
@@ -167,6 +167,48 @@ export default function Premium() {
 
 
 
+    const variant = isBrowser ? new URLSearchParams(location.search).get('variant') : null;
+    const heroStyle = {
+        background: 'linear-gradient(to bottom, rgba(15, 23, 42, 0.8), #05060a)',
+        paddingBottom: 90
+    };
+    const heroText = <>
+        <p style={{ marginTop: 0, marginBottom: 0 }} className='centered-mobile-p'>
+            The core of RxDB is free and open-source.
+            The Pro and Pro Plus tiers add commercial plugins with <a href="/rx-storage-performance.html" target="_blank">better performance</a>, a smaller build size, flexible storage engines, and secure encryption for production workloads.
+            The Corporate tier adds consulting sessions with the RxDB maintainer.
+        </p>
+        <CheckedList className='centered-mobile padding-right-20-0' style={{
+            paddingTop: 35,
+            paddingLeft: 0,
+            paddingBottom: 0,
+            maxWidth: 400
+        }}>
+            <>Faster <b>Storages</b> for every runtime</>
+            <>Smaller <b>build size</b></>
+            <>WebCrypto <b>Encryption</b></>
+            <>Unlimited <b>developers</b> per license</>
+        </CheckedList>
+    </>;
+    const mongoTrophy = <PartnerTrophy
+        href="https://www.mongodb.com/company/blog/innovation/from-local-global-scalable-edge-apps-rxdb"
+        title="MongoDB"
+        imgUrl="/files/icons/mongodb-icon.svg"
+    />;
+    const supabaseTrophy = <PartnerTrophy
+        href="https://supabase.com/partners/integrations/rxdb"
+        title="Supabase"
+        imgUrl="/files/icons/supabase.svg"
+    />;
+    const pricingBlock = <div className="block trophy-before trophy-after" id="pricing">
+        <div className="content centered">
+            <h2 style={{ textAlign: 'center' }}>
+                Pick your <b>Plan</b>
+            </h2>
+            <PricingTiers />
+        </div>
+    </div>;
+
     return (
         <>
             <Head>
@@ -182,60 +224,92 @@ export default function Premium() {
                 description="RxDB plugins for professionals. FAQ, pricing and license"
             >
                 <main>
-                    <div className="block first hero dark" style={{
-                        background: 'linear-gradient(to bottom, rgba(15, 23, 42, 0.8), #05060a)',
-                        paddingBottom: 90
-                    }}>
-                        <div className="content">
-                            <h1 style={{ textAlign: 'center' }}>
-                                RxDB for <b>Professionals</b>
-                            </h1>
-                            <div className="inner">
-                                <div className="half left">
-                                    <p style={{ marginTop: 0, marginBottom: 0 }} className='centered-mobile-p'>
-                                        The core of RxDB is free and open-source.
-                                        The Pro and Pro Plus tiers add commercial plugins with <a href="/rx-storage-performance.html" target="_blank">better performance</a>, a smaller build size, flexible storage engines, and secure encryption for production workloads.
-                                        The Corporate tier adds consulting sessions with the RxDB maintainer.
-                                    </p>
-                                    <CheckedList className='centered-mobile padding-right-20-0' style={{
-                                        paddingTop: 35,
-                                        paddingLeft: 0,
-                                        paddingBottom: 0,
-                                        maxWidth: 400
-                                    }}>
-                                        <>Faster <b>Storages</b> for every runtime</>
-                                        <>Smaller <b>build size</b></>
-                                        <>WebCrypto <b>Encryption</b></>
-                                        <>Unlimited <b>developers</b> per license</>
-                                    </CheckedList>
-                                </div>
-                                <div className="half right premium-bench-half">
-                                    <PremiumBenchmark />
+                    {variant === 'a' ? <>
+                        <div className="block first hero dark premium-hero-pricing" id="pricing" style={heroStyle}>
+                            <div className="content centered">
+                                <h1 style={{ textAlign: 'center' }}>
+                                    RxDB for <b>Professionals</b>
+                                </h1>
+                                <p className="premium-hero-sub">
+                                    The core of RxDB is free and open-source. The paid tiers add faster storages, encryption, and consulting.
+                                </p>
+                                <PricingTiers collapsibleFeatures />
+                            </div>
+                        </div>
+                        {mongoTrophy}
+                        <div className="block trophy-before trophy-after">
+                            <div className="content">
+                                <h2 style={{ textAlign: 'center' }}>
+                                    Why <b>Premium</b>
+                                </h2>
+                                <div className="inner" style={{ marginTop: 40 }}>
+                                    <div className="half left">{heroText}</div>
+                                    <div className="half right premium-bench-half"><PremiumBenchmark /></div>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                        {supabaseTrophy}
+                    </> : null}
 
-                    <PartnerTrophy
-                        href="https://www.mongodb.com/company/blog/innovation/from-local-global-scalable-edge-apps-rxdb"
-                        title="MongoDB"
-                        imgUrl="/files/icons/mongodb-icon.svg"
-                    />
-
-                    <div className="block trophy-before trophy-after" id="pricing">
-                        <div className="content centered">
-                            <h2 style={{ textAlign: 'center' }}>
-                                Pick your <b>Plan</b>
-                            </h2>
-                            <PricingTiers />
+                    {variant === 'b' ? <>
+                        <div className="block first hero dark" style={heroStyle}>
+                            <div className="content">
+                                <h1 style={{ textAlign: 'center' }}>
+                                    RxDB for <b>Professionals</b>
+                                </h1>
+                                <PriceStrip />
+                                <div className="inner">
+                                    <div className="half left">{heroText}</div>
+                                    <div className="half right premium-bench-half"><PremiumBenchmark /></div>
+                                </div>
+                            </div>
                         </div>
-                    </div>
+                        {mongoTrophy}
+                        {pricingBlock}
+                        {supabaseTrophy}
+                    </> : null}
 
-                    <PartnerTrophy
-                        href="https://supabase.com/partners/integrations/rxdb"
-                        title="Supabase"
-                        imgUrl="/files/icons/supabase.svg"
-                    />
+                    {variant === 'c' ? <>
+                        <div className="block first hero dark" style={heroStyle}>
+                            <div className="content">
+                                <h1 style={{ textAlign: 'center' }}>
+                                    RxDB for <b>Professionals</b>
+                                </h1>
+                                <div className="inner">
+                                    <div className="half left">{heroText}</div>
+                                    <div className="half right premium-price-list-half"><PriceList /></div>
+                                </div>
+                            </div>
+                        </div>
+                        {mongoTrophy}
+                        {pricingBlock}
+                        {supabaseTrophy}
+                        <div className="block dark trophy-before premium-bench-block">
+                            <div className="content centered">
+                                <h2 style={{ textAlign: 'center' }}>
+                                    Faster <b>Storages</b>
+                                </h2>
+                                <PremiumBenchmark />
+                            </div>
+                        </div>
+                    </> : null}
+
+                    {!variant ? <>
+                        <div className="block first hero dark" style={heroStyle}>
+                            <div className="content">
+                                <h1 style={{ textAlign: 'center' }}>
+                                    RxDB for <b>Professionals</b>
+                                </h1>
+                                <div className="inner">
+                                    <div className="half left">{heroText}</div>
+                                    <div className="half right premium-bench-half"><PremiumBenchmark /></div>
+                                </div>
+                            </div>
+                        </div>
+                        {mongoTrophy}
+                        {pricingBlock}
+                        {supabaseTrophy}
+                    </> : null}
 
                     <div className="block dark trophy-before" id="faq">
                         <div className="content centered premium-faq">

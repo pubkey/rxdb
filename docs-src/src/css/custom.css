@@ -2715,3 +2715,262 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
 .rxui-admonition ol:last-child {
     margin-bottom: 0;
 }
+
+/**
+ * Premium page: pricing cards inside of the hero.
+ */
+.premium-hero-pricing .premium-hero-sub {
+    max-width: 720px;
+    margin: 0 auto;
+    text-align: center;
+    color: #d1d5db;
+}
+
+.premium-hero-pricing .pricing-tiers {
+    margin-top: 32px;
+}
+
+.pricing-tier .tier-features-toggle {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .premium-hero-pricing .premium-hero-sub {
+        display: none;
+    }
+
+    .premium-hero-pricing .pricing-tiers {
+        margin-top: 16px;
+        gap: 14px;
+        width: 92%;
+        margin-left: auto;
+        margin-right: auto;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .features-collapsible .pricing-tier {
+        padding: 16px 18px 16px 18px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "name price"
+            "desc sub"
+            "cta toggle"
+            "features features";
+        column-gap: 16px;
+        align-items: center;
+    }
+
+    .features-collapsible .pricing-tier.pro-tier {
+        padding: 15px 17px 15px 17px;
+    }
+
+    .features-collapsible .pricing-tier .badge-recommended {
+        top: -12px;
+        right: 14px;
+    }
+
+    .features-collapsible .pricing-tier h3 {
+        grid-area: name;
+        margin-bottom: 0;
+    }
+
+    .features-collapsible .pricing-tier .tier-price {
+        grid-area: price;
+        font-size: 1.9rem;
+        margin-bottom: 0;
+        justify-content: flex-end;
+    }
+
+    .features-collapsible .pricing-tier p.tier-desc {
+        grid-area: desc;
+    }
+
+    .features-collapsible .pricing-tier .tier-price-sub {
+        grid-area: sub;
+        text-align: right;
+        max-width: 150px;
+        justify-self: end;
+    }
+
+    .features-collapsible .pricing-tier p.tier-desc,
+    .features-collapsible .pricing-tier .tier-price-sub {
+        font-size: 13px;
+        line-height: 1.4;
+        margin: 6px 0 0 0;
+        align-self: start;
+    }
+
+    .features-collapsible .pricing-tier .tier-price-prefix,
+    .features-collapsible .pricing-tier .tier-includes-title,
+    .features-collapsible .pricing-tier ul.tier-features {
+        display: none;
+    }
+
+    .features-collapsible .pricing-tier .tier-cta {
+        grid-area: cta;
+        margin: 14px 0 0 0;
+        padding-bottom: 0;
+        border-bottom: none;
+    }
+
+    .features-collapsible .pricing-tier .tier-features-toggle {
+        grid-area: toggle;
+        display: block;
+        margin-top: 14px;
+        background: none;
+        border: none;
+        color: #a0a4b8;
+        font: inherit;
+        font-size: 13px;
+        text-decoration: underline;
+        text-align: right;
+        cursor: pointer;
+        padding: 0;
+    }
+
+    .features-collapsible .pricing-tier.features-open ul.tier-features {
+        display: block;
+        grid-area: features;
+        margin-top: 20px;
+    }
+}
+
+/**
+ * Premium page: one row with the price of each tier.
+ */
+.rxui-price-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin: 0 0 44px 0;
+}
+
+.rxui-price-strip .price-strip-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 18px;
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    background: var(--bg-color);
+    color: #fff;
+    text-decoration: none;
+}
+
+.rxui-price-strip .price-strip-cell:hover {
+    border-color: #fff;
+}
+
+.rxui-price-strip .price-strip-cell.recommended {
+    border-color: var(--color-top);
+}
+
+.rxui-price-strip .price-strip-name {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #d1d5db;
+}
+
+.rxui-price-strip .recommended .price-strip-name {
+    color: var(--color-top);
+}
+
+.rxui-price-strip .price-strip-price,
+.rxui-price-list .price-list-price {
+    font-size: 1.9rem;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.rxui-price-strip .price-strip-price span,
+.rxui-price-list .price-list-price span {
+    font-size: 13px;
+    font-weight: normal;
+    color: #a0a4b8;
+    margin-left: 5px;
+}
+
+@media (max-width: 900px) {
+    .rxui-price-strip {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        width: 92%;
+        margin: 0 auto 28px auto;
+    }
+
+    .rxui-price-strip .price-strip-price {
+        font-size: 1.5rem;
+    }
+}
+
+/**
+ * Premium page: panel that lists the tiers with their prices.
+ */
+.premium-price-list-half {
+    display: flex;
+    align-items: center;
+}
+
+.rxui-price-list {
+    width: 100%;
+    max-width: 520px;
+    margin-left: auto;
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    background: var(--bg-color);
+    padding: 8px 22px 22px 22px;
+    box-sizing: border-box;
+    text-align: left;
+}
+
+.rxui-price-list .price-list-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.14);
+    color: #fff;
+    text-decoration: none;
+}
+
+.rxui-price-list .price-list-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.rxui-price-list .price-list-name {
+    font-weight: 700;
+    font-size: 18px;
+}
+
+.rxui-price-list .recommended .price-list-name {
+    color: var(--color-top);
+}
+
+.rxui-price-list .price-list-desc {
+    font-size: 13px;
+    color: #a0a4b8;
+}
+
+.premium-bench-block .premium-bench {
+    margin: 40px auto 0 auto;
+}
+
+@media (max-width: 900px) {
+    .rxui-price-list {
+        width: 92%;
+        margin: 0 auto;
+        padding: 4px 16px 16px 16px;
+    }
+
+    .rxui-price-list .price-list-row {
+        padding: 12px 0;
+    }
+
+    .rxui-price-list .price-list-price {
+        font-size: 1.5rem;
+    }
+}
