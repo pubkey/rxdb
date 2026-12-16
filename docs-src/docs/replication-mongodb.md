@@ -140,7 +140,7 @@ When the primary key of your RxDB collection is not the `_id` field, create a un
 
 ```ts
 await mongoDatabase.collection('my-collection').createIndex(
-    { id: 1 },
+    { myPrimaryKey: 1 },
     { unique: true }
 );
 ```
