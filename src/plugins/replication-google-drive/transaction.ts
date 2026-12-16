@@ -6,7 +6,7 @@ import {
     fillFileIfEtagMatches,
     readJsonFileContent
 } from './google-drive-helper.ts';
-import { newRxError } from '../../rx-error.ts';
+import { newRxError, newRxFetchError } from '../../rx-error.ts';
 import { DriveStructure } from './init.ts';
 import { ensureNotFalsy, now, promiseWait } from '../utils/index.ts';
 import { processWalFile } from './upstream.ts';
@@ -130,6 +130,14 @@ export async function isTransactionTimedOut(
             }
         }
     );
+    /**
+     * A refused metadata read must surface as its fetch error: parsing
+     * the error body as file data fails the modifiedDate assert below
+     * and disguises a quota refusal as a broken transaction file.
+     */
+    if (!request.ok) {
+        throw await newRxFetchError(request);
+    }
     const data = await request.json();
 
     const dateHeader = request.headers.get('date');

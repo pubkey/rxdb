@@ -86,6 +86,14 @@ import {
 
 export const REPLICATION_STATE_BY_COLLECTION: WeakMap<RxCollection, RxReplicationState<any, any>[]> = new WeakMap();
 
+/**
+ * Cap for the exponential pull/push retry backoff: consecutive handler
+ * failures wait retryTime, 2x, 4x, ... up to this bound, so a provider
+ * quota refusal is retried at most once a minute per replication
+ * instead of every retryTime forever.
+ */
+const RETRY_MAX_MS = 60_000;
+
 export class RxReplicationState<RxDocType, CheckpointType> {
     public readonly subs: Subscription[] = [];
     public readonly subjects = {
@@ -379,6 +387,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                      */
                     let done = false;
                     let result: ReplicationPullHandlerResult<RxDocType, CheckpointType> = {} as any;
+                    let retryAttempt = 0;
                     while (!done && !this.isStoppedOrPaused()) {
                         try {
                             result = await this.pull.handler(
@@ -393,7 +402,25 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                                 direction: 'pull'
                             });
                             this.subjects.error.next(emitError);
-                            await awaitRetry(this.collection, ensureNotFalsy(this.retryTime));
+                            /**
+                             * Back off exponentially across consecutive
+                             * failures (retryTime, 2x, 4x, ... capped at
+                             * a minute) instead of re-issuing the whole
+                             * pull every retryTime: a refused pull (for
+                             * example a provider rate-limit quota) then
+                             * stops feeding the refusal with a fresh
+                             * request round per collection, and a
+                             * success ends the loop so the next pull
+                             * starts from retryTime again. awaitRetry
+                             * still wakes early when the browser comes
+                             * back online.
+                             */
+                            const retryDelay = Math.min(
+                                ensureNotFalsy(this.retryTime) * Math.pow(2, retryAttempt),
+                                RETRY_MAX_MS
+                            );
+                            retryAttempt++;
+                            await awaitRetry(this.collection, retryDelay);
                         }
                     }
 
@@ -470,6 +497,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                         result = [];
                     }
 
+                    let retryAttempt = 0;
                     while (!done && !this.isStoppedOrPaused()) {
                         try {
                             result = await this.push.handler(useRows);
@@ -497,7 +525,17 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                                 direction: 'push'
                             });
                             this.subjects.error.next(emitError);
-                            await awaitRetry(this.collection, ensureNotFalsy(this.retryTime));
+                            /**
+                             * Same exponential backoff as the pull loop
+                             * above: consecutive refused pushes wait
+                             * retryTime, 2x, 4x, ... capped at a minute.
+                             */
+                            const retryDelay = Math.min(
+                                ensureNotFalsy(this.retryTime) * Math.pow(2, retryAttempt),
+                                RETRY_MAX_MS
+                            );
+                            retryAttempt++;
+                            await awaitRetry(this.collection, retryDelay);
                         }
                     }
                     if (!done || this.isStopped()) {
