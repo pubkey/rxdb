@@ -39,7 +39,7 @@ export class RxStorageSQLiteTrial implements RxStorage<SQLiteInternals, SQLiteIn
 
 /**
  * The SQLite RxStorage of the RxDB core.
- * It has no indexes and no attachments, and it runs queries in memory.
+ * It has no indexes and runs queries in memory. Attachments are stored as base64 strings.
  * The getRxStoragePremiumSQLite() storage of RxDB Premium exists and is faster.
  * Pricing and license: https://rxdb.info/premium/
  * Performance comparison: https://rxdb.info/rx-storage-performance.html

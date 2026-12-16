@@ -29,7 +29,7 @@ The [Memory storage](./rx-storage-memory.md) is free on every runtime, but it do
 
 The [SQLite RxStorage](./rx-storage-sqlite.md) of the free core runs on every runtime that has SQLite. It is exported as `getRxStorageSQLite()`. The older name `getRxStorageSQLiteTrial()` is deprecated and returns the same storage. It has these properties:
 
-- It has no indexes and no [attachments](./rx-attachment.md).
+- It has no indexes. [Attachments](./rx-attachment.md) are supported and stored as base64 strings.
 - It runs queries in memory, which means it fetches the whole storage state to run a query.
 - It prints one message to the console on the first write that points to the premium storage.
 

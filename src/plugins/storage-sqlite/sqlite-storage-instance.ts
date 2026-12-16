@@ -19,7 +19,9 @@ import {
     promiseWait,
     getQueryMatcher,
     PreparedQuery,
-    hasPremiumFlag
+    hasPremiumFlag,
+    blobToBase64String,
+    createBlobFromBase64
 } from '../../index.ts';
 import { BehaviorSubject, Observable, Subject, filter, firstValueFrom } from 'rxjs';
 import type { RxStorageSQLiteTrial } from './index.ts';
@@ -46,6 +48,10 @@ import { newRxError } from '../../rx-error.ts';
 let shownNonPremiumLog = false;
 let instanceId = 0;
 
+function getColumnFromResultRow(row: any, name: string, index: number): string {
+    return Array.isArray(row) ? row[index] : row[name];
+}
+
 export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
     RxDocType,
     SQLiteInternals,
@@ -60,6 +66,10 @@ export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
     public sqliteBasics: SQLiteBasics<any>;
 
     public readonly openWriteCount$ = new BehaviorSubject(0);
+
+    public get attachmentsTableName(): string {
+        return this.tableName + '-attachments';
+    }
 
 
 
@@ -132,7 +142,7 @@ export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
                     [
                         '-------------- RxDB SQLite Storage ---------------------------------------',
                         'You are using the SQLite RxStorage of the RxDB core: https://rxdb.info/rx-storage-sqlite.html?console=sqlite',
-                        'It has no indexes and no attachments, and it runs queries in memory.',
+                        'It has no indexes and runs queries in memory.',
                         'The getRxStoragePremiumSQLite() storage of RxDB Premium is faster. Pricing and license: https://rxdb.info/premium/?console=sqlite',
                         'Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html?console=sqlite-runtimes',
                         'If you already have premium access, import the SQLite storage from rxdb-premium/plugins/storage-sqlite',
@@ -212,6 +222,51 @@ export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
                             )
                         );
                     });
+
+                    if (this.schema.attachments) {
+                        const attachmentsTable = this.attachmentsTableName;
+                        const attachmentWrites = categorized.attachmentsAdd.concat(categorized.attachmentsUpdate);
+                        for (const attachment of attachmentWrites) {
+                            const base64 = await blobToBase64String(attachment.attachmentData.data);
+                            writePromises.push(
+                                this.run(
+                                    database,
+                                    {
+                                        query: `INSERT OR REPLACE INTO "${attachmentsTable}" (documentId, attachmentId, digest, type, data) VALUES (?, ?, ?, ?, ?)`,
+                                        params: [
+                                            attachment.documentId,
+                                            attachment.attachmentId,
+                                            attachment.digest,
+                                            attachment.attachmentData.type,
+                                            base64
+                                        ],
+                                        context: {
+                                            method: 'bulkWrite attachments',
+                                            data: attachment.documentId
+                                        }
+                                    }
+                                )
+                            );
+                        }
+                        categorized.attachmentsRemove.forEach(attachment => {
+                            writePromises.push(
+                                this.run(
+                                    database,
+                                    {
+                                        query: `DELETE FROM "${attachmentsTable}" WHERE documentId = ? AND attachmentId = ?`,
+                                        params: [
+                                            attachment.documentId,
+                                            attachment.attachmentId
+                                        ],
+                                        context: {
+                                            method: 'bulkWrite attachments remove',
+                                            data: attachment.documentId
+                                        }
+                                    }
+                                )
+                            );
+                        });
+                    }
 
                     await Promise.all(writePromises);
                 } catch (err) {
@@ -375,11 +430,50 @@ export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
                 }
             }
         );
+        if (this.schema.attachments) {
+            await this.all(
+                database,
+                {
+                    query: `DELETE FROM "${this.attachmentsTableName}" WHERE documentId NOT IN (SELECT id FROM "${this.tableName}")`,
+                    params: [],
+                    context: {
+                        method: 'cleanup attachments',
+                        data: minimumDeletedTime
+                    }
+                }
+            );
+        }
         return true;
     }
 
-    async getAttachmentData(_documentId: string, _attachmentId: string): Promise<Blob> {
-        throw newRxError('SQL1');
+    async getAttachmentData(
+        documentId: string,
+        attachmentId: string,
+        digest: string
+    ): Promise<Blob> {
+        const database = await this.internals.databasePromise;
+        const result = await this.all(
+            database,
+            {
+                query: `SELECT digest, type, data FROM "${this.attachmentsTableName}" WHERE documentId = ? AND attachmentId = ?`,
+                params: [documentId, attachmentId],
+                context: {
+                    method: 'getAttachmentData',
+                    data: documentId
+                }
+            }
+        );
+        const row = result[0];
+        if (!row || !digest || getColumnFromResultRow(row, 'digest', 0) !== digest) {
+            throw newRxError('SQL1', {
+                documentId,
+                attachmentId
+            });
+        }
+        return createBlobFromBase64(
+            getColumnFromResultRow(row, 'data', 2),
+            getColumnFromResultRow(row, 'type', 1)
+        );
     }
 
     async remove(): Promise<void> {
@@ -408,6 +502,19 @@ export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
                         }
                     }
                 );
+                if (this.schema.attachments) {
+                    await this.run(
+                        database,
+                        {
+                            query: `DROP TABLE IF EXISTS "${this.attachmentsTableName}"`,
+                            params: [],
+                            context: {
+                                method: 'remove attachments',
+                                data: this.attachmentsTableName
+                            }
+                        }
+                    );
+                }
                 return 'COMMIT';
             },
             {
@@ -473,10 +580,6 @@ export async function createSQLiteTrialStorageInstance<RxDocType>(
     const tableName = params.collectionName + '-' + params.schema.version;
 
 
-    if (params.schema.attachments) {
-        throw newRxError('SQL1');
-    }
-
     const internals: Partial<SQLiteInternals> = {};
     const useDatabaseName = getSQLiteTrialConnectionName(settings, params.databaseName);
     internals.databasePromise = getDatabaseConnection(
@@ -507,6 +610,28 @@ export async function createSQLiteTrialStorageInstance<RxDocType>(
                         }
                     }
                 );
+                if (params.schema.attachments) {
+                    await sqliteBasics.run(
+                        database,
+                        {
+                            query: `
+                            CREATE TABLE IF NOT EXISTS "${tableName}-attachments"(
+                                documentId TEXT NOT NULL,
+                                attachmentId TEXT NOT NULL,
+                                digest TEXT NOT NULL,
+                                type TEXT NOT NULL,
+                                data TEXT NOT NULL,
+                                PRIMARY KEY (documentId, attachmentId)
+                            );
+                            `,
+                            params: [],
+                            context: {
+                                method: 'createSQLiteStorageInstance create attachments table',
+                                data: params.databaseName
+                            }
+                        }
+                    );
+                }
                 return 'COMMIT';
             },
             {

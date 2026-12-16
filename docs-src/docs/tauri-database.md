@@ -206,7 +206,7 @@ const openTodos = await myDatabase.todos.find({
 
 ### Switch to the Premium SQLite Storage for Production
 
-The example above uses the core version of the SQLite RxStorage that ships with RxDB Core. It does not use indexes, has no [attachment support](./rx-attachment.md), and runs queries in memory.
+The example above uses the core version of the SQLite RxStorage that ships with RxDB Core. It does not use indexes and runs queries in memory. [Attachments](./rx-attachment.md) are supported.
 
 For production, use the SQLite RxStorage from [RxDB Premium <PremiumIcon />](/premium/). It [translates the query operators into SQL](./rx-storage-sqlite.md#query-operators) so that SQLite uses its indexes and only returns the matching rows. Only the import changes:
 

@@ -1339,9 +1339,9 @@ export const ERROR_MESSAGES = {
 
     // plugins/storage-sqlite-trial/
     SQL1: {
-        message: 'The trial version of the SQLite storage does not support attachments.',
-        cause: 'You tried to use attachments with the trial SQLite storage.',
-        fix: 'Upgrade to the full version.',
+        message: 'The attachment does not exist in the SQLite storage.',
+        cause: 'The attachment was requested with a digest that does not match the stored attachment, or it was never stored or was removed.',
+        fix: 'Request the attachment with the digest from the _attachments field of the current document state.',
         docs: 'https://rxdb.info/rx-storage-sqlite.html?console=errors&code=SQL1'
     },
 

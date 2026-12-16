@@ -28,7 +28,7 @@ The SQLite storage is a bit slower compared to other Node.js based storages like
 
 There are two versions of the SQLite storage available for RxDB:
 
-- The **core version** which comes directly shipped with RxDB Core as `getRxStorageSQLite()`. It contains an SQLite storage that works on devices that support SQLite, like React Native or Electron. It passes the full RxDB storage test-suite. It is not using indexes, has no [attachment support](./rx-attachment.md), and fetches the whole storage state to run queries in memory. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on each runtime.
+- The **core version** which comes directly shipped with RxDB Core as `getRxStorageSQLite()`. It contains an SQLite storage that works on devices that support SQLite, like React Native or Electron. It passes the full RxDB storage test-suite. It is not using indexes and fetches the whole storage state to run queries in memory. [Attachments](./rx-attachment.md) are supported and stored as base64 strings. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on each runtime.
 
 - The **[RxDB Premium <PremiumIcon />](/premium/) version** which contains the full production-ready SQLite storage. It contains a full load of performance optimizations and full query support. To use the SQLite storage you have to import `getRxStoragePremiumSQLite` from the [RxDB Premium <PremiumIcon />](/premium/) package and then add the correct `sqliteBasics` adapter depending on which sqlite module you want to use. This can then be used as storage when creating the [RxDatabase](./rx-database.md). In the following you can see some examples for some of the most common SQLite packages.
 
