@@ -13,6 +13,15 @@ import { processWalFile } from './upstream.ts';
 
 export type DriveTransaction = {
     etag: string;
+    /**
+     * The createdAtClientTime of the marker this transaction wrote.
+     * Carried so a refused commit clear can tell "the file still holds
+     * my marker" (a stale stored etag; safe to retry with the current
+     * etag) from "another writer replaced it" (a timeout steal or a
+     * second tab/device; the commit must fail instead of clearing a
+     * transaction this holder no longer owns).
+     */
+    createdAtClientTime: number;
 };
 export type TransactionFileContent = {
     createdAtClientTime: number;
@@ -66,7 +75,8 @@ export async function startTransactionTryOnce(
     }
 
     return {
-        etag: writeResult.etag
+        etag: writeResult.etag,
+        createdAtClientTime: newTxContent.createdAtClientTime
     };
 }
 
@@ -218,12 +228,39 @@ export async function commitTransaction(
     }
 
     const transaction: DriveTransaction = transactionInput as any;
-    const writeResult = await fillFileIfEtagMatches<TransactionFileContent>(
+    let etag = transaction.etag;
+    let writeResult = await fillFileIfEtagMatches<TransactionFileContent>(
         googleDriveOptions,
         init.transactionFile.fileId,
-        transaction.etag,
+        etag,
         undefined
     );
+    /**
+     * A refused clear (non-200, e.g. 412) has two shapes. If the file
+     * still holds this transaction's own marker, the stored etag was
+     * stale (a lagging post-write read at acquire) and nobody else owns
+     * the transaction, so retry the clear with the file's current etag.
+     * If the marker is gone or another writer's, a timeout steal or a
+     * second writer owns the file now: fail as before instead of
+     * clearing their transaction. Bounded retries cover successive
+     * lagging reads; each retry re-checks the marker before clearing.
+     */
+    for (let attempt = 0; attempt < 3 && writeResult.status !== 200; attempt++) {
+        const current = await readJsonFileContent<TransactionFileContent>(
+            googleDriveOptions,
+            init.transactionFile.fileId
+        );
+        if (current.content?.createdAtClientTime !== transaction.createdAtClientTime) {
+            break;
+        }
+        etag = current.etag;
+        writeResult = await fillFileIfEtagMatches<TransactionFileContent>(
+            googleDriveOptions,
+            init.transactionFile.fileId,
+            etag,
+            undefined
+        );
+    }
     if (writeResult.status !== 200) {
         throw newRxError('GDR11', {
             args: {
