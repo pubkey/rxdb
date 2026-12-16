@@ -4,8 +4,6 @@ import { triggerTrackingEvent } from './trigger-event';
 import { IframeFormModal } from './modal';
 import { Button } from './button';
 import { IconChevronsRight } from './icons/chevrons-right';
-import { IconCheck } from './icons/check';
-import { IconClose } from './icons/close';
 
 export type PricingTierId = 'free' | 'pro' | 'pro-plus' | 'corporate';
 export type PricingTier = {
@@ -110,21 +108,6 @@ export const PRICING_TIERS: PricingTier[] = [
     },
 ];
 
-/**
- * The rows of the 'table' layout of the pricing tiers.
- * true and false render as icons, a string renders as text.
- */
-const PRICING_TABLE_ROWS: { label: React.ReactNode; values: Record<PricingTierId, boolean | string>; }[] = [
-    { label: 'RxDB core, replication & realtime sync', values: { 'free': true, 'pro': true, 'pro-plus': true, 'corporate': true } },
-    { label: <a href="/rx-collection.html#faq" target="_blank">Open collections in parallel</a>, values: { 'free': String(NON_PREMIUM_COLLECTION_LIMIT), 'pro': 'Unlimited', 'pro-plus': 'Unlimited', 'corporate': 'Unlimited' } },
-    { label: 'Storages: OPFS, IndexedDB, SQLite, Filesystem', values: { 'free': false, 'pro': true, 'pro-plus': true, 'corporate': true } },
-    { label: 'WebCrypto Encryption & Fulltext Search', values: { 'free': false, 'pro': true, 'pro-plus': true, 'corporate': true } },
-    { label: 'Worker, SharedWorker, Sharding, Memory-Mapped', values: { 'free': false, 'pro': false, 'pro-plus': true, 'corporate': true } },
-    { label: 'Query Optimizer, Logger, RxServer adapters', values: { 'free': false, 'pro': false, 'pro-plus': true, 'corporate': true } },
-    { label: 'Consulting sessions & private support channel', values: { 'free': false, 'pro': false, 'pro-plus': false, 'corporate': true } },
-    { label: 'Source code access & priority bug fixes', values: { 'free': false, 'pro': false, 'pro-plus': false, 'corporate': true } },
-];
-
 const FORM_OPEN_EVENTS: Record<PricingTierId, string | undefined> = {
     'free': undefined,
     'pro': 'pro_form_open',
@@ -152,26 +135,8 @@ export function PricingTiers(props: {
      */
     tiers?: (PricingTierId | PricingTierOverride)[];
     className?: string;
-    /**
-     * (optional) Hides the feature lists behind a toggle on small screens,
-     * so that the prices of several tiers fit on one screen.
-     * [default=false]
-     */
-    collapsibleFeatures?: boolean;
-    /**
-     * (optional) How the tiers are shown.
-     * 'price-first' puts a larger price directly below the tier name,
-     * 'table' renders one comparison table with the prices in its head.
-     * [default='cards']
-     */
-    layout?: 'cards' | 'price-first' | 'table';
-    /**
-     * (optional) Content of the empty top left cell of the 'table' layout.
-     */
-    tableIntro?: React.ReactNode;
 }) {
     const [openDialog, setOpenDialog] = useState<PricingTierId | undefined>(undefined);
-    const [openFeatures, setOpenFeatures] = useState<PricingTierId[]>([]);
     const tiers: PricingTier[] = props.tiers
         ? props.tiers.flatMap(entry => {
             const override: PricingTierOverride = typeof entry === 'string' ? { id: entry } : entry;
@@ -194,54 +159,10 @@ export function PricingTiers(props: {
     };
     const close = () => setOpenDialog(undefined);
 
-    const cta = (tier: PricingTier, label: React.ReactNode, withIcon: boolean) => tier.href
-        ? <Button href={tier.href} style={{ width: '100%', whiteSpace: 'nowrap' }} icon={withIcon ? <IconChevronsRight /> : undefined}>{label}</Button>
-        : <Button primary={tier.recommended} onClick={(e) => {
-            e.preventDefault();
-            openTier(tier.id);
-        }} style={{ width: '100%', whiteSpace: 'nowrap' }} icon={withIcon ? <IconChevronsRight /> : undefined}>{label}</Button>;
-    const dialogs = <>
-        <CorporateFormDialog open={openDialog === 'corporate'} onClose={close} />
-        <ProFormDialog open={openDialog === 'pro'} onClose={close} />
-        <ProPlusFormDialog open={openDialog === 'pro-plus'} onClose={close} />
-    </>;
-
-    if (props.layout === 'table') {
-        return <div className={'rxui-pricing-table' + (props.className ? ' ' + props.className : '')}>
-            <div className="pricing-table-grid">
-                <div className="pricing-table-intro">{props.tableIntro}</div>
-                {tiers.map(tier => (
-                    <div key={tier.id} className={'pricing-table-head' + (tier.recommended ? ' recommended' : '')}>
-                        {tier.recommended ? <div className="badge-recommended">RECOMMENDED</div> : null}
-                        <h3>{tier.name}</h3>
-                        <div className="tier-price">${tier.price}<span>/ {tier.per}</span></div>
-                        <div className="tier-price-sub">{tier.priceSub}</div>
-                        <div className="tier-cta">
-                            <span className="cta-long">{cta(tier, tier.cta, false)}</span>
-                            <span className="cta-short">{cta(tier, 'Select', false)}</span>
-                        </div>
-                    </div>
-                ))}
-                {PRICING_TABLE_ROWS.map((row, i) => <React.Fragment key={i}>
-                    <div className="pricing-table-label">{row.label}</div>
-                    {tiers.map(tier => {
-                        const value = row.values[tier.id];
-                        return <div key={tier.id} className={'pricing-table-cell' + (tier.recommended ? ' recommended' : '')}>
-                            {value === true ? <IconCheck color="#ED168F" style={{ width: 18, height: 13 }} /> : null}
-                            {value === false ? <IconClose className="not-included" /> : null}
-                            {typeof value === 'string' ? value : null}
-                        </div>;
-                    })}
-                </React.Fragment>)}
-            </div>
-            {dialogs}
-        </div>;
-    }
-
-    return <div className={'rxui-pricing-tiers' + (props.layout === 'price-first' ? ' price-first' : '') + (tiers.length === 3 ? ' tiers-3' : '') + (props.collapsibleFeatures ? ' features-collapsible' : '') + (props.className ? ' ' + props.className : '')}>
+    return <div className={'rxui-pricing-tiers' + (props.className ? ' ' + props.className : '')}>
         <div className="pricing-tiers">
             {tiers.map(tier => (
-                <div key={tier.id} className={'pricing-tier' + (tier.recommended ? ' pro-tier' : '') + (openFeatures.includes(tier.id) ? ' features-open' : '')}>
+                <div key={tier.id} id={'tier-' + tier.id} className={'pricing-tier' + (tier.recommended ? ' pro-tier' : '')}>
                     {tier.recommended ? <div className="badge-recommended">RECOMMENDED</div> : null}
                     <h3>{tier.name}</h3>
                     <p className="tier-desc">{tier.description}</p>
@@ -249,13 +170,15 @@ export function PricingTiers(props: {
                     <div className="tier-price">${tier.price}<span>/ {tier.per}</span></div>
                     <div className="tier-price-sub">{tier.priceSub}</div>
                     <div className="tier-cta">
-                        {cta(tier, tier.cta, true)}
+                        {
+                            tier.href
+                                ? <Button href={tier.href} style={{ width: '100%', whiteSpace: 'nowrap' }} icon={<IconChevronsRight />}>{tier.cta}</Button>
+                                : <Button primary={tier.recommended} onClick={(e) => {
+                                    e.preventDefault();
+                                    openTier(tier.id);
+                                }} style={{ width: '100%', whiteSpace: 'nowrap' }} icon={<IconChevronsRight />}>{tier.cta}</Button>
+                        }
                     </div>
-                    <button
-                        type="button"
-                        className="tier-features-toggle"
-                        onClick={() => setOpenFeatures(open => open.includes(tier.id) ? open.filter(id => id !== tier.id) : open.concat([tier.id]))}
-                    >{openFeatures.includes(tier.id) ? 'Hide features' : 'Show features'}</button>
                     <div className="tier-includes-title">INCLUDES</div>
                     <ul className="tier-features">
                         {tier.features.map((feature, i) => <li key={i}>{feature}</li>)}
@@ -264,7 +187,24 @@ export function PricingTiers(props: {
                 </div>
             ))}
         </div>
-        {dialogs}
+        <CorporateFormDialog open={openDialog === 'corporate'} onClose={close} />
+        <ProFormDialog open={openDialog === 'pro'} onClose={close} />
+        <ProPlusFormDialog open={openDialog === 'pro-plus'} onClose={close} />
+    </div>;
+}
+
+/**
+ * A compact grid with the name and the price of each tier.
+ * Each cell jumps to the card of its tier.
+ */
+export function PriceStrip() {
+    return <div className="rxui-price-strip">
+        {PRICING_TIERS.map(tier => (
+            <a key={tier.id} href={'#tier-' + tier.id} className={'price-strip-cell' + (tier.recommended ? ' recommended' : '')}>
+                <span className="price-strip-name">{tier.name}</span>
+                <span className="price-strip-price">${tier.price}<span>/ {tier.per}</span></span>
+            </a>
+        ))}
     </div>;
 }
 

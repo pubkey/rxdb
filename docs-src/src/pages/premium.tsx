@@ -5,12 +5,10 @@ import React, { useEffect } from 'react';
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import { NON_PREMIUM_COLLECTION_LIMIT, PRICE_CORPORATE_YEARLY, PRICE_PRO_MONTHLY, PRICE_PRO_PLUS_MONTHLY } from '../constants';
 import { triggerTrackingEvent } from '../components/trigger-event';
-import { PricingTiers } from '../components/pricing-tiers';
+import { PricingTiers, PriceStrip } from '../components/pricing-tiers';
 import { Faq, FaqItem } from '../components/faq';
 import { CheckedList } from '../components/checked-list';
-import { Button } from '../components/button';
 import { IconCheck } from '../components/icons/check';
-import { IconChevronsRight } from '../components/icons/chevrons-right';
 import { PartnerTrophy } from '../components/trophy';
 import { PERFORMANCE_BROWSER_DEXIE, PERFORMANCE_BROWSER_INDEXEDDB, PERFORMANCE_OPFS_WORKER } from '../components/performance-data';
 import { OFFER_RETURN_POLICY, offerShippingDetails } from '../components/offer-structured-data';
@@ -222,27 +220,21 @@ export default function Premium() {
                     {variant ? <>
                         <div className={'block first hero dark premium-hero-pricing variant-' + variant} id="pricing" style={heroStyle}>
                             <div className="content centered">
-                                <h1 style={{ textAlign: 'center' }}>
+                                {variant === 'l2' ? <div className="premium-hero-row">
+                                    <h1>RxDB for <b>Professionals</b></h1>
+                                    <p>{heroSub}</p>
+                                </div> : <h1 style={{ textAlign: 'center' }}>
                                     RxDB for <b>Professionals</b>
-                                </h1>
-                                {variant === 'a1' || variant === 'a2' ? <p className="premium-hero-sub">{heroSub}</p> : null}
-                                {variant === 'a5' ? <div className="premium-hero-checks">
+                                </h1>}
+                                {variant === 'l1' ? <p className="premium-hero-sub">{heroSub}</p> : null}
+                                {variant === 'l3' ? <div className="premium-hero-checks">
                                     <span><IconCheck style={checkStyle} />Faster <b>Storages</b></span>
                                     <span><IconCheck style={checkStyle} />Smaller <b>build size</b></span>
                                     <span><IconCheck style={checkStyle} />WebCrypto <b>Encryption</b></span>
                                     <span><IconCheck style={checkStyle} />Unlimited <b>developers</b></span>
                                 </div> : null}
-                                {variant === 'a1' || variant === 'a5' ? <PricingTiers collapsibleFeatures /> : null}
-                                {variant === 'a2' ? <PricingTiers collapsibleFeatures layout="price-first" /> : null}
-                                {variant === 'a3' ? <>
-                                    <div className="premium-free-banner">
-                                        <span className="free-banner-text"><b>Free</b> Open-source core with replication, under the Apache 2.0 License.</span>
-                                        <span className="free-banner-price">$0<span>/ forever</span></span>
-                                        <Button href="/quickstart.html" icon={<IconChevronsRight />} style={{ padding: '0 22px', whiteSpace: 'nowrap' }}>Get started</Button>
-                                    </div>
-                                    <PricingTiers collapsibleFeatures tiers={['pro', 'pro-plus', 'corporate']} />
-                                </> : null}
-                                {variant === 'a4' ? <PricingTiers layout="table" tableIntro={heroSub} /> : null}
+                                {variant === 'l2' ? null : <PriceStrip />}
+                                <PricingTiers className={variant === 'l2' ? 'swipe-mobile' : undefined} />
                             </div>
                         </div>
                         {mongoTrophy}
