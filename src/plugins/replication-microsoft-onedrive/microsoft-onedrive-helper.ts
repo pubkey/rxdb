@@ -17,6 +17,33 @@ export function getDriveBaseUrl(oneDriveState: OneDriveState): string {
     return `${endpoint}/${driveId}`;
 }
 
+/**
+ * A real OneDrive folder listing can lag behind a just-created folder or
+ * file for a few seconds, so the create-then-find sequences below retry
+ * the listing a bounded number of times before giving up. Without the
+ * retry the first sync fails on a falsy assert while the created entry
+ * exists.
+ */
+const CREATE_VISIBILITY_ATTEMPTS = 10;
+function createVisibilityWait(attempt: number) {
+    return new Promise<void>(resolve => setTimeout(resolve, Math.min(200 * attempt, 1000)));
+}
+async function findFolderWithRetries(
+    oneDriveState: OneDriveState,
+    parentId: string,
+    folderName: string
+): Promise<string | undefined> {
+    let found: string | undefined;
+    for (let attempt = 0; attempt < CREATE_VISIBILITY_ATTEMPTS; attempt++) {
+        found = await findFolder(oneDriveState, parentId, folderName);
+        if (found) {
+            return found;
+        }
+        await createVisibilityWait(attempt + 1);
+    }
+    return found;
+}
+
 export async function createFolder(
     oneDriveState: OneDriveState,
     parentId: string = 'root',
@@ -42,7 +69,7 @@ export async function createFolder(
     if (!response.ok) {
         if (response.status === 409) {
             // someone else created the same folder, return that one instead.
-            const found = await findFolder(oneDriveState, parentId, folderName);
+            const found = await findFolderWithRetries(oneDriveState, parentId, folderName);
             return ensureNotFalsy(found);
         }
 
@@ -52,15 +79,25 @@ export async function createFolder(
         });
     }
 
-    await response.json();
+    const createdData = await response.json();
 
-    const foundFolder = await findFolder(
+    /**
+     * Prefer the id from the listing over the creation-response, so that
+     * in case some other instance created the same folder, we use the
+     * oldest one always. The listing can lag behind the create, so it is
+     * retried; if it never surfaces the folder, the id from our own
+     * creation response is the fallback.
+     */
+    const foundFolder = await findFolderWithRetries(
         oneDriveState,
         parentId,
         folderName
     );
+    if (foundFolder) {
+        return foundFolder;
+    }
 
-    return ensureNotFalsy(foundFolder);
+    return ensureNotFalsy(createdData?.id);
 }
 
 
@@ -140,18 +177,33 @@ export async function createEmptyFile(
         });
     }
 
+    let createdItem: OneDriveItem | undefined;
+    try {
+        createdItem = await response.clone().json();
+    } catch {
+        createdItem = undefined;
+    }
+
     // To make idempotent, we always search for the file after creation
     // and take the oldest one in case there are duplicates.
     // This ensures that when two instances concurrently create the same filename,
     // they both converge on the same file afterwards.
-    const items = await listFilesInFolder(oneDriveState, parentId);
-    const matchingFiles = items.filter(i => i.name === fileName);
-    const file = ensureNotFalsy(
-        matchingFiles.sort((a, b) =>
+    // The listing can lag behind the create, so it is retried; the item
+    // from our own creation response is the fallback when the listing
+    // never surfaces the file.
+    let file: OneDriveItem | undefined;
+    for (let attempt = 0; attempt < CREATE_VISIBILITY_ATTEMPTS && !file; attempt++) {
+        const items = await listFilesInFolder(oneDriveState, parentId);
+        const matchingFiles = items.filter(i => i.name === fileName);
+        file = matchingFiles.sort((a, b) =>
             (a.createdDateTime ? new Date(a.createdDateTime).getTime() : 0) -
             (b.createdDateTime ? new Date(b.createdDateTime).getTime() : 0)
-        )[0]
-    );
+        )[0];
+        if (!file) {
+            await createVisibilityWait(attempt + 1);
+        }
+    }
+    file = ensureNotFalsy(file ?? (createdItem?.id ? createdItem : undefined));
 
     return {
         status: response.status,
