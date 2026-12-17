@@ -495,14 +495,10 @@ describe('replication-supabase.test.ts', function () {
      */
     runReplicationBaseTestSuite({
         /**
-         * The humans table stores the primary key as text without a length limit,
-         * and PostgREST converts a JSON number into the text columns,
-         * so a field of the wrong type and a primary key that is too long are accepted.
+         * PostgREST converts a JSON number into the text columns,
+         * so a field of the wrong type is accepted.
          */
-        skipEndpointChecks: [
-            'push-reject-wrong-type',
-            'push-reject-long-primary-key'
-        ],
+        skipEndpointChecks: ['push-reject-wrong-type'],
         startReplication(collection) {
             const replicationState = replicateSupabase({
                 tableName,
