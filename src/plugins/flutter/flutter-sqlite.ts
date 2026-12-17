@@ -21,7 +21,7 @@ const HANDLE_OBJECTS = new Map<number, FlutterSQLiteDatabaseHandle>();
 /**
  * SQLiteBasics that run the SQL queries in Dart
  * with the sqlite3 package.
- * Works with the SQLite trial storage and the premium SQLite storage.
+ * Works with the core SQLite storage and the premium SQLite storage.
  */
 export function getSQLiteBasicsFlutter(): SQLiteBasics<FlutterSQLiteDatabaseHandle> {
     return {

@@ -141,12 +141,14 @@ export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
                 console.warn(
                     [
                         '-------------- RxDB SQLite Storage ---------------------------------------',
-                        'You are using the SQLite RxStorage of the RxDB core: https://rxdb.info/rx-storage-sqlite.html?console=sqlite',
+                        'You are using the free SQLite RxStorage of the RxDB core https://rxdb.info/rx-storage-sqlite.html?console=sqlite ',
                         'It has no indexes and runs queries in memory.',
-                        'The getRxStoragePremiumSQLite() storage of RxDB Premium is faster. Pricing and license: https://rxdb.info/premium/?console=sqlite',
+                        'While this is a great option, we want to let you know that there is a faster SQLite storage available in our premium plugins: getRxStoragePremiumSQLite().',
+                        'For professional users and production environments, we highly recommend considering it to enhance performance and reliability.',
+                        ' https://rxdb.info/premium/?console=sqlite ',
                         'Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html?console=sqlite-runtimes',
-                        'If you already have premium access, import the SQLite storage from rxdb-premium/plugins/storage-sqlite',
-                        'and disable this message by calling setPremiumFlag() from rxdb-premium/plugins/shared.',
+                        'If you already purchased premium access, import the SQLite storage from rxdb-premium/plugins/storage-sqlite',
+                        'and disable this log by calling the setPremiumFlag() function from rxdb-premium/plugins/shared.',
                         '----------------------------------------------------------------------------'
                     ].join('\n')
                 );

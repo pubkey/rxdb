@@ -112,7 +112,7 @@ export type CreateRxDatabaseFunctionType = (
     helpers: {
         /**
          * The storage given to startRxDBFlutterBridge() or,
-         * if none was given, the SQLite trial storage.
+         * if none was given, the SQLite storage of the RxDB core.
          * Both store the data via the Dart sqlite3 package.
          */
         storage: RxStorage<any, any>;
@@ -122,7 +122,7 @@ export type CreateRxDatabaseFunctionType = (
 export type FlutterBridgeOptions = {
     /**
      * The RxStorage that the default database creator uses.
-     * Defaults to the SQLite trial storage. To use the RxDB Premium
+     * Defaults to the SQLite storage of the RxDB core. To use the RxDB Premium
      * SQLite storage, pass getRxStorageSQLite({ sqliteBasics: getSQLiteBasicsFlutter() })
      * from 'rxdb-premium/plugins/storage-sqlite'.
      * All other database options are still set from the Dart side.

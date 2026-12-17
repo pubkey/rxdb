@@ -2826,7 +2826,7 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
              * has to workaround any problems with that.
              */
             it('should be able to insert and fetch many documents', async () => {
-                if (isDeno || config.storage.name === 'sqlite-trial') {
+                if (isDeno) {
                     // DenoKV is too slow and would timeout on this test
                     return;
                 }
@@ -3143,7 +3143,7 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
                     emittedLwtsByBulk.push(eventBulk.events.map(event => event.documentData._meta.lwt));
                 });
                 const startLwt = now();
-                const docAmount = config.storage.name === 'sqlite-trial' ? 400 : 4100;
+                const docAmount = 4100;
                 const writeRows: BulkWriteRow<{ key: string; }>[] = new Array(docAmount).fill(0).map((_v, i) => ({
                     document: {
                         key: 'doc' + (i + '').padStart(5, '0'),
