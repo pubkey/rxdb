@@ -205,7 +205,7 @@ This last snippet is the reason RxDB and SQLite work so well together in Electro
 
 ## Production: the Premium SQLite storage
 
-The core storage passes the full RxDB test suite but skips indexes and runs queries in memory. For more speed, switch to the [Premium SQLite RxStorage](../rx-storage-sqlite.md), which uses real SQLite indexes and runs the queries inside SQLite with its JSON functions. The switch is a two-line change:
+The core storage passes the full RxDB test suite. For more speed, switch to the [Premium SQLite RxStorage](../rx-storage-sqlite.md), which is faster in every operation of the [measurement](../rx-storage-sqlite.md#core-version-vs-premium-version). The switch is a two-line change:
 
 ```ts
 import {

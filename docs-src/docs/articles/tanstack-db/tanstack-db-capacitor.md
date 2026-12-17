@@ -22,7 +22,7 @@ For production hybrid apps the recommended option is the [SQLite RxStorage](../.
 
 Two versions of the SQLite storage exist:
 
-- **Core version**: ships free with RxDB core as `getRxStorageSQLite`. It passes the full storage test suite but uses no indexes and runs queries in memory.
+- **Core version**: ships free with RxDB core as `getRxStorageSQLite`. It passes the full storage test suite. The premium version is faster.
 - **[RxDB Premium <PremiumIcon />](/premium/) version**: the production-ready `getRxStoragePremiumSQLite` with full query support and performance optimizations.
 
 While testing and prototyping you can also use the free [localStorage-based storage](../../rx-storage-localstorage.md) inside the webview and switch to SQLite later. Switching storages is a configuration change, not a rewrite. Your TanStack DB code does not change at all.
@@ -189,7 +189,7 @@ Yes, but only for prototyping. Webview storages work inside Capacitor, and the O
 
 <FaqItem question="Is the RxDB SQLite storage for Capacitor free?">
 
-No, not the full version. The production SQLite storage is part of the **[RxDB Premium <PremiumIcon />](/premium/)** plugins. A free version (`getRxStorageSQLite`) ships with RxDB core without indexes, and the free localStorage-based storage works for testing inside the webview.
+No, not the full version. The production SQLite storage is part of the **[RxDB Premium <PremiumIcon />](/premium/)** plugins. A free version (`getRxStorageSQLite`) ships with RxDB core, and the free localStorage-based storage works for testing inside the webview.
 
 </FaqItem>
 

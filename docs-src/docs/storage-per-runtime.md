@@ -29,11 +29,10 @@ The [Memory storage](./rx-storage-memory.md) is free on every runtime, but it do
 
 The [SQLite RxStorage](./rx-storage-sqlite.md) of the free core runs on every runtime that has SQLite. It is exported as `getRxStorageSQLite()`. The older name `getRxStorageSQLiteTrial()` is deprecated and returns the same storage. It has these properties:
 
-- It has no indexes. [Attachments](./rx-attachment.md) are supported and stored as base64 strings.
-- It runs queries in memory, which means it fetches the whole storage state to run a query.
+- [Attachments](./rx-attachment.md) are supported and stored as base64 strings.
 - It prints one message to the console on the first write that points to the premium storage.
 
-The SQLite storage of [RxDB Premium <PremiumIcon />](/premium/) is named `getRxStoragePremiumSQLite()` and is faster. It runs the queries inside SQLite and uses indexes.
+The SQLite storage of [RxDB Premium <PremiumIcon />](/premium/) is named `getRxStoragePremiumSQLite()` and is faster, see the [measurement](./rx-storage-sqlite.md#core-version-vs-premium-version).
 
 ## Where a Premium Storage Is Faster
 

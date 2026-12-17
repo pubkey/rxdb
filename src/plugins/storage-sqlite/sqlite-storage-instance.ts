@@ -142,7 +142,6 @@ export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
                     [
                         '-------------- RxDB SQLite Storage ---------------------------------------',
                         'You are using the free SQLite RxStorage of the RxDB core https://rxdb.info/rx-storage-sqlite.html?console=sqlite ',
-                        'It has no indexes and runs queries in memory.',
                         'While this is a great option, we want to let you know that there is a faster SQLite storage available in our premium plugins: getRxStoragePremiumSQLite().',
                         'On node:sqlite it is 130x faster for serial inserts, 266x faster for serial reads by id and 22x faster for counts, and 1.4x to 4.5x faster for queries and bulk operations.',
                         'Measurement: https://rxdb.info/rx-storage-sqlite.html?console=sqlite-speed#core-version-vs-premium-version',

@@ -163,7 +163,7 @@ const replicationState = replicateSupabase({
 
 The page [Storage per Runtime](../storage-per-runtime.md) lists what is free and what is premium on Expo and the other runtimes.
 
-The core storage has no indexes and runs queries in memory. For a faster Expo app there are two storages in the [Premium Plugins](/premium/):
+For a faster Expo app there are two storages in the [Premium Plugins](/premium/):
 
 - **[SQLite RxStorage](../rx-storage-sqlite.md)**: Runs on `expo-sqlite`, uses SQLite indexes, and translates queries to SQL. You only change the import from `rxdb/plugins/storage-sqlite` to `rxdb-premium/plugins/storage-sqlite`.
 - **[Expo Filesystem RxStorage](../rx-storage-filesystem-expo.md)**: Stores the documents in plain files through `expo-file-system` and runs the query engine in JavaScript. It requires Expo SDK 54 or newer.

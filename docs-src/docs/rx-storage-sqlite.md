@@ -26,7 +26,7 @@ The SQLite storage is a bit slower compared to other Node.js based storages like
 
 ### Core Version vs Premium Version
 
-The core version has no indexes and fetches the whole table to run a query or a write, so it gets slower the more documents a collection holds. The [RxDB Premium <PremiumIcon />](/premium/) version uses indexes and runs the queries in SQLite. The following measurement runs `runPerformanceTests()` of the RxDB repository against both storages on the same machine with `node:sqlite` (Node.js 22.23.5, 4 vCPUs, 40 runs, mean of two executions, December 17, 2026, 4 collections with 3000 documents each).
+The [RxDB Premium <PremiumIcon />](/premium/) version is faster than the core version in every operation. The following measurement runs `runPerformanceTests()` of the RxDB repository against both storages on the same machine with `node:sqlite` (Node.js 22.23.5, 4 vCPUs, 40 runs, mean of two executions, December 17, 2026, 4 collections with 3000 documents each).
 
 <PerformanceChart title="SQLite Core vs SQLite Premium" data={PERFORMANCE_DATA_SQLITE_CORE_VS_PREMIUM} metrics={PERFORMANCE_METRICS} />
 
@@ -47,7 +47,7 @@ Both storages ran on the same `node:sqlite` module, so the differences come from
 
 There are two versions of the SQLite storage available for RxDB:
 
-- The **core version** which comes directly shipped with RxDB Core as `getRxStorageSQLite()`. It contains an SQLite storage that works on devices that support SQLite, like React Native or Electron. It passes the full RxDB storage test-suite. It is not using indexes and fetches the whole storage state to run queries in memory. [Attachments](./rx-attachment.md) are supported and stored as base64 strings. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on each runtime.
+- The **core version** which comes directly shipped with RxDB Core as `getRxStorageSQLite()`. It contains an SQLite storage that works on devices that support SQLite, like React Native or Electron. It passes the full RxDB storage test-suite. [Attachments](./rx-attachment.md) are supported and stored as base64 strings. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on each runtime.
 
 - The **[RxDB Premium <PremiumIcon />](/premium/) version** which contains the full production-ready SQLite storage. It contains a full load of performance optimizations and full query support. To use the SQLite storage you have to import `getRxStoragePremiumSQLite` from the [RxDB Premium <PremiumIcon />](/premium/) package and then add the correct `sqliteBasics` adapter depending on which sqlite module you want to use. This can then be used as storage when creating the [RxDatabase](./rx-database.md). In the following you can see some examples for some of the most common SQLite packages.
 
@@ -442,8 +442,6 @@ const result = await myDatabase.todos.find({
 Keep in mind that a query with an operator that is run in memory has to read and parse each pre-filtered row. On big collections, combine it with an indexed field like in the example above, so that SQLite returns as few rows as possible. A search field that runs a `$regex` query on each keystroke without any other filter reads the whole table each time.
 
 Also notice that `count()` cannot run in SQL when the selector contains an operator that is run in memory. The storage then counts the rows in memory and reports a slow count, which throws the error [`QU14`](./errors.md#QU14) unless you set [`allowSlowCount`](./rx-query.md#allowslowcount) when creating the database.
-
-The core version of the SQLite storage does not translate any operator to SQL. It always fetches all documents and runs the query in memory.
 
 ## Known Problems of SQLite in JavaScript apps
 

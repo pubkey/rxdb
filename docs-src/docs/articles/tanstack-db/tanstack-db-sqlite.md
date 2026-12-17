@@ -24,7 +24,7 @@ TanStack DB keeps its collections in memory. When you combine it with the RxDB c
 
 The SQLite storage exists in two versions:
 
-- **Core version**: Shipped for free with the RxDB core package. Import `getRxStorageSQLite` from `rxdb/plugins/storage-sqlite`. It passes the full RxDB storage test suite, but it does not use indexes and fetches the whole storage state to run queries in memory. The premium version `getRxStoragePremiumSQLite()` is faster.
+- **Core version**: Shipped for free with the RxDB core package. Import `getRxStorageSQLite` from `rxdb/plugins/storage-sqlite`. It passes the full RxDB storage test suite. The premium version `getRxStoragePremiumSQLite()` is faster.
 - **[RxDB Premium <PremiumIcon />](/premium/) version**: The production-ready storage. Import `getRxStoragePremiumSQLite` from `rxdb-premium/plugins/storage-sqlite`. It has full query support with indexes and a load of performance optimizations.
 
 Both versions share the same API. Moving from the core to the premium storage is an import change, not a rewrite, so you can build your whole TanStack DB integration on the core version first.
@@ -222,7 +222,7 @@ The RxDB SQLite storage covers a different scope. It puts a full database under 
 
 <FaqItem question="Is there a free SQLite storage for TanStack DB with RxDB?">
 
-Yes. The core version of the **[SQLite RxStorage](../../rx-storage-sqlite.md)** ships with the free RxDB core package as `getRxStorageSQLite`. It does not use indexes. The faster version with indexes and full query support is part of [RxDB Premium <PremiumIcon />](/premium/).
+Yes. The core version of the **[SQLite RxStorage](../../rx-storage-sqlite.md)** ships with the free RxDB core package as `getRxStorageSQLite`. The faster version is part of [RxDB Premium <PremiumIcon />](/premium/).
 
 </FaqItem>
 

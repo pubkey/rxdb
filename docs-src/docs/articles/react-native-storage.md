@@ -160,7 +160,7 @@ function TodoList() {
 }
 ```
 
-The SQLite storage in this sample is part of the open source RxDB core. It uses no indexes and runs queries in memory. For a faster storage use the [SQLite storage](../rx-storage-sqlite.md) or the [Expo Filesystem storage](../rx-storage-filesystem-expo.md) from [RxDB Premium <PremiumIcon />](/premium/). The [React Native database](../react-native-database.md) page has the setup for both, and the guide on [how to build an offline-first React Native app](./offline-first-react-native-app.md) adds the sync.
+The SQLite storage in this sample is part of the open source RxDB core. For a faster storage use the [SQLite storage](../rx-storage-sqlite.md) or the [Expo Filesystem storage](../rx-storage-filesystem-expo.md) from [RxDB Premium <PremiumIcon />](/premium/). The [React Native database](../react-native-database.md) page has the setup for both, and the guide on [how to build an offline-first React Native app](./offline-first-react-native-app.md) adds the sync.
 
 ## Which Storage to Use
 
@@ -176,7 +176,7 @@ Many apps combine them: the token in SecureStore, the settings in MMKV, and the 
 
 - **You only store settings.** A key-value store is enough.
 - **You want to write SQL with joins.** Use SQLite directly.
-- **You need indexes in a free storage.** The free core SQLite storage uses no indexes and runs queries in memory.
+- **You need the fastest storage.** The premium storages are faster than the free core SQLite storage, see the [measurement](../rx-storage-sqlite.md#core-version-vs-premium-version).
 
 ## FAQ
 

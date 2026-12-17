@@ -269,7 +269,7 @@ RxCollectionCreator(
 
 Keep these points in mind before you build on RxDB in Flutter:
 
-- **Core storage by default**: The package uses the free core SQLite storage. It does not use indexes and does not support attachments. For a faster storage, switch to the premium storage as shown [below](#switching-to-the-rxdb-premium-sqlite-storage).
+- **Core storage by default**: The package uses the free core SQLite storage. For a faster storage, switch to the premium storage as shown [below](#switching-to-the-rxdb-premium-sqlite-storage).
 - **Two runtimes**: Each call crosses from Dart to JavaScript and back, and the documents are serialized to JSON on the way. Reading thousands of documents at once is slower than in a pure JavaScript app or with a database that is written for Dart. Use `limit` and observe only the data that is on screen.
 - **No Flutter Web**: The package uses the native sqlite3 library and QuickJS through FFI. In a browser, use RxDB directly with the [IndexedDB storage](../rx-storage-indexeddb.md).
 - **Plugins need a custom bundle**: The prebuilt bundle contains the RxDB core with local documents, migration, JSON import and export, and the update plugin. Other plugins like [encryption](../encryption.md) require you to build your own bundle, see [adding plugins to the bundle](#adding-plugins-to-the-bundle).

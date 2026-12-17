@@ -30,7 +30,7 @@ React Native does not ship a database engine, so RxDB brings its own storage lay
 
 The [SQLite RxStorage](../../rx-storage-sqlite.md) works on all mobile platforms and uses the SQLite engine that Android and iOS already ship. There are two versions:
 
-- The **core version** ships directly with RxDB Core as `getRxStorageSQLite()`. It passes the full storage test suite, but it does not use indexes and fetches the whole storage state to run queries in memory.
+- The **core version** ships directly with RxDB Core as `getRxStorageSQLite()`. It passes the full storage test suite. The premium version `getRxStoragePremiumSQLite()` is faster.
 - The **[RxDB Premium <PremiumIcon />](/premium/)** version `getRxStoragePremiumSQLite()` is the production-ready storage with full query support and performance optimizations.
 
 Both versions connect to the concrete SQLite library through a so called `sqliteBasics` adapter:

@@ -206,7 +206,7 @@ const openTodos = await myDatabase.todos.find({
 
 ### Switch to the Premium SQLite Storage for Production
 
-The example above uses the core version of the SQLite RxStorage that ships with RxDB Core. It does not use indexes and runs queries in memory. [Attachments](./rx-attachment.md) are supported.
+The example above uses the core version of the SQLite RxStorage that ships with RxDB Core. [Attachments](./rx-attachment.md) are supported.
 
 For production, use the SQLite RxStorage from [RxDB Premium <PremiumIcon />](/premium/). It [translates the query operators into SQL](./rx-storage-sqlite.md#query-operators) so that SQLite uses its indexes and only returns the matching rows. Only the import changes:
 
@@ -262,7 +262,7 @@ The full handlers are explained in the [HTTP replication tutorial](./replication
 - **RxDB runs in the webview, not in Rust**: RxDB is a JavaScript library. There is no Rust API. When a Rust command needs data from the database, pass that data as an argument when you invoke the command.
 - **Do not write to the RxDB tables from Rust**: RxDB emits its change events in JavaScript. A row that is changed directly in the SQLite file is not noticed by RxDB, so reactive queries and the replication do not see it.
 - **Each storage call crosses the IPC**: With the SQLite RxStorage every read and write is sent from the webview to the Rust core and the result comes back as JSON. Prefer [bulk operations](./rx-collection.md#bulkinsert) like `bulkInsert()` over many single writes.
-- **The core storage uses no indexes**: It runs queries in memory. The premium storage is faster.
+- **The premium storage is faster**: See the [measurement](./rx-storage-sqlite.md#core-version-vs-premium-version) of the core and the premium SQLite storage.
 
 ## FAQ
 
@@ -294,7 +294,7 @@ No. **[RxDB](./rx-database.md)** is a JavaScript library and runs in the webview
 </FaqItem>
 <FaqItem question="Is the Tauri SQLite storage of RxDB free?">
 
-Yes. The core version of the [SQLite RxStorage](./rx-storage-sqlite.md) is part of the open source **[RxDB](./rx-database.md)** Core and includes `getSQLiteBasicsTauri()`. It does not use indexes. The faster version is part of [RxDB Premium <PremiumIcon />](/premium/).
+Yes. The core version of the [SQLite RxStorage](./rx-storage-sqlite.md) is part of the open source **[RxDB](./rx-database.md)** Core and includes `getSQLiteBasicsTauri()`. The faster version is part of [RxDB Premium <PremiumIcon />](/premium/).
 
 </FaqItem>
 <FaqItem question="Does a Tauri app with RxDB work offline?">

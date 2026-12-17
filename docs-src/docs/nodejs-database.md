@@ -71,7 +71,7 @@ const myRxDatabase = await createRxDatabase({
 });
 ```
 
-When you do not want to set up a FoundationDB cluster, there is also the free [SQLite storage](./rx-storage-sqlite.md) which ships with RxDB Core. It uses the `node:sqlite` module that is built into Node.js. The core storage does not use indexes and runs queries in memory. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on Node.js and the other runtimes.
+When you do not want to set up a FoundationDB cluster, there is also the free [SQLite storage](./rx-storage-sqlite.md) which ships with RxDB Core. It uses the `node:sqlite` module that is built into Node.js. The premium SQLite storage is faster. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on Node.js and the other runtimes.
 
 ```ts
 import { createRxDatabase } from 'rxdb';
