@@ -76,7 +76,7 @@
     "@capacitor/cli": "8.6.3",
     "@types/express": "5.0.6",
     "@types/mocha": "10.0.10",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "async-test-util": "2.5.0",
     "browser-sync": "3.0.4",
     "concurrently": "10.1.0",
