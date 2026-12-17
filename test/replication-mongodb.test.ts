@@ -651,8 +651,10 @@ describe('replication-mongodb.test.ts', function () {
          * A deleted document is removed from the MongoDB collection,
          * so an insert of a document that was deleted before
          * cannot be detected as conflict.
+         * The MongoDB test collection has no $jsonSchema validator,
+         * so a document with a field that is not in the schema is accepted.
          */
-        skipEndpointChecks: ['push-conflict-deleted-insert'],
+        skipEndpointChecks: ['push-conflict-deleted-insert', 'push-reject-unknown-field'],
         startReplication(collection) {
             const replicationState = replicateMongoDB({
                 mongodb: {

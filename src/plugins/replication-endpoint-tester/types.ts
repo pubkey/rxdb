@@ -29,7 +29,8 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
     };
     /**
      * The schema of the collection that is replicated with the endpoint.
-     * The tester reads the primary key from it.
+     * The tester reads the primary key from it and validates
+     * all pushed and pulled documents against it.
      */
     schema: RxJsonSchema<RxDocType>;
     /**

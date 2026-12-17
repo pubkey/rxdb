@@ -110,6 +110,11 @@ describe('replication-couchdb.test.ts', () => {
      */
     let baseServer: { dbName: string; url: string; close: () => Promise<void>; };
     runReplicationBaseTestSuite({
+        /**
+         * The CouchDB test server has no validate_doc_update function,
+         * so a document with a field that is not in the schema is accepted.
+         */
+        skipEndpointChecks: ['push-reject-unknown-field'],
         startReplication(collection) {
             const replicationState = replicateCouchDB({
                 replicationIdentifier: randomToken(10),

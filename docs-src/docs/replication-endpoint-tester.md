@@ -123,7 +123,7 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
 });
 ```
 
-The document type and the checkpoint type must be given as generics. TypeScript then ensures that `createDocument`, `modifyDocument` and the handlers all work with the documents and the checkpoints of your replication. `schema` is the [RxJsonSchema](./rx-schema.md) of the collection that you replicate. The tester reads the primary key from it.
+The document type and the checkpoint type must be given as generics. TypeScript then ensures that `createDocument`, `modifyDocument` and the handlers all work with the documents and the checkpoints of your replication. `schema` is the [RxJsonSchema](./rx-schema.md) of the collection that you replicate. The tester reads the primary key from it and validates all documents against it with the [ajv validator](./schema-validation.md): the documents of `createDocument` and `modifyDocument`, the pulled documents, the documents of the pull stream and the conflicts that the push handler returns.
 
 ### Read the report
 
@@ -144,7 +144,7 @@ console.log(replicationEndpointTestReportToString(report));
 // >         are different, do NOT write and put the current server state
 // >         into the returned array.
 // >
-// > 32 passed, 1 failed, 0 warnings, 15 skipped
+// > 35 passed, 1 failed, 0 warnings, 15 skipped
 ```
 
 In a unit test you can assert on the report:
@@ -188,6 +188,18 @@ type ReplicationEndpointTestReport = {
 - **skipped**: The check needs a handler or an option that was not given, or it is listed in `skipChecks`. Without `pull.stream$` the stream checks are skipped, and without `attachments: true` the attachment checks are skipped. You can also test a pull-only or a push-only endpoint.
 
 ## Checks
+
+### Schema
+
+| Check | What the endpoint has to do |
+| --- | --- |
+| `test-documents-match-schema` | Nothing. This check ensures that `createDocument` and `modifyDocument` return documents that match the schema, so that the other checks push valid data. |
+| `push-reject-unknown-field` | Reject a pushed document that has a top-level field which is not defined in the schema. The push handler can throw or return a conflict. The check fails when the document is written. |
+| `documents-match-schema` | Return documents that match the schema from the pull handler, the pull stream and in the conflicts of the push handler. RxDB stores pulled documents in the local database, which rejects documents that do not match the schema. |
+
+`push-reject-unknown-field` pushes a document with a random field name like `rxdbEndpointTest4kd9xmqa`. When the server stores it, a single client with a wrong or outdated schema can write data that all other clients fail to store. The fix is a schema validation on the server, for example with [ajv](https://ajv.js.org/) and `additionalProperties: false`, a [`$jsonSchema` validator](https://www.mongodb.com/docs/manual/core/schema-validation/) in MongoDB, a `validate_doc_update` function in CouchDB or [security rules](https://firebase.google.com/docs/firestore/security/get-started) in Firestore.
+
+The `documents-match-schema` check runs after all other checks and reports the documents that did not match the schema during these checks. A wrong field then does not make each other check fail.
 
 ### Pull handler
 
@@ -274,7 +286,8 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
 const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
     /**
      * The RxJsonSchema of the replicated collection.
-     * The tester reads the primary key from it.
+     * The tester reads the primary key from it and validates
+     * all pushed and pulled documents against it.
      */
     schema: todoSchema,
     /**
@@ -351,7 +364,7 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
 });
 ```
 
-The `push-update-assumed-from-pull` check still ensures that the conflict detection of your endpoint works when the client sends such a field back in the `assumedMasterState`.
+Server-only fields must also be defined in the schema, because the local database of the client rejects documents with fields that are not in the schema. Otherwise the `documents-match-schema` check fails. The `push-update-assumed-from-pull` check still ensures that the conflict detection of your endpoint works when the client sends such a field back in the `assumedMasterState`.
 
 ## Testing a Replication Plugin
 
@@ -378,4 +391,5 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
 - It only finds problems that are visible through the handlers. It does not check authentication, permissions or the performance of the endpoint.
 - Other clients must not write to the endpoint while the tester runs, because some checks compare the results of two pulls.
 - The two concurrency checks send two requests at the same time. A race condition on the server does not show on each run. When these checks pass, the endpoint can still have a race condition with a smaller time window.
+- The `push-reject-unknown-field` check only tests a field that is not in the schema. Other schema rules like the type of a field or a `maxLength` are not tested on the server side.
 - The tester writes about 200 documents to the endpoint. With `attachments: true` one of them has an attachment with 1 MB of data.

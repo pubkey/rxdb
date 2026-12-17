@@ -262,6 +262,11 @@ describe('replication-nats.test.js', () => {
      */
     let baseNatsName = randomToken(10);
     runReplicationBaseTestSuite({
+        /**
+         * NATS stores the documents without a schema,
+         * so a document with a field that is not in the schema is accepted.
+         */
+        skipEndpointChecks: ['push-reject-unknown-field'],
         startReplication(collection) {
             const replicationState = replicateNats({
                 collection,

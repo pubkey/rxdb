@@ -157,6 +157,11 @@ describe('replication-firestore.test.ts', function () {
      */
     const baseFirestoreState = getFirestoreState();
     runReplicationBaseTestSuite({
+        /**
+         * The Firestore emulator runs without security rules,
+         * so a document with a field that is not in the schema is accepted.
+         */
+        skipEndpointChecks: ['push-reject-unknown-field'],
         startReplication(collection) {
             const replicationState = replicateFirestore({
                 replicationIdentifier: randomToken(10),

@@ -11,7 +11,11 @@ import {
     randomToken
 } from '../utils/index.ts';
 import type { HashFunction } from '../../types/index.d.ts';
-import { getPrimaryFieldOfPrimaryKey } from '../../rx-schema-helper.ts';
+import {
+    fillWithDefaultSettings,
+    getPrimaryFieldOfPrimaryKey
+} from '../../rx-schema-helper.ts';
+import { getAjv } from '../validate-ajv/index.ts';
 import type {
     ReplicationEndpointTestReport,
     ReplicationEndpointTestResult,
@@ -42,8 +46,31 @@ type PullAllResult = PullResult & {
     batchSizes: number[];
 };
 
+type SchemaViolation = {
+    source: string;
+    doc: any;
+    errors: string[];
+};
+
 type TesterContext = {
     options: ReplicationEndpointTesterOptions<any, any>;
+    /**
+     * Returns the schema errors of a document
+     * or an empty array when the document matches the schema.
+     */
+    validate: (doc: any) => string[];
+    /**
+     * Documents from the endpoint that do not match the schema.
+     * They are collected during all checks and reported by the
+     * documents-match-schema check, so that a single wrong field
+     * does not make all other checks fail.
+     */
+    schemaViolations: SchemaViolation[];
+    /**
+     * Ids of documents that are written with an invalid state on purpose
+     * and are therefore not checked against the schema.
+     */
+    skipSchemaIds: Set<string>;
     primaryPath: string;
     deletedField: string;
     batchSize: number;
@@ -125,6 +152,9 @@ const RECOMMENDATIONS = {
     checkpointJson: 'The checkpoint must be plain JSON data like strings, numbers, booleans, arrays and plain objects. RxDB stores the checkpoint as JSON. Convert values like Date objects to strings or numbers.',
     documentJson: 'Return the documents as plain JSON data. Convert Date objects to strings or numbers and leave out fields with the value undefined.',
     attachmentSameId: 'Store the attachment data per document and attachment id. The same attachment id can be used in many documents with different data.',
+    schemaViolation: 'Return the documents in the format of the schema. Do not add fields that are not defined in the schema, like server-only timestamps, and return each field with the type of the schema. Either strip server-only fields in the handler before the documents are returned, or add them to the schema.',
+    testDocumentSchema: 'The createDocument() and modifyDocument() options must return documents that match the schema, because a client can only push documents that are valid. Fix these functions or the schema that is passed to the tester.',
+    unknownField: 'Validate each pushed document against the schema on the server and reject documents with fields that are not defined in the schema. Otherwise a single client with a wrong or outdated schema can write data that the other clients fail to store. For example use a JSON Schema validator like ajv with additionalProperties: false, a $jsonSchema validator in MongoDB, a validate_doc_update function in CouchDB, or security rules in Firestore.',
     handlerThrew: 'The handler must not throw or reject for a valid request. Check the server logs for the cause of the error.'
 };
 
@@ -366,6 +396,55 @@ function findById(ctx: TesterContext, docs: any[], id: string): any {
 }
 
 
+/**
+ * Builds a validator for documents in the format that the endpoint sends and receives.
+ * These documents contain the deleted field and the attachments,
+ * but not the _rev and the _meta field of the local storage.
+ */
+function createSchemaValidator(ctx: { options: ReplicationEndpointTesterOptions<any, any>; deletedField: string; }) {
+    const schema: any = fillWithDefaultSettings(ctx.options.schema);
+    schema.properties = Object.assign({}, schema.properties);
+    delete schema.properties._rev;
+    delete schema.properties._meta;
+    schema.required = (schema.required as string[])
+        .filter(field => !['_rev', '_meta', '_attachments'].includes(field));
+    const validator = getAjv().compile(schema);
+    return (doc: any): string[] => {
+        if (!isPlainObject(doc)) {
+            return ['must be an object'];
+        }
+        const useDoc = Object.assign({}, doc);
+        if (ctx.deletedField !== '_deleted') {
+            useDoc._deleted = useDoc[ctx.deletedField];
+            delete useDoc[ctx.deletedField];
+        }
+        if (validator(useDoc)) {
+            return [];
+        }
+        return (validator.errors || []).map(error => {
+            const path = error.instancePath ? error.instancePath : '/';
+            const params: any = error.params;
+            const extra = params && params.additionalProperty ? ' "' + params.additionalProperty + '"' : '';
+            return path + ' ' + error.message + extra;
+        });
+    };
+}
+
+/**
+ * Remembers the documents that came from the endpoint and do not match the schema.
+ */
+function recordSchemaViolations(ctx: TesterContext, source: string, documents: any[]) {
+    documents.forEach(doc => {
+        if (isPlainObject(doc) && ctx.skipSchemaIds.has(idOf(ctx, doc))) {
+            return;
+        }
+        const errors = ctx.validate(doc);
+        if (errors.length > 0) {
+            ctx.schemaViolations.push({ source, doc, errors });
+        }
+    });
+}
+
 async function pullOnce(
     ctx: TesterContext,
     checkpoint: any,
@@ -378,6 +457,7 @@ async function pullOnce(
             RECOMMENDATIONS.pullFormat
         );
     }
+    recordSchemaViolations(ctx, 'pull handler', result.documents);
     return result;
 }
 
@@ -445,6 +525,7 @@ async function push(ctx: TesterContext, rows: any[]): Promise<any[]> {
             RECOMMENDATIONS.pushFormat
         );
     }
+    recordSchemaViolations(ctx, 'push handler conflicts', result);
     rows.forEach(row => {
         const id = idOf(ctx, row.newDocumentState);
         if (!findById(ctx, result, id)) {
@@ -649,6 +730,9 @@ async function observeStream(
                 RECOMMENDATIONS.streamFormat
             );
         }
+        if (event !== 'RESYNC') {
+            recordSchemaViolations(ctx, 'pull stream', event.documents);
+        }
     });
     return events;
 }
@@ -667,6 +751,30 @@ function streamEventWith(ctx: TesterContext, id: string, isDeleted: boolean) {
 
 
 const CHECKS: Check[] = [
+    {
+        id: 'test-documents-match-schema',
+        title: 'Test documents of createDocument() and modifyDocument() match the schema',
+        requires: [],
+        run: (ctx) => {
+            const doc = newDocument(ctx);
+            const docErrors = ctx.validate(withoutAttachmentData(doc));
+            if (docErrors.length > 0) {
+                throw fail(
+                    'The document ' + json(doc) + ' of createDocument() does not match the schema: ' + docErrors.join(', ') + '.',
+                    RECOMMENDATIONS.testDocumentSchema
+                );
+            }
+            const changed = modified(ctx, doc);
+            const changedErrors = ctx.validate(changed);
+            if (changedErrors.length > 0) {
+                throw fail(
+                    'The document ' + json(changed) + ' of modifyDocument() does not match the schema: ' + changedErrors.join(', ') + '.',
+                    RECOMMENDATIONS.testDocumentSchema
+                );
+            }
+            return Promise.resolve();
+        }
+    },
     {
         id: 'pull-response-format',
         title: 'Pull handler returns documents and a checkpoint',
@@ -1646,6 +1754,50 @@ const CHECKS: Check[] = [
                 await expectAttachmentData(findById(ctx, event.documents, idOf(ctx, doc)), doc, 'pull stream', RECOMMENDATIONS.attachmentStream);
             }
         }
+    },
+    {
+        id: 'push-reject-unknown-field',
+        title: 'Push handler rejects a document with a field that is not in the schema',
+        requires: ['push'],
+        run: async (ctx) => {
+            const doc = newDocument(ctx);
+            const field = 'rxdbEndpointTest' + randomToken(8);
+            doc[field] = 'not-in-schema';
+            ctx.skipSchemaIds.add(idOf(ctx, doc));
+            let result: any[];
+            try {
+                result = await push(ctx, [{ newDocumentState: doc }]);
+            } catch (err: any) {
+                if (err && err.isCheckProblem) {
+                    throw err;
+                }
+                return;
+            }
+            if (result.length === 0) {
+                throw fail(
+                    'The push handler accepted the document ' + json(doc) + ' which has the field "' + field + '" that is not defined in the schema.',
+                    RECOMMENDATIONS.unknownField
+                );
+            }
+        }
+    },
+    {
+        id: 'documents-match-schema',
+        title: 'Documents from the pull handler, the pull stream and the push conflicts match the schema',
+        requires: [],
+        run: (ctx) => {
+            if (ctx.schemaViolations.length > 0) {
+                const first = ctx.schemaViolations[0];
+                const sources = Array.from(new Set(ctx.schemaViolations.map(v => v.source)));
+                throw fail(
+                    ctx.schemaViolations.length + ' documents from the ' + sources.join(', ') +
+                    ' do not match the schema. The first one is ' + json(first.doc) +
+                    ' from the ' + first.source + ' with the errors: ' + first.errors.join(', ') + '.',
+                    RECOMMENDATIONS.schemaViolation
+                );
+            }
+            return Promise.resolve();
+        }
     }
 ];
 
@@ -1675,10 +1827,14 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType>(
      */
     options: NoInfer<ReplicationEndpointTesterOptions<RxDocType, CheckpointType>>
 ): Promise<ReplicationEndpointTestReport> {
+    const deletedField = options.deletedField ?? '_deleted';
     const ctx: TesterContext = {
         options,
+        validate: createSchemaValidator({ options, deletedField }),
+        schemaViolations: [],
+        skipSchemaIds: new Set(),
         primaryPath: getPrimaryFieldOfPrimaryKey(options.schema.primaryKey) as string,
-        deletedField: options.deletedField ?? '_deleted',
+        deletedField,
         batchSize: (options.pull && options.pull.batchSize) || 100,
         attachments: !!options.attachments,
         ignoreFields: options.serverFields || [],

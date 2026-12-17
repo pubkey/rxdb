@@ -67,6 +67,9 @@ type EndpointBugs = Partial<{
     noStream: boolean;
     throwOnKnownState: boolean;
     serverField: boolean;
+    acceptUnknownFields: boolean;
+    conflictWithUnknownField: boolean;
+    ageAsString: boolean;
     staticCheckpoint: boolean;
     checkpointInUrl: boolean;
     pushRowLimit: boolean;
@@ -88,6 +91,8 @@ type EndpointBugs = Partial<{
     attachmentsSizeLimit: boolean;
     attachmentsStreamWithoutData: boolean;
 }>;
+
+const SCHEMA_FIELDS = ['id', 'name', 'age', '_deleted', '_attachments'];
 
 function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
     const state = new Map<string, { doc: TestDoc; lwt: number; }>();
@@ -207,7 +212,13 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                     rows = rows.slice(0, bugs.halfBatches ? Math.max(1, batchSize / 2) : batchSize);
                 }
                 const last = rows[rows.length - 1];
-                const documents = rows.map(row => withData(bugs.serverField ? { ...row.doc, updatedAt: row.lwt } : row.doc));
+                const documents = rows.map(row => {
+                    let doc: any = bugs.serverField ? { ...row.doc, updatedAt: row.lwt } : row.doc;
+                    if (bugs.ageAsString) {
+                        doc = { ...doc, age: String(doc.age) };
+                    }
+                    return withData(doc);
+                });
                 if (bugs.pullReturnsArray) {
                     return Promise.resolve(documents as any);
                 }
@@ -227,6 +238,9 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
             handler: async (rows) => {
                 if (bugs.pushRowLimit) {
                     rows = rows.slice(0, 10);
+                }
+                if (!bugs.acceptUnknownFields && rows.some(row => Object.keys(row.newDocumentState).some(key => !SCHEMA_FIELDS.includes(key)))) {
+                    throw new Error('document does not match the schema');
                 }
                 const lwt = ++lwtCounter;
                 const conflicts: TestDoc[] = [];
@@ -260,10 +274,11 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                             !bugs.upsertOnInsert;
                     }
                     if (hasConflict) {
-                        conflicts.push(withData(
+                        const conflict = withData(
                             bugs.conflictReturnsNewState ? newState : ensureNotFalsy(master).doc,
                             bugs.attachmentsConflictWithoutData
-                        ));
+                        );
+                        conflicts.push(bugs.conflictWithUnknownField ? { ...conflict, serverVersion: 2 } : conflict);
                         return;
                     }
                     if (bugs.hardDeletes && newState._deleted) {
@@ -652,10 +667,14 @@ describe('replication-endpoint-tester.test.ts', () => {
             assert.ok(result && result.message && result.message.includes('duplicate write'));
         });
         it('server-only fields in the pulled documents', async () => {
-            const report = await assertProblems({ serverField: true }, {
+            const report = await assertProblems({ serverField: true, acceptUnknownFields: true }, {
                 'pull-returns-pushed-state': 'warning',
-                'push-update-assumed-from-pull': 'failed'
+                'push-update-assumed-from-pull': 'failed',
+                'push-reject-unknown-field': 'failed',
+                'documents-match-schema': 'failed'
             });
+            const schemaResult = ensureNotFalsy(report.results.find(r => r.id === 'documents-match-schema'));
+            assert.ok(ensureNotFalsy(schemaResult.message).includes('must NOT have additional properties "updatedAt"'));
             const result = ensureNotFalsy(report.results.find(r => r.id === 'push-update-assumed-from-pull'));
             assert.ok(ensureNotFalsy(result.recommendation).includes('strip them in the pull handler'));
         });
@@ -762,8 +781,41 @@ describe('replication-endpoint-tester.test.ts', () => {
                 ]), false, true);
             });
         });
+        it('server accepts fields that are not in the schema', async () => {
+            const report = await assertProblems({ acceptUnknownFields: true }, {
+                'push-reject-unknown-field': 'failed'
+            });
+            const result = ensureNotFalsy(report.results.find(r => r.id === 'push-reject-unknown-field'));
+            assert.ok(ensureNotFalsy(result.message).includes('rxdbEndpointTest'));
+            assert.ok(ensureNotFalsy(result.recommendation).includes('additionalProperties'));
+        });
+        it('pulled documents with a wrong field type', async () => {
+            const report = await assertProblems({ ageAsString: true }, {
+                'documents-match-schema': 'failed'
+            }, true);
+            const result = ensureNotFalsy(report.results.find(r => r.id === 'documents-match-schema'));
+            assert.ok(ensureNotFalsy(result.message).includes('/age must be number'));
+            assert.ok(ensureNotFalsy(result.message).includes('pull handler'));
+        });
+        it('conflicts with a field that is not in the schema', async () => {
+            const report = await assertProblems({ conflictWithUnknownField: true }, {
+                'documents-match-schema': 'failed'
+            }, true);
+            const result = ensureNotFalsy(report.results.find(r => r.id === 'documents-match-schema'));
+            assert.ok(ensureNotFalsy(result.message).includes('push handler conflicts'));
+            assert.ok(ensureNotFalsy(result.message).includes('"serverVersion"'));
+        });
+        it('test documents that do not match the schema', async () => {
+            const endpoint = createEndpoint({ acceptUnknownFields: true });
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                createDocument: id => ({ id, name: 'alice', age: 'one' } as any)
+            });
+            assert.strictEqual(statusOf(report, 'test-documents-match-schema'), 'failed');
+            assert.strictEqual(report.ok, false);
+        });
         it('server-only fields that are listed in serverFields', async () => {
-            const endpoint = createEndpoint({ serverField: true });
+            const endpoint = createEndpoint({ serverField: true, acceptUnknownFields: true });
             const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
                 ...endpoint.options,
                 serverFields: ['updatedAt']

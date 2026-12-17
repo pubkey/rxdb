@@ -1160,6 +1160,11 @@ describe('replication-google-drive.test.ts', function () {
      * `cleanUpServer` is a no-op here.
      */
     runReplicationBaseTestSuite({
+        /**
+         * Google Drive stores the documents as JSON files without a schema,
+         * so a document with a field that is not in the schema is accepted.
+         */
+        skipEndpointChecks: ['push-reject-unknown-field'],
         noBackendStream: true,
         cleanUpServer: async () => { /* fresh folder path from beforeEach */ },
         startReplication: async (collection: RxCollection<any>) => {
