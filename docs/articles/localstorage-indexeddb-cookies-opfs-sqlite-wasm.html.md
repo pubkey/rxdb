@@ -10,7 +10,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 So you are building that web application and you want to **store data inside of your users browser**. Maybe you just need to store some small flags or you even need a fully fledged database.
 
-The types of web applications we build have changed significantly. In the early years of the web we served static html files. Then we served dynamically rendered html and later we build **single page applications** that run most logic on the client. And for the coming years you might want to build so called [local first apps](../offline-first.md) that handle big and complex data operations solely on the client and even work when offline, which gives you the opportunity to build **zero-latency** user interactions.
+The types of web applications we build have changed significantly. In the early years of the web we served static html files. Then we served dynamically rendered html and later we build **single page applications** that run most logic on the client. And for the coming years you might want to build so called [local first apps](https://rxdb.info/offline-first.html.md) that handle big and complex data operations solely on the client and even work when offline, which gives you the opportunity to build **zero-latency** user interactions.
 
 In the early days of the web, **cookies** were the only option for storing small key-value assignments.. But JavaScript and browsers have evolved significantly and better storage APIs have been added which pave the way for bigger and more complex data operations.
 
@@ -18,7 +18,7 @@ In this article, we will dive into the various technologies available for storin
 
 :::note
 You are reading this in the [RxDB](/) docs. RxDB is a JavaScript database that has different storage adapters which can utilize the different storage APIs.
-**Since 2017** I spend most of my time working with these APIs, doing performance tests and building [hacks](../slow-indexeddb.md) and plugins to reach the limits of browser database operation speed.
+**Since 2017** I spend most of my time working with these APIs, doing performance tests and building [hacks](https://rxdb.info/slow-indexeddb.html.md) and plugins to reach the limits of browser database operation speed.
 
 :::
 
@@ -35,8 +35,8 @@ Cookies values are not only stored at the client but also sent with **every http
 
 ### What is LocalStorage
 
-The [localStorage API](./localstorage.md) was first proposed as part of the [WebStorage specification in 2009](https://www.w3.org/TR/2009/WD-webstorage-20090423/#the-localstorage-attribute).
-LocalStorage provides a simple API to store key-value pairs inside of a web browser. It has the methods `setItem`, `getItem`, `removeItem` and `clear` which is all you need from a key-value store. LocalStorage is only suitable for storing small amounts of data that need to persist across sessions and it is [limited by a 5MB storage cap](./localstorage.md#understanding-the-limitations-of-local-storage). Storing complex data is only possible by transforming it into a string for example with `JSON.stringify()`.
+The [localStorage API](https://rxdb.info/articles/localstorage.html.md) was first proposed as part of the [WebStorage specification in 2009](https://www.w3.org/TR/2009/WD-webstorage-20090423/#the-localstorage-attribute).
+LocalStorage provides a simple API to store key-value pairs inside of a web browser. It has the methods `setItem`, `getItem`, `removeItem` and `clear` which is all you need from a key-value store. LocalStorage is only suitable for storing small amounts of data that need to persist across sessions and it is [limited by a 5MB storage cap](https://rxdb.info/articles/localstorage.html.md#understanding-the-limitations-of-local-storage). Storing complex data is only possible by transforming it into a string for example with `JSON.stringify()`.
 The API is not asynchronous which means if fully blocks your JavaScript process while doing stuff. Therefore running heavy operations on it might block your UI from rendering.
 
 > There is also the **SessionStorage** API. The key difference is that localStorage data persists indefinitely until explicitly cleared, while sessionStorage data is cleared when the browser tab or window is closed.
@@ -49,7 +49,7 @@ The API is not asynchronous which means if fully blocks your JavaScript process 
 
 IndexedDB was first introduced as "Indexed Database API" [in 2015](https://www.w3.org/TR/IndexedDB/#sotd).
 
-[IndexedDB](../rx-storage-indexeddb.md) is a low-level API for storing large amounts of structured JSON data. While the API is a bit hard to use, IndexedDB can utilize indexes and asynchronous operations. It lacks support for complex queries and only allows to iterate over the indexes which makes it more like a base layer for other libraries then a fully fledged database.
+[IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) is a low-level API for storing large amounts of structured JSON data. While the API is a bit hard to use, IndexedDB can utilize indexes and asynchronous operations. It lacks support for complex queries and only allows to iterate over the indexes which makes it more like a base layer for other libraries then a fully fledged database.
 
 In 2018, IndexedDB version 2.0 [was introduced](https://hacks.mozilla.org/2016/10/whats-new-in-indexeddb-2-0/). This added some major improvements. Most noticeable the `getAll()` method which improves performance dramatically when fetching bulks of JSON documents. 
 
@@ -57,7 +57,7 @@ IndexedDB [version 3.0](https://w3c.github.io/IndexedDB/) is in the workings whi
 
 ### What is OPFS
 
-**OPFS** stands for **Origin Private File System**. It is a [browser storage](./browser-storage.md) API where each origin gets its own private file system. The files are stored on the disk of the device, but they are not visible to the user and no other website can access them. You open it with `navigator.storage.getDirectory()` and then create directories and files in it.
+**OPFS** stands for **Origin Private File System**. It is a [browser storage](https://rxdb.info/articles/browser-storage.html.md) API where each origin gets its own private file system. The files are stored on the disk of the device, but they are not visible to the user and no other website can access them. You open it with `navigator.storage.getDirectory()` and then create directories and files in it.
 
 ```ts
 // Open the private file system of the current origin.
@@ -74,11 +74,11 @@ The key facts about OPFS:
 
 - **Browser support**: OPFS works in Chrome, Edge, Firefox, and Safari. Firefox was the last one to add it, with [version 111 in March 2023](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/getDirectory#browser_compatibility).
 - **Binary data only**: OPFS reads and writes bytes. You have to encode strings and JSON yourself, for example with the `TextEncoder` API.
-- **Two access modes**: the asynchronous API works on the [main thread](../rx-storage-opfs.md#using-opfs-in-the-main-thread-instead-of-a-worker). The faster, synchronous API of the [`createSyncAccessHandle()`](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemFileHandle/createSyncAccessHandle) method works **only inside of a WebWorker**.
+- **Two access modes**: the asynchronous API works on the [main thread](https://rxdb.info/rx-storage-opfs.html.md#using-opfs-in-the-main-thread-instead-of-a-worker). The faster, synchronous API of the [`createSyncAccessHandle()`](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemFileHandle/createSyncAccessHandle) method works **only inside of a WebWorker**.
 - **Storage limit**: OPFS shares the storage quota of the origin with IndexedDB. The limit depends on the browser and the free disk space, see the [storage size limits](#storage-size-limits) below.
 - **No queries and no indexes**: OPFS is a file system, not a database. It has no way to search for data inside of the files.
 
-Because only binary data can be processed, OPFS is made to be a base file system for library developers. You will unlikely want to use OPFS directly when you build a 'normal' application, because it is too complex. Using it directly only makes sense for storing plain files like images, not for storing and querying [JSON data](./json-based-database.md) efficiently. I have built an [OPFS-based storage](../rx-storage-opfs.md) for RxDB with indexing and querying, and it took me several months.
+Because only binary data can be processed, OPFS is made to be a base file system for library developers. You will unlikely want to use OPFS directly when you build a 'normal' application, because it is too complex. Using it directly only makes sense for storing plain files like images, not for storing and querying [JSON data](https://rxdb.info/articles/json-based-database.html.md) efficiently. I have built an [OPFS-based storage](https://rxdb.info/rx-storage-opfs.html.md) for RxDB with indexing and querying, and it took me several months.
 
 ### What is WASM SQLite
 
@@ -89,7 +89,7 @@ Because only binary data can be processed, OPFS is made to be a base file system
 [WebAssembly](https://webassembly.org/) (Wasm) is a binary format that allows high-performance code execution on the web.
 Wasm was added to major browsers over the course of 2017 which opened a wide range of opportunities on what to run inside of a browser. You can compile native libraries to WebAssembly and just run them on the client with just a few adjustments. WASM code can be shipped to browser apps and generally runs much faster compared to JavaScript, but still about [10% slower than native](https://www.usenix.org/conference/atc19/presentation/jangda).
 
-Many people started to use compiled SQLite as a database inside of the browser which is why it makes sense to also compare this setup to the native APIs. For a comparison of the SQL engines themselves with an application database, read [RxDB vs. SQLite-Wasm vs. PGlite](./rxdb-vs-sqlite-wasm-vs-pglite.md).
+Many people started to use compiled SQLite as a database inside of the browser which is why it makes sense to also compare this setup to the native APIs. For a comparison of the SQL engines themselves with an application database, read [RxDB vs. SQLite-Wasm vs. PGlite](https://rxdb.info/articles/rxdb-vs-sqlite-wasm-vs-pglite.html.md).
 
 The compiled byte code of SQLite has a size of [about 938.9 kB](https://sqlite.org/download.html) which must be downloaded and parsed by the users on the first page load. WASM cannot directly access any persistent storage API in the browser. Instead it requires data to flow from WASM to the main-thread and then can be put into one of the browser APIs. This is done with so called [VFS (virtual file system) adapters](https://www.sqlite.org/vfs.html) that handle data access from SQLite to anything else.
 
@@ -121,13 +121,13 @@ Every of the other APIs can only store strings or binary data. Of course you can
 
 ### Multi-Tab Support
 
-A big difference when building a Web App compared to [Electron](../electron-database.md) or [React-Native](../react-native-database.md), is that the user will open and close the app in **multiple browser tabs at the same time**. Therefore you have not only one JavaScript process running, but many of them can exist and might have to share state changes between each other to not show **outdated data** to the user.
+A big difference when building a Web App compared to [Electron](https://rxdb.info/electron-database.html.md) or [React-Native](https://rxdb.info/react-native-database.html.md), is that the user will open and close the app in **multiple browser tabs at the same time**. Therefore you have not only one JavaScript process running, but many of them can exist and might have to share state changes between each other to not show **outdated data** to the user.
 
 > If your users' muscle memory puts the left hand on the **F5** key while using your website, you did something wrong!
 
 Not all storage APIs support a way to automatically share write events between tabs. 
 
-Only localstorage has a way to automatically share write events between tabs by the API itself with the [storage-event](./localstorage.md#localstorage-vs-indexeddb) which can be used to observe changes.
+Only localstorage has a way to automatically share write events between tabs by the API itself with the [storage-event](https://rxdb.info/articles/localstorage.html.md#localstorage-vs-indexeddb) which can be used to observe changes.
 
 ```js
 // localStorage can observe changes with the storage event.
@@ -164,14 +164,14 @@ Notice that IndexedDB has the limitation of [not having indexes on boolean value
 
 ### WebWorker Support
 
-When running heavy data operations, you might want to move the processing away from the JavaScript main thread. This ensures that our app keeps being responsive and fast while the processing can run in parallel in the background. In a browser you can either use the [WebWorker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API), [SharedWorker](https://developer.mozilla.org/en-US/docs/Web/API/SharedWorker) or the [ServiceWorker](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API) API to do that. In RxDB you can use the [WebWorker](../rx-storage-worker.md) or [SharedWorker](../rx-storage-shared-worker.md) plugins to move your storage inside of a worker.
+When running heavy data operations, you might want to move the processing away from the JavaScript main thread. This ensures that our app keeps being responsive and fast while the processing can run in parallel in the background. In a browser you can either use the [WebWorker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API), [SharedWorker](https://developer.mozilla.org/en-US/docs/Web/API/SharedWorker) or the [ServiceWorker](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API) API to do that. In RxDB you can use the [WebWorker](https://rxdb.info/rx-storage-worker.html.md) or [SharedWorker](https://rxdb.info/rx-storage-shared-worker.html.md) plugins to move your storage inside of a worker.
 
 The most common API for that use case is spawning a **WebWorker** and doing most work on that second JavaScript process. The worker is spawned from a separate JavaScript file (or base64 string) and communicates with the main thread by sending data with `postMessage()`.
 
 Unfortunately **LocalStorage** and **Cookies** [cannot be used in WebWorker or SharedWorker](https://stackoverflow.com/questions/6179159/accessing-localstorage-from-a-webworker) because of the design and security constraints. WebWorkers run in a separate global context from the main browser thread and therefore cannot do stuff that might impact the main thread. They have no direct access to certain web APIs, like the DOM, localStorage, or cookies.
 
 Everything else can be used from inside a WebWorker.
-The fast version of OPFS with the `createSyncAccessHandle` method can **only** [be used in a WebWorker](../rx-storage-opfs.md#opfs-limitations), and **not on the main thread**. This is because all the operations of the returned `AccessHandle` are **not async** and therefore block the JavaScript process, so you do want to do that on the main thread and block everything.
+The fast version of OPFS with the `createSyncAccessHandle` method can **only** [be used in a WebWorker](https://rxdb.info/rx-storage-opfs.html.md#opfs-limitations), and **not on the main thread**. This is because all the operations of the returned `AccessHandle` are **not async** and therefore block the JavaScript process, so you do want to do that on the main thread and block everything.
 
 -------------
 
@@ -181,7 +181,7 @@ The fast version of OPFS with the `createSyncAccessHandle` method can **only** [
 
 - **LocalStorage** is limited to 5 MiB per origin. [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) states that browsers store up to "5 MiB of local storage, and 5 MiB of session storage per origin". You can test your localStorage size limit [here](https://arty.name/localstorage.html).
 
-- **IndexedDB** does not have a specific fixed size limitation like localStorage. The maximum storage size for IndexedDB depends on the browser implementation. The upper limit is based on the total disk size of the user's device. In Chrome, Edge, and Safari one origin can use up to 60% of the total disk size. In Firefox it is 10% of the disk with a cap of 10 GiB. You can get an estimation about the storage size limit by calling `await navigator.storage.estimate()`. Typically you can store gigabytes of data which can be tried out [here](https://demo.agektmr.com/storage/). Notice that we have a full article about [storage max size limits of IndexedDB](./indexeddb-max-storage-limit.md) that covers this topic.
+- **IndexedDB** does not have a specific fixed size limitation like localStorage. The maximum storage size for IndexedDB depends on the browser implementation. The upper limit is based on the total disk size of the user's device. In Chrome, Edge, and Safari one origin can use up to 60% of the total disk size. In Firefox it is 10% of the disk with a cap of 10 GiB. You can get an estimation about the storage size limit by calling `await navigator.storage.estimate()`. Typically you can store gigabytes of data which can be tried out [here](https://demo.agektmr.com/storage/). Notice that we have a full article about [storage max size limits of IndexedDB](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md) that covers this topic.
 
 - **OPFS** shares the quota of the origin with IndexedDB, so it has the same storage size limitation. This can also be tested [here](https://demo.agektmr.com/storage/).
 
@@ -308,14 +308,14 @@ Here we can notice a few things:
 ## Possible Improvements
 
 There is a wide range of possible improvements and performance hacks to speed up the operations.
-- For IndexedDB I have made a list of [performance hacks here](../slow-indexeddb.md). For example you can do sharding between multiple database and WebWorkers or use a custom index strategy.
-- OPFS is slow in writing one file per document. But you do not have to do that and instead you can store everything at a single file like a normal database would do. This improves performance dramatically like it was done with the RxDB [OPFS RxStorage](../rx-storage-opfs.md).
-- You can mix up the technologies to optimize for multiple scenarios at once. For example in RxDB there is the [localstorage meta optimizer](../rx-storage-localstorage-meta-optimizer.md) which stores initial metadata in localstorage and "normal" documents inside of IndexedDB. This improves the initial startup time while still having the documents stored in a way to query them efficiently.
-- There is the [memory-mapped](../rx-storage-memory-mapped.md) storage plugin in RxDB which maps data directly to memory. Using this in combination with a shared worker can improve page loads and query time significantly.
-- [Compressing](../key-compression.md) data before storing it might improve the performance for some of the storages.
-- Splitting work up between [multiple WebWorkers](../rx-storage-worker.md) via [sharding](../rx-storage-sharding.md) can improve performance by utilizing the whole capacity of your users device.
+- For IndexedDB I have made a list of [performance hacks here](https://rxdb.info/slow-indexeddb.html.md). For example you can do sharding between multiple database and WebWorkers or use a custom index strategy.
+- OPFS is slow in writing one file per document. But you do not have to do that and instead you can store everything at a single file like a normal database would do. This improves performance dramatically like it was done with the RxDB [OPFS RxStorage](https://rxdb.info/rx-storage-opfs.html.md).
+- You can mix up the technologies to optimize for multiple scenarios at once. For example in RxDB there is the [localstorage meta optimizer](https://rxdb.info/rx-storage-localstorage-meta-optimizer.html.md) which stores initial metadata in localstorage and "normal" documents inside of IndexedDB. This improves the initial startup time while still having the documents stored in a way to query them efficiently.
+- There is the [memory-mapped](https://rxdb.info/rx-storage-memory-mapped.html.md) storage plugin in RxDB which maps data directly to memory. Using this in combination with a shared worker can improve page loads and query time significantly.
+- [Compressing](https://rxdb.info/key-compression.html.md) data before storing it might improve the performance for some of the storages.
+- Splitting work up between [multiple WebWorkers](https://rxdb.info/rx-storage-worker.html.md) via [sharding](https://rxdb.info/rx-storage-sharding.html.md) can improve performance by utilizing the whole capacity of your users device.
 
-Here you can see the [performance comparison](../rx-storage-performance.md) of various RxDB storage implementations which gives a better view of real world performance:
+Here you can see the [performance comparison](https://rxdb.info/rx-storage-performance.html.md) of various RxDB storage implementations which gives a better view of real world performance:
 
 ## Future Improvements
 
@@ -327,19 +327,19 @@ You are reading this in 2024, but the web does not stand still. There is a good 
 
 ## FAQ
 
-The maximum storage limit for browser LocalStorage is generally [around 5 MiB](./localstorage.md) per origin (combination of protocol, domain, and port) across most modern web browsers. If your application needs to handle larger datasets, files, or complex objects, you should migrate to **[IndexedDB](../rx-storage-indexeddb.md)** or **[OPFS](../rx-storage-opfs.md)**, which offer significantly larger, often gigabyte-scale storage quotas.
+The maximum storage limit for browser LocalStorage is generally [around 5 MiB](https://rxdb.info/articles/localstorage.html.md) per origin (combination of protocol, domain, and port) across most modern web browsers. If your application needs to handle larger datasets, files, or complex objects, you should migrate to **[IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md)** or **[OPFS](https://rxdb.info/rx-storage-opfs.html.md)**, which offer significantly larger, often gigabyte-scale storage quotas.
 
-Use **Cookies** exclusively for small, server-readable session identifiers or authentication tokens, as they are sent with every HTTP request. Use **[LocalStorage](./localstorage.md)** for small, synchronous, non-sensitive application state blocks (like UI themes or preferences) under 5 MiB. Use **[IndexedDB](../rx-storage-indexeddb.md)** for handling complex structured data, large document collections, binary blobs, and scenarios where asynchronous operations and indexing are mandatory.
+Use **Cookies** exclusively for small, server-readable session identifiers or authentication tokens, as they are sent with every HTTP request. Use **[LocalStorage](https://rxdb.info/articles/localstorage.html.md)** for small, synchronous, non-sensitive application state blocks (like UI themes or preferences) under 5 MiB. Use **[IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md)** for handling complex structured data, large document collections, binary blobs, and scenarios where asynchronous operations and indexing are mandatory.
 
-**OPFS (Origin Private File System)** is a file system API of the browser that gives each origin a private, sandboxed place to store files. [IndexedDB](../rx-storage-indexeddb.md) is a key-value object store with indexes, while OPFS only reads and writes bytes and has no indexes or queries. Written naively with one file per document, OPFS is slower than IndexedDB: in the [benchmarks of this article](#performance-comparison), reading 100 documents took 25.61 milliseconds with OPFS in a WebWorker and 4.99 milliseconds with IndexedDB. OPFS becomes fast when a database layer stores all data in a few files and keeps its own indexes, like the [OPFS RxStorage](../rx-storage-opfs.md) of RxDB does. You can compare the results in the [RxStorage performance comparison](../rx-storage-performance.md).
+**OPFS (Origin Private File System)** is a file system API of the browser that gives each origin a private, sandboxed place to store files. [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) is a key-value object store with indexes, while OPFS only reads and writes bytes and has no indexes or queries. Written naively with one file per document, OPFS is slower than IndexedDB: in the [benchmarks of this article](#performance-comparison), reading 100 documents took 25.61 milliseconds with OPFS in a WebWorker and 4.99 milliseconds with IndexedDB. OPFS becomes fast when a database layer stores all data in a few files and keeps its own indexes, like the [OPFS RxStorage](https://rxdb.info/rx-storage-opfs.html.md) of RxDB does. You can compare the results in the [RxStorage performance comparison](https://rxdb.info/rx-storage-performance.html.md).
 
-**Deno** inherently supports the standard `localStorage` JavaScript API natively out of the box, allowing you to persist data across execution runs seamlessly. However, **Bun** does *not* support the `localStorage` API natively as of its recent versions. For Bun, you must either polyfill the API, utilize the `bun:sqlite` module, or use a comprehensive [local database](./local-database.md) like **[RxDB](../rx-database.md)** to manage state.
+**Deno** inherently supports the standard `localStorage` JavaScript API natively out of the box, allowing you to persist data across execution runs seamlessly. However, **Bun** does *not* support the `localStorage` API natively as of its recent versions. For Bun, you must either polyfill the API, utilize the `bun:sqlite` module, or use a comprehensive [local database](https://rxdb.info/articles/local-database.html.md) like **[RxDB](https://rxdb.info/rx-database.html.md)** to manage state.
 
-The **File System Access API** allows web applications to read and write directly to the user's local, native device filesystem (with their explicit permission). In contrast, **[LocalStorage](./localstorage.md)** and **[IndexedDB](../rx-storage-indexeddb.md)** are strictly managed by the browser and sandboxed within the application's origin, meaning users cannot easily access or modify those raw database files on their hard drive. This makes the File System Access API ideal for local-first document editors, but less optimal for high-speed, indexed database operations.
+The **File System Access API** allows web applications to read and write directly to the user's local, native device filesystem (with their explicit permission). In contrast, **[LocalStorage](https://rxdb.info/articles/localstorage.html.md)** and **[IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md)** are strictly managed by the browser and sandboxed within the application's origin, meaning users cannot easily access or modify those raw database files on their hard drive. This makes the File System Access API ideal for local-first document editors, but less optimal for high-speed, indexed database operations.
 
 ## Follow Up
 
 - Share my [announcement tweet](https://x.com/rxdbjs/status/1846145062847062391) -->
 - Reproduce the benchmarks at the [github repo](https://github.com/pubkey/localstorage-indexeddb-cookies-opfs-sqlite-wasm)
-- Learn how to use RxDB with the [RxDB Quickstart](../quickstart.md)
+- Learn how to use RxDB with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
 - Check out the [RxDB github repo](https://github.com/pubkey/rxdb) and leave a star ⭐

@@ -2,11 +2,11 @@
 
 > Strategies and patterns for testing RxDB applications, including using the memory RxStorage, resource management with the using keyword, and test helpers.
 
-Writing tests for your RxDB application is crucial to ensure reliability. Because RxDB runs in many different environments (Browser, [Node.js](nodejs-database.md), [React Native](react-native-database.md), [Electron](electron-database.md), ...), testing strategies might vary. However, there are some common patterns that make testing easier and faster.
+Writing tests for your RxDB application is crucial to ensure reliability. Because RxDB runs in many different environments (Browser, [Node.js](https://rxdb.info/nodejs-database.html.md), [React Native](https://rxdb.info/react-native-database.html.md), [Electron](https://rxdb.info/electron-database.html.md), ...), testing strategies might vary. However, there are some common patterns that make testing easier and faster.
 
 ## Use the `memory` RxStorage
 
-For unit tests, you should generally use the [`memory` RxStorage](rx-storage-memory.md). It keeps data only in memory, which has several advantages:
+For unit tests, you should generally use the [`memory` RxStorage](https://rxdb.info/rx-storage-memory.html.md). It keeps data only in memory, which has several advantages:
 - **Speed**: It is much faster than writing to disc.
 - **Isolation**: Each test run starts with a clean state; you don't have to delete database files between tests.
 
@@ -62,7 +62,7 @@ describe('cleanup', () => {
 
 ## Multi-Tab Simulation
 
-To test multi-tab behavior (like [Leader Election](leader-election.md) or [Replication](replication.md)) within a single Node.js process or test runner, you can create multiple [`RxDatabase`](rx-database.md) instances with the **same name** and storage. RxDB will treat them as if they were running in different tabs or processes. Notice that for this, [ignoreDuplicate](./rx-database.md#ignoreduplicate) must be set to `true` because otherwise it will not allow to create multiple databases with the same name in a single JavaScript process.
+To test multi-tab behavior (like [Leader Election](https://rxdb.info/leader-election.html.md) or [Replication](https://rxdb.info/replication.html.md)) within a single Node.js process or test runner, you can create multiple [`RxDatabase`](https://rxdb.info/rx-database.html.md) instances with the **same name** and storage. RxDB will treat them as if they were running in different tabs or processes. Notice that for this, [ignoreDuplicate](https://rxdb.info/rx-database.html.md#ignoreduplicate) must be set to `true` because otherwise it will not allow to create multiple databases with the same name in a single JavaScript process.
 
 ```ts
 import { createRxDatabase } from 'rxdb';

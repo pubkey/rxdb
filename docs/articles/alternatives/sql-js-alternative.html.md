@@ -7,7 +7,7 @@ import {ComparisonTable} from '@site/src/components/comparison-table';
 
 
 
-Developers often pick **sql.js** when they want to run SQL inside the browser without a server. It is a faithful port of SQLite compiled to WebAssembly, so any valid SQLite query runs in a JavaScript runtime. The catch shows up the moment a real application needs to keep data around: sql.js holds the entire database as an in-memory buffer. Closing the tab, reloading the page, or losing a process wipes the state. There is no built-in [persistence](../../offline-first.md), no [reactive query](../../reactivity.md) layer, no [replication](../../replication.md), and no awareness of other browser tabs.
+Developers often pick **sql.js** when they want to run SQL inside the browser without a server. It is a faithful port of SQLite compiled to WebAssembly, so any valid SQLite query runs in a JavaScript runtime. The catch shows up the moment a real application needs to keep data around: sql.js holds the entire database as an in-memory buffer. Closing the tab, reloading the page, or losing a process wipes the state. There is no built-in [persistence](https://rxdb.info/offline-first.html.md), no [reactive query](https://rxdb.info/reactivity.html.md) layer, no [replication](https://rxdb.info/replication.html.md), and no awareness of other browser tabs.
 
 This page explains why teams that started with sql.js often migrate to **RxDB** once their prototype turns into a product, and how RxDB fills the gaps while still letting you keep SQLite as the underlying storage if you want.
 
@@ -19,7 +19,7 @@ The library became the default choice for in-browser SQL demos, teaching tools, 
 
 ## What is RxDB?
 
-[RxDB](https://rxdb.info/) is a NoSQL, [local-first](../../articles/local-first-future.md) database for JavaScript applications. It runs in the browser, [Node.js](../../nodejs-database.md), [Electron](../../electron-database.md), [React Native](../../react-native-database.md), and any other runtime that can execute JavaScript. RxDB stores data in a swappable storage layer, validates documents against [JSON schemas](../../rx-schema.md), exposes [reactive queries](../../reactivity.md) through RxJS observables, and ships a [replication protocol](../../replication.md) that keeps clients in sync with any backend.
+[RxDB](https://rxdb.info/) is a NoSQL, [local-first](https://rxdb.info/articles/local-first-future.html.md) database for JavaScript applications. It runs in the browser, [Node.js](https://rxdb.info/nodejs-database.html.md), [Electron](https://rxdb.info/electron-database.html.md), [React Native](https://rxdb.info/react-native-database.html.md), and any other runtime that can execute JavaScript. RxDB stores data in a swappable storage layer, validates documents against [JSON schemas](https://rxdb.info/rx-schema.html.md), exposes [reactive queries](https://rxdb.info/reactivity.html.md) through RxJS observables, and ships a [replication protocol](https://rxdb.info/replication.html.md) that keeps clients in sync with any backend.
 
 Where sql.js is one engine, RxDB is a full database product. The storage engine is just one configuration choice, and SQLite is one of several supported options.
 
@@ -28,7 +28,7 @@ Where sql.js is one engine, RxDB is a full database product. The storage engine 
 The list below covers the recurring problems that push teams away from sql.js once a project leaves the demo stage.
 
 ### 1. In-memory only
-sql.js loads the database into a `Uint8Array`. To save state you serialize the buffer with `db.export()` and write it somewhere yourself, often [IndexedDB](../../rx-storage-indexeddb.md) or a server endpoint. To restore, you fetch the bytes and pass them to `new SQL.Database(bytes)`. Every change forces a manual export, which means either writing the full file on every mutation (slow for large datasets) or losing the most recent edits on a crash.
+sql.js loads the database into a `Uint8Array`. To save state you serialize the buffer with `db.export()` and write it somewhere yourself, often [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or a server endpoint. To restore, you fetch the bytes and pass them to `new SQL.Database(bytes)`. Every change forces a manual export, which means either writing the full file on every mutation (slow for large datasets) or losing the most recent edits on a crash.
 
 ### 2. No observability
 sql.js answers a query with a single result set. There is no way to subscribe to a query and receive updates when underlying rows change. Building a UI that reacts to data requires custom diff tracking or a full re-query after every write.
@@ -54,23 +54,23 @@ RxDB addresses each of those gaps without giving up on the option to keep SQLite
 ### Durable storage options
 RxDB ships several storage backends that persist data without manual export steps.
 
-- [SQLite Storage](../../rx-storage-sqlite.md) runs SQLite via WASM (or native bindings in Node.js, Electron, React Native) and writes through to a durable file or OPFS handle.
-- [IndexedDB Storage](../../rx-storage-indexeddb.md) uses the standard browser database for broad compatibility.
-- [OPFS Storage](../../rx-storage-opfs.md) writes to the Origin Private File System for the fastest pure-browser persistence available today.
+- [SQLite Storage](https://rxdb.info/rx-storage-sqlite.html.md) runs SQLite via WASM (or native bindings in Node.js, Electron, React Native) and writes through to a durable file or OPFS handle.
+- [IndexedDB Storage](https://rxdb.info/rx-storage-indexeddb.html.md) uses the standard browser database for broad compatibility.
+- [OPFS Storage](https://rxdb.info/rx-storage-opfs.html.md) writes to the Origin Private File System for the fastest pure-browser persistence available today.
 
 You change the storage in one line of configuration and the rest of the application stays the same.
 
 ### MongoDB-style queries
-RxDB exposes a [Mango query language](../../rx-query.md) that targets nested document fields, array contents, and compound conditions. The same query string runs against any storage backend.
+RxDB exposes a [Mango query language](https://rxdb.info/rx-query.html.md) that targets nested document fields, array contents, and compound conditions. The same query string runs against any storage backend.
 
 ### Reactive queries
-Every [RxQuery](../../rx-query.md) returns an RxJS observable. UI components subscribe once and receive a fresh result set whenever a relevant document changes, including updates from other tabs.
+Every [RxQuery](https://rxdb.info/rx-query.html.md) returns an RxJS observable. UI components subscribe once and receive a fresh result set whenever a relevant document changes, including updates from other tabs.
 
 ### Full replication
-The [Replication Protocol](../../replication.md) supports custom HTTP backends, [GraphQL](../../replication-graphql.md), [CouchDB](../../replication-couchdb.md), [Firestore](../../replication-firestore.md), [WebRTC](../../replication-webrtc.md), and more. Conflict handlers are pluggable.
+The [Replication Protocol](https://rxdb.info/replication.html.md) supports custom HTTP backends, [GraphQL](https://rxdb.info/replication-graphql.html.md), [CouchDB](https://rxdb.info/replication-couchdb.html.md), [Firestore](https://rxdb.info/replication-firestore.html.md), [WebRTC](https://rxdb.info/replication-webrtc.html.md), and more. Conflict handlers are pluggable.
 
 ### Schema validation
-[RxCollections](../../rx-collection.md) require a JSON schema at creation time. Documents are validated on insert and update, indexes are derived from the schema, and TypeScript types can be generated from it.
+[RxCollections](https://rxdb.info/rx-collection.html.md) require a JSON schema at creation time. Documents are validated on insert and update, indexes are derived from the schema, and TypeScript types can be generated from it.
 
 ### Multi-tab support
 RxDB uses a leader election mechanism so writes from any tab propagate to all open tabs of the same origin without extra code.
@@ -124,13 +124,13 @@ myDatabase.todos
   });
 ```
 
-The IndexedDB RxStorage is part of [RxDB Premium ](/premium/). The free [Dexie.js RxStorage](../../rx-storage-dexie.md) also stores data in IndexedDB. Swap in `getRxStorageDexie()` from `rxdb/plugins/storage-dexie` and the rest of the code stays the same.
+The IndexedDB RxStorage is part of [RxDB Premium ](/premium/). The free [Dexie.js RxStorage](https://rxdb.info/rx-storage-dexie.html.md) also stores data in IndexedDB. Swap in `getRxStorageDexie()` from `rxdb/plugins/storage-dexie` and the rest of the code stays the same.
 
 The query returns an observable. There is no polling, no manual export, and no diff logic in the UI layer.
 
 ## Code Sample: SQLite Storage in Browser, Node, and Electron
 
-If you want SQLite as the engine but still need durability, reactivity, and replication, swap the storage to the [RxDB SQLite Storage](../../rx-storage-sqlite.md). The application code does not change.
+If you want SQLite as the engine but still need durability, reactivity, and replication, swap the storage to the [RxDB SQLite Storage](https://rxdb.info/rx-storage-sqlite.html.md). The application code does not change.
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -178,17 +178,17 @@ The same configuration works in Node.js with `better-sqlite3` and in Electron wi
 
 ## Need Raw SQL?
 
-Some teams reach for sql.js because they have an existing body of SQL queries or a SQLite file they want to read in the browser. RxDB's [SQLite Storage](../../rx-storage-sqlite.md) keeps SQLite as the engine, so the same WASM build that powers sql.js sits underneath your collections. You get [Mango queries](../../rx-query.md) for the application layer, and you can still drop down to SQL when you need it. For most CRUD work, the RxDB query API is shorter than equivalent SQL and avoids string concatenation around dynamic filters.
+Some teams reach for sql.js because they have an existing body of SQL queries or a SQLite file they want to read in the browser. RxDB's [SQLite Storage](https://rxdb.info/rx-storage-sqlite.html.md) keeps SQLite as the engine, so the same WASM build that powers sql.js sits underneath your collections. You get [Mango queries](https://rxdb.info/rx-query.html.md) for the application layer, and you can still drop down to SQL when you need it. For most CRUD work, the RxDB query API is shorter than equivalent SQL and avoids string concatenation around dynamic filters.
 
-If your goal is to ship a static, read-only SQLite file for full-text search or reference data, sql.js remains a fine fit. The same is true for the official [SQLite-Wasm build and for PGlite](../rxdb-vs-sqlite-wasm-vs-pglite.md), which add OPFS persistence but still leave reactivity and sync to you. If your goal is an application that writes data, syncs across devices, and reacts to changes, RxDB on top of SQLite covers the same engine plus everything sql.js leaves to you.
+If your goal is to ship a static, read-only SQLite file for full-text search or reference data, sql.js remains a fine fit. The same is true for the official [SQLite-Wasm build and for PGlite](https://rxdb.info/articles/rxdb-vs-sqlite-wasm-vs-pglite.html.md), which add OPFS persistence but still leave reactivity and sync to you. If your goal is an application that writes data, syncs across devices, and reacts to changes, RxDB on top of SQLite covers the same engine plus everything sql.js leaves to you.
 
 ## FAQ
 
-RxDB uses a pluggable storage layer. SQLite is one supported backend through the [RxDB SQLite Storage](../../rx-storage-sqlite.md), which can run on a WASM build of SQLite in the browser, on `better-sqlite3` in Node.js, on the native binding in Electron, or on the React Native SQLite module. Other storages such as [IndexedDB](../../rx-storage-indexeddb.md) and [OPFS](../../rx-storage-opfs.md) use no SQLite at all.
+RxDB uses a pluggable storage layer. SQLite is one supported backend through the [RxDB SQLite Storage](https://rxdb.info/rx-storage-sqlite.html.md), which can run on a WASM build of SQLite in the browser, on `better-sqlite3` in Node.js, on the native binding in Electron, or on the React Native SQLite module. Other storages such as [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) and [OPFS](https://rxdb.info/rx-storage-opfs.html.md) use no SQLite at all.
 
-The primary RxDB query API is [Mango-style](../../rx-query.md), which is JSON based and works the same across every storage backend. When you choose the SQLite storage you can still execute raw SQL through the underlying SQLite handle for reporting or migrations, while keeping the application code on top of [RxCollections](../../rx-collection.md).
+The primary RxDB query API is [Mango-style](https://rxdb.info/rx-query.html.md), which is JSON based and works the same across every storage backend. When you choose the SQLite storage you can still execute raw SQL through the underlying SQLite handle for reporting or migrations, while keeping the application code on top of [RxCollections](https://rxdb.info/rx-collection.html.md).
 
-Each storage backend writes to a durable target. [OPFS](../../rx-storage-opfs.md) and [IndexedDB](../../rx-storage-indexeddb.md) persist inside the browser's storage area for the origin. The [SQLite Storage](../../rx-storage-sqlite.md) writes a SQLite file in Node.js and Electron, and uses OPFS files in the browser. Inserts and updates are flushed by the storage layer; you do not call an export step the way sql.js requires.
+Each storage backend writes to a durable target. [OPFS](https://rxdb.info/rx-storage-opfs.html.md) and [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) persist inside the browser's storage area for the origin. The [SQLite Storage](https://rxdb.info/rx-storage-sqlite.html.md) writes a SQLite file in Node.js and Electron, and uses OPFS files in the browser. Inserts and updates are flushed by the storage layer; you do not call an export step the way sql.js requires.
 
 For typical application workloads with many small reads and writes, RxDB is faster because changes do not require re-serializing a full database buffer. sql.js stays competitive for one-shot analytical queries over a preloaded dataset, since the whole database already sits in memory. For write-heavy apps that must persist after every mutation, RxDB's storages avoid the export and reimport cycle that dominates sql.js write costs.
 
@@ -197,11 +197,11 @@ For typical application workloads with many small reads and writes, RxDB is fast
 | Feature | sql.js | RxDB |
 | --- | --- | --- |
 | Persistence | In-memory only, manual export | Durable through every storage backend |
-| Storage options | Single in-memory buffer | [SQLite](../../rx-storage-sqlite.md), [IndexedDB](../../rx-storage-indexeddb.md), [OPFS](../../rx-storage-opfs.md), and more |
-| Query API | SQL | Mango queries with [reactive results](../../rx-query.md) |
-| Reactive queries | Not supported | Built in via [RxJS observables](../../reactivity.md) |
-| Schema validation | Row and column types only | JSON schema per [collection](../../rx-collection.md) |
-| Replication | Not supported | [Full sync engine](../../replication.md) for HTTP, GraphQL, CouchDB, Firestore, WebRTC |
+| Storage options | Single in-memory buffer | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [OPFS](https://rxdb.info/rx-storage-opfs.html.md), and more |
+| Query API | SQL | Mango queries with [reactive results](https://rxdb.info/rx-query.html.md) |
+| Reactive queries | Not supported | Built in via [RxJS observables](https://rxdb.info/reactivity.html.md) |
+| Schema validation | Row and column types only | JSON schema per [collection](https://rxdb.info/rx-collection.html.md) |
+| Replication | Not supported | [Full sync engine](https://rxdb.info/replication.html.md) for HTTP, GraphQL, CouchDB, Firestore, WebRTC |
 | Multi-tab coordination | Each tab is isolated | Shared state with leader election |
 | TypeScript types | Manual | Generated from schema |
 | Runtime support | Browser and Node.js | Browser, Node.js, Electron, React Native, Deno, Bun |
@@ -209,12 +209,12 @@ For typical application workloads with many small reads and writes, RxDB is fast
 
 ## Follow Up
 
-If you started with sql.js for the SQL feature set and ran into the persistence and reactivity gaps, RxDB lets you keep SQLite as the engine while adding the rest of what an application database needs. Read the [Quickstart](../../quickstart.md), explore the [SQLite Storage docs](../../rx-storage-sqlite.md), and join the RxDB community on Discord and GitHub.
+If you started with sql.js for the SQL feature set and ran into the persistence and reactivity gaps, RxDB lets you keep SQLite as the engine while adding the rest of what an application database needs. Read the [Quickstart](https://rxdb.info/quickstart.html.md), explore the [SQLite Storage docs](https://rxdb.info/rx-storage-sqlite.html.md), and join the RxDB community on Discord and GitHub.
 
 More resources:
 
-- [RxDB Replication](../../replication.md)
-- [RxDB SQLite Storage](../../rx-storage-sqlite.md)
-- [RxDB OPFS Storage](../../rx-storage-opfs.md)
-- [Local-First Future](../../articles/local-first-future.md)
+- [RxDB Replication](https://rxdb.info/replication.html.md)
+- [RxDB SQLite Storage](https://rxdb.info/rx-storage-sqlite.html.md)
+- [RxDB OPFS Storage](https://rxdb.info/rx-storage-opfs.html.md)
+- [Local-First Future](https://rxdb.info/articles/local-first-future.html.md)
 - [RxDB on GitHub](/code/)

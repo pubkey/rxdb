@@ -6,7 +6,7 @@ import {PremiumBlock} from '@site/src/components/premium-block';
 
 # Memory Synced RxStorage
 
-The memory synced [RxStorage](./rx-storage.md) is a wrapper around any other RxStorage. The wrapper creates an in-memory storage that is used for query and write operations. This memory instance is replicated with the underlying storage for persistence.
+The memory synced [RxStorage](https://rxdb.info/rx-storage.html.md) is a wrapper around any other RxStorage. The wrapper creates an in-memory storage that is used for query and write operations. This memory instance is replicated with the underlying storage for persistence.
 The main reason to use this is to improve initial page load and query/write times. This is mostly useful in browser based applications.
 
 ## Pros
@@ -16,15 +16,15 @@ The main reason to use this is to improve initial page load and query/write time
 
 ## Cons
 
-- It does not support [attachments](./rx-attachment.md).
+- It does not support [attachments](https://rxdb.info/rx-attachment.html.md).
 - When the JavaScript process is killed ungracefully like when the browser crashes or the power of the PC is terminated, it might happen that some memory writes are not persisted to the parent storage. This can be prevented with the `awaitWritePersistence` flag.
 - This can only be used if all data fits into the memory of the JavaScript process. This is normally not a problem because a browser has much memory these days and plain json document data is not that big.
-- Because it has to await an initial [replication](./replication.md) from the parent storage into the memory, initial page load time can increase when much data is already stored. This is likely not a problem when you store less than `10k` documents.
+- Because it has to await an initial [replication](https://rxdb.info/replication.html.md) from the parent storage into the memory, initial page load time can increase when much data is already stored. This is likely not a problem when you store less than `10k` documents.
 - The memory-synced storage itself does not support replication and migration. Instead you have to replicate the underlying parent storage.
 
 :::note The memory-synced RxStorage was removed in RxDB version 16
 
-The `memory-synced` was removed in RxDB version 16. Instead consider using the newer and better [memory-mapped RxStorage](./rx-storage-memory-mapped.md) which has better trade-offs and is easier to configure.
+The `memory-synced` was removed in RxDB version 16. Instead consider using the newer and better [memory-mapped RxStorage](https://rxdb.info/rx-storage-memory-mapped.html.md) which has better trade-offs and is easier to configure.
 :::
 
 ## Usage
@@ -123,7 +123,7 @@ const storage = getMemorySyncedRxStorage({
 ## Replication and Migration with the memory-synced storage
 
 The memory-synced storage itself does not support replication and migration. Instead you have to replicate the underlying parent storage.
-For example when you use it on top of an [IndexedDB storage](./rx-storage-indexeddb.md), you have to run replication on that storage instead by creating a different [RxDatabase](./rx-database.md).
+For example when you use it on top of an [IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md), you have to run replication on that storage instead by creating a different [RxDatabase](https://rxdb.info/rx-database.html.md).
 
 ```js
 const parentStorage = getRxStorageIndexedDB();

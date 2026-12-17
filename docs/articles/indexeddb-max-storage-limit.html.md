@@ -8,7 +8,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # IndexedDB Max Storage Size Limit
 
-IndexedDB has no fixed size limit. Each browser gives an origin a quota that depends on the size of the disk. Chrome, Edge, and Safari let one origin store up to 60% of the total disk size. Firefox allows 10% of the disk or 10 GiB, whichever is smaller. The quota is shared between IndexedDB, the Cache API, and the [Origin Private File System](../rx-storage-opfs.md), so it is a limit for the whole origin and not for IndexedDB alone.
+IndexedDB has no fixed size limit. Each browser gives an origin a quota that depends on the size of the disk. Chrome, Edge, and Safari let one origin store up to 60% of the total disk size. Firefox allows 10% of the disk or 10 GiB, whichever is smaller. The quota is shared between IndexedDB, the Cache API, and the [Origin Private File System](https://rxdb.info/rx-storage-opfs.html.md), so it is a limit for the whole origin and not for IndexedDB alone.
 
 The numbers on this page come from the MDN page [Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) and the WebKit post [Updates to Storage Policy](https://webkit.org/blog/14403/updates-to-storage-policy/), both checked on December 10, 2026.
 
@@ -119,7 +119,7 @@ Because the whole transaction is aborted, none of its writes are stored. A commo
 
 The quota of modern browsers is large, so the limit is reached mostly on small phones, in Firefox, or inside of a WebView. These methods reduce the stored size:
 
-- **Compress the documents.** JSON documents repeat the same field names in each record. [RxDB](/) has a [key-compression](../key-compression.md) plugin that replaces the field names with short keys before the document is stored:
+- **Compress the documents.** JSON documents repeat the same field names in each record. [RxDB](/) has a [key-compression](https://rxdb.info/key-compression.html.md) plugin that replaces the field names with short keys before the document is stored:
 
 ```ts
 // what your code reads and writes
@@ -144,7 +144,7 @@ const compressed = {
 ```
 
 - **Compress binary data.** Files and long strings can be compressed with the [Compression Streams API](https://developer.mozilla.org/en-US/docs/Web/API/Compression_Streams_API) before they are written.
-- **Delete what is no longer needed.** Deleted documents of a synced database still take space until they are purged. RxDB removes them with the [cleanup plugin](../cleanup.md).
+- **Delete what is no longer needed.** Deleted documents of a synced database still take space until they are purged. RxDB removes them with the [cleanup plugin](https://rxdb.info/cleanup.html.md).
 - **Sync only a part of the data.** A client rarely needs the full dataset of the server. Replicate the documents of the current user and load the rest on demand.
 - **Split the data over several origins.** Each origin has its own quota, so data stored under `sub1.example.com` and `sub2.example.com` in iframes counts separately. In Firefox this does not help because the 10 GiB limit applies to the whole site, and in WebKit a cross-origin frame only gets 10% of the quota. Treat this as a last resort.
 
@@ -163,7 +163,7 @@ IndexedDB data has no expiration time. It stays until one of these events happen
 - **The browser evicts the origin.** When the overall limit is reached, Chrome, Firefox, and Safari delete the data of the least recently used origins that are not persistent. Eviction removes the whole origin. MDN states that "all of its data, not parts of it, is deleted at the same time".
 - **Safari deletes it after seven days without interaction.** MDN describes this rule: "If an origin has no user interaction, such as click or tap, in the last seven days of browser use, its data created from script will be deleted." It applies when cross-site tracking prevention is turned on. Web apps that were added to the home screen are exempt, according to [web.dev](https://web.dev/articles/storage-for-the-web).
 
-For an [offline-first](../offline-first.md) app this means the [local database](./local-database.md) is a cache that can disappear. Request persistent storage and keep a copy of the data on a server. With RxDB, the [Sync Engine](../replication.md) pulls the documents from the backend again when the local database is empty.
+For an [offline-first](https://rxdb.info/offline-first.html.md) app this means the [local database](https://rxdb.info/articles/local-database.html.md) is a cache that can disappear. Request persistent storage and keep a copy of the data on a server. With RxDB, the [Sync Engine](https://rxdb.info/replication.html.md) pulls the documents from the backend again when the local database is empty.
 
 ## FAQ
 
@@ -179,12 +179,12 @@ Call `await navigator.storage.estimate()`. The result has a `usage` and a `quota
 
 The transaction is aborted with a `QuotaExceededError` and none of its writes are stored. Listen to the `onabort` event of the transaction, free some space, and retry.
 
-Yes. MDN gives [localStorage](./localstorage.md) a limit of 5 MiB per origin. IndexedDB can use up to 60% of the disk in Chrome and Safari, which is 300 GB on a 500 GB disk.
+Yes. MDN gives [localStorage](https://rxdb.info/articles/localstorage.html.md) a limit of 5 MiB per origin. IndexedDB can use up to 60% of the disk in Chrome and Safari, which is 300 GB on a 500 GB disk.
 
 ## Follow Up
 
-- Compare the [browser storage](./browser-storage.md) APIs in [localStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md).
-- Read why [IndexedDB is slow](../slow-indexeddb.md) and what you can do about it.
-- Learn the API in the [IndexedDB tutorial](./indexeddb/indexeddb-tutorial.md).
-- Start with the [RxDB Quickstart](../quickstart.md) to store and sync data on top of IndexedDB with compression and [conflict handling](../transactions-conflicts-revisions.md).
+- Compare the [browser storage](https://rxdb.info/articles/browser-storage.html.md) APIs in [localStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](https://rxdb.info/articles/localstorage-indexeddb-cookies-opfs-sqlite-wasm.html.md).
+- Read why [IndexedDB is slow](https://rxdb.info/slow-indexeddb.html.md) and what you can do about it.
+- Learn the API in the [IndexedDB tutorial](https://rxdb.info/articles/indexeddb/indexeddb-tutorial.html.md).
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md) to store and sync data on top of IndexedDB with compression and [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md).
 - The source code is on [GitHub](/code/).

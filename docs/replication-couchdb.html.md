@@ -6,23 +6,23 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
 # Replication with CouchDB
 
-A plugin to replicate between a [RxCollection](./rx-collection.md) and a CouchDB server.
+A plugin to replicate between a [RxCollection](https://rxdb.info/rx-collection.html.md) and a CouchDB server.
 
-This plugin uses the RxDB [Sync Engine](./replication.md) to replicate with a CouchDB endpoint. This plugin **does NOT** use the official [CouchDB replication protocol](https://docs.couchdb.org/en/stable/replication/protocol.html) because the CouchDB protocol was optimized for server-to-server replication and is not suitable for fast client side applications, mostly because it has to run many HTTP-requests (at least one per document) and also it has to store the whole revision tree of the documents at the client. This makes initial replication and querying very slow.
+This plugin uses the RxDB [Sync Engine](https://rxdb.info/replication.html.md) to replicate with a CouchDB endpoint. This plugin **does NOT** use the official [CouchDB replication protocol](https://docs.couchdb.org/en/stable/replication/protocol.html) because the CouchDB protocol was optimized for server-to-server replication and is not suitable for fast client side applications, mostly because it has to run many HTTP-requests (at least one per document) and also it has to store the whole revision tree of the documents at the client. This makes initial replication and querying very slow.
 
 Because the way RxDB handles revisions and documents is very similar to CouchDB, using the RxDB replication with a CouchDB endpoint is pretty straightforward.
 
 ## Pros
 
 - Faster initial replication.
-- Works with any [RxStorage](./rx-storage.md), not just [PouchDB](./rx-storage-pouchdb.md).
-- Easier [conflict handling](./transactions-conflicts-revisions.md) because conflicts are handled during replication and not afterwards.
+- Works with any [RxStorage](https://rxdb.info/rx-storage.html.md), not just [PouchDB](https://rxdb.info/rx-storage-pouchdb.html.md).
+- Easier [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md) because conflicts are handled during replication and not afterwards.
 - Does not have to store all document revisions on the client, only stores the newest version.
 
 ## Cons
 
-- Does not support the replication of [attachments](./rx-attachment.md).
-- Like all CouchDB replication plugins, this one is also limited to replicating 6 collections in parallel. [Read this for workarounds](./replication-couchdb.md#limitations)
+- Does not support the replication of [attachments](https://rxdb.info/rx-attachment.html.md).
+- Like all CouchDB replication plugins, this one is also limited to replicating 6 collections in parallel. [Read this for workarounds](https://rxdb.info/replication-couchdb.html.md#limitations)
 
 ## Usage
 
@@ -88,11 +88,11 @@ const replicationState = replicateCouchDB(
 );
 ```
 
-When you call `replicateCouchDB()` it returns a `RxCouchDBReplicationState` which can be used to subscribe to events, for debugging or other functions. It extends the [RxReplicationState](./rx-replication-state.md) so any other method that can be used there can also be used on the CouchDB replication state.
+When you call `replicateCouchDB()` it returns a `RxCouchDBReplicationState` which can be used to subscribe to events, for debugging or other functions. It extends the [RxReplicationState](https://rxdb.info/rx-replication-state.html.md) so any other method that can be used there can also be used on the CouchDB replication state.
 
 ## Conflict handling
 
-When conflicts appear during replication, the `conflictHandler` of the `RxCollection` is used, equal to the other replication plugins. Read more about conflict handling [here](./transactions-conflicts-revisions.md#replication-conflicts).
+When conflicts appear during replication, the `conflictHandler` of the `RxCollection` is used, equal to the other replication plugins. Read more about conflict handling [here](https://rxdb.info/transactions-conflicts-revisions.html.md#replication-conflicts).
 
 ## Auth example
 
@@ -198,7 +198,7 @@ server {
 
 CouchDB reserves document ids that start with an underscore (`_`) for its own documents like `_design/...` and `_local/...`. When you push a document whose primary key starts with `_`, CouchDB rejects the whole `_bulk_docs` request with HTTP `400` and `{"error":"illegal_docid","reason":"Only reserved document ids may start with underscore."}`. The other documents of that batch are not written either.
 
-The replication emits this as an [`RC_COUCHDB_3`](./errors.md#RC_COUCHDB_3) error on `replicationState.error$`. The error parameters contain the `status`, the request `url` and the CouchDB error `body`. To fix it, use primary keys that do not start with an underscore, for example by adding a prefix to your ids before you insert them.
+The replication emits this as an [`RC_COUCHDB_3`](https://rxdb.info/errors.html.md#RC_COUCHDB_3) error on `replicationState.error$`. The error parameters contain the `status`, the request `url` and the CouchDB error `body`. To fix it, use primary keys that do not start with an underscore, for example by adding a prefix to your ids before you insert them.
 
 ### Database missing
 

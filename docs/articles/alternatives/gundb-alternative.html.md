@@ -9,7 +9,7 @@ import {ComparisonTable} from '@site/src/components/comparison-table';
 
 Developers who reach for [GUN](https://gun.eco/) usually want one thing: a JavaScript database that syncs data peer-to-peer without depending on a central backend. GUN delivers on that promise, and it pairs the graph model with extras like the SEA module for cryptography and authentication. The trouble starts once you move past the first demo. Getting basic features running often takes days of trial and error, the schema story is informal, and the source code is dense enough that tracking down a sync bug can stall a project for a week.
 
-This guide walks through where GUN came from, where it falls short for production JavaScript apps, and how [RxDB](https://rxdb.info/) covers the same [offline-first](../../offline-first.md) and peer-to-peer use cases with a typed API, JSON Schema validation, and well-documented [replication](../../replication.md) plugins.
+This guide walks through where GUN came from, where it falls short for production JavaScript apps, and how [RxDB](https://rxdb.info/) covers the same [offline-first](https://rxdb.info/offline-first.html.md) and peer-to-peer use cases with a typed API, JSON Schema validation, and well-documented [replication](https://rxdb.info/replication.html.md) plugins.
 
 ## A Short History of GUN
 
@@ -19,7 +19,7 @@ On top of the core graph, the project ships SEA (Security, Encryption, Authoriza
 
 ## What is RxDB?
 
-[RxDB](https://rxdb.info/) (Reactive Database) is a [local-first](../../articles/local-first-future.md) NoSQL database for JavaScript. It runs in the browser, in Node.js, in Electron, and in React Native, persists data through a pluggable storage layer, and exposes documents and queries as RxJS observables for [reactivity](../../reactivity.md). The query language follows the MongoDB style and validates documents against [JSON Schema](../../rx-schema.md). Replication is handled by a small generic protocol that already has plugins for HTTP, GraphQL, CouchDB, Firestore, [WebRTC](../../replication-webrtc.md).
+[RxDB](https://rxdb.info/) (Reactive Database) is a [local-first](https://rxdb.info/articles/local-first-future.html.md) NoSQL database for JavaScript. It runs in the browser, in Node.js, in Electron, and in React Native, persists data through a pluggable storage layer, and exposes documents and queries as RxJS observables for [reactivity](https://rxdb.info/reactivity.html.md). The query language follows the MongoDB style and validates documents against [JSON Schema](https://rxdb.info/rx-schema.html.md). Replication is handled by a small generic protocol that already has plugins for HTTP, GraphQL, CouchDB, Firestore, [WebRTC](https://rxdb.info/replication-webrtc.html.md).
 
 ## Where GUN Falls Short
 
@@ -56,12 +56,12 @@ The numbers reflect this. As of December 10, 2026, [GUN](https://github.com/amar
 RxDB targets the same set of use cases (offline reads, real time updates, peer-to-peer sync) and addresses the points above directly.
 
 - **Typed API**: All collections, documents, and queries are typed. The schema feeds TypeScript types so query results infer correctly.
-- **JSON Schema validation**: Documents are checked against a [JSON Schema](../../rx-schema.md). Required fields, enums, and string lengths are enforced at write time.
-- **MongoDB-style queries**: Use `$gt`, `$in`, `$regex`, sorting, and compound indexes through the [RxQuery](../../rx-query.md) API. Queries return observables that re-emit when matching data changes.
-- **CRDT plugin**: For collaborative apps that need formal merge semantics, the [CRDT plugin](../../crdt.md) provides documented operations on counters, sets, and lists.
-- **Encryption**: The [encryption plugin](../../encryption.md) encrypts selected fields at rest using AES.
-- **WebRTC P2P replication**: The [WebRTC replication plugin](../../replication-webrtc.md) syncs collections directly between browser peers without a central data server. Peers find each other over a signaling server or over [Nostr relays](../../replication-webrtc.md#signaling-over-nostr-relays).
-- **Conflict handling**: Custom conflict resolution is configured per collection through the [revisions and conflict handler API](../../transactions-conflicts-revisions.md).
+- **JSON Schema validation**: Documents are checked against a [JSON Schema](https://rxdb.info/rx-schema.html.md). Required fields, enums, and string lengths are enforced at write time.
+- **MongoDB-style queries**: Use `$gt`, `$in`, `$regex`, sorting, and compound indexes through the [RxQuery](https://rxdb.info/rx-query.html.md) API. Queries return observables that re-emit when matching data changes.
+- **CRDT plugin**: For collaborative apps that need formal merge semantics, the [CRDT plugin](https://rxdb.info/crdt.html.md) provides documented operations on counters, sets, and lists.
+- **Encryption**: The [encryption plugin](https://rxdb.info/encryption.html.md) encrypts selected fields at rest using AES.
+- **WebRTC P2P replication**: The [WebRTC replication plugin](https://rxdb.info/replication-webrtc.html.md) syncs collections directly between browser peers without a central data server. Peers find each other over a signaling server or over [Nostr relays](https://rxdb.info/replication-webrtc.html.md#signaling-over-nostr-relays).
+- **Conflict handling**: Custom conflict resolution is configured per collection through the [revisions and conflict handler API](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
 ## Code Sample: Schema and Reactive Query
 
@@ -112,7 +112,7 @@ The schema enforces shape at write time, and the query result is a stream that a
 
 ## Code Sample: Peer-to-Peer Replication via WebRTC
 
-The [WebRTC replication plugin](../../replication-webrtc.md) gives you the same serverless P2P sync that draws people to GUN, with an explicit configuration and clear error events.
+The [WebRTC replication plugin](https://rxdb.info/replication-webrtc.html.md) gives you the same serverless P2P sync that draws people to GUN, with an explicit configuration and clear error events.
 
 ```ts
 import {
@@ -136,9 +136,9 @@ replicationPool.error$.subscribe(err => {
 });
 ```
 
-Peers join a topic, the [signaling server](../../replication-webrtc.md#signaling-server) pairs them, and from there the data exchange runs directly between browsers.
+Peers join a topic, the [signaling server](https://rxdb.info/replication-webrtc.html.md#signaling-server) pairs them, and from there the data exchange runs directly between browsers.
 
-If you do not want to run a signaling server, the peers can find each other over [Nostr relays](../../replication-webrtc.md#signaling-over-nostr-relays) instead. Only the WebRTC offers, answers, and ICE candidates go over the relays, as signed and encrypted ephemeral events. The documents themselves still go directly from peer to peer.
+If you do not want to run a signaling server, the peers can find each other over [Nostr relays](https://rxdb.info/replication-webrtc.html.md#signaling-over-nostr-relays) instead. Only the WebRTC offers, answers, and ICE candidates go over the relays, as signed and encrypted ephemeral events. The documents themselves still go directly from peer to peer.
 
 ```ts
 import {
@@ -160,28 +160,28 @@ const replicationPool = await replicateWebRTC({
 
 ## FAQ
 
-Yes. The [WebRTC replication plugin](../../replication-webrtc.md) syncs collections directly between browser peers. It runs without a central data server and reuses the same RxDB sync protocol that is used for HTTP and GraphQL backends. The peers find each other over a signaling server or over public or self-hosted Nostr relays.
+Yes. The [WebRTC replication plugin](https://rxdb.info/replication-webrtc.html.md) syncs collections directly between browser peers. It runs without a central data server and reuses the same RxDB sync protocol that is used for HTTP and GraphQL backends. The peers find each other over a signaling server or over public or self-hosted Nostr relays.
 
-Yes. RxDB stores data locally in IndexedDB, OPFS, SQLite, or memory, and any [replication](../../replication.md) is optional. With the WebRTC plugin and signaling over public [Nostr relays](../../replication-webrtc.md#signaling-over-nostr-relays), multiple clients can sync directly with each other and never contact a backend you operate.
+Yes. RxDB stores data locally in IndexedDB, OPFS, SQLite, or memory, and any [replication](https://rxdb.info/replication.html.md) is optional. With the WebRTC plugin and signaling over public [Nostr relays](https://rxdb.info/replication-webrtc.html.md#signaling-over-nostr-relays), multiple clients can sync directly with each other and never contact a backend you operate.
 
 Export your GUN graph to a JSON file by walking the root nodes you care about and serializing each subgraph. Then map the flat documents onto an RxDB collection schema and bulk insert them with `collection.bulkInsert(docs)`. Because GUN graphs use references between nodes, denormalize linked nodes into embedded fields or split them across collections that match your query patterns.
 
-RxDB does not bundle a full identity module. It pairs with any auth system you already use (JWT, OAuth, custom tokens) by passing credentials into the replication handler headers. For data confidentiality, the [encryption plugin](../../encryption.md) encrypts selected fields with AES, and signed payloads can be added on top in the replication layer when needed.
+RxDB does not bundle a full identity module. It pairs with any auth system you already use (JWT, OAuth, custom tokens) by passing credentials into the replication handler headers. For data confidentiality, the [encryption plugin](https://rxdb.info/encryption.html.md) encrypts selected fields with AES, and signed payloads can be added on top in the replication layer when needed.
 
-Each collection has a conflict handler. The default keeps the newer revision, and you can replace it with a custom function that merges fields, picks a winner based on metadata, or runs CRDT operations through the [CRDT plugin](../../crdt.md). The full model is described in [transactions, conflicts and revisions](../../transactions-conflicts-revisions.md).
+Each collection has a conflict handler. The default keeps the newer revision, and you can replace it with a custom function that merges fields, picks a winner based on metadata, or runs CRDT operations through the [CRDT plugin](https://rxdb.info/crdt.html.md). The full model is described in [transactions, conflicts and revisions](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
 ## Comparison Table
 
 | Topic                    | GUN (gundb)                              | RxDB                                                                 |
 | ------------------------ | ---------------------------------------- | -------------------------------------------------------------------- |
 | Data model               | JSON graph of linked nodes               | JSON documents organized into typed collections                      |
-| Schema                   | None, fields are free-form               | [JSON Schema](../../rx-schema.md) with validation and migrations        |
+| Schema                   | None, fields are free-form               | [JSON Schema](https://rxdb.info/rx-schema.html.md) with validation and migrations        |
 | TypeScript               | Community types, dynamic API             | First-class types inferred from schemas                              |
-| Query language           | Chainable graph traversal                | [MongoDB-style queries](../../rx-query.md) with sort, limit, and indexes |
+| Query language           | Chainable graph traversal                | [MongoDB-style queries](https://rxdb.info/rx-query.html.md) with sort, limit, and indexes |
 | Reactivity               | Subscriptions on nodes                   | RxJS observables on documents and queries                            |
-| Conflict resolution      | Built-in HAM merge, opaque rules         | Pluggable handler plus optional [CRDT plugin](../../crdt.md)            |
-| Encryption               | SEA module                               | [Encryption plugin](../../encryption.md), AES on selected fields        |
-| P2P transport            | Built-in WebSocket and WebRTC peers      | [WebRTC](../../replication-webrtc.md) plugin, signaling server or Nostr relays |
+| Conflict resolution      | Built-in HAM merge, opaque rules         | Pluggable handler plus optional [CRDT plugin](https://rxdb.info/crdt.html.md)            |
+| Encryption               | SEA module                               | [Encryption plugin](https://rxdb.info/encryption.html.md), AES on selected fields        |
+| P2P transport            | Built-in WebSocket and WebRTC peers      | [WebRTC](https://rxdb.info/replication-webrtc.html.md) plugin, signaling server or Nostr relays |
 | Server-based sync        | Optional relay peers                     | HTTP, GraphQL, CouchDB, Firestore, and custom backends               |
 | Storage backends         | IndexedDB, file, in-memory               | IndexedDB, OPFS, SQLite, Dexie, LocalStorage, Memory, and more       |
 | Tooling                  | Minimal, source-level debugging          | Devtools, logger, schema validator, migration runner                 |
@@ -189,13 +189,13 @@ Each collection has a conflict handler. The default keeps the newer revision, an
 
 ## Follow Up
 
-If GUN attracted you because of peer-to-peer sync but the debugging cost is slowing the project down, RxDB covers the same ground with a typed schema, documented merge semantics, and dedicated plugins for [WebRTC](../../replication-webrtc.md) replication. Start with the [RxDB Quickstart](../../quickstart.md), pick a storage that fits your runtime, and add a replication plugin once your local data model is stable.
+If GUN attracted you because of peer-to-peer sync but the debugging cost is slowing the project down, RxDB covers the same ground with a typed schema, documented merge semantics, and dedicated plugins for [WebRTC](https://rxdb.info/replication-webrtc.html.md) replication. Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md), pick a storage that fits your runtime, and add a replication plugin once your local data model is stable.
 
 More resources:
 
-- [RxDB Sync Engine](../../replication.md)
-- [WebRTC Replication](../../replication-webrtc.md)
-- [CRDT Plugin](../../crdt.md)
-- [Encryption Plugin](../../encryption.md)
-- [Conflicts and Revisions](../../transactions-conflicts-revisions.md)
-- [The Local-First Future](../../articles/local-first-future.md)
+- [RxDB Sync Engine](https://rxdb.info/replication.html.md)
+- [WebRTC Replication](https://rxdb.info/replication-webrtc.html.md)
+- [CRDT Plugin](https://rxdb.info/crdt.html.md)
+- [Encryption Plugin](https://rxdb.info/encryption.html.md)
+- [Conflicts and Revisions](https://rxdb.info/transactions-conflicts-revisions.html.md)
+- [The Local-First Future](https://rxdb.info/articles/local-first-future.html.md)

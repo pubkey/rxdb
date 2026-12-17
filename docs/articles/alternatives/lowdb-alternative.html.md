@@ -29,13 +29,13 @@ That model is the source of both LowDB's appeal and its limits. It is easy to re
 
 ## What is RxDB?
 
-[RxDB](https://rxdb.info/) is a [local-first](../../articles/local-first-future.md) database for JavaScript. It runs in browsers, Node.js, Electron, React Native, and Deno, and stores data through a pluggable storage layer that can sit on top of IndexedDB, OPFS, SQLite, MongoDB, or in-memory engines. Queries are reactive by default: a query observable emits a new result set whenever a matching document changes, no matter which tab, process, or remote peer wrote the change.
+[RxDB](https://rxdb.info/) is a [local-first](https://rxdb.info/articles/local-first-future.html.md) database for JavaScript. It runs in browsers, Node.js, Electron, React Native, and Deno, and stores data through a pluggable storage layer that can sit on top of IndexedDB, OPFS, SQLite, MongoDB, or in-memory engines. Queries are reactive by default: a query observable emits a new result set whenever a matching document changes, no matter which tab, process, or remote peer wrote the change.
 
 The feature set centers on three ideas:
 
-- A typed [collection](../../rx-collection.md) backed by a [JSON schema](../../rx-schema.md).
-- A [reactive query](../../rx-query.md) layer powered by [RxJS](../../reactivity.md).
-- A pluggable [replication](../../replication.md) protocol that can sync with HTTP, GraphQL, WebRTC, CouchDB, Firestore, and custom servers.
+- A typed [collection](https://rxdb.info/rx-collection.html.md) backed by a [JSON schema](https://rxdb.info/rx-schema.html.md).
+- A [reactive query](https://rxdb.info/rx-query.html.md) layer powered by [RxJS](https://rxdb.info/reactivity.html.md).
+- A pluggable [replication](https://rxdb.info/replication.html.md) protocol that can sync with HTTP, GraphQL, WebRTC, CouchDB, Firestore, and custom servers.
 
 That combination matches the points where LowDB users tend to hit a wall.
 
@@ -47,30 +47,30 @@ LowDB reads the entire database into memory and rewrites the full JSON file on s
 
 ### No Change Observability
 
-LowDB has no event bus and no change feed. If a CLI writes a record, a connected UI cannot find out unless it polls the file. RxDB exposes [observable queries and document streams](../../reactivity.md), so any subscriber sees the new state without polling.
+LowDB has no event bus and no change feed. If a CLI writes a record, a connected UI cannot find out unless it polls the file. RxDB exposes [observable queries and document streams](https://rxdb.info/reactivity.html.md), so any subscriber sees the new state without polling.
 
 ### No Replication
 
-LowDB is a single-node store. Sharing data across two devices, two processes, or a server and a browser requires building a transport on top. RxDB ships with a [replication protocol](../../replication.md) and adapters for HTTP, GraphQL, WebSocket, WebRTC, CouchDB, and Firestore.
+LowDB is a single-node store. Sharing data across two devices, two processes, or a server and a browser requires building a transport on top. RxDB ships with a [replication protocol](https://rxdb.info/replication.html.md) and adapters for HTTP, GraphQL, WebSocket, WebRTC, CouchDB, and Firestore.
 
 ### No Schema Validation
 
-LowDB types come from the TypeScript generic the developer provides at construction time. There is no runtime check, so a malformed write reaches the file. RxDB validates every write against the [collection schema](../../rx-schema.md), which catches bad data before it lands on disk.
+LowDB types come from the TypeScript generic the developer provides at construction time. There is no runtime check, so a malformed write reaches the file. RxDB validates every write against the [collection schema](https://rxdb.info/rx-schema.html.md), which catches bad data before it lands on disk.
 
 ### No Multi-Process Safety
 
-Two Node.js processes opening the same LowDB file race on read and write. The last writer wins and silently overwrites the other process's changes. RxDB storages such as the SQLite or IndexedDB adapters coordinate writes, and the [multi-instance support](../../rx-collection.md) broadcasts changes between tabs and workers.
+Two Node.js processes opening the same LowDB file race on read and write. The last writer wins and silently overwrites the other process's changes. RxDB storages such as the SQLite or IndexedDB adapters coordinate writes, and the [multi-instance support](https://rxdb.info/rx-collection.html.md) broadcasts changes between tabs and workers.
 
 The numbers reflect this. As of December 10, 2026, [LowDB](https://github.com/typicode/lowdb) has 22,577 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449.
 
 ## What RxDB Adds
 
-- **Scalable storages on Node.js.** Pick from SQLite, MongoDB, in-memory, or filesystem-backed engines. See [Node.js database options](../../nodejs-database.md).
-- **Schema validation.** Enforce types, ranges, and required fields with [JSON Schema](../../rx-schema.md).
-- **Reactive queries.** Subscribe with `.$` and receive new results whenever the underlying data changes. See [RxQuery](../../rx-query.md) and [reactivity](../../reactivity.md).
-- **Replication.** Sync to your own backend or a peer with the [replication protocol](../../replication.md).
+- **Scalable storages on Node.js.** Pick from SQLite, MongoDB, in-memory, or filesystem-backed engines. See [Node.js database options](https://rxdb.info/nodejs-database.html.md).
+- **Schema validation.** Enforce types, ranges, and required fields with [JSON Schema](https://rxdb.info/rx-schema.html.md).
+- **Reactive queries.** Subscribe with `.$` and receive new results whenever the underlying data changes. See [RxQuery](https://rxdb.info/rx-query.html.md) and [reactivity](https://rxdb.info/reactivity.html.md).
+- **Replication.** Sync to your own backend or a peer with the [replication protocol](https://rxdb.info/replication.html.md).
 - **MongoDB-style query operators.** Use `$gt`, `$in`, `$regex`, and the rest of the Mango query set.
-- **Offline-first behavior.** Reads and writes work without a network. See [offline-first](../../offline-first.md).
+- **Offline-first behavior.** Reads and writes work without a network. See [offline-first](https://rxdb.info/offline-first.html.md).
 - **Observable changes.** Every collection exposes an event stream of inserts, updates, and deletes.
 
 ## Code Sample: A LowDB Lodash Chain in RxDB
@@ -88,7 +88,7 @@ const nextForAlice = db.data.todos
     .slice(0, 10);
 ```
 
-The same query in RxDB uses the [RxQuery](../../rx-query.md) API:
+The same query in RxDB uses the [RxQuery](https://rxdb.info/rx-query.html.md) API:
 
 ```ts
 // RxDB
@@ -178,9 +178,9 @@ For a `git`-style config file, a personal todo CLI, or a fixture file used in te
 
 No. RxDB runs in a single file with the in-memory storage and adds about a minute of setup. The schema and reactive query features pay off as soon as a UI binds to the data, which usually happens early in a prototype. Teams that start with RxDB avoid rewriting the data layer once the prototype turns into a product.
 
-RxDB does not store one big JSON document, but the [import and export helpers](../../rx-database.md) serialize a database to JSON for backup or seeding. For a `db.json` style fixture used in tests, the export output is a drop-in equivalent. For runtime storage, an indexed engine like SQLite or IndexedDB performs better than re-writing a JSON file on every change.
+RxDB does not store one big JSON document, but the [import and export helpers](https://rxdb.info/rx-database.html.md) serialize a database to JSON for backup or seeding. For a `db.json` style fixture used in tests, the export output is a drop-in equivalent. For runtime storage, an indexed engine like SQLite or IndexedDB performs better than re-writing a JSON file on every change.
 
-Yes. RxDB runs in [Node.js](../../nodejs-database.md) with adapters for SQLite, MongoDB, filesystem, and in-memory storage. A Node.js process can act as a server, a CLI, or a worker, and replicate with browser clients through HTTP, GraphQL, or WebSocket transports.
+Yes. RxDB runs in [Node.js](https://rxdb.info/nodejs-database.html.md) with adapters for SQLite, MongoDB, filesystem, and in-memory storage. A Node.js process can act as a server, a CLI, or a worker, and replicate with browser clients through HTTP, GraphQL, or WebSocket transports.
 
 LowDB's core is a couple of kilobytes because it does very little. RxDB's core ships around 50 KB gzipped with reactive queries, schema validation, and the replication protocol included. Plugins are tree-shakeable, so an app only pays for the storages and replication adapters it imports.
 
@@ -191,13 +191,13 @@ LowDB's core is a couple of kilobytes because it does very little. RxDB's core s
 | Storage model | Single JSON file in memory | Pluggable: IndexedDB, OPFS, SQLite, MongoDB, in-memory, filesystem |
 | Query language | Lodash chains and array methods | MongoDB-style selectors with `$gt`, `$in`, `$regex`, sort, limit |
 | Indexes | None | Declared in schema, used by the query planner |
-| Schema validation | TypeScript generics only | Runtime [JSON Schema](../../rx-schema.md) validation |
-| Reactivity | None | [Observable queries and documents](../../reactivity.md) |
+| Schema validation | TypeScript generics only | Runtime [JSON Schema](https://rxdb.info/rx-schema.html.md) validation |
+| Reactivity | None | [Observable queries and documents](https://rxdb.info/reactivity.html.md) |
 | Replication | None | HTTP, GraphQL, WebSocket, WebRTC, CouchDB, Firestore |
 | Multi-process safety | Last writer wins | Coordinated through the storage layer and event bus |
-| Offline-first | Yes, by default file-based | Yes, designed for [offline-first](../../offline-first.md) |
+| Offline-first | Yes, by default file-based | Yes, designed for [offline-first](https://rxdb.info/offline-first.html.md) |
 | Runtimes | Node.js, browser (with adapters) | Node.js, browser, Electron, React Native, Deno, Bun |
 | Bundle size | A few KB | About 50 KB gzipped core, tree-shakeable plugins |
 | Best fit | CLI configs, prototypes, tiny demos | Production apps that need reactivity, sync, or scale |
 
-For a deeper look at the building blocks, see the [RxCollection guide](../../rx-collection.md), the [RxSchema reference](../../rx-schema.md), and the [replication overview](../../replication.md). For Node.js specific choices, the [Node.js database page](../../nodejs-database.md) covers the available storages.
+For a deeper look at the building blocks, see the [RxCollection guide](https://rxdb.info/rx-collection.html.md), the [RxSchema reference](https://rxdb.info/rx-schema.html.md), and the [replication overview](https://rxdb.info/replication.html.md). For Node.js specific choices, the [Node.js database page](https://rxdb.info/nodejs-database.html.md) covers the available storages.

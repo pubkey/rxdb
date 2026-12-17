@@ -88,7 +88,7 @@ import 'core-js/stable';
 
 ## Polyfill the `global` variable
 
-When you use RxDB with [Angular](./articles/angular-database.md) or other **Webpack** based frameworks, you might get the error `Uncaught ReferenceError: global is not defined`.
+When you use RxDB with [Angular](https://rxdb.info/articles/angular-database.html.md) or other **Webpack** based frameworks, you might get the error `Uncaught ReferenceError: global is not defined`.
 This is because some dependencies of RxDB assume a Node.js-specific `global` variable that is not added to browser runtimes by some bundlers.
 You have to add them manually, like we do [here](https://github.com/pubkey/rxdb/blob/master/examples/angular/src/polyfills.ts).
 
@@ -170,31 +170,31 @@ import type {
 } from 'rxdb';
 ```
 
-How to combine these types is shown in the [TypeScript tutorial](./tutorials/typescript.md).
+How to combine these types is shown in the [TypeScript tutorial](https://rxdb.info/tutorials/typescript.html.md).
 
 ### Storages
 
 | Storage | Import |
 | --- | --- |
-| [Memory](./rx-storage-memory.md) | `import { getRxStorageMemory } from 'rxdb/plugins/storage-memory';` |
-| [LocalStorage](./rx-storage-localstorage.md) | `import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';` |
-| [Dexie.js](./rx-storage-dexie.md) | `import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';` |
-| [SQLite Trial](./rx-storage-sqlite.md) | `import { getRxStorageSQLiteTrial } from 'rxdb/plugins/storage-sqlite';` |
-| [MongoDB](./rx-storage-mongodb.md) | `import { getRxStorageMongoDB } from 'rxdb/plugins/storage-mongodb';` |
-| [DenoKV](./rx-storage-denokv.md) (deprecated) | `import { getRxStorageDenoKV } from 'rxdb/plugins/storage-denokv';` |
-| [FoundationDB](./rx-storage-foundationdb.md) | `import { getRxStorageFoundationDB } from 'rxdb/plugins/storage-foundationdb';` |
-| [Remote](./rx-storage-remote.md) | `import { getRxStorageRemote } from 'rxdb/plugins/storage-remote';` |
-| [Electron IpcRenderer](./electron.md) | `import { getRxStorageIpcRenderer } from 'rxdb/plugins/electron';` |
-| [IndexedDB ](./rx-storage-indexeddb.md) | `import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';` |
-| [OPFS ](./rx-storage-opfs.md) | `import { getRxStorageOPFS, getRxStorageOPFSMainThread } from 'rxdb-premium/plugins/storage-opfs';` |
-| [SQLite ](./rx-storage-sqlite.md) | `import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';` |
-| [Expo Filesystem ](./rx-storage-filesystem-expo.md) | `import { getRxStorageExpoAsync } from 'rxdb-premium/plugins/storage-filesystem-expo';` |
-| [Node.js Filesystem ](./rx-storage-filesystem-node.md) | `import { getRxStorageFilesystemNode } from 'rxdb-premium/plugins/storage-filesystem-node';` |
-| [Worker ](./rx-storage-worker.md) | `import { getRxStorageWorker } from 'rxdb-premium/plugins/storage-worker';` |
-| [SharedWorker ](./rx-storage-shared-worker.md) | `import { getRxStorageSharedWorker } from 'rxdb-premium/plugins/storage-worker';` |
-| [Sharding ](./rx-storage-sharding.md) | `import { getRxStorageSharding } from 'rxdb-premium/plugins/storage-sharding';` |
+| [Memory](https://rxdb.info/rx-storage-memory.html.md) | `import { getRxStorageMemory } from 'rxdb/plugins/storage-memory';` |
+| [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) | `import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';` |
+| [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) | `import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';` |
+| [SQLite Trial](https://rxdb.info/rx-storage-sqlite.html.md) | `import { getRxStorageSQLiteTrial } from 'rxdb/plugins/storage-sqlite';` |
+| [MongoDB](https://rxdb.info/rx-storage-mongodb.html.md) | `import { getRxStorageMongoDB } from 'rxdb/plugins/storage-mongodb';` |
+| [DenoKV](https://rxdb.info/rx-storage-denokv.html.md) (deprecated) | `import { getRxStorageDenoKV } from 'rxdb/plugins/storage-denokv';` |
+| [FoundationDB](https://rxdb.info/rx-storage-foundationdb.html.md) | `import { getRxStorageFoundationDB } from 'rxdb/plugins/storage-foundationdb';` |
+| [Remote](https://rxdb.info/rx-storage-remote.html.md) | `import { getRxStorageRemote } from 'rxdb/plugins/storage-remote';` |
+| [Electron IpcRenderer](https://rxdb.info/electron.html.md) | `import { getRxStorageIpcRenderer } from 'rxdb/plugins/electron';` |
+| [IndexedDB ](https://rxdb.info/rx-storage-indexeddb.html.md) | `import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';` |
+| [OPFS ](https://rxdb.info/rx-storage-opfs.html.md) | `import { getRxStorageOPFS, getRxStorageOPFSMainThread } from 'rxdb-premium/plugins/storage-opfs';` |
+| [SQLite ](https://rxdb.info/rx-storage-sqlite.html.md) | `import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';` |
+| [Expo Filesystem ](https://rxdb.info/rx-storage-filesystem-expo.html.md) | `import { getRxStorageExpoAsync } from 'rxdb-premium/plugins/storage-filesystem-expo';` |
+| [Node.js Filesystem ](https://rxdb.info/rx-storage-filesystem-node.html.md) | `import { getRxStorageFilesystemNode } from 'rxdb-premium/plugins/storage-filesystem-node';` |
+| [Worker ](https://rxdb.info/rx-storage-worker.html.md) | `import { getRxStorageWorker } from 'rxdb-premium/plugins/storage-worker';` |
+| [SharedWorker ](https://rxdb.info/rx-storage-shared-worker.html.md) | `import { getRxStorageSharedWorker } from 'rxdb-premium/plugins/storage-worker';` |
+| [Sharding ](https://rxdb.info/rx-storage-sharding.html.md) | `import { getRxStorageSharding } from 'rxdb-premium/plugins/storage-sharding';` |
 
-For unit tests, use the [Memory RxStorage](./rx-storage-memory.md). It needs no setup and all data is gone when the process ends. When your tests need a fresh database per test, give each database a random name with `randomToken()` from `rxdb`. More testing patterns are on the [testing page](./testing.md).
+For unit tests, use the [Memory RxStorage](https://rxdb.info/rx-storage-memory.html.md). It needs no setup and all data is gone when the process ends. When your tests need a fresh database per test, give each database a random name with `randomToken()` from `rxdb`. More testing patterns are on the [testing page](https://rxdb.info/testing.html.md).
 
 ### Common Plugins
 

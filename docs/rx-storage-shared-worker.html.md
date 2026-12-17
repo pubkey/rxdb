@@ -7,7 +7,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # SharedWorker RxStorage 
 
-The SharedWorker [RxStorage](./rx-storage.md) uses the [SharedWorker API](https://developer.mozilla.org/en-US/docs/Web/API/SharedWorker) to run the storage inside of a separate JavaScript process **in browsers**. Compared to a normal [WebWorker](./rx-storage-worker.md), the SharedWorker is created exactly once, even when there are multiple browser tabs opened. Because of having exactly one worker, multiple performance optimizations can be done because the storage itself does not have to handle multiple opened database connections.
+The SharedWorker [RxStorage](https://rxdb.info/rx-storage.html.md) uses the [SharedWorker API](https://developer.mozilla.org/en-US/docs/Web/API/SharedWorker) to run the storage inside of a separate JavaScript process **in browsers**. Compared to a normal [WebWorker](https://rxdb.info/rx-storage-worker.html.md), the SharedWorker is created exactly once, even when there are multiple browser tabs opened. Because of having exactly one worker, multiple performance optimizations can be done because the storage itself does not have to handle multiple opened database connections.
 
 ## Usage
 
@@ -99,12 +99,12 @@ const database = await createRxDatabase({
 
 ## Building a custom worker
 
-To build a custom `worker.js` file, check out the webpack config at the [worker](./rx-storage-worker.md#building-a-custom-worker) documentation. Any worker file form the worker storage can also be used in a shared worker because `exposeWorkerRxStorage` detects where it runs and exposes the correct messaging endpoints.
+To build a custom `worker.js` file, check out the webpack config at the [worker](https://rxdb.info/rx-storage-worker.html.md#building-a-custom-worker) documentation. Any worker file form the worker storage can also be used in a shared worker because `exposeWorkerRxStorage` detects where it runs and exposes the correct messaging endpoints.
 
 ## Passing in a SharedWorker instance
 
 Instead of setting an url as `workerInput`, you can also specify a function that returns a new `SharedWorker` instance when called. This is mostly used when you have a custom worker file and dynamically import it.
-This works equal to the [workerInput of the Worker Storage](./rx-storage-worker.md#passing-in-a-worker-instance)
+This works equal to the [workerInput of the Worker Storage](https://rxdb.info/rx-storage-worker.html.md#passing-in-a-worker-instance)
 
 ## Set multiInstance: false
 
@@ -112,7 +112,7 @@ When you know that you only ever create your RxDatabase inside of the shared wor
 
 ## Replication with SharedWorker
 
-When a SharedWorker RxStorage is used, it is recommended to run the [replication](./replication.md) **inside** of the worker. This is the best option for performance. You can do that by opening another [RxDatabase](./rx-database.md) inside of it and starting the replication there. If you are not concerned about performance, you can still start replication on the main thread instead. But you should never run replication on both the main thread **and** the worker.
+When a SharedWorker RxStorage is used, it is recommended to run the [replication](https://rxdb.info/replication.html.md) **inside** of the worker. This is the best option for performance. You can do that by opening another [RxDatabase](https://rxdb.info/rx-database.html.md) inside of it and starting the replication there. If you are not concerned about performance, you can still start replication on the main thread instead. But you should never run replication on both the main thread **and** the worker.
 
 ```ts
 // shared-worker.ts

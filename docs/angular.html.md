@@ -8,9 +8,9 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # Using RxDB with Angular
 
-RxDB works in **Angular** out of the box because both are built on [RxJS](https://rxjs.dev/). Each [RxQuery](./rx-query.md) and each [RxDocument](./rx-document.md) exposes an observable that you can render with the `async` pipe. With the `reactivity-angular` plugin, the same values are also available as [Angular Signals](https://angular.dev/guide/signals).
+RxDB works in **Angular** out of the box because both are built on [RxJS](https://rxjs.dev/). Each [RxQuery](https://rxdb.info/rx-query.html.md) and each [RxDocument](https://rxdb.info/rx-document.html.md) exposes an observable that you can render with the `async` pipe. With the `reactivity-angular` plugin, the same values are also available as [Angular Signals](https://angular.dev/guide/signals).
 
-This page shows how to create the [RxDatabase](./rx-database.md) in an Angular service and how to read and write data in components. The same code runs in the browser, in [Ionic](./articles/ionic-database.md), and in [Capacitor](./capacitor-database.md) apps. Only the [storage](./rx-storage.md) differs between these platforms.
+This page shows how to create the [RxDatabase](https://rxdb.info/rx-database.html.md) in an Angular service and how to read and write data in components. The same code runs in the browser, in [Ionic](https://rxdb.info/articles/ionic-database.html.md), and in [Capacitor](https://rxdb.info/capacitor-database.html.md) apps. Only the [storage](https://rxdb.info/rx-storage.html.md) differs between these platforms.
 
 ## General Concept
 
@@ -207,7 +207,7 @@ export class TodoListObservableComponent {
 
 ### Write Data
 
-Writes are done with the normal [RxCollection](./rx-collection.md) and RxDocument methods. Each query that is affected by the write emits a new result, so the templates update without any additional code.
+Writes are done with the normal [RxCollection](https://rxdb.info/rx-collection.html.md) and RxDocument methods. Each query that is affected by the write emits a new result, so the templates update without any additional code.
 
 ```ts
 // insert a document
@@ -243,11 +243,11 @@ const nameSignal = todo.name$$;
 const deletedSignal = todo.deleted$$;
 ```
 
-A `findOne()` query also has a `$$` property. Its signal contains the document or `null` when no document matches. All available reactive getters are listed in the [custom reactivity documentation](./reactivity.md#accessing-custom-reactivity-objects).
+A `findOne()` query also has a `$$` property. Its signal contains the document or `null` when no document matches. All available reactive getters are listed in the [custom reactivity documentation](https://rxdb.info/reactivity.html.md#accessing-custom-reactivity-objects).
 
 ## Replication Status
 
-An [RxReplicationState](./replication.md) exposes observables like `active$` and `error$`. Convert them with `toSignal()` from `@angular/core/rxjs-interop` to show a sync indicator.
+An [RxReplicationState](https://rxdb.info/replication.html.md) exposes observables like `active$` and `error$`. Convert them with `toSignal()` from `@angular/core/rxjs-interop` to show a sync indicator.
 
 ```ts
 import { Component, input, computed } from '@angular/core';
@@ -275,22 +275,22 @@ export class SyncIndicatorComponent {
 
 ## Server-Side Rendering
 
-RxDB also runs during Angular server-side rendering. On the server there is no IndexedDB or localStorage, so you have to use the [memory storage](./rx-storage-memory.md) there and skip the replication. The [RxDB Angular example](https://github.com/pubkey/rxdb/tree/master/examples/angular) switches the storage through the Angular environment files.
+RxDB also runs during Angular server-side rendering. On the server there is no IndexedDB or localStorage, so you have to use the [memory storage](https://rxdb.info/rx-storage-memory.html.md) there and skip the replication. The [RxDB Angular example](https://github.com/pubkey/rxdb/tree/master/examples/angular) switches the storage through the Angular environment files.
 
 ## FAQ
 
-Yes. The `reactivity-angular` plugin of **[RxDB](./rx-database.md)** converts each observable value into an Angular `Signal`. You get the signal with the double dollar sign, for example `collection.find().$$` or `document.name$$`. The plugin uses `toSignal()` from `@angular/core/rxjs-interop` under the hood.
+Yes. The `reactivity-angular` plugin of **[RxDB](https://rxdb.info/rx-database.html.md)** converts each observable value into an Angular `Signal`. You get the signal with the double dollar sign, for example `collection.find().$$` or `document.name$$`. The plugin uses `toSignal()` from `@angular/core/rxjs-interop` under the hood.
 
-No. Signals from the **[reactivity plugin](./reactivity.md)** notify Angular directly and the `async` pipe marks the component for check on each emit. Both work in zoneless applications and with `ChangeDetectionStrategy.OnPush`.
+No. Signals from the **[reactivity plugin](https://rxdb.info/reactivity.html.md)** notify Angular directly and the `async` pipe marks the component for check on each emit. Both work in zoneless applications and with `ChangeDetectionStrategy.OnPush`.
 
-Create it once in an app initializer with `provideAppInitializer()` and expose it through an injectable service. Do not create the **[RxDatabase](./rx-database.md)** inside of a component, because components are created and destroyed many times while the database must exist only once.
+Create it once in an app initializer with `provideAppInitializer()` and expose it through an injectable service. Do not create the **[RxDatabase](https://rxdb.info/rx-database.html.md)** inside of a component, because components are created and destroyed many times while the database must exist only once.
 
-For a quick start in the browser use the **[localStorage RxStorage](./rx-storage-localstorage.md)**. For bigger datasets use the [IndexedDB RxStorage](./rx-storage-indexeddb.md) or the [OPFS RxStorage](./rx-storage-opfs.md). In Ionic and Capacitor apps the [SQLite RxStorage](./rx-storage-sqlite.md) is the recommended choice.
+For a quick start in the browser use the **[localStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md)**. For bigger datasets use the [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) or the [OPFS RxStorage](https://rxdb.info/rx-storage-opfs.html.md). In Ionic and Capacitor apps the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) is the recommended choice.
 
 ## Follow Up
 
 - The [RxDB Angular example](https://github.com/pubkey/rxdb/tree/master/examples/angular) contains a full application with signals, observables, replication, and server-side rendering.
-- Read how [signals and custom reactivity](./reactivity.md) work in RxDB.
-- Learn why RxDB fits Angular apps in the [Angular database article](./articles/angular-database.md) and how it compares to plain IndexedDB in [IndexedDB in Angular](./articles/angular-indexeddb.md).
-- RxDB also has integrations for [React](./react.md), [Vue](./vue.md), and [Svelte](./svelte.md).
-- Start with the [RxDB Quickstart](./quickstart.md).
+- Read how [signals and custom reactivity](https://rxdb.info/reactivity.html.md) work in RxDB.
+- Learn why RxDB fits Angular apps in the [Angular database article](https://rxdb.info/articles/angular-database.html.md) and how it compares to plain IndexedDB in [IndexedDB in Angular](https://rxdb.info/articles/angular-indexeddb.html.md).
+- RxDB also has integrations for [React](https://rxdb.info/react.html.md), [Vue](https://rxdb.info/vue.html.md), and [Svelte](https://rxdb.info/svelte.html.md).
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).

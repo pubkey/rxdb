@@ -6,7 +6,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # localStorage in JavaScript: Usage, Limits, and Alternatives
 
-**localStorage** is a key-value store that is built into every browser. It saves strings under a key, per origin, and the data is still there after the browser was closed. This page explains how to use the localStorage API, how long the data persists, where its limits are, how it compares to [IndexedDB](../rx-storage-indexeddb.md), cookies, and sessionStorage, and how [RxDB](https://rxdb.info/) turns it into a [database](../rx-storage-localstorage.md) with queries and [replication](../replication.md).
+**localStorage** is a key-value store that is built into every browser. It saves strings under a key, per origin, and the data is still there after the browser was closed. This page explains how to use the localStorage API, how long the data persists, where its limits are, how it compares to [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), cookies, and sessionStorage, and how [RxDB](https://rxdb.info/) turns it into a [database](https://rxdb.info/rx-storage-localstorage.html.md) with queries and [replication](https://rxdb.info/replication.html.md).
 
 ## What is localStorage?
 
@@ -50,7 +50,7 @@ localStorage.setItem('user', JSON.stringify(user));
 const storedUser = JSON.parse(localStorage.getItem('user'));
 ```
 
-Binary data like a `File` or a `Blob` cannot be stored directly. You would have to encode it as a base64 string, which makes it about one third bigger. Use IndexedDB or [OPFS](../rx-storage-opfs.md) for that.
+Binary data like a `File` or a `Blob` cannot be stored directly. You would have to encode it as a base64 string, which makes it about one third bigger. Use IndexedDB or [OPFS](https://rxdb.info/rx-storage-opfs.html.md) for that.
 
 ### Observing Changes in Other Tabs
 
@@ -119,7 +119,7 @@ All JavaScript that runs on your origin can read the whole localStorage, includi
 
 ## Is localStorage Slow?
 
-No. For small key-value operations, localStorage is the fastest storage in the browser. These numbers are from the [storage comparison](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md#performance-comparison), measured in Chrome 128 (lower is better):
+No. For small key-value operations, localStorage is the fastest storage in the browser. These numbers are from the [storage comparison](https://rxdb.info/articles/localstorage-indexeddb-cookies-opfs-sqlite-wasm.html.md#performance-comparison), measured in Chrome 128 (lower is better):
 
 | Operation | localStorage | IndexedDB | Cookies |
 |:--- |:--- |:--- |:--- |
@@ -132,20 +132,20 @@ A single write to localStorage is about ten times faster than a write to Indexed
 
 ## localStorage vs IndexedDB
 
-[IndexedDB](../slow-indexeddb.md) is the other storage API that is available in every browser. The two are made for different jobs.
+[IndexedDB](https://rxdb.info/slow-indexeddb.html.md) is the other storage API that is available in every browser. The two are made for different jobs.
 
 | | localStorage | IndexedDB |
 |:--- |:--- |:--- |
 | **Data model** | Strings by key | JSON documents, binary data |
 | **API** | Synchronous | Asynchronous |
-| **Storage limit** | 5 MiB per origin | Depends on the free disk space, see the [IndexedDB limits](./indexeddb-max-storage-limit.md) |
+| **Storage limit** | 5 MiB per origin | Depends on the free disk space, see the [IndexedDB limits](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md) |
 | **Indexes and range queries** | ❌ | ✅ |
 | **Works in workers** | ❌ | ✅ |
 | **Change events across tabs** | ✅ `storage` event | ❌ |
 | **Small reads and writes** | Faster | Slower |
 | **Setup** | None | Open a database and create stores |
 
-Use localStorage for a few small values. Use IndexedDB when you store documents, need more than 5 MiB, or run code in a worker. Because the IndexedDB API is hard to use directly, most projects use a [wrapper library](./indexeddb/best-indexeddb-wrapper.md) on top of it.
+Use localStorage for a few small values. Use IndexedDB when you store documents, need more than 5 MiB, or run code in a worker. Because the IndexedDB API is hard to use directly, most projects use a [wrapper library](https://rxdb.info/articles/indexeddb/best-indexeddb-wrapper.html.md) on top of it.
 
 ## localStorage vs sessionStorage vs Cookies
 
@@ -169,7 +169,7 @@ In older versions you get `ReferenceError: localStorage is not defined`. This al
 
 ### React Native
 
-React Native has no localStorage. The old built-in `AsyncStorage` was [removed from React Native](https://reactnative.dev/docs/asyncstorage) and lives on as a community package. For structured data, see the [React Native database](../react-native-database.md) guide.
+React Native has no localStorage. The old built-in `AsyncStorage` was [removed from React Native](https://reactnative.dev/docs/asyncstorage) and lives on as a community package. For structured data, see the [React Native database](https://rxdb.info/react-native-database.html.md) guide.
 
 ### Browser Extensions
 
@@ -200,7 +200,7 @@ Use something else when:
 
 ## From Key-Value Pairs to a Database
 
-When your data outgrows key-value pairs, you do not have to give up the simple setup. RxDB is a [local-first](./local-first-future.md) database for JavaScript, and its [localStorage RxStorage](../rx-storage-localstorage.md) stores the documents in localStorage. You get a schema, MongoDB-style queries, and results that update when the data changes.
+When your data outgrows key-value pairs, you do not have to give up the simple setup. RxDB is a [local-first](https://rxdb.info/articles/local-first-future.html.md) database for JavaScript, and its [localStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md) stores the documents in localStorage. You get a schema, MongoDB-style queries, and results that update when the data changes.
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -237,7 +237,7 @@ db.todos.find({
 });
 ```
 
-The limits of localStorage still apply to this storage, which is why it is the default for prototypes and small apps. When the app grows, you swap the storage for [IndexedDB](../rx-storage-indexeddb.md) , [OPFS](../rx-storage-opfs.md) , or [SQLite](../rx-storage-sqlite.md) , which are part of [RxDB Premium](/premium/). Switching storages is a configuration change, not a rewrite. The [Sync Engine](../replication.md) replicates the data with your backend, which localStorage alone cannot do.
+The limits of localStorage still apply to this storage, which is why it is the default for prototypes and small apps. When the app grows, you swap the storage for [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) , [OPFS](https://rxdb.info/rx-storage-opfs.html.md) , or [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) , which are part of [RxDB Premium](/premium/). Switching storages is a configuration change, not a rewrite. The [Sync Engine](https://rxdb.info/replication.html.md) replicates the data with your backend, which localStorage alone cannot do.
 
 ## FAQ
 
@@ -245,25 +245,25 @@ localStorage is a browser API that stores key-value pairs of strings per origin.
 
 Until it is deleted. localStorage data has no expiration time. It is removed when your code deletes it, when the user clears the site data, or when a private browsing session ends.
 
-Browsers can store up to 5 MiB of localStorage per origin. When the limit is reached, `setItem()` throws a `QuotaExceededError`. For more data, use [IndexedDB](./indexeddb-max-storage-limit.md) or OPFS.
+Browsers can store up to 5 MiB of localStorage per origin. When the limit is reached, `setItem()` throws a `QuotaExceededError`. For more data, use [IndexedDB](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md) or OPFS.
 
 Both have the same API. localStorage keeps the data until it is deleted and shares it between all tabs of an origin. sessionStorage belongs to one tab and is deleted when that tab is closed.
 
 Use localStorage for a few small values like settings. Use IndexedDB when you store many documents, need indexes, need more than 5 MiB, or run code in a WebWorker. For small reads and writes localStorage is faster, for big datasets IndexedDB is.
 
-Only strings. Objects and arrays have to be converted with `JSON.stringify()` and `JSON.parse()`. Files and Blobs have to be encoded as base64 strings, which is inefficient. Store them in IndexedDB or [OPFS](../rx-storage-opfs.md) instead.
+Only strings. Objects and arrays have to be converted with `JSON.stringify()` and `JSON.parse()`. Files and Blobs have to be encoded as base64 strings, which is inefficient. Store them in IndexedDB or [OPFS](https://rxdb.info/rx-storage-opfs.html.md) instead.
 
 No. localStorage is separated per origin. `https://example.com`, `http://example.com`, and `https://app.example.com` each have their own storage and cannot read the data of the others.
 
-No. The data stays in one browser profile on one device. To sync data between devices you need a backend and a replication, for example with the [RxDB Sync Engine](../replication.md).
+No. The data stays in one browser profile on one device. To sync data between devices you need a backend and a replication, for example with the [RxDB Sync Engine](https://rxdb.info/replication.html.md).
 
 No. Every script that runs on your page can read localStorage, so a cross-site scripting bug exposes everything in it. The OWASP HTML5 Security Cheat Sheet recommends not storing session identifiers in localStorage.
 
 ## Follow Up
 
-- Store and query data with the [RxDB Quickstart](../quickstart.md)
-- [localStorage RxStorage](../rx-storage-localstorage.md)
-- [localStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md)
-- [Why IndexedDB is slow and how to fix it](../slow-indexeddb.md)
-- [RxStorage performance comparison](../rx-storage-performance.md)
+- Store and query data with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
+- [localStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md)
+- [localStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](https://rxdb.info/articles/localstorage-indexeddb-cookies-opfs-sqlite-wasm.html.md)
+- [Why IndexedDB is slow and how to fix it](https://rxdb.info/slow-indexeddb.html.md)
+- [RxStorage performance comparison](https://rxdb.info/rx-storage-performance.html.md)
 - [RxDB GitHub Repository](/code/) (leave a star ⭐)

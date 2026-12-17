@@ -6,7 +6,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # SQLite Sync and Device-to-Server Sync: How to Sync Local Data With Any Backend
 
-**SQLite sync** and device-to-server sync in general mean keeping the local database on each device and the data on your server in the same state, in both directions, also when a device was offline for a while. [SQLite](https://www.sqlite.org/) is the default local database on Android, iOS, [Electron](./electron-sqlite.md) and Node.js, and in the browser the same job falls to [IndexedDB](../rx-storage-indexeddb.md) or [OPFS](../rx-storage-opfs.md). None of them has a network layer. Every app that keeps data on the device and wants it on a server or a second device has to add sync on top. This page explains what device-to-server sync has to solve, its downsides, why a NoSQL document model makes it easier to sync with any backend, and how [RxDB](https://rxdb.info/) does it with its [Sync Engine](../replication.md).
+**SQLite sync** and device-to-server sync in general mean keeping the local database on each device and the data on your server in the same state, in both directions, also when a device was offline for a while. [SQLite](https://www.sqlite.org/) is the default local database on Android, iOS, [Electron](https://rxdb.info/articles/electron-sqlite.html.md) and Node.js, and in the browser the same job falls to [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or [OPFS](https://rxdb.info/rx-storage-opfs.html.md). None of them has a network layer. Every app that keeps data on the device and wants it on a server or a second device has to add sync on top. This page explains what device-to-server sync has to solve, its downsides, why a NoSQL document model makes it easier to sync with any backend, and how [RxDB](https://rxdb.info/) does it with its [Sync Engine](https://rxdb.info/replication.html.md).
 
 ## What Device-to-Server Sync Has to Solve
 
@@ -25,12 +25,12 @@ The trouble starts when you build it yourself: change tracking, checkpoints and 
 
 There are four common models. They differ in what is sent over the wire.
 
-1. **Replicate the changed state**: The client asks the server for all records that changed after its checkpoint and sends its own changed records back. The server only has to answer "what changed since X". This is the model of the RxDB [Sync Engine](../replication.md) and of CouchDB.
-2. **Replay an operation log**: Every write is recorded as an operation (an SQL statement, a mutation) and replayed on the other side. This needs a global order of all operations. When an older operation arrives late, the client has to roll back and re-apply newer ones, which gets expensive for clients that were offline for days. [Why NoSQL](../why-nosql.md#reliable-replication) explains this with an `UPDATE ... WHERE` example.
-3. **Merge with CRDTs**: Each field carries enough metadata to merge any two versions without asking the application. The merge is automatic, but the merge rules are fixed. See [CRDT](../crdt.md).
+1. **Replicate the changed state**: The client asks the server for all records that changed after its checkpoint and sends its own changed records back. The server only has to answer "what changed since X". This is the model of the RxDB [Sync Engine](https://rxdb.info/replication.html.md) and of CouchDB.
+2. **Replay an operation log**: Every write is recorded as an operation (an SQL statement, a mutation) and replayed on the other side. This needs a global order of all operations. When an older operation arrives late, the client has to roll back and re-apply newer ones, which gets expensive for clients that were offline for days. [Why NoSQL](https://rxdb.info/why-nosql.html.md#reliable-replication) explains this with an `UPDATE ... WHERE` example.
+3. **Merge with CRDTs**: Each field carries enough metadata to merge any two versions without asking the application. The merge is automatic, but the merge rules are fixed. See [CRDT](https://rxdb.info/crdt.html.md).
 4. **Copy pages or files**: The database file or its write-ahead log is copied to another machine. This works for one writer and its read replicas on servers, not for many devices that all write.
 
-The transport is a separate decision. Pulling can be plain HTTP polling, and live updates come over long polling, [Server-Sent Events or WebSockets](./websockets-sse-polling-webrtc-webtransport.md). RxDB uses a pull handler for catching up and an optional event stream for live changes, so the protocol works the same over any transport.
+The transport is a separate decision. Pulling can be plain HTTP polling, and live updates come over long polling, [Server-Sent Events or WebSockets](https://rxdb.info/articles/websockets-sse-polling-webrtc-webtransport.html.md). RxDB uses a pull handler for catching up and an optional event stream for live changes, so the protocol works the same over any transport.
 
 ## Conflict Strategies
 
@@ -41,19 +41,19 @@ When the same record was changed on two devices, one of these rules decides the 
 - **Field merge**: Fields that were changed on only one side are kept, fields changed on both sides need a rule. This needs application knowledge, for example "a done todo stays done".
 - **CRDT merge**: A data type that merges deterministically. Good for counters, sets and text, but you cannot add business rules.
 
-RxDB detects conflicts on the server with a revision check and resolves them on the client with a [conflict handler](../transactions-conflicts-revisions.md#custom-conflict-handler) per collection. The default keeps the server state, and a custom handler can implement any of the strategies above.
+RxDB detects conflicts on the server with a revision check and resolves them on the client with a [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md#custom-conflict-handler) per collection. The default keeps the server state, and a custom handler can implement any of the strategies above.
 
 ## Downsides of Syncing Local Data
 
-Syncing local data makes apps fast and lets them work offline, but there is no free lunch. Before you build on it, keep these costs in mind. A longer discussion is in [Downsides of Local First / Offline First](../downsides-of-offline-first.md).
+Syncing local data makes apps fast and lets them work offline, but there is no free lunch. Before you build on it, keep these costs in mind. A longer discussion is in [Downsides of Local First / Offline First](https://rxdb.info/downsides-of-offline-first.html.md).
 
-- **Data size on the device**: Every synced record is stored on the device. The first sync of a large dataset takes time and storage, which is why most apps sync only the data a user needs with [partial sync](../partial-sync.md).
+- **Data size on the device**: Every synced record is stored on the device. The first sync of a large dataset takes time and storage, which is why most apps sync only the data a user needs with [partial sync](https://rxdb.info/partial-sync.html.md).
 - **Eventual consistency**: Two devices can show different data until both have synced. A read on the device is fast, but it is not guaranteed to be the latest state on the server.
 - **Conflicts are product decisions**: No algorithm knows whether a price change or a deleted comment should win. Someone has to define the rules per data type, and users can still be surprised by the outcome.
 - **Permissions move to the sync layer**: The server has to check for every pulled and pushed record whether the user may read or write it. A query that runs on the device cannot enforce access rules on its own.
-- **Client migrations**: When your data layout changes, every device has to migrate its local data, and old app versions keep sending data in the old layout until they update. See [schema migration](../migration-schema.md).
-- **Deletes keep using storage**: Tombstones have to stay around until every device has synced them, so the storage keeps growing unless you [clean up](../cleanup.md) old deletes.
-- **Data at rest on the device**: A lost phone or a shared computer holds a copy of the user's data. Sensitive fields should be [encrypted](../encryption.md).
+- **Client migrations**: When your data layout changes, every device has to migrate its local data, and old app versions keep sending data in the old layout until they update. See [schema migration](https://rxdb.info/migration-schema.html.md).
+- **Deletes keep using storage**: Tombstones have to stay around until every device has synced them, so the storage keeps growing unless you [clean up](https://rxdb.info/cleanup.html.md) old deletes.
+- **Data at rest on the device**: A lost phone or a shared computer holds a copy of the user's data. Sensitive fields should be [encrypted](https://rxdb.info/encryption.html.md).
 - **More states to test**: Offline, slow network, app killed during sync, two tabs, two devices. Each of them is a case your tests have to cover.
 
 ## Why a NoSQL Document Model Makes Sync Easier
@@ -84,7 +84,7 @@ With one primary key and one `updatedAt` per document, "give me everything that 
 
 A document schema with a version number lets the client migrate stored documents with a migration strategy, and the server can accept or upgrade documents from old app versions one by one.
 
-What you give up: there are no joins or multi-document transactions on the client. Related data is either embedded in the document or loaded by id, and writes that must change several documents atomically need a different design. [Why NoSQL](../why-nosql.md#what-you-lose-with-nosql) lists these trade-offs in detail.
+What you give up: there are no joins or multi-document transactions on the client. Related data is either embedded in the document or loaded by id, and writes that must change several documents atomically need a different design. [Why NoSQL](https://rxdb.info/why-nosql.html.md#what-you-lose-with-nosql) lists these trade-offs in detail.
 
 ## SQLite Has No Built-In Sync
 
@@ -107,27 +107,27 @@ The tools that call themselves SQLite sync solve different problems. Some replic
 
 - **Litestream and LiteFS are server tools.** Litestream is a backup and disaster recovery tool, and its own [tips page](https://litestream.io/tips/) warns that "Multiple applications replicating into the same bucket & path can cause situations where you will be unable to restore". It does not sync user devices. LiteFS replicates one primary to read replicas in a cluster, and Fly.io says on its [LiteFS docs](https://docs.fly.io/litefs) that it is "not able to provide support or guidance for it".
 - **CRDT extensions merge without asking you.** cr-sqlite and SQLite Sync resolve every conflict with a fixed merge strategy. That is the point of a CRDT, but it also means you cannot plug in business rules like "a done todo stays done". The last cr-sqlite release is v0.16.3 from January 17, 2024, .
-- **Hosted sync services decide your backend.** SQLite Sync routes through the CloudSync service of SQLite Cloud even when your data lives in your own Postgres, and ElectricSQL needs its sync service in front of Postgres and leaves the write path to you. More detail is in the [ElectricSQL alternative](./alternatives/electricsql-alternative.md) article.
+- **Hosted sync services decide your backend.** SQLite Sync routes through the CloudSync service of SQLite Cloud even when your data lives in your own Postgres, and ElectricSQL needs its sync service in front of Postgres and leaves the write path to you. More detail is in the [ElectricSQL alternative](https://rxdb.info/articles/alternatives/electricsql-alternative.html.md) article.
 
 ## Sync Any Local Data With RxDB
 
-[RxDB](../rx-database.md) (Reactive Database) is a local-first, NoSQL database for JavaScript applications. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun. RxDB stores JSON documents in a pluggable [RxStorage](../rx-storage.md), and the sync layer sits above the storage, so it works the same no matter where the data is stored on the device.
+[RxDB](https://rxdb.info/rx-database.html.md) (Reactive Database) is a local-first, NoSQL database for JavaScript applications. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun. RxDB stores JSON documents in a pluggable [RxStorage](https://rxdb.info/rx-storage.html.md), and the sync layer sits above the storage, so it works the same no matter where the data is stored on the device.
 
 ### 1. SQLite or Any Other Storage on the Device
 
-On mobile and desktop the [SQLite RxStorage](../rx-storage-sqlite.md) runs on top of the SQLite library that your platform already has: `expo-sqlite` or `react-native-nitro-sqlite` in [React Native](../react-native-database.md), the Capacitor SQLite plugin in [Capacitor](../capacitor-database.md), `node:sqlite` in Node.js and Electron, and the Tauri SQL plugin in a [Tauri app](../tauri-database.md). RxDB Core ships a trial version that is limited to 500 documents. The production version is part of [RxDB Premium ](/premium/). In a browser you would usually pick [IndexedDB](../rx-storage-indexeddb.md) or [OPFS](../rx-storage-opfs.md) instead, because they need no WebAssembly download. Switching storages is a configuration change, not a rewrite.
+On mobile and desktop the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) runs on top of the SQLite library that your platform already has: `expo-sqlite` or `react-native-nitro-sqlite` in [React Native](https://rxdb.info/react-native-database.html.md), the Capacitor SQLite plugin in [Capacitor](https://rxdb.info/capacitor-database.html.md), `node:sqlite` in Node.js and Electron, and the Tauri SQL plugin in a [Tauri app](https://rxdb.info/tauri-database.html.md). RxDB Core ships a trial version that is limited to 500 documents and 500 operations per collection instance. The production version is part of [RxDB Premium ](/premium/). In a browser you would usually pick [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or [OPFS](https://rxdb.info/rx-storage-opfs.html.md) instead, because they need no WebAssembly download. Switching storages is a configuration change, not a rewrite.
 
 ### 2. A Sync Engine With Checkpoints
 
-The [RxDB Sync Engine](../replication.md) replicates changed documents: the client pulls documents changed after a checkpoint and pushes its local changes. Deletes are replicated as documents with `_deleted: true`, so there are no lost deletes. Checkpoints are stored locally, so an app that was closed during sync continues where it stopped. While the device is offline, writes land in the local storage and are pushed when the connection is back.
+The [RxDB Sync Engine](https://rxdb.info/replication.html.md) replicates changed documents: the client pulls documents changed after a checkpoint and pushes its local changes. Deletes are replicated as documents with `_deleted: true`, so there are no lost deletes. Checkpoints are stored locally, so an app that was closed during sync continues where it stopped. While the device is offline, writes land in the local storage and are pushed when the connection is back.
 
 ### 3. Conflict Handling You Control
 
-When the server reports that a pushed document was changed by another device, RxDB calls the [conflict handler](../transactions-conflicts-revisions.md#custom-conflict-handler) of that collection. The default keeps the server state. A custom handler can merge fields with your own rules, which is not possible with the omit or replace choices of the Session Extension or with a fixed CRDT merge.
+When the server reports that a pushed document was changed by another device, RxDB calls the [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md#custom-conflict-handler) of that collection. The default keeps the server state. A custom handler can merge fields with your own rules, which is not possible with the omit or replace choices of the Session Extension or with a fixed CRDT merge.
 
 ### 4. Any Backend
 
-RxDB does not need a hosted service. It ships replication plugins for [HTTP](../replication-http.md), [GraphQL](../replication-graphql.md), [WebSocket](../replication-websocket.md), [CouchDB](../replication-couchdb.md), [Supabase](../replication-supabase.md) and [Firestore](../replication-firestore.md). With the HTTP replication your backend only needs a pull and a push endpoint, and the data can live in Postgres, MySQL, MongoDB or a SQLite file on the server.
+RxDB does not need a hosted service. It ships replication plugins for [HTTP](https://rxdb.info/replication-http.html.md), [GraphQL](https://rxdb.info/replication-graphql.html.md), [WebSocket](https://rxdb.info/replication-websocket.html.md), [CouchDB](https://rxdb.info/replication-couchdb.html.md), [Supabase](https://rxdb.info/replication-supabase.html.md) and [Firestore](https://rxdb.info/replication-firestore.html.md). With the HTTP replication your backend only needs a pull and a push endpoint, and the data can live in Postgres, MySQL, MongoDB or a SQLite file on the server.
 
 ## Code Sample: Sync a SQLite Database With Your Backend
 
@@ -226,30 +226,30 @@ const replicationState = replicateRxCollection({
 });
 ```
 
-On the server, the pull endpoint returns the documents with an `updatedAt` greater than the checkpoint, or the same `updatedAt` and a greater `id`, sorted by both fields, and the push endpoint writes each change unless the stored document differs from the `assumedMasterState` the client sent. In that case it returns the stored document as a conflict. The full contract, including the event stream for live updates, is described in the [HTTP replication docs](../replication-http.md).
+On the server, the pull endpoint returns the documents with an `updatedAt` greater than the checkpoint, or the same `updatedAt` and a greater `id`, sorted by both fields, and the push endpoint writes each change unless the stored document differs from the `assumedMasterState` the client sent. In that case it returns the stored document as a conflict. The full contract, including the event stream for live updates, is described in the [HTTP replication docs](https://rxdb.info/replication-http.html.md).
 
 ## FAQ
 
-You need a sync layer on top of the local database, because SQLite, IndexedDB and OPFS have no network replication. The device pushes its local changes to the server and pulls the changes since its last checkpoint. **[RxDB](../rx-database.md)** does this with its Sync Engine against any backend, with SQLite, IndexedDB or OPFS as storage.
+You need a sync layer on top of the local database, because SQLite, IndexedDB and OPFS have no network replication. The device pushes its local changes to the server and pulls the changes since its last checkpoint. **[RxDB](https://rxdb.info/rx-database.html.md)** does this with its Sync Engine against any backend, with SQLite, IndexedDB or OPFS as storage.
 
-No. SQLite has the Session Extension, which records changes into changesets, but it is disabled by default and has no transport, checkpoints or merge logic. You have to send changesets yourself and handle devices that missed some. The **[RxDB Sync Engine](../replication.md)** adds checkpoints, offline queues and conflict handling on top of SQLite.
+No. SQLite has the Session Extension, which records changes into changesets, but it is disabled by default and has no transport, checkpoints or merge logic. You have to send changesets yourself and handle devices that missed some. The **[RxDB Sync Engine](https://rxdb.info/replication.html.md)** adds checkpoints, offline queues and conflict handling on top of SQLite.
 
-Yes, for device-to-server sync it is. A document is one unit of change and conflict, there are no foreign-key ordering constraints between records, and JSON can be stored by any backend. SQL sync has to keep multi-row changes together and keep the client schema in line with the server schema. Read **[Why NoSQL](../why-nosql.md)** for the details.
+Yes, for device-to-server sync it is. A document is one unit of change and conflict, there are no foreign-key ordering constraints between records, and JSON can be stored by any backend. SQL sync has to keep multi-row changes together and keep the client schema in line with the server schema. Read **[Why NoSQL](https://rxdb.info/why-nosql.html.md)** for the details.
 
-Yes. Tools like SQLite Sync connect a client SQLite database to Postgres through their own sync service. With **[RxDB](../replication-http.md)** you write a pull and a push endpoint in your existing backend that read and write Postgres, so no additional service is needed.
+Yes. Tools like SQLite Sync connect a client SQLite database to Postgres through their own sync service. With **[RxDB](https://rxdb.info/replication-http.html.md)** you write a pull and a push endpoint in your existing backend that read and write Postgres, so no additional service is needed.
 
-No. Litestream streams the write-ahead log of a server-side SQLite database to cloud storage for backups and disaster recovery. It supports one writer and warns against several applications replicating into the same path. For syncing user devices you need a client sync layer such as the **[RxDB Sync Engine](../replication.md)**.
+No. Litestream streams the write-ahead log of a server-side SQLite database to cloud storage for backups and disaster recovery. It supports one writer and warns against several applications replicating into the same path. For syncing user devices you need a client sync layer such as the **[RxDB Sync Engine](https://rxdb.info/replication.html.md)**.
 
-It depends on the tool. The SQLite Session Extension can only omit or replace a row, CRDT extensions merge with a fixed strategy, and many services use last write wins. **[RxDB](../transactions-conflicts-revisions.md)** calls a conflict handler that you define per collection, so you can merge fields with your own rules.
+It depends on the tool. The SQLite Session Extension can only omit or replace a row, CRDT extensions merge with a fixed strategy, and many services use last write wins. **[RxDB](https://rxdb.info/transactions-conflicts-revisions.html.md)** calls a conflict handler that you define per collection, so you can merge fields with your own rules.
 
-Yes, when the sync layer queues local writes. In RxDB every write goes to the local database first, the UI updates from it, and the replication pushes the changes when the device is online again. Read more about **[offline-first](../offline-first.md)** apps.
+Yes, when the sync layer queues local writes. In RxDB every write goes to the local database first, the UI updates from it, and the replication pushes the changes when the device is online again. Read more about **[offline-first](https://rxdb.info/offline-first.html.md)** apps.
 
 ## Follow Up
 
-- Start with the [RxDB Quickstart](../quickstart.md)
-- [RxDB Sync Engine](../replication.md) and the [HTTP replication](../replication-http.md)
-- [SQLite RxStorage](../rx-storage-sqlite.md) for React Native, Capacitor, Electron, Tauri and Node.js
-- [Downsides of Local First / Offline First](../downsides-of-offline-first.md) and [Why NoSQL](../why-nosql.md)
-- [Electron SQLite](./electron-sqlite.md) for desktop apps
-- [Local database](./local-database.md) and [offline database](./offline-database.md) basics
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
+- [RxDB Sync Engine](https://rxdb.info/replication.html.md) and the [HTTP replication](https://rxdb.info/replication-http.html.md)
+- [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) for React Native, Capacitor, Electron, Tauri and Node.js
+- [Downsides of Local First / Offline First](https://rxdb.info/downsides-of-offline-first.html.md) and [Why NoSQL](https://rxdb.info/why-nosql.html.md)
+- [Electron SQLite](https://rxdb.info/articles/electron-sqlite.html.md) for desktop apps
+- [Local database](https://rxdb.info/articles/local-database.html.md) and [offline database](https://rxdb.info/articles/offline-database.html.md) basics
 - [RxDB on GitHub](/code/), leave a star ⭐

@@ -10,11 +10,11 @@ import {RxStateBars} from '@site/src/components/animations/rx-state-bars';
 
 RxState is a flexible state library build on top of the [RxDB Database](https://rxdb.info/). While RxDB stores similar documents inside of collections, RxState can store any complex JSON data without having a predefined schema.
 
-The state is automatically persisted through RxDB and states changes are propagated between browser tabs. Even setting up replication is simple by using the RxDB [Replication feature](./replication.md).
+The state is automatically persisted through RxDB and states changes are propagated between browser tabs. Even setting up replication is simple by using the RxDB [Replication feature](https://rxdb.info/replication.html.md).
 
 ## Creating a RxState
 
-A `RxState` instance is created on top of a [RxDatabase](./rx-database.md). The state will automatically be persisted with the [storage](./rx-storage.md) that was used when setting up the RxDatabase. To use it you first have to import the `RxDBStatePlugin` and add it to RxDB with `addRxPlugin()`.
+A `RxState` instance is created on top of a [RxDatabase](https://rxdb.info/rx-database.html.md). The state will automatically be persisted with the [storage](https://rxdb.info/rx-storage.html.md) that was used when setting up the RxDatabase. To use it you first have to import the `RxDBStatePlugin` and add it to RxDB with `addRxPlugin()`.
 To create a state call the `addState()` method on the database instance. Calling `addState` multiple times will automatically de-duplicated and only create a single RxState object.
 
 ```javascript
@@ -62,7 +62,7 @@ await myState.set('myArray', myArray => {
 });
 ```
 
-When the modifier returns `undefined`, the value at that path is removed from the state. This works the same with and without a [schema validator](./schema-validation.md).
+When the modifier returns `undefined`, the value at that path is removed from the state. This works the same with and without a [schema validator](https://rxdb.info/schema-validation.html.md).
 
 The modifier is used instead of a direct assignment to ensure correct behavior when other JavaScript realms write to the state at the same time, like other browser tabs or WebWorkers. On conflicts, the modifier will just be run again to ensure deterministic and correct behavior. Therefore mutation is `async`, you have to `await` the call to the set function when you care about the moment when the change actually happened.
 
@@ -108,7 +108,7 @@ Subscription works across multiple JavaScript realms like browser tabs or WebWor
 
 ## RxState with signals and hooks
 
-With the double-dollar sign you can also access [custom reactivity](./reactivity.md) instances like signals or hooks. These are easier to use compared to rxjs, depending on which JavaScript framework you are using.
+With the double-dollar sign you can also access [custom reactivity](https://rxdb.info/reactivity.html.md) instances like signals or hooks. These are easier to use compared to rxjs, depending on which JavaScript framework you are using.
 
 For example in angular to use signals, you would first add a reactivity factory to your database and then access the signals of the RxState:
 
@@ -134,7 +134,7 @@ const mySignal = myState.myField$$;
 ## Cleanup RxState operations
 
 For faster writes, changes to the state are only written as list of operations to disc. After some time you might have too
-many operations written which would delay the initial state creation. To automatically merge the state operations into a single operation and clear the old operations, you should add the [Cleanup Plugin](./cleanup.md) before creating the [RxDatabase](./rx-database.md):
+many operations written which would delay the initial state creation. To automatically merge the state operations into a single operation and clear the old operations, you should add the [Cleanup Plugin](https://rxdb.info/cleanup.html.md) before creating the [RxDatabase](https://rxdb.info/rx-database.html.md):
 
 ```ts
 import { addRxPlugin } from 'rxdb';
@@ -146,15 +146,15 @@ addRxPlugin(RxDBCleanupPlugin);
 
 RxState is optimized for correctness, not for performance. Compared to other state libraries, RxState directly persists data to storage and ensures write conflicts are handled properly. Other state libraries are handles mainly in-memory and lazily persist to disc without caring about conflicts or multiple browser tabs which can cause problems and hard to reproduce bugs.
 
-RxState still uses RxDB which has a range of [great performing storages](./rx-storage-performance.md) so the write speed is more than sufficient. Also to further improve write performance you can use more RxState instances (with an different namespace) to split writes across multiple storage instances.
+RxState still uses RxDB which has a range of [great performing storages](https://rxdb.info/rx-storage-performance.html.md) so the write speed is more than sufficient. Also to further improve write performance you can use more RxState instances (with an different namespace) to split writes across multiple storage instances.
 
 Reads happen directly in-memory which makes RxState read performance comparable to other state libraries.
 
 ## RxState Replication
 
-Because the state data is stored inside of an internal [RxCollection](./rx-collection.md) you can easily use the [RxDB Replication](./replication.md) to sync data between users or devices of the same user.
+Because the state data is stored inside of an internal [RxCollection](https://rxdb.info/rx-collection.html.md) you can easily use the [RxDB Replication](https://rxdb.info/replication.html.md) to sync data between users or devices of the same user.
 
-For example with the [P2P WebRTC replication](./replication-webrtc.md) you can start the replication on the collection and automatically sync the RxState operations between users directly:
+For example with the [P2P WebRTC replication](https://rxdb.info/replication-webrtc.html.md) you can start the replication on the collection and automatically sync the RxState operations between users directly:
 
 ```ts
 import {
@@ -184,7 +184,7 @@ const replicationPool = await replicateWebRTC(
 
 RxState can be synced.
 
-RxState is used for persisted on-page state like "is element toggled" while [LocalDocuments](./rx-local-document.md) are more for logic-state like user-settings.
+RxState is used for persisted on-page state like "is element toggled" while [LocalDocuments](https://rxdb.info/rx-local-document.html.md) are more for logic-state like user-settings.
 
 RxState is a complex object while LocalDocuments are a key-object store.
 

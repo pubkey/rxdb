@@ -8,9 +8,9 @@ import {Steps} from '@site/src/components/steps';
 
 # Flutter Database - RxDB as a Database in a Flutter Application
 
-A **Flutter database** stores the data of a Flutter app on the device, so that the app starts fast and keeps working without a connection. Most Flutter apps use a database that is written for Dart, like `sqflite`, Drift, or ObjectBox. [RxDB](https://rxdb.info/) is a local-first, NoSQL database written in TypeScript. With the [rxdb Dart package](https://pub.dev/packages/rxdb) you use it from Dart: you define [schemas](../rx-schema.md), run [queries](../rx-query.md), observe results as Dart streams, and write the pull and push handlers of the [replication](../replication.md) in Dart. Under the hood the RxDB core runs in an embedded JavaScript engine, and the data is stored in SQLite.
+A **Flutter database** stores the data of a Flutter app on the device, so that the app starts fast and keeps working without a connection. Most Flutter apps use a database that is written for Dart, like `sqflite`, Drift, or ObjectBox. [RxDB](https://rxdb.info/) is a local-first, NoSQL database written in TypeScript. With the [rxdb Dart package](https://pub.dev/packages/rxdb) you use it from Dart: you define [schemas](https://rxdb.info/rx-schema.html.md), run [queries](https://rxdb.info/rx-query.html.md), observe results as Dart streams, and write the pull and push handlers of the [replication](https://rxdb.info/replication.html.md) in Dart. Under the hood the RxDB core runs in an embedded JavaScript engine, and the data is stored in SQLite.
 
-This page compares the Flutter database options, shows how to set up RxDB in a Flutter app, and names the limits of that setup. For other frameworks, see the [mobile database](./mobile-database.md) overview.
+This page compares the Flutter database options, shows how to set up RxDB in a Flutter app, and names the limits of that setup. For other frameworks, see the [mobile database](https://rxdb.info/articles/mobile-database.html.md) overview.
 
 ## A Minimal Example
 
@@ -56,23 +56,23 @@ Notes on the rows, with sources checked on December 15, 2026:
 | An existing Postgres or MongoDB backend and a wish for a managed sync service | PowerSync |
 | A new app where the backend is also written in Dart | Serverpod |
 | Documents that must work offline and sync with your own REST, GraphQL, or WebSocket backend | RxDB |
-| A web or [React Native](../react-native-database.md) app that already uses RxDB, and a Flutter app that has to share its schemas and sync logic | RxDB |
+| A web or [React Native](https://rxdb.info/react-native-database.html.md) app that already uses RxDB, and a Flutter app that has to share its schemas and sync logic | RxDB |
 
 When the data stays on one device and you do not need a sync, a database that is written for Dart is the simpler choice. It has no JavaScript engine in between and each read is a direct call.
 
-RxDB fits when you need [offline-first](../offline-first.md) sync with a backend that you control. The replication protocol with checkpoints, retries, and conflict handling is built in, and you only write the network calls.
+RxDB fits when you need [offline-first](https://rxdb.info/offline-first.html.md) sync with a backend that you control. The replication protocol with checkpoints, retries, and conflict handling is built in, and you only write the network calls.
 
 ## How RxDB Runs in Flutter
 
-RxDB is written in TypeScript. The Dart package ships a prebuilt RxDB bundle (about `241 KB` minified) and runs it inside of QuickJS via the [fjs](https://pub.dev/packages/fjs) package, which embeds the QuickJS engine through Rust. The data is stored with the [SQLite RxStorage](../rx-storage-sqlite.md), but the SQL queries are not executed in JavaScript. They are sent to Dart and run with the [sqlite3](https://pub.dev/packages/sqlite3) package, which bundles SQLite for Android, iOS, macOS, Linux, and Windows.
+RxDB is written in TypeScript. The Dart package ships a prebuilt RxDB bundle (about `241 KB` minified) and runs it inside of QuickJS via the [fjs](https://pub.dev/packages/fjs) package, which embeds the QuickJS engine through Rust. The data is stored with the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md), but the SQL queries are not executed in JavaScript. They are sent to Dart and run with the [sqlite3](https://pub.dev/packages/sqlite3) package, which bundles SQLite for Android, iOS, macOS, Linux, and Windows.
 
 Dart and JavaScript only exchange JSON strings. Each call from Dart, like `collection.insert()`, becomes a request message, and each emission of an RxJS observable, like the result of a query, becomes an event message that is added to a Dart `Stream`. Because the RxDB core is the same code as in the browser or in React Native, features like [EventReduce](https://github.com/pubkey/event-reduce), conflict handling, and the replication protocol behave the same.
 
 - **Observable queries**: `find()`, `findOne()`, `count()`, and `findByIds()` return queries whose `$` is a Dart `Stream` that emits the current result and each change.
 - **Documents**: `patch()`, `incrementalPatch()`, `modify()` with a Dart function, MongoDB-style `update()`, and `remove()`.
 - **Replication**: `pull.handler`, `pull.stream`, and `push.handler` are Dart functions.
-- **Schema migration**: migration strategies are Dart functions, see [schema migration](../migration-schema.md).
-- **Local documents**: key-value data next to your collections, see [local documents](../rx-local-document.md).
+- **Schema migration**: migration strategies are Dart functions, see [schema migration](https://rxdb.info/migration-schema.html.md).
+- **Local documents**: key-value data next to your collections, see [local documents](https://rxdb.info/rx-local-document.html.md).
 
 ## Using RxDB in a Flutter Application
 
@@ -196,7 +196,7 @@ todos.$.listen((event) => print('${event.operation} ${event.documentId}'));
 
 ## Syncing Data with a Backend
 
-The [RxDB Sync Engine](../replication.md) runs inside of the JavaScript runtime. It handles checkpoints, retries, batching, and [conflicts](../transactions-conflicts-revisions.md). You only implement how documents are fetched from and sent to your backend. This is the same contract as the [HTTP replication](../replication-http.md), but the handlers are Dart functions, so the network calls use Dart packages like `http` or `web_socket_channel`.
+The [RxDB Sync Engine](https://rxdb.info/replication.html.md) runs inside of the JavaScript runtime. It handles checkpoints, retries, batching, and [conflicts](https://rxdb.info/transactions-conflicts-revisions.html.md). You only implement how documents are fetched from and sent to your backend. This is the same contract as the [HTTP replication](https://rxdb.info/replication-http.html.md), but the handlers are Dart functions, so the network calls use Dart packages like `http` or `web_socket_channel`.
 
 ```dart
 final replication = await todos.replicate(
@@ -258,10 +258,10 @@ RxCollectionCreator(
 
 Keep these points in mind before you build on RxDB in Flutter:
 
-- **Trial storage by default**: The package uses the free SQLite trial storage. It stores at most `500` documents, runs at most `500` operations per collection instance, does not use indexes, and does not support attachments. Reaching a limit throws the error [`SQL2`](../errors.md#SQL2) or [`SQL3`](../errors.md#SQL3). For production, switch to the premium storage as shown [below](#switching-to-the-rxdb-premium-sqlite-storage).
+- **Trial storage by default**: The package uses the free SQLite trial storage. It stores at most `500` documents, runs at most `500` operations per collection instance, does not use indexes, and does not support attachments. Reaching a limit throws the error [`SQL2`](https://rxdb.info/errors.html.md#SQL2) or [`SQL3`](https://rxdb.info/errors.html.md#SQL3). For production, switch to the premium storage as shown [below](#switching-to-the-rxdb-premium-sqlite-storage).
 - **Two runtimes**: Each call crosses from Dart to JavaScript and back, and the documents are serialized to JSON on the way. Reading thousands of documents at once is slower than in a pure JavaScript app or with a database that is written for Dart. Use `limit` and observe only the data that is on screen.
-- **No Flutter Web**: The package uses the native sqlite3 library and QuickJS through FFI. In a browser, use RxDB directly with the [IndexedDB storage](../rx-storage-indexeddb.md).
-- **Plugins need a custom bundle**: The prebuilt bundle contains the RxDB core with local documents, migration, JSON import and export, and the update plugin. Other plugins like [encryption](../encryption.md) require you to build your own bundle, see [adding plugins to the bundle](#adding-plugins-to-the-bundle).
+- **No Flutter Web**: The package uses the native sqlite3 library and QuickJS through FFI. In a browser, use RxDB directly with the [IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md).
+- **Plugins need a custom bundle**: The prebuilt bundle contains the RxDB core with local documents, migration, JSON import and export, and the update plugin. Other plugins like [encryption](https://rxdb.info/encryption.html.md) require you to build your own bundle, see [adding plugins to the bundle](#adding-plugins-to-the-bundle).
 - **App size**: The app ships the QuickJS engine, SQLite, and the RxDB bundle.
 
 ## Testing Flutter Apps that Use RxDB
@@ -285,7 +285,7 @@ For production apps, switch to the [RxDB Premium ](/premium/) SQLite storage. Be
 
 ### Install RxDB and RxDB Premium
 
-Create a folder like `rxdb-bundle/` next to your Flutter project and install the npm packages. The `rxdb` npm version MUST be the same as the version of the rxdb Dart package, because the bridge between Dart and JavaScript is versioned. Otherwise calls fail with the error [`FL2`](../errors.md#FL2).
+Create a folder like `rxdb-bundle/` next to your Flutter project and install the npm packages. The `rxdb` npm version MUST be the same as the version of the rxdb Dart package, because the bridge between Dart and JavaScript is versioned. Otherwise calls fail with the error [`FL2`](https://rxdb.info/errors.html.md#FL2).
 
 ```bash
 npm init -y
@@ -343,26 +343,26 @@ Keep in mind that the bundle has to be rebuilt each time you update the rxdb Dar
 
 ### Adding Plugins to the Bundle
 
-The same approach works to add other RxDB plugins, for example [encryption](../encryption.md) or [key compression](../key-compression.md). Pass a `createDatabase` function to `startRxDBFlutterBridge()` instead of `storage`, and create the database there with the plugins you need. Use `helpers.storage` as the storage and set `hashFunction: flutterHashSha256`, because QuickJS has no `crypto.subtle`.
+The same approach works to add other RxDB plugins, for example [encryption](https://rxdb.info/encryption.html.md) or [key compression](https://rxdb.info/key-compression.html.md). Pass a `createDatabase` function to `startRxDBFlutterBridge()` instead of `storage`, and create the database there with the plugins you need. Use `helpers.storage` as the storage and set `hashFunction: flutterHashSha256`, because QuickJS has no `crypto.subtle`.
 
 ## FAQ
 
-It depends on your backend. Drift and ObjectBox are written for Dart and store data on the device. PowerSync and Serverpod add a sync with their own backend. **[RxDB](../rx-database.md)** fits when documents have to work offline and sync with a backend that you control, because you write the pull and push handlers in Dart and RxDB handles checkpoints, retries, and conflicts.
+It depends on your backend. Drift and ObjectBox are written for Dart and store data on the device. PowerSync and Serverpod add a sync with their own backend. **[RxDB](https://rxdb.info/rx-database.html.md)** fits when documents have to work offline and sync with a backend that you control, because you write the pull and push handlers in Dart and RxDB handles checkpoints, retries, and conflicts.
 
 Yes. The [rxdb package on pub.dev](https://pub.dev/packages/rxdb) has a Dart API for databases, collections, queries, documents, and replication. The RxDB core itself is not rewritten in Dart. It runs in an embedded QuickJS engine, and the Dart package forwards the calls as JSON messages.
 
-Yes. The rxdb Dart package ships a prebuilt JavaScript bundle and all APIs are available in Dart. Schemas, queries, migration strategies, and the [replication](../replication.md) handlers are written in Dart. You only need JavaScript when you want to add plugins or use the premium SQLite storage.
+Yes. The rxdb Dart package ships a prebuilt JavaScript bundle and all APIs are available in Dart. Schemas, queries, migration strategies, and the [replication](https://rxdb.info/replication.html.md) handlers are written in Dart. You only need JavaScript when you want to add plugins or use the premium SQLite storage.
 
-Yes. Build a JavaScript bundle that calls `startRxDBFlutterBridge()` with the premium `getRxStorageSQLite()` storage and pass it to `createRxDatabase()` with `jsBundleAsset`. The premium storage uses the same `getSQLiteBasicsFlutter()` adapter, so the data is still stored with the sqlite3 package in Dart. Your **[RxDB](../rx-database.md)** code in Dart does not change.
+Yes. Build a JavaScript bundle that calls `startRxDBFlutterBridge()` with the premium `getRxStorageSQLite()` storage and pass it to `createRxDatabase()` with `jsBundleAsset`. The premium storage uses the same `getSQLiteBasicsFlutter()` adapter, so the data is still stored with the sqlite3 package in Dart. Your **[RxDB](https://rxdb.info/rx-database.html.md)** code in Dart does not change.
 
-Android, iOS, macOS, Linux, and Windows. Flutter Web is not supported because the package uses the native sqlite3 library and QuickJS through FFI. In a browser you can use **[RxDB](../rx-database.md)** directly with the [IndexedDB storage](../rx-storage-indexeddb.md).
+Android, iOS, macOS, Linux, and Windows. Flutter Web is not supported because the package uses the native sqlite3 library and QuickJS through FFI. In a browser you can use **[RxDB](https://rxdb.info/rx-database.html.md)** directly with the [IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md).
 
 ## Follow Up
 
-- Compare the options for other frameworks in the [mobile database](./mobile-database.md) overview.
-- Guides for JavaScript-based mobile frameworks: [React Native](../react-native-database.md), [Expo](./expo-database.md), [Capacitor](../capacitor-database.md), [Ionic](./ionic-database.md).
-- Learn the query syntax in the [RxQuery documentation](../rx-query.md).
-- Read how the [Sync Engine](../replication.md) handles checkpoints and conflicts.
-- Start with the [RxDB Quickstart](../quickstart.md).
+- Compare the options for other frameworks in the [mobile database](https://rxdb.info/articles/mobile-database.html.md) overview.
+- Guides for JavaScript-based mobile frameworks: [React Native](https://rxdb.info/react-native-database.html.md), [Expo](https://rxdb.info/articles/expo-database.html.md), [Capacitor](https://rxdb.info/capacitor-database.html.md), [Ionic](https://rxdb.info/articles/ionic-database.html.md).
+- Learn the query syntax in the [RxQuery documentation](https://rxdb.info/rx-query.html.md).
+- Read how the [Sync Engine](https://rxdb.info/replication.html.md) handles checkpoints and conflicts.
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).
 - The [example Flutter app](https://github.com/pubkey/rxdb/tree/master/examples/flutter) shows a full app with a reactive list and integration tests.
 - If RxDB helps your project, leave a star ⭐ on [GitHub](/code/).

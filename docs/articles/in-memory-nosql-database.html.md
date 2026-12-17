@@ -14,7 +14,7 @@ One of the key advantages of using RxDB as an in-memory NoSQL database is its ab
 Additionally, RxDB eliminates disk I/O bottlenecks that are typically associated with traditional databases. In traditional databases, disk reads and writes can become a bottleneck as the amount of data grows. In contrast, an in-memory database like RxDB keeps the entire dataset in RAM, eliminating disk access overhead. This makes it an excellent choice for applications dealing with real-time analytics, high-throughput data processing, and caching.
 
 ## Persistence Options
-While RxDB offers an [in-memory](../rx-storage-memory.md) storage adapter, it also offers [persistence storages](../rx-storage.md). Adapters such as [IndexedDB](../rx-storage-indexeddb.md), [SQLite](../rx-storage-sqlite.md), and [OPFS](../rx-storage-opfs.md) enable developers to persist data locally in the browser, making applications accessible even when [offline](../offline-first.md). This hybrid approach combines the benefits of in-memory performance with data durability, providing the best of both worlds. Developers can choose the adapter that best suits their needs, balancing the speed of in-memory storage with the long-term data persistence required for certain applications.
+While RxDB offers an [in-memory](https://rxdb.info/rx-storage-memory.html.md) storage adapter, it also offers [persistence storages](https://rxdb.info/rx-storage.html.md). Adapters such as [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), and [OPFS](https://rxdb.info/rx-storage-opfs.html.md) enable developers to persist data locally in the browser, making applications accessible even when [offline](https://rxdb.info/offline-first.html.md). This hybrid approach combines the benefits of in-memory performance with data durability, providing the best of both worlds. Developers can choose the adapter that best suits their needs, balancing the speed of in-memory storage with the long-term data persistence required for certain applications.
 
 ```javascript
 import {
@@ -30,7 +30,7 @@ const db = await createRxDatabase({
 });
 ```
 
-Also the [memory mapped RxStorage](../rx-storage-memory-mapped.md) exists as a wrapper around any other RxStorage. The wrapper creates an in-memory storage that is used for query and write operations. This memory instance is replicated with the underlying storage for persistence. The main reason to use this is to improve initial page load and query/write times. This is mostly useful in browser based applications.
+Also the [memory mapped RxStorage](https://rxdb.info/rx-storage-memory-mapped.html.md) exists as a wrapper around any other RxStorage. The wrapper creates an in-memory storage that is used for query and write operations. This memory instance is replicated with the underlying storage for persistence. The main reason to use this is to improve initial page load and query/write times. This is mostly useful in browser based applications.
 
 ## Use Cases for RxDB
 RxDB's capabilities make it well-suited for various real-time applications. Some notable use cases include:
@@ -45,9 +45,9 @@ In conclusion, RxDB serves as a powerful in-memory NoSQL database that empowers 
 
 ## FAQ
 
-An in-memory NoSQL database keeps its documents in the RAM of the process instead of on a disk. Reads and writes do not wait for disk access, which makes them faster than a persistent storage. Redis and Memcached are in-memory key-value stores on the server. RxDB with the [memory RxStorage](../rx-storage-memory.md) is an in-memory document database inside a JavaScript runtime.
+An in-memory NoSQL database keeps its documents in the RAM of the process instead of on a disk. Reads and writes do not wait for disk access, which makes them faster than a persistent storage. Redis and Memcached are in-memory key-value stores on the server. RxDB with the [memory RxStorage](https://rxdb.info/rx-storage-memory.html.md) is an in-memory document database inside a JavaScript runtime.
 
-Yes, with a pure in-memory storage. The memory RxStorage keeps nothing after a page reload or a restart of the Node.js process. To get the read speed of memory and still keep the data, the [memory-mapped RxStorage](../rx-storage-memory-mapped.md) holds the data in memory and writes it to a persistent storage in the background.
+Yes, with a pure in-memory storage. The memory RxStorage keeps nothing after a page reload or a restart of the Node.js process. To get the read speed of memory and still keep the data, the [memory-mapped RxStorage](https://rxdb.info/rx-storage-memory-mapped.html.md) holds the data in memory and writes it to a persistent storage in the background.
 
 For a database inside the Node.js process, RxDB with `getRxStorageMemory()` stores JSON documents with indexes and Mango queries. SQLite has an in-memory mode with the `:memory:` file name. Redis is an option when several processes have to share the data, but it runs as a separate server.
 

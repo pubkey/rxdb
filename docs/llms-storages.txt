@@ -12,10 +12,10 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 ### RxStorage Electron IpcRenderer & IpcMain
 
-To use RxDB in [electron](./electron-database.md), it is recommended to run the RxStorage in the main process and the RxDatabase in the renderer processes. With the rxdb electron plugin you can create a [remote RxStorage](./rx-storage-remote.md) and consume it from the renderer process.
+To use RxDB in [electron](https://rxdb.info/electron-database.html.md), it is recommended to run the RxStorage in the main process and the RxDatabase in the renderer processes. With the rxdb electron plugin you can create a [remote RxStorage](https://rxdb.info/rx-storage-remote.html.md) and consume it from the renderer process.
 
 To do this in a convenient way, the RxDB electron plugin provides the helper functions `exposeIpcMainRxStorage` and `getRxStorageIpcRenderer`.
-Similar to the [Worker RxStorage](./rx-storage-worker.md), these wrap any other [RxStorage](./rx-storage.md) once in the main process and once in each renderer process. In the renderer you can then use the storage to create a [RxDatabase](./rx-database.md) which communicates with the storage of the main process to store and query data.
+Similar to the [Worker RxStorage](https://rxdb.info/rx-storage-worker.html.md), these wrap any other [RxStorage](https://rxdb.info/rx-storage.html.md) once in the main process and once in each renderer process. In the renderer you can then use the storage to create a [RxDatabase](https://rxdb.info/rx-database.html.md) which communicates with the storage of the main process to store and query data.
 
 :::note
 `nodeIntegration` must be enabled in [Electron](https://www.electronjs.org/docs/latest/api/browser-window#new-browserwindowoptions).
@@ -55,7 +55,7 @@ You securely create an offline-first Electron application by maintaining strict 
 
 ### Related
 
-- [Comparison of Electron Databases](./electron-database.md)
+- [Comparison of Electron Databases](https://rxdb.info/electron-database.html.md)
 
 ---
 
@@ -74,7 +74,7 @@ import {EncryptionLogo} from '@site/src/components/animations/encryption-logo';
 
 ## Encrypted Local Storage with RxDB
 
-With the **encryption plugin**, [RxDB](https://rxdb.info/) encrypts the fields of a document **with a password** before they are written to the storage, and decrypts them when the document is read. You list the fields as `encrypted` in the [schema](./rx-schema.md) and set a `password` when you create the [RxDatabase](./rx-database.md). The data on the disk of the device is then not readable without the password. The encryption works on all platforms that RxDB supports, like the **[browser](./articles/browser-database.md)**, **[React Native](./react-native-database.md)**, or **[Node.js](./nodejs-database.md)**.
+With the **encryption plugin**, [RxDB](https://rxdb.info/) encrypts the fields of a document **with a password** before they are written to the storage, and decrypts them when the document is read. You list the fields as `encrypted` in the [schema](https://rxdb.info/rx-schema.html.md) and set a `password` when you create the [RxDatabase](https://rxdb.info/rx-database.html.md). The data on the disk of the device is then not readable without the password. The encryption works on all platforms that RxDB supports, like the **[browser](https://rxdb.info/articles/browser-database.html.md)**, **[React Native](https://rxdb.info/react-native-database.html.md)**, or **[Node.js](https://rxdb.info/nodejs-database.html.md)**.
 
 Encrypting client-side stored data in RxDB offers numerous advantages:
 - **Enhanced Security**: In the unfortunate event of a user's device being stolen, the encrypted data remains safeguarded on the hard drive, inaccessible without the correct password.
@@ -83,18 +83,18 @@ Encrypting client-side stored data in RxDB offers numerous advantages:
 
 ### Querying encrypted data
 
-RxDB handles the encryption and decryption of data internally. This means that when you work with a [RxDocument](./rx-document.md), you can access the properties of the document just like you would with normal, unencrypted data. RxDB automatically decrypts the data for you when you retrieve it, making it transparent to your application code.
-This means the encryption works with all [RxStorage](./rx-storage.md) like **[SQLite](./rx-storage-sqlite.md)**, **[IndexedDB](./rx-storage-indexeddb.md)**, **[OPFS](./rx-storage-opfs.md)** and so on.
+RxDB handles the encryption and decryption of data internally. This means that when you work with a [RxDocument](https://rxdb.info/rx-document.html.md), you can access the properties of the document just like you would with normal, unencrypted data. RxDB automatically decrypts the data for you when you retrieve it, making it transparent to your application code.
+This means the encryption works with all [RxStorage](https://rxdb.info/rx-storage.html.md) like **[SQLite](https://rxdb.info/rx-storage-sqlite.html.md)**, **[IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md)**, **[OPFS](https://rxdb.info/rx-storage-opfs.html.md)** and so on.
 
-Keep in mind that everything which reads the documents through the collection sees the decrypted values. A [JSON dump](./json-import-export.md) therefore contains your encrypted fields in plain text, so treat such a dump as sensitive data.
+Keep in mind that everything which reads the documents through the collection sees the decrypted values. A [JSON dump](https://rxdb.info/json-import-export.html.md) therefore contains your encrypted fields in plain text, so treat such a dump as sensitive data.
 
-However, there's a limitation when it comes to querying encrypted fields. **Encrypted fields cannot be used as operators in queries**. This means you cannot perform queries like "find all documents where the encrypted field equals a certain value." RxDB does not expose the encrypted data in a way that allows direct querying based on the encrypted content. To filter or search for documents based on the contents of encrypted fields, you would need to first decrypt the data and then perform the query, which might not be efficient or practical in some cases. For the same reason an encrypted field cannot be part of the `indexes` of the schema. In [dev-mode](./dev-mode.md), `addCollections()` rejects such a schema with the error [`SC46`](./errors.md#SC46). Also an encrypted field cannot be one of the `fields` of a [composite primary key](./rx-schema.md#composite-primary-key), because the primary key is stored in plain text. Dev-mode rejects such a schema with the error [`SC47`](./errors.md#SC47).
-You could however use the [memory mapped](./rx-storage-memory-mapped.md) RxStorage to replicate the encrypted documents into a non-encrypted in-memory storage and then query them like normal.
+However, there's a limitation when it comes to querying encrypted fields. **Encrypted fields cannot be used as operators in queries**. This means you cannot perform queries like "find all documents where the encrypted field equals a certain value." RxDB does not expose the encrypted data in a way that allows direct querying based on the encrypted content. To filter or search for documents based on the contents of encrypted fields, you would need to first decrypt the data and then perform the query, which might not be efficient or practical in some cases. For the same reason an encrypted field cannot be part of the `indexes` of the schema. In [dev-mode](https://rxdb.info/dev-mode.html.md), `addCollections()` rejects such a schema with the error [`SC46`](https://rxdb.info/errors.html.md#SC46). Also an encrypted field cannot be one of the `fields` of a [composite primary key](https://rxdb.info/rx-schema.html.md#composite-primary-key), because the primary key is stored in plain text. Dev-mode rejects such a schema with the error [`SC47`](https://rxdb.info/errors.html.md#SC47).
+You could however use the [memory mapped](https://rxdb.info/rx-storage-memory-mapped.html.md) RxStorage to replicate the encrypted documents into a non-encrypted in-memory storage and then query them like normal.
 
 ### Password handling
 RxDB does not define how you should store or retrieve the encryption password. It only requires you to provide the password on database creation which grants you flexibility in how you manage encryption passwords.
 You could ask the user on app-start to insert the password, or you can retrieve the password from your backend on app start (or revoke access by no longer providing the password).
-The password is also required when you delete an encrypted database with `removeRxDatabase()`, see [removing an encrypted database](./rx-database.md#removing-an-encrypted-database).
+The password is also required when you delete an encrypted database with `removeRxDatabase()`, see [removing an encrypted database](https://rxdb.info/rx-database.html.md#removing-an-encrypted-database).
 
 ### Asymmetric encryption
 
@@ -118,7 +118,7 @@ The [crypto-js](https://www.npmjs.com/package/crypto-js) library is no longer ma
 
 :::
 
-An RxDB encryption plugin is a wrapper around any other [RxStorage](./rx-storage.md). 
+An RxDB encryption plugin is a wrapper around any other [RxStorage](https://rxdb.info/rx-storage.html.md). 
 
 #### Wrap your RxStorage with the encryption
 
@@ -222,12 +222,12 @@ const myDatabase = await createRxDatabase({
 ### Changing the password
 
 The password is set database specific and it is not possible to change the password of a database. Opening an existing database with a different password will throw an error. To change the password you can either:
-- Use the [storage migration plugin](./migration-storage.md) to migrate the database state into a new database.
-- Store a randomly created meta-password in a different RxDatabase as a value of a [local document](./rx-local-document.md). Encrypt the meta password with the actual user password and read it out before creating the actual database.
+- Use the [storage migration plugin](https://rxdb.info/migration-storage.html.md) to migrate the database state into a new database.
+- Store a randomly created meta-password in a different RxDatabase as a value of a [local document](https://rxdb.info/rx-local-document.html.md). Encrypt the meta password with the actual user password and read it out before creating the actual database.
 
 ### Encrypted attachments
 
-To store the [attachments](./rx-attachment.md) data encrypted, you have to set `encrypted: true` in the `attachments` property of the schema.
+To store the [attachments](https://rxdb.info/rx-attachment.html.md) data encrypted, you have to set `encrypted: true` in the `attachments` property of the schema.
 
 ```ts
 const todoSchema = {
@@ -247,13 +247,13 @@ const todoSchema = {
 
 ### Encryption and workers
 
-If you are using [Worker RxStorage](./rx-storage-worker.md) or [SharedWorker RxStorage](./rx-storage-shared-worker.md) with encryption, it's recommended to run encryption inside of the worker. Encryption can be very cpu intensive and would take away CPU-power from the main thread which is the main reason to use workers.
+If you are using [Worker RxStorage](https://rxdb.info/rx-storage-worker.html.md) or [SharedWorker RxStorage](https://rxdb.info/rx-storage-shared-worker.html.md) with encryption, it's recommended to run encryption inside of the worker. Encryption can be very cpu intensive and would take away CPU-power from the main thread which is the main reason to use workers.
 
 You do not need to worry about setting the password inside of the worker. The password will be set when calling createRxDatabase from the main thread, and will be passed internally to the storage in the worker automatically.
 
 #### Using encryption inside the worker with OPFS
 
-When you wrap a storage like [OPFS](./rx-storage-opfs.md) with encryption inside of a worker, you have to set the `usesRxDatabaseInWorker` option on the OPFS storage. Without this option, the OPFS storage returns raw JSON strings instead of parsed objects as a performance optimization. The encryption wrapper cannot process these strings and will throw an error.
+When you wrap a storage like [OPFS](https://rxdb.info/rx-storage-opfs.html.md) with encryption inside of a worker, you have to set the `usesRxDatabaseInWorker` option on the OPFS storage. Without this option, the OPFS storage returns raw JSON strings instead of parsed objects as a performance optimization. The encryption wrapper cannot process these strings and will throw an error.
 
 ```ts
 // inside of the worker.js file
@@ -278,13 +278,13 @@ As shown in the chart, the WebCrypto based encryption plugins are generally **5 
 
 RxDB has two plugins for client side field encryption directly within your javascript database. You encrypt sensitive document properties transparently before they are saved to local storage. The `encryption-web-crypto` plugin uses the native browser APIs with authenticated `AES-GCM`, and it is the one to use for security relevant data. The free `encryption-crypto-js` plugin is based on the unmaintained `crypto-js` library and is meant for cases where the encryption only has to keep data out of plain sight. Both work across Web, React Native, and Node.js environments.
 
-You can implement encryption in JavaScript by manually encrypting fields with the native `WebCrypto API` before storing them, but this breaks standard querying. Advanced databases like **[RxDB](./rx-database.md)** simplify this through schema-level encryption plugins (`encryption-web-crypto`). By flagging specific document fields as `encrypted: true` in your JSON Schema, RxDB automatically encrypts the data before writing to the storage engine (like IndexedDB or SQLite) and decrypts it instantly upon retrieval.
+You can implement encryption in JavaScript by manually encrypting fields with the native `WebCrypto API` before storing them, but this breaks standard querying. Advanced databases like **[RxDB](https://rxdb.info/rx-database.html.md)** simplify this through schema-level encryption plugins (`encryption-web-crypto`). By flagging specific document fields as `encrypted: true` in your JSON Schema, RxDB automatically encrypts the data before writing to the storage engine (like IndexedDB or SQLite) and decrypts it instantly upon retrieval.
 
-No, `chrome.storage.local` (and standard `IndexedDB` in the browser) is **not** encrypted at rest by default. Any user or potentially malicious extension with adequate local machine access can read the underlying data files. To properly secure sensitive data at rest in a browser extension or Web App, you must explicitly encrypt strings before saving them, a process seamlessly automated by using an encrypted [RxStorage](./rx-storage.md) wrapper. See [IndexedDB Encryption](./articles/indexeddb/indexeddb-encryption.md) for the details.
+No, `chrome.storage.local` (and standard `IndexedDB` in the browser) is **not** encrypted at rest by default. Any user or potentially malicious extension with adequate local machine access can read the underlying data files. To properly secure sensitive data at rest in a browser extension or Web App, you must explicitly encrypt strings before saving them, a process seamlessly automated by using an encrypted [RxStorage](https://rxdb.info/rx-storage.html.md) wrapper. See [IndexedDB Encryption](https://rxdb.info/articles/indexeddb/indexeddb-encryption.html.md) for the details.
 
 Yes. The native [Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API) is built into every modern browser, Node.js and React Native, and it is the one to reach for. Avoid `crypto-js`, which is no longer maintained and whose own README points you at the native crypto module. For developers building native mobile apps (React Native, Expo, Ionic) or browser applications, a database that ships with native encryption wrappers like **[RxDB's Encryption Plugins](https://rxdb.info/encryption.html)** is the most reliable method. It keeps data from being written to disk in plain text and lets you swap the underlying storage layer without rewriting your cryptography logic.
 
-No. When you encrypt a parent field, the entire object at that path is encrypted as a single string. You cannot also encrypt a child path of an already-encrypted parent. For example, if you encrypt `assignee`, you must **not** also add `assignee.email` to the `encrypted` array. Doing so will throw an error in [dev-mode](./dev-mode.md).
+No. When you encrypt a parent field, the entire object at that path is encrypted as a single string. You cannot also encrypt a child path of an already-encrypted parent. For example, if you encrypt `assignee`, you must **not** also add `assignee.email` to the `encrypted` array. Doing so will throw an error in [dev-mode](https://rxdb.info/dev-mode.html.md).
 
 ```ts
 // NOT ALLOWED - 'assignee.email' is a child of 'assignee'
@@ -312,11 +312,11 @@ With the key compression plugin, documents will be stored in a compressed format
 For compression the npm module [jsonschema-key-compression](https://github.com/pubkey/jsonschema-key-compression) is used.
 It compresses json-data based on its json-schema while still having valid json. It works by compressing long attribute-names into smaller ones and backwards.
 
-The compression and decompression happens internally, so when you work with a [RxDocument](./rx-document.md), you can access any property like normal.
+The compression and decompression happens internally, so when you work with a [RxDocument](https://rxdb.info/rx-document.html.md), you can access any property like normal.
 
 ### Enable key compression
 
-The key compression plugin is a wrapper around any other [RxStorage](./rx-storage.md). 
+The key compression plugin is a wrapper around any other [RxStorage](https://rxdb.info/rx-storage.html.md). 
 
 #### Wrap your RxStorage with the key compression plugin
 
@@ -389,15 +389,15 @@ import {Steps} from '@site/src/components/steps';
 
 ## RxDB Logger Plugin
 
-With the logger plugin you can log all operations to the [storage layer](./rx-storage.md) of your [RxDatabase](./rx-database.md).
+With the logger plugin you can log all operations to the [storage layer](https://rxdb.info/rx-storage.html.md) of your [RxDatabase](https://rxdb.info/rx-database.html.md).
 
-This is useful to debug performance problems and for monitoring with Application Performance Monitoring (APM) tools like **Bugsnag**, **Datadog**, **Elastic**, **Sentry** and others. When you want to browse and edit the stored documents instead of logging operations, use the [database viewer](./db-viewer.md).
+This is useful to debug performance problems and for monitoring with Application Performance Monitoring (APM) tools like **Bugsnag**, **Datadog**, **Elastic**, **Sentry** and others. When you want to browse and edit the stored documents instead of logging operations, use the [database viewer](https://rxdb.info/db-viewer.html.md).
 
   ![RxDB logger example](./files/logger.png)
 
 ### Using the logger plugin
 
-The logger is a wrapper that can be wrapped around any [RxStorage](./rx-storage.md). Once your storage is wrapped, you can create your database with the wrapped storage and the logging will automatically happen.
+The logger is a wrapper that can be wrapped around any [RxStorage](https://rxdb.info/rx-storage.html.md). Once your storage is wrapped, you can create your database with the wrapped storage and the logging will automatically happen.
 
 #### Import Plugins
 
@@ -489,36 +489,36 @@ import {DeprecatedBlock} from '@site/src/components/deprecated-block';
 
 ## RxDB Database on top of Deno Key Value Store
 
-With the DenoKV [RxStorage](./rx-storage.md) layer for [RxDB](https://rxdb.info), you can run a fully featured **NoSQL database** on top of the [DenoKV API](https://docs.deno.com/kv/manual).
+With the DenoKV [RxStorage](https://rxdb.info/rx-storage.html.md) layer for [RxDB](https://rxdb.info), you can run a fully featured **NoSQL database** on top of the [DenoKV API](https://docs.deno.com/kv/manual).
 This gives you the benefits and features of the RxDB JavaScript Database, combined with the global availability and distribution features of the DenoKV.
 
 On October 9, 2026, the Deno team [announced that it is joining Cloudflare](https://deno.com/blog/cloudflare). Deno Deploy, which hosts the globally replicated DenoKV, keeps operating for six months and then shuts down. The Deno runtime gets bug fixes and security updates for one more year, after which its development ends.
 
 ### What is DenoKV
 
-[DenoKV](https://deno.com/kv) is a strongly consistent key-value storage, globally replicated for low-latency reads across 35 worldwide regions via [Deno Deploy](https://deno.com/deploy).
-When you release your Deno application on Deno Deploy, it will start a instance on each of the [35 worldwide regions](https://docs.deno.com/deploy/manual/regions). This edge deployment guarantees minimal latency when serving requests to end users devices around the world. DenoKV is a shared storage which shares its state across all instances.
-But, because DenoKV is "only" a **Key-Value storage**, it only supports basic CRUD operations on datasets and indexes. Complex features like queries, [encryption](./encryption.md), compression or client-server replication, are missing. Using RxDB on top of DenoKV fills this gap and makes it easy to build realtime [offline-first](./offline-first.md) application on top of Deno backend.
+[DenoKV](https://deno.com/kv) is a strongly consistent key-value storage that is hosted on [Deno Deploy](https://deno.com/deploy).
+When you release your Deno application on Deno Deploy, it can [run instances in multiple regions](https://docs.deno.com/deploy/reference/runtime/), for example one in the US and one in Europe. DenoKV stores its data in the primary region in Northern Virginia and has [read replicas in Europe and Asia](https://docs.deno.com/deploy/reference/deno_kv/). DenoKV is a shared storage which shares its state across all instances.
+But, because DenoKV is "only" a **Key-Value storage**, it only supports basic CRUD operations on datasets and indexes. Complex features like queries, [encryption](https://rxdb.info/encryption.html.md), compression or client-server replication, are missing. Using RxDB on top of DenoKV fills this gap and makes it easy to build realtime [offline-first](https://rxdb.info/offline-first.html.md) application on top of Deno backend.
 
 ### Use cases
 
 Using RxDB-DenoKV instead of plain DenoKV, can have a wide range of benefits depending on your use case.
 
-- **Reduce vendor lock-in**: RxDB has a swappable [storage layer](./rx-storage.md) which allows you to swap out the underlying storage of your database. If you ever decide to move away from DenoDeploy or Deno at all, you do not have to refactor your whole application and instead just **swap the storage plugin**. For example if you decide migrate to Node.js, you can use the [FoundationDB RxStorage](./rx-storage-foundationdb.md) and store your data there. DenoKV is also implemented on top of FoundationDB so you can get similar performance. Alternatively RxDB supports a wide range of [storage plugins](./rx-storage.md) you can decide from.
+- **Reduce vendor lock-in**: RxDB has a swappable [storage layer](https://rxdb.info/rx-storage.html.md) which allows you to swap out the underlying storage of your database. If you ever decide to move away from DenoDeploy or Deno at all, you do not have to refactor your whole application and instead just **swap the storage plugin**. For example if you decide migrate to Node.js, you can use the [FoundationDB RxStorage](https://rxdb.info/rx-storage-foundationdb.html.md) and store your data there. DenoKV is also implemented on top of FoundationDB so you can get similar performance. Alternatively RxDB supports a wide range of [storage plugins](https://rxdb.info/rx-storage.html.md) you can decide from.
 
-- **Add reactiveness**: DenoKV is a plain request-response datastore. While it supports observation of single rows by id, it does not allow to observe row-ranges or events. This makes it hard to impossible to build realtime applications with it because polling would be the only way to watch ranges of key-value pairs. With RxDB on top of DenoKV, changes to the database are **shared between DenoDeploy instances** so when you **observe a [query](./rx-query.md)** you can be sure that it is always up to date, no matter which instance has changed the document. Internally RxDB uses the [Deno BroadcastChannel API](https://docs.deno.com/deploy/api/runtime-broadcast-channel) to share events between instances.
+- **Add reactiveness**: DenoKV is a plain request-response datastore. While it supports observation of single rows by id, it does not allow to observe row-ranges or events. This makes it hard to impossible to build realtime applications with it because polling would be the only way to watch ranges of key-value pairs. With RxDB on top of DenoKV, changes to the database are **shared between DenoDeploy instances** so when you **observe a [query](https://rxdb.info/rx-query.html.md)** you can be sure that it is always up to date, no matter which instance has changed the document. Internally RxDB uses the [Deno BroadcastChannel API](https://docs.deno.com/deploy/api/runtime-broadcast-channel) to share events between instances.
 
 - **Reuse Client and Server Code**: When you use RxDB on the server and on the client side, many parts of your code can be reused on both sides which decreases development time significantly.
 
-- **Replicate from DenoKV to a local RxDB state**: Instead of running all operations against the global DenoKV, you can run a [realtime-replication](./replication.md) between a DenoKV-RxDatabase and a [locally stored dataset](./rx-storage-filesystem-node.md) or maybe even an [in-memory](./rx-storage-memory.md) stored one. This improves **query performance** and can **reduce your Deno Deploy cloud costs** because less operations run against the DenoKV, they run only locally instead.
+- **Replicate from DenoKV to a local RxDB state**: Instead of running all operations against the global DenoKV, you can run a [realtime-replication](https://rxdb.info/replication.html.md) between a DenoKV-RxDatabase and a [locally stored dataset](https://rxdb.info/rx-storage-filesystem-node.html.md) or maybe even an [in-memory](https://rxdb.info/rx-storage-memory.html.md) stored one. This improves **query performance** and can **reduce your Deno Deploy cloud costs** because less operations run against the DenoKV, they run only locally instead.
 
-- **Replicate with other backends**: The RxDB [Sync Engine](./replication.md) is pretty simple and allows you to easily build a replication with any backend architecture. For example if you already have your data stored in a self-hosted MySQL server, you can use RxDB to do a realtime replication of that data into a DenoKV RxDatabase instance. RxDB also has many plugins for replication with backend/protocols like [GraphQL](./replication-graphql.md), [Websocket](./replication-websocket.md), [CouchDB](./replication-couchdb.md), [WebRTC](./replication-webrtc.md), [Firestore](./replication-firestore.md) and [NATS](./replication-nats.md).
+- **Replicate with other backends**: The RxDB [Sync Engine](https://rxdb.info/replication.html.md) is pretty simple and allows you to easily build a replication with any backend architecture. For example if you already have your data stored in a self-hosted MySQL server, you can use RxDB to do a realtime replication of that data into a DenoKV RxDatabase instance. RxDB also has many plugins for replication with backend/protocols like [GraphQL](https://rxdb.info/replication-graphql.html.md), [Websocket](https://rxdb.info/replication-websocket.html.md), [CouchDB](https://rxdb.info/replication-couchdb.html.md), [WebRTC](https://rxdb.info/replication-webrtc.html.md), [Firestore](https://rxdb.info/replication-firestore.html.md) and [NATS](https://rxdb.info/replication-nats.html.md).
 
   ![DenoKV replication](./files/icons/with-gradient/replication.svg)
 
 ### Using the DenoKV RxStorage
 
-To use the DenoKV RxStorage with RxDB, you import the `getRxStorageDenoKV` function from the plugin and set it as storage when calling [createRxDatabase](./rx-database.md#creation)
+To use the DenoKV RxStorage with RxDB, you import the `getRxStorageDenoKV` function from the plugin and set it as storage when calling [createRxDatabase](https://rxdb.info/rx-database.html.md#creation)
 
 ```ts
 
@@ -549,7 +549,7 @@ const myRxDatabase = await createRxDatabase({
 
 ```
 
-On top of that [RxDatabase](./rx-database.md) you can then create your collections and run operations. Follow the [quickstart](./quickstart.md) to learn more about how to use RxDB.
+On top of that [RxDatabase](https://rxdb.info/rx-database.html.md) you can then create your collections and run operations. Follow the [quickstart](https://rxdb.info/quickstart.html.md) to learn more about how to use RxDB.
 
 ### Using non-DenoKV storages in Deno
 
@@ -594,18 +594,18 @@ import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 ## RxStorage Dexie.js
 
-To store the data inside of and [RxDB Database](./rx-database.md) in IndexedDB in the [browser](./articles/browser-database.md), you can use the [Dexie.js](https://github.com/dexie/Dexie.js) based [RxStorage](./rx-storage.md). Dexie.js is a minimal wrapper around IndexedDB and the Dexie.js RxStorage wraps that again to use it for an RxDB database in the browser. For side projects and prototypes that run in a browser, you should use the dexie RxStorage as a default.
+To store the data inside of and [RxDB Database](https://rxdb.info/rx-database.html.md) in IndexedDB in the [browser](https://rxdb.info/articles/browser-database.html.md), you can use the [Dexie.js](https://github.com/dexie/Dexie.js) based [RxStorage](https://rxdb.info/rx-storage.html.md). Dexie.js is a minimal wrapper around IndexedDB and the Dexie.js RxStorage wraps that again to use it for an RxDB database in the browser. For side projects and prototypes that run in a browser, you should use the dexie RxStorage as a default.
 
 ### Dexie.js vs IndexedDB Storage
 
-While Dexie.js [RxStorage](./rx-storage.md) can be used for free, most professional projects should switch to our **premium [IndexedDB RxStorage](./rx-storage-indexeddb.md) ** in production:
+While Dexie.js [RxStorage](https://rxdb.info/rx-storage.html.md) can be used for free, most professional projects should switch to our **premium [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) ** in production:
 
 - It is faster and reduces build size by up to **36%**.
-- It has a way [better performance](./rx-storage-performance.md) on reads and writes.
-- It uses a [Batched Cursor](./slow-indexeddb.md#batched-cursor) and [custom indexes](./slow-indexeddb.md#custom-indexes), which the Dexie.js RxStorage does not use. This makes queries faster.
+- It has a way [better performance](https://rxdb.info/rx-storage-performance.html.md) on reads and writes.
+- It uses a [Batched Cursor](https://rxdb.info/slow-indexeddb.html.md#batched-cursor) and [custom indexes](https://rxdb.info/slow-indexeddb.html.md#custom-indexes), which the Dexie.js RxStorage does not use. This makes queries faster.
 - It supports **non-required indexes** which is [not possible](https://github.com/pubkey/rxdb/pull/6643#issuecomment-2505310082) with Dexie.js.
 - It runs in a **WAL-like mode** (similar to SQLite) for faster writes and improved responsiveness.
-- It support the [Storage Buckets API](./rx-storage-indexeddb.md#storage-buckets)
+- It support the [Storage Buckets API](https://rxdb.info/rx-storage-indexeddb.html.md#storage-buckets)
 
 ### How to use Dexie.js as a Storage for RxDB
 
@@ -647,7 +647,7 @@ const myDatabase = await createRxDatabase({
 
 ### Using Dexie Addons
 
-Dexie.js has its own plugin system with [many plugins](https://dexie.org/docs/DerivedWork#known-addons) for [encryption](./encryption.md), replication or other use cases. With the Dexie.js `RxStorage` you can use the same plugins by passing them to the `getRxStorageDexie()` function.
+Dexie.js has its own plugin system with [many plugins](https://dexie.org/docs/DerivedWork#known-addons) for [encryption](https://rxdb.info/encryption.html.md), replication or other use cases. With the Dexie.js `RxStorage` you can use the same plugins by passing them to the `getRxStorageDexie()` function.
 
 ```ts
 const myDatabase = await createRxDatabase({
@@ -663,7 +663,7 @@ const myDatabase = await createRxDatabase({
 Having your local data in sync with a remote backend is a key feature of RxDB. Here are two approaches to achieve this when using the Dexie.js RxStorage:
 
 *   **Dexie Cloud** provides a **managed solution**: For quick setups, letting you rely on its Cloud backend and conflict resolution.
-*   [RxDB's replication](./replication.md): Offers **full control** over your backend, data flow, and [conflict handling](./transactions-conflicts-revisions.md).
+*   [RxDB's replication](https://rxdb.info/replication.html.md): Offers **full control** over your backend, data flow, and [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
 Choose the approach that best suits your needs - whether you want to get started quickly with Dexie Cloud or require the adaptability and autonomy of RxDB's native replication.
 
@@ -719,9 +719,9 @@ const myDatabase = await createRxDatabase({
 
 For **full flexibility** over your backend or conflict resolution strategy, you can use one of **RxDB's many replication plugins** like
 
-- [CouchDB Replication](./replication-couchdb.md) Plugin: Replicate with a CouchDB Server
-- [GraphQL Replication](./replication-graphql.md) Plugin: Sync data with any GraphQL endpoint. Useful when you have a custom schema or you want to utilize GraphQL's powerful query features.
-- [Custom Replication with REST APIs](./replication-http.md): Implement your own replication by building a pull/push handler that communicates with any RESTful backend.
+- [CouchDB Replication](https://rxdb.info/replication-couchdb.html.md) Plugin: Replicate with a CouchDB Server
+- [GraphQL Replication](https://rxdb.info/replication-graphql.html.md) Plugin: Sync data with any GraphQL endpoint. Useful when you have a custom schema or you want to utilize GraphQL's powerful query features.
+- [Custom Replication with REST APIs](https://rxdb.info/replication-http.html.md): Implement your own replication by building a pull/push handler that communicates with any RESTful backend.
 
 Below is an example of replicating an RxDB collection with a CouchDB backend using RxDB's CouchDB replication plugin:
 
@@ -774,13 +774,13 @@ const replicationState = replicateCouchDB({
 
 ### liveQuery - Realtime Queries
 
-Dexie.js offers a feature called `liveQuery` which automatically updates query results as data changes, allowing you to react to these changes in real-time. However, because RxDB intrinsically provides [reactive queries](./rx-query.md#observe), you typically do **not** need to enable live queries through Dexie. Once you have created your database and collections with RxDB, any query you perform can be observed by subscribing to it, for example via `collection.find().$.subscribe(results => { /*... */ })`. This means RxDB takes care of listening for changes and automatically emitting new results - ensuring your UI stays in sync with the underlying data without requiring extra plugins or manual polling.
+Dexie.js offers a feature called `liveQuery` which automatically updates query results as data changes, allowing you to react to these changes in real-time. However, because RxDB intrinsically provides [reactive queries](https://rxdb.info/rx-query.html.md#observe), you typically do **not** need to enable live queries through Dexie. Once you have created your database and collections with RxDB, any query you perform can be observed by subscribing to it, for example via `collection.find().$.subscribe(results => { /*... */ })`. This means RxDB takes care of listening for changes and automatically emitting new results - ensuring your UI stays in sync with the underlying data without requiring extra plugins or manual polling.
 
 ### Disabling the non-premium console log
 
 We want to be transparent with our community, and you'll notice a console message when using the free Dexie.js based RxStorage implementation. This message serves to inform you about the availability of faster storage solutions within our [ Premium Plugins](/premium/). We understand that this might be a minor inconvenience, and we sincerely apologize for that. However, maintaining and improving RxDB requires substantial resources, and our premium users help us ensure its sustainability. If you find value in RxDB and wish to remove this message, we encourage you to explore our premium storage options, which are optimized for professional use and production environments. Thank you for your understanding and support.
 
-If you already have premium access and want to use the Dexie.js [RxStorage](./rx-storage.md) without the log, you can call the `setPremiumFlag()` function to disable the log.
+If you already have premium access and want to use the Dexie.js [RxStorage](https://rxdb.info/rx-storage.html.md) without the log, you can call the `setPremiumFlag()` function to disable the log.
 
 ```js
 import { setPremiumFlag } from 'rxdb-premium/plugins/shared';
@@ -793,7 +793,7 @@ The performance of the Dexie.js RxStorage is good enough for most use cases but 
 
 ### FAQ
 
-Dexie.js is a minimalist, Promise-based wrapper engineered specifically to resolve the notoriously complex callback-driven API of standard IndexedDB. It offers significant advantages over raw IndexedDB by providing an intuitive chainable query API, a far simpler database schema definition process, and extremely robust transaction management. However, Dexie lacks advanced querying capabilities found in Document-oriented NoSQL databases, such as deep-nested JSON querying and comprehensive MongoDB-style selectors. **[RxDB](./rx-database.md)**, which can use Dexie securely as its underlying storage engine, compensates for these limitations by providing a fully reactive advanced NoSQL query engine, robust cross-platform offline replication protocols, and built-in field encryption features that Dexie inherently lacks.
+Dexie.js is a minimalist, Promise-based wrapper engineered specifically to resolve the notoriously complex callback-driven API of standard IndexedDB. It offers significant advantages over raw IndexedDB by providing an intuitive chainable query API, a far simpler database schema definition process, and extremely robust transaction management. However, Dexie lacks advanced querying capabilities found in Document-oriented NoSQL databases, such as deep-nested JSON querying and comprehensive MongoDB-style selectors. **[RxDB](https://rxdb.info/rx-database.html.md)**, which can use Dexie securely as its underlying storage engine, compensates for these limitations by providing a fully reactive advanced NoSQL query engine, robust cross-platform offline replication protocols, and built-in field encryption features that Dexie inherently lacks.
 
 ---
 
@@ -810,7 +810,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 ## Expo Filesystem RxStorage
 
-The Expo Filesystem [RxStorage](./rx-storage.md) for RxDB is built on top of the [expo-file-system](https://docs.expo.dev/versions/latest/sdk/filesystem/) library, bringing blazing-fast direct filesystem capabilities to React Native and Expo applications.
+The Expo Filesystem [RxStorage](https://rxdb.info/rx-storage.html.md) for RxDB is built on top of the [expo-file-system](https://docs.expo.dev/versions/latest/sdk/filesystem/) library, bringing blazing-fast direct filesystem capabilities to React Native and Expo applications.
 It stores data in plain files and achieves vastly superior performance compared to traditional React Native storage solutions like Async Storage or SQLite.
 
 #### Pros
@@ -890,7 +890,7 @@ In contrast, the **Expo Filesystem RxStorage** skips the relational SQL database
 
 Because of this streamlined, direct-to-filesystem approach, operations like inserting large batches of documents or executing complex queries are handled with minimal overhead. This makes it one of the absolute fastest local storage engines available for React Native.
 
-Here is a performance comparison of the **Expo Filesystem RxStorage** compared to the **[SQLite RxStorage](./rx-storage-sqlite.md)** (using `expo-sqlite`), tested with RxDB's internal performance testing suite (3000 documents, 4 collections):
+Here is a performance comparison of the **Expo Filesystem RxStorage** compared to the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** (using `expo-sqlite`), tested with RxDB's internal performance testing suite (3000 documents, 4 collections):
 
 ### Using with Plain React Native (Bare Workflow)
 
@@ -931,7 +931,7 @@ You can optimize queries by using proper indexing to prevent full database scans
 
 You should use a storage engine that supports fast bulk writes. The Expo Filesystem RxStorage manages large batches of documents by serializing them dynamically using highly optimized UTF-8 decoding, writing the entire batch directly to the filesystem in one continuous operation rather than parsing individual SQL insert statements.
 
-Use an [offline-first](./offline-first.md) database like RxDB to maintain a persistent local replica of your data on the device filesystem. Read operations resolve instantly from the local cache, while background [replication](./replication.md) synchronizes data modifications with your remote server asynchronously.
+Use an [offline-first](https://rxdb.info/offline-first.html.md) database like RxDB to maintain a persistent local replica of your data on the device filesystem. Read operations resolve instantly from the local cache, while background [replication](https://rxdb.info/replication.html.md) synchronizes data modifications with your remote server asynchronously.
 
 ---
 
@@ -944,14 +944,14 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 ## Filesystem Node RxStorage
 
-The Filesystem Node [RxStorage](./rx-storage.md) for RxDB is built on top of the [Node.js Filesystem API](https://nodejs.org/api/fs.html).
-It stores data in plain JSON/txt files like any "normal" database does. It is a bit faster compared to the [SQLite storage](./rx-storage-sqlite.md) and its setup is less complex.
-A database folder must only be used by one Node.js process at a time. The storage coordinates its writes with locks and events that only exist inside of a single JavaScript process, so when multiple processes write to the same folder in parallel, their writes are not coordinated and the stored files can get corrupted. If multiple processes need the same data, let one process own the database and serve the others with the [RxServer](./rx-server.md) or the [replication](./replication.md).
+The Filesystem Node [RxStorage](https://rxdb.info/rx-storage.html.md) for RxDB is built on top of the [Node.js Filesystem API](https://nodejs.org/api/fs.html).
+It stores data in plain JSON/txt files like any "normal" database does. It is a bit faster compared to the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) and its setup is less complex.
+A database folder must only be used by one Node.js process at a time. The storage coordinates its writes with locks and events that only exist inside of a single JavaScript process, so when multiple processes write to the same folder in parallel, their writes are not coordinated and the stored files can get corrupted. If multiple processes need the same data, let one process own the database and serve the others with the [RxServer](https://rxdb.info/rx-server.html.md) or the [replication](https://rxdb.info/replication.html.md).
 
 #### Pros
 
-- Easier setup compared to [SQLite](./rx-storage-sqlite.md)
-- [Fast](./rx-storage-performance.md)
+- Easier setup compared to [SQLite](https://rxdb.info/rx-storage-sqlite.html.md)
+- [Fast](https://rxdb.info/rx-storage-performance.html.md)
 
 ### Usage
 
@@ -980,7 +980,7 @@ const myRxDatabase = await createRxDatabase({
 
 ### FAQ
 
-The native `getRxStorageFilesystemNode` adapter does not compile documents into a single monolithic file (like SQLite), but instead serializes and persists document data as distinct JSON/text files directly representing the database tree on the disk. For strict single-file architectures in Node.js, you must mount the specialized **[SQLite RxStorage](./rx-storage-sqlite.md)** plugin, which wraps the entire database state into a single portable `.sqlite` file efficiently using Node's native `sqlite` bindings.
+The native `getRxStorageFilesystemNode` adapter does not compile documents into a single monolithic file (like SQLite), but instead serializes and persists document data as distinct JSON/text files directly representing the database tree on the disk. For strict single-file architectures in Node.js, you must mount the specialized **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** plugin, which wraps the entire database state into a single portable `.sqlite` file efficiently using Node's native `sqlite` bindings.
 
 ---
 
@@ -988,20 +988,20 @@ The native `getRxStorageFilesystemNode` adapter does not compile documents into 
 
 ## RxDB Database on top of FoundationDB
 
-[FoundationDB](https://www.foundationdb.org/) is a distributed key-value store designed to handle large volumes of structured data across clusters of computers while maintaining high levels of performance, scalability, and fault tolerance. While FoundationDB itself only can store and query key-value pairs, it lacks more advanced features like complex queries, [encryption](./encryption.md) and [replication](./replication.md).
+[FoundationDB](https://www.foundationdb.org/) is a distributed key-value store designed to handle large volumes of structured data across clusters of computers while maintaining high levels of performance, scalability, and fault tolerance. While FoundationDB itself only can store and query key-value pairs, it lacks more advanced features like complex queries, [encryption](https://rxdb.info/encryption.html.md) and [replication](https://rxdb.info/replication.html.md).
 
-With the FoundationDB based [RxStorage](./rx-storage.md) of [RxDB](https://rxdb.info/) you can combine the benefits of FoundationDB while having a fully featured, high performance NoSQL database.
+With the FoundationDB based [RxStorage](https://rxdb.info/rx-storage.html.md) of [RxDB](https://rxdb.info/) you can combine the benefits of FoundationDB while having a fully featured, high performance NoSQL database.
 
 ### Features of RxDB+FoundationDB
 
 Using RxDB on top of FoundationDB, gives you many benefits compare to using the plain FoundationDB API:
 
-- **Indexes**: In RxDB with a FoundationDB storage layer, indexes are used to optimize query performance, allowing for fast and efficient data retrieval even in large datasets. You can define single and compound indexes with the [RxDB schema](./rx-schema.md).
-- **Schema Based Data Model**: Utilizing a [jsonschema](./rx-schema.md) based data model, the system offers a highly structured and versatile approach to organizing and [validating data](./schema-validation.md), ensuring consistency and clarity in database interactions.
-- **Complex Queries**: The system supports complex [NoSQL queries](./rx-query.md), allowing for advanced data manipulation and retrieval, tailored to specific needs and intricate data relationships. For example you can do `$regex` or `$or` queries which is hardly possible with the plain key-value access of FoundationDB.
+- **Indexes**: In RxDB with a FoundationDB storage layer, indexes are used to optimize query performance, allowing for fast and efficient data retrieval even in large datasets. You can define single and compound indexes with the [RxDB schema](https://rxdb.info/rx-schema.html.md).
+- **Schema Based Data Model**: Utilizing a [jsonschema](https://rxdb.info/rx-schema.html.md) based data model, the system offers a highly structured and versatile approach to organizing and [validating data](https://rxdb.info/schema-validation.html.md), ensuring consistency and clarity in database interactions.
+- **Complex Queries**: The system supports complex [NoSQL queries](https://rxdb.info/rx-query.html.md), allowing for advanced data manipulation and retrieval, tailored to specific needs and intricate data relationships. For example you can do `$regex` or `$or` queries which is hardly possible with the plain key-value access of FoundationDB.
 - **Observable Queries & Documents**: RxDB's observable queries and documents feature ensures real-time updates and synchronization, providing dynamic and responsive data interactions in applications.
-- **Compression**: RxDB employs data [compression techniques](./key-compression.md) to reduce storage requirements and enhance transmission efficiency, making it more cost-effective and faster, especially for large volumes of data. You can compress the [NoSQL document](./key-compression.md) data, but also the [binary attachments](./rx-attachment.md#attachment-compression) data.
-- **Attachments**: RxDB supports the storage and management of [attachments](./rx-attachment.md) which allowing for the seamless inclusion of binary data like images or documents alongside structured data within the database.
+- **Compression**: RxDB employs data [compression techniques](https://rxdb.info/key-compression.html.md) to reduce storage requirements and enhance transmission efficiency, making it more cost-effective and faster, especially for large volumes of data. You can compress the [NoSQL document](https://rxdb.info/key-compression.html.md) data, but also the [binary attachments](https://rxdb.info/rx-attachment.html.md#attachment-compression) data.
+- **Attachments**: RxDB supports the storage and management of [attachments](https://rxdb.info/rx-attachment.html.md) which allowing for the seamless inclusion of binary data like images or documents alongside structured data within the database.
 
 ### Installation
 
@@ -1091,19 +1091,19 @@ import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 ## IndexedDB RxStorage
 
-The IndexedDB [RxStorage](./rx-storage.md) is based on plain IndexedDB and can be used in browsers, [electron](./electron-database.md) or [hybrid apps](./articles/mobile-database.md).
-Compared to other [browser based storages](./articles/browser-database.md), the IndexedDB storage has the smallest write- and read latency, the fastest initial page load
-and the smallest build size. Only for big datasets (more than 10k documents), the [OPFS storage](./rx-storage-opfs.md) is better suited.
+The IndexedDB [RxStorage](https://rxdb.info/rx-storage.html.md) is based on plain IndexedDB and can be used in browsers, [electron](https://rxdb.info/electron-database.html.md) or [hybrid apps](https://rxdb.info/articles/mobile-database.html.md).
+Compared to other [browser based storages](https://rxdb.info/articles/browser-database.html.md), the IndexedDB storage has the smallest write- and read latency, the fastest initial page load
+and the smallest build size. Only for big datasets (more than 10k documents), the [OPFS storage](https://rxdb.info/rx-storage-opfs.html.md) is better suited.
 
-While the IndexedDB API itself can be very slow, the IndexedDB storage uses many tricks and performance optimizations, some of which are described [here](./slow-indexeddb.md). For example it uses custom index strings instead of the native IndexedDB indexes, batches cursors for faster bulk reads and many other improvements. The IndexedDB storage also operates on [Write-ahead logging](https://en.wikipedia.org/wiki/Write-ahead_logging) similar to SQLite, to improve write latency while still ensuring consistency on writes.
+While the IndexedDB API itself can be very slow, the IndexedDB storage uses many tricks and performance optimizations, some of which are described [here](https://rxdb.info/slow-indexeddb.html.md). For example it uses custom index strings instead of the native IndexedDB indexes, batches cursors for faster bulk reads and many other improvements. The IndexedDB storage also operates on [Write-ahead logging](https://en.wikipedia.org/wiki/Write-ahead_logging) similar to SQLite, to improve write latency while still ensuring consistency on writes.
 
 ### IndexedDB performance comparison
 
-Here is some performance comparison with other storages. Compared to the non-memory storages like [OPFS](./rx-storage-opfs.md) and [WASM SQLite](./rx-storage-sqlite.md), IndexedDB has the smallest build size and fastest write speed. Only OPFS is faster on queries over big datasets. See [performance comparison](./rx-storage-performance.md) page for a comparison with all storages.
+Here is some performance comparison with other storages. Compared to the non-memory storages like [OPFS](https://rxdb.info/rx-storage-opfs.html.md) and [WASM SQLite](https://rxdb.info/rx-storage-sqlite.html.md), IndexedDB has the smallest build size and fastest write speed. Only OPFS is faster on queries over big datasets. See [performance comparison](https://rxdb.info/rx-storage-performance.html.md) page for a comparison with all storages.
 
 ### Using the IndexedDB RxStorage
 
-To use the indexedDB storage you import it from the [RxDB Premium ](/premium/) npm module and use `getRxStorageIndexedDB()` when creating the [RxDatabase](./rx-database.md).
+To use the indexedDB storage you import it from the [RxDB Premium ](/premium/) npm module and use `getRxStorageIndexedDB()` when creating the [RxDatabase](https://rxdb.info/rx-database.html.md).
 
 ```ts
 import {
@@ -1131,7 +1131,7 @@ const db = await createRxDatabase({
 
 ### Overwrite/Polyfill the native IndexedDB
 
-[Node.js](./nodejs-database.md) has no IndexedDB API. To still run the IndexedDB `RxStorage` in Node.js, for example to run unit tests, you have to polyfill it.
+[Node.js](https://rxdb.info/nodejs-database.html.md) has no IndexedDB API. To still run the IndexedDB `RxStorage` in Node.js, for example to run unit tests, you have to polyfill it.
 You can do that by using the [fake-indexeddb](https://github.com/dumbmatter/fakeIndexedDB) module and pass it to the `getRxStorageIndexedDB()` function.
 
 ```ts
@@ -1177,7 +1177,7 @@ const db = await createRxDatabase({
 
 ### Limitations of the IndexedDB RxStorage
 
-- It is part of the [RxDB Premium ](/premium/) plugin that must be purchased. If you just need a storage that works in the browser and you do not have to care about performance, you can use the [LocalStorage storage](./rx-storage-localstorage.md) instead.
+- It is part of the [RxDB Premium ](/premium/) plugin that must be purchased. If you just need a storage that works in the browser and you do not have to care about performance, you can use the [LocalStorage storage](https://rxdb.info/rx-storage-localstorage.html.md) instead.
 - The IndexedDB storage requires support for [IndexedDB v2](https://caniuse.com/indexeddb2), it does not work on Internet Explorer.
 
 ---
@@ -1188,13 +1188,13 @@ import {PremiumBlock} from '@site/src/components/premium-block';
 
 ## RxStorage Localstorage Meta Optimizer
 
-The [RxStorage](./rx-storage.md) Localstorage Meta Optimizer is a wrapper around any other RxStorage. The wrapper uses the original RxStorage for normal collection documents. But to optimize the initial page load time, it uses [localstorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage?retiredLocale=de) to store the plain key-value metadata that RxDB needs to create databases and collections. This plugin can only be used in browsers.
+The [RxStorage](https://rxdb.info/rx-storage.html.md) Localstorage Meta Optimizer is a wrapper around any other RxStorage. The wrapper uses the original RxStorage for normal collection documents. But to optimize the initial page load time, it uses [localstorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage?retiredLocale=de) to store the plain key-value metadata that RxDB needs to create databases and collections. This plugin can only be used in browsers.
 
-Depending on your database usage and the collection amount, this can save about 200 milliseconds on the initial page load. It is recommended to use this when you create more than 4 [RxCollections](./rx-collection.md).
+Depending on your database usage and the collection amount, this can save about 200 milliseconds on the initial page load. It is recommended to use this when you create more than 4 [RxCollections](https://rxdb.info/rx-collection.html.md).
 
 ### Usage
 
-The meta optimizer gets wrapped around any other RxStorage. It will then automatically detect if an RxDB internal storage instance is created, and replace that with a [localstorage](./articles/localstorage.md) based instance.
+The meta optimizer gets wrapped around any other RxStorage. It will then automatically detect if an RxDB internal storage instance is created, and replace that with a [localstorage](https://rxdb.info/articles/localstorage.html.md) based instance.
 
 ```ts
 import {
@@ -1234,23 +1234,23 @@ import {Steps} from '@site/src/components/steps';
 
 ## RxStorage LocalStorage
 
-RxDB can persist data in various ways. One of the simplest methods is using the browser’s built-in [LocalStorage](./articles/localstorage.md). This storage engine allows you to store and retrieve [RxDB documents](./rx-document.md) directly from the browser without needing additional plugins or libraries.
+RxDB can persist data in various ways. One of the simplest methods is using the browser’s built-in [LocalStorage](https://rxdb.info/articles/localstorage.html.md). This storage engine allows you to store and retrieve [RxDB documents](https://rxdb.info/rx-document.html.md) directly from the browser without needing additional plugins or libraries.
 
 > **Recommended Default for using RxDB in the Browser**
 >
-> We highly recommend using LocalStorage for a quick and easy RxDB setup, especially when you want a minimal project configuration. For professional projects, the [IndexedDB RxStorage](./rx-storage-indexeddb.md) is recommended in most cases.
+> We highly recommend using LocalStorage for a quick and easy RxDB setup, especially when you want a minimal project configuration. For professional projects, the [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) is recommended in most cases.
 
 ### Key Benefits
 
 1. **Simplicity**: No complicated configurations or external dependencies - LocalStorage is already built into the browser.
-2. **Fast for small Datasets**: Writing and Reading small sets of data from localStorage is really fast as shown in [these benchmarks](./articles/localstorage-indexeddb-cookies-opfs-sqlite-wasm.md#performance-comparison).
+2. **Fast for small Datasets**: Writing and Reading small sets of data from localStorage is really fast as shown in [these benchmarks](https://rxdb.info/articles/localstorage-indexeddb-cookies-opfs-sqlite-wasm.html.md#performance-comparison).
 3. **Ease of Setup**: Just import the plugin and pass `getRxStorageLocalstorage()` into `createRxDatabase()`. That’s it!
 
 ### Limitations
 
 While LocalStorage is the easiest way to get started, it does come with some constraints:
 
-1. **Limited Storage Capacity**: Browsers often limit LocalStorage to around [5 MB per domain](./articles/localstorage.md#understanding-the-limitations-of-local-storage), though exact limits vary.
+1. **Limited Storage Capacity**: Browsers often limit LocalStorage to around [5 MB per domain](https://rxdb.info/articles/localstorage.html.md#understanding-the-limitations-of-local-storage), though exact limits vary.
 2. **Synchronous Access**: LocalStorage operations block the main thread. This is usually fine for small amounts of data but can cause performance bottlenecks with heavier use.
 
 Despite these limitations, LocalStorage remains a great default option for smaller projects, prototypes, or cases where you need the absolute simplest way to persist data in the browser.
@@ -1311,7 +1311,7 @@ const notDoneTodos = await myDatabase.todos.find({
 
 ### Mocking the LocalStorage API for testing in Node.js
 
-While the `localStorage` API only exists in browsers, you can use the LocalStorage based storage in [Node.js](./nodejs-database.md) by using the mock that comes with RxDB.
+While the `localStorage` API only exists in browsers, you can use the LocalStorage based storage in [Node.js](https://rxdb.info/nodejs-database.html.md) by using the mock that comes with RxDB.
 This is intended to be used in unit tests or other test suites:
 
 ```ts
@@ -1338,7 +1338,7 @@ import {PremiumBlock} from '@site/src/components/premium-block';
 
 ## Memory Mapped RxStorage
 
-The memory mapped [RxStorage](./rx-storage.md) is a wrapper around any other RxStorage. The wrapper creates an in-memory storage that is used for query and write operations. This memory instance is kept persistent with a given underlying storage.
+The memory mapped [RxStorage](https://rxdb.info/rx-storage.html.md) is a wrapper around any other RxStorage. The wrapper creates an in-memory storage that is used for query and write operations. This memory instance is kept persistent with a given underlying storage.
 
 ### Pros
 
@@ -1348,7 +1348,7 @@ The memory mapped [RxStorage](./rx-storage.md) is a wrapper around any other RxS
 
 ### Cons
 
-- It does not support [attachments](./rx-attachment.md) because storing big attachments data in-memory should not be done.
+- It does not support [attachments](https://rxdb.info/rx-attachment.html.md) because storing big attachments data in-memory should not be done.
 - When the JavaScript process is killed ungracefully like when the browser crashes or the power of the PC is terminated, it might happen that some memory writes are not persisted to the parent storage. This can be prevented with the `awaitWritePersistence` flag.
 - The memory-mapped storage can only be used if all data fits into the memory of the JavaScript process. This is normally not a problem because a browser has much memory these days and plain JSON document data is not that big.
 - Because it has to await an initial data loading from the parent storage into the memory, initial page load time can increase when much data is already stored. This is likely not a problem when you store less than `10k` documents.
@@ -1386,13 +1386,13 @@ const db = await createRxDatabase({
 ### Multi-Tab Support
 
 By how the memory-mapped storage works, it is not possible to have the same storage open in multiple JavaScript processes. So when you use this in a browser application, you can not open multiple databases when the app is used in multiple browser tabs.
-To solve this, use the [SharedWorker Plugin](./rx-storage-shared-worker.md) so that the memory-mapped storage runs inside of a SharedWorker exactly once and is then reused for all browser tabs.
+To solve this, use the [SharedWorker Plugin](https://rxdb.info/rx-storage-shared-worker.html.md) so that the memory-mapped storage runs inside of a SharedWorker exactly once and is then reused for all browser tabs.
 
 If you have a single JavaScript process, like in a React Native app, you do not have to care about this and can just use the memory-mapped storage in the main process.
 
 ### Encryption of the persistent data
 
-Normally RxDB is not capable of running queries on encrypted fields. But when you use the memory-mapped RxStorage, you can store the document data encrypted on disc, while being able to run queries on the not encrypted in-memory state. Make sure you use the [encryption](./encryption.md) storage wrapper around the persistent storage, **NOT** around the memory-mapped storage as a whole.
+Normally RxDB is not capable of running queries on encrypted fields. But when you use the memory-mapped RxStorage, you can store the document data encrypted on disc, while being able to run queries on the not encrypted in-memory state. Make sure you use the [encryption](https://rxdb.info/encryption.html.md) storage wrapper around the persistent storage, **NOT** around the memory-mapped storage as a whole.
 
 ```ts
 
@@ -1444,10 +1444,10 @@ const storage = getMemoryMappedRxStorage({
 
 ### Migrating from other Storages
 
-When you switch from a "normal" persistent storage (like [IndexedDB](./rx-storage-indexeddb.md) or [SQLite](./rx-storage-sqlite.md)) to the memory-mapped storage, you **must** migrate the data using the [Storage Migrator](./migration-storage.md).
+When you switch from a "normal" persistent storage (like [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or [SQLite](https://rxdb.info/rx-storage-sqlite.html.md)) to the memory-mapped storage, you **must** migrate the data using the [Storage Migrator](https://rxdb.info/migration-storage.html.md).
 You cannot simply switch the storage adapter on an existing database because the memory-mapped storage uses a different internal data structure.
 
-To provide the fast initial page load and low write latency, the memory-mapped storage saves data in a "blockchain-like" structure. Writes are appended in blocks rather than modifying the state in place. These blocks are lazily cleaned up and processed later when the CPU is idle (see [Idle Functions](./rx-database.md#requestidlepromise)).
+To provide the fast initial page load and low write latency, the memory-mapped storage saves data in a "blockchain-like" structure. Writes are appended in blocks rather than modifying the state in place. These blocks are lazily cleaned up and processed later when the CPU is idle (see [Idle Functions](https://rxdb.info/rx-database.html.md#requestidlepromise)).
 
 ---
 
@@ -1457,7 +1457,7 @@ import {PremiumBlock} from '@site/src/components/premium-block';
 
 ## Memory Synced RxStorage
 
-The memory synced [RxStorage](./rx-storage.md) is a wrapper around any other RxStorage. The wrapper creates an in-memory storage that is used for query and write operations. This memory instance is replicated with the underlying storage for persistence.
+The memory synced [RxStorage](https://rxdb.info/rx-storage.html.md) is a wrapper around any other RxStorage. The wrapper creates an in-memory storage that is used for query and write operations. This memory instance is replicated with the underlying storage for persistence.
 The main reason to use this is to improve initial page load and query/write times. This is mostly useful in browser based applications.
 
 ### Pros
@@ -1467,15 +1467,15 @@ The main reason to use this is to improve initial page load and query/write time
 
 ### Cons
 
-- It does not support [attachments](./rx-attachment.md).
+- It does not support [attachments](https://rxdb.info/rx-attachment.html.md).
 - When the JavaScript process is killed ungracefully like when the browser crashes or the power of the PC is terminated, it might happen that some memory writes are not persisted to the parent storage. This can be prevented with the `awaitWritePersistence` flag.
 - This can only be used if all data fits into the memory of the JavaScript process. This is normally not a problem because a browser has much memory these days and plain json document data is not that big.
-- Because it has to await an initial [replication](./replication.md) from the parent storage into the memory, initial page load time can increase when much data is already stored. This is likely not a problem when you store less than `10k` documents.
+- Because it has to await an initial [replication](https://rxdb.info/replication.html.md) from the parent storage into the memory, initial page load time can increase when much data is already stored. This is likely not a problem when you store less than `10k` documents.
 - The memory-synced storage itself does not support replication and migration. Instead you have to replicate the underlying parent storage.
 
 :::note The memory-synced RxStorage was removed in RxDB version 16
 
-The `memory-synced` was removed in RxDB version 16. Instead consider using the newer and better [memory-mapped RxStorage](./rx-storage-memory-mapped.md) which has better trade-offs and is easier to configure.
+The `memory-synced` was removed in RxDB version 16. Instead consider using the newer and better [memory-mapped RxStorage](https://rxdb.info/rx-storage-memory-mapped.html.md) which has better trade-offs and is easier to configure.
 :::
 
 ### Usage
@@ -1574,7 +1574,7 @@ const storage = getMemorySyncedRxStorage({
 ### Replication and Migration with the memory-synced storage
 
 The memory-synced storage itself does not support replication and migration. Instead you have to replicate the underlying parent storage.
-For example when you use it on top of an [IndexedDB storage](./rx-storage-indexeddb.md), you have to run replication on that storage instead by creating a different [RxDatabase](./rx-database.md).
+For example when you use it on top of an [IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md), you have to run replication on that storage instead by creating a different [RxDatabase](https://rxdb.info/rx-database.html.md).
 
 ```js
 const parentStorage = getRxStorageIndexedDB();
@@ -1623,7 +1623,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 ## Memory RxStorage
 
-The Memory [RxStorage](./rx-storage.md) is based on plain in-memory arrays and objects. It can be used in all environments and is made for performance. By storing data directly in RAM, it eliminates disk I/O bottlenecks and operates faster than traditional disk-based databases. 
+The Memory [RxStorage](https://rxdb.info/rx-storage.html.md) is based on plain in-memory arrays and objects. It can be used in all environments and is made for performance. By storing data directly in RAM, it eliminates disk I/O bottlenecks and operates faster than traditional disk-based databases. 
 
 You should use this storage when you need a fast database configuration, such as in unit tests, server-side rendering, or high-throughput data processing.
 
@@ -1640,7 +1640,7 @@ You should use this storage when you need a fast database configuration, such as
 
 The Memory storage is the recommended storage for testing RxDB applications. It provides two major benefits: speed and isolation. Because it keeps data only in memory, each test run can start with a clean state without needing to clean up leftover filesystem states or deleting IndexedDB databases. 
 
-You can also simulate multi-tab behavior inside a single Node.js process by creating multiple `RxDatabase` instances with the same name and the `ignoreDuplicate: true` setting. They will share the memory state and communicate with each other naturally. Notice that `ignoreDuplicate` is only allowed in [dev-mode](./dev-mode.md). Without dev-mode, `createRxDatabase()` throws [`DB9`](./errors.md#DB9).
+You can also simulate multi-tab behavior inside a single Node.js process by creating multiple `RxDatabase` instances with the same name and the `ignoreDuplicate: true` setting. They will share the memory state and communicate with each other naturally. Notice that `ignoreDuplicate` is only allowed in [dev-mode](https://rxdb.info/dev-mode.html.md). Without dev-mode, `createRxDatabase()` throws [`DB9`](https://rxdb.info/errors.html.md#DB9).
 
 #### 2. Server-Side Rendering (SSR)
 
@@ -1652,7 +1652,7 @@ For applications handling thousands of events per second, such as real-time anal
 
 #### 4. Memory-Mapped Performance Upgrades
 
-RxDB provides a [Memory-Mapped RxStorage](./rx-storage-memory-mapped.md) which uses the Memory storage as a fast, primary layer and replicates data to a slower persistence storage in the background. This improves initial page load and query times while still keeping data safe on disk.
+RxDB provides a [Memory-Mapped RxStorage](https://rxdb.info/rx-storage-memory-mapped.html.md) which uses the Memory storage as a fast, primary layer and replicates data to a slower persistence storage in the background. This improves initial page load and query times while still keeping data safe on disk.
 
 ### Implementation
 
@@ -1677,7 +1677,7 @@ const db = await createRxDatabase({
 
 ### FAQ
 
-The fastest scalable in-memory databases skip expensive disk I/O bindings and bypass JSON serialization bottlenecks by storing data strictly within standard JavaScript V8 variables. **[RxDB](./rx-database.md)**'s Memory Storage plugin utilizes pure algorithmic binary-search indexing over raw array references, offering instantaneous throughput. This makes it an unparalleled choice for Node.js environments processing real-time analytics, rapid CI/CD Server-Side Rendering (SSR) pipelines, or highly volatile chat application states.
+The fastest scalable in-memory databases skip expensive disk I/O bindings and bypass JSON serialization bottlenecks by storing data strictly within standard JavaScript V8 variables. **[RxDB](https://rxdb.info/rx-database.html.md)**'s Memory Storage plugin utilizes pure algorithmic binary-search indexing over raw array references, offering instantaneous throughput. This makes it an unparalleled choice for Node.js environments processing real-time analytics, rapid CI/CD Server-Side Rendering (SSR) pipelines, or highly volatile chat application states.
 
 ---
 
@@ -1687,7 +1687,7 @@ import {Steps} from '@site/src/components/steps';
 
 ## MongoDB RxStorage
 
-RxDB MongoDB RxStorage is an RxDB [RxStorage](./rx-storage.md) that allows you to use [MongoDB](https://www.mongodb.com/) as the underlying storage engine for your RxDB database. With this you can take advantage of MongoDB's features and scalability while benefiting from RxDB's real-time data synchronization capabilities.
+RxDB MongoDB RxStorage is an RxDB [RxStorage](https://rxdb.info/rx-storage.html.md) that allows you to use [MongoDB](https://www.mongodb.com/) as the underlying storage engine for your RxDB database. With this you can take advantage of MongoDB's features and scalability while benefiting from RxDB's real-time data synchronization capabilities.
 
   ![MongoDB storage](./files/icons/mongodb.svg)
 
@@ -1695,7 +1695,7 @@ The storage is made to work with any plain MongoDB Server, [MongoDB Replica Set]
 
 ### Limitations of the MongoDB RxStorage
 - Multiple Node.js servers using the same MongoDB database is currently not supported
-- [RxAttachments](./rx-attachment.md) are currently not supported
+- [RxAttachments](https://rxdb.info/rx-attachment.html.md) are currently not supported
 - Doing non-RxDB writes on the MongoDB database is not supported. RxDB expects all writes to come from RxDB which update the required metadata. Doing non-RxDB writes can confuse the RxDatabase and lead to undefined behavior. But you can perform read-queries on the MongoDB storage from the outside at any time.
 - Some queries return other documents than on the other RxStorages, because the MongoDB server evaluates them and not the RxDB query matcher: `$eq`, `$ne`, `$in` and `$nin` with an object value (MongoDB also compares the order of the object keys), `$gte` and `$lte` with `null` (MongoDB also matches a missing field), `$type` (MongoDB also matches arrays that contain the type), `$mod` on decimal numbers (MongoDB truncates them), and a sort on a field that is missing in one document and `null` in another one (MongoDB sorts both as equal).
 
@@ -1709,7 +1709,7 @@ npm install mongodb --save
 
 #### Setups the MongoDB RxStorage
 
-To use the storage, you simply import the `getRxStorageMongoDB` method and use that when creating the [RxDatabase](./rx-database.md). The `connection` parameter contains the [MongoDB connection string](https://www.mongodb.com/docs/manual/reference/connection-string/).
+To use the storage, you simply import the `getRxStorageMongoDB` method and use that when creating the [RxDatabase](https://rxdb.info/rx-database.html.md). The `connection` parameter contains the [MongoDB connection string](https://www.mongodb.com/docs/manual/reference/connection-string/).
 
 ```ts
 import {
@@ -1745,18 +1745,18 @@ With the [RxDB](https://rxdb.info/) OPFS storage you can build a fully featured 
 
 ### What is OPFS
 
-The **Origin Private File System (OPFS)** is a native [browser storage](./articles/browser-storage.md) API that allows web applications to manage files in a private, sandboxed, **origin-specific virtual filesystem**. Unlike [IndexedDB](./rx-storage-indexeddb.md) and [LocalStorage](./articles/localstorage.md), which are optimized as object/key-value storage, OPFS provides more granular control for file operations, enabling byte-by-byte access, file streaming, and even low-level manipulations.
+The **Origin Private File System (OPFS)** is a native [browser storage](https://rxdb.info/articles/browser-storage.html.md) API that allows web applications to manage files in a private, sandboxed, **origin-specific virtual filesystem**. Unlike [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) and [LocalStorage](https://rxdb.info/articles/localstorage.html.md), which are optimized as object/key-value storage, OPFS provides more granular control for file operations, enabling byte-by-byte access, file streaming, and even low-level manipulations.
 OPFS is ideal for applications requiring **high-performance** file operations (**3x-4x faster compared to IndexedDB**) inside of a client-side application, offering advantages like improved speed, more efficient use of resources, and enhanced security and privacy features.
 
 #### OPFS limitations
 
 From the beginning of 2023, the Origin Private File System API is supported by [all modern browsers](https://caniuse.com/native-filesystem-api) like Safari, Chrome, Edge and Firefox. Only Internet Explorer is not supported and likely will never get support.
 
-It is important to know that the most performant synchronous methods like [`read()`](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle/read) and [`write()`](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle/write) of the OPFS API are **only available inside of a [WebWorker](./rx-storage-worker.md)**.
-They cannot be used in the main thread, an iFrame or even a [SharedWorker](./rx-storage-shared-worker.md).
+It is important to know that the most performant synchronous methods like [`read()`](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle/read) and [`write()`](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle/write) of the OPFS API are **only available inside of a [WebWorker](https://rxdb.info/rx-storage-worker.html.md)**.
+They cannot be used in the main thread, an iFrame or even a [SharedWorker](https://rxdb.info/rx-storage-shared-worker.html.md).
 The OPFS [`createSyncAccessHandle()`](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemFileHandle/createSyncAccessHandle) method that gives you access to the synchronous methods is not exposed in the main thread, only in a Worker.
 
-While there is no concrete **data size limit** defined by the API, browsers will refuse to store more [data at some point](./articles/indexeddb-max-storage-limit.md).
+While there is no concrete **data size limit** defined by the API, browsers will refuse to store more [data at some point](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md).
 If no more data can be written, a `QuotaExceededError` is thrown which should be handled by the application, like showing an error message to the user.
 
 ### How the OPFS API works
@@ -1812,13 +1812,13 @@ A more detailed description of the OPFS API can be found [on MDN](https://develo
 
 ### OPFS performance
 
-Because the Origin Private File System API provides low-level access to binary files, it is much faster compared to [IndexedDB](./slow-indexeddb.md) or [localStorage](./articles/localstorage.md). According to the [storage performance test](https://pubkey.github.io/client-side-databases/database-comparison/index.html), OPFS is up to 2x times faster on plain inserts when a new file is created on each write. Reads are even faster.
+Because the Origin Private File System API provides low-level access to binary files, it is much faster compared to [IndexedDB](https://rxdb.info/slow-indexeddb.html.md) or [localStorage](https://rxdb.info/articles/localstorage.html.md). According to the [storage performance test](https://pubkey.github.io/client-side-databases/database-comparison/index.html), OPFS is up to 2x times faster on plain inserts when a new file is created on each write. Reads are even faster.
 
-A good comparison about real world scenarios, are the [performance results](./rx-storage-performance.md) of the various RxDB storages. Here it shows that reads are up to 4x faster compared to IndexedDB, even with complex queries:
+A good comparison about real world scenarios, are the [performance results](https://rxdb.info/rx-storage-performance.html.md) of the various RxDB storages. Here it shows that reads are up to 4x faster compared to IndexedDB, even with complex queries:
 
 ### Using OPFS as RxStorage in RxDB
 
-The OPFS [RxStorage](./rx-storage.md) itself must run inside a WebWorker. Therefore we use the [Worker RxStorage](./rx-storage-worker.md) and let it point to the prebuild `opfs.worker.js` file that comes shipped with RxDB Premium .
+The OPFS [RxStorage](https://rxdb.info/rx-storage.html.md) itself must run inside a WebWorker. Therefore we use the [Worker RxStorage](https://rxdb.info/rx-storage-worker.html.md) and let it point to the prebuild `opfs.worker.js` file that comes shipped with RxDB Premium .
 
 ```ts
 import {
@@ -1863,7 +1863,7 @@ However, for many insert and bulk operations, the latency overhead of serializin
 
 ### Building a custom `worker.js`
 
-When you want to run additional plugins like storage wrappers or replication **inside** of the worker, you have to build your own `worker.js` file. You can do that similar to other workers by calling `exposeWorkerRxStorage` like described in the [worker storage plugin](./rx-storage-worker.md).
+When you want to run additional plugins like storage wrappers or replication **inside** of the worker, you have to build your own `worker.js` file. You can do that similar to other workers by calling `exposeWorkerRxStorage` like described in the [worker storage plugin](https://rxdb.info/rx-storage-worker.html.md).
 
 ```ts
 // inside of the worker.js file
@@ -1880,7 +1880,7 @@ exposeWorkerRxStorage({
 
 When you use the OPFS inside of a worker, it will internally use strings to represent operation results. This has the benefit that transferring strings from the worker to the main thread, is way faster compared to complex json objects. The `getRxStorageWorker()` will automatically decode these strings on the main thread so that the data can be used by the RxDatabase.
 
-But using a RxDatabase **inside** of your worker can make sense for example when you want to move the [replication](./replication.md) with a server. To enable this, you have to set `usesRxDatabaseInWorker` to `true`:
+But using a RxDatabase **inside** of your worker can make sense for example when you want to move the [replication](https://rxdb.info/replication.html.md) with a server. To enable this, you have to set `usesRxDatabaseInWorker` to `true`:
 
 ```ts
 // inside of the worker.js file
@@ -1890,17 +1890,17 @@ const storage = getRxStorageOPFS({
 });
 ```
 
-If you forget to set this and still create and use a [RxDatabase](./rx-database.md) inside of the worker, you might get the error message "Uncaught (in promise) TypeError: Cannot read properties of undefined (reading 'length')".
+If you forget to set this and still create and use a [RxDatabase](https://rxdb.info/rx-database.html.md) inside of the worker, you might get the error message "Uncaught (in promise) TypeError: Cannot read properties of undefined (reading 'length')".
 
 ### OPFS in Electron, React-Native or Capacitor.js
 
 Origin Private File System is a browser API that is only accessible in browsers. Other JavaScript like React-Native or Node.js, do not support it.
 
 **Electron** has two JavaScript contexts: the browser (chromium) context and the Node.js context. While you could use the OPFS API in the browser context, it is not recommended. Instead you should use the Filesystem API of Node.js and then only transfer the relevant data with the [ipcRenderer](https://www.electronjs.org/de/docs/latest/api/ipc-renderer). With RxDB that is pretty easy to configure:
-- In the `main.js`, expose the [Node Filesystem](./rx-storage-filesystem-node.md) storage with the `exposeIpcMainRxStorage()` that comes with the [electron plugin](./electron.md)
+- In the `main.js`, expose the [Node Filesystem](https://rxdb.info/rx-storage-filesystem-node.html.md) storage with the `exposeIpcMainRxStorage()` that comes with the [electron plugin](https://rxdb.info/electron.html.md)
 - In the browser context, access the main storage with the `getRxStorageIpcRenderer()` method.
 
-**React Native** (and Expo) does not have an OPFS API. You could use the ReactNative Filesystem to directly write data. But to get a fully featured database like RxDB it is easier to use the [SQLite RxStorage](./rx-storage-sqlite.md) which starts an SQLite database inside of the ReactNative app and uses that to do the database operations.
+**React Native** (and Expo) does not have an OPFS API. You could use the ReactNative Filesystem to directly write data. But to get a fully featured database like RxDB it is easier to use the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) which starts an SQLite database inside of the ReactNative app and uses that to do the database operations.
 
 **Capacitor.js** is able to access the OPFS API.
 
@@ -1927,15 +1927,15 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 ### RxStorage Performance comparison
 
-A big difference in the RxStorage implementations is the **performance**. In difference to a server side database, RxDB is bound to the limits of the JavaScript runtime and depending on the runtime, there are different possibilities to store and fetch data. For example in the browser it is only possible to store data in a [slow IndexedDB](./slow-indexeddb.md) or OPFS instead of a filesystem while on React-Native you can use the [SQLite storage](./rx-storage-sqlite.md).
+A big difference in the RxStorage implementations is the **performance**. In difference to a server side database, RxDB is bound to the limits of the JavaScript runtime and depending on the runtime, there are different possibilities to store and fetch data. For example in the browser it is only possible to store data in a [slow IndexedDB](https://rxdb.info/slow-indexeddb.html.md) or OPFS instead of a filesystem while on React-Native you can use the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md).
 
-Therefore the performance can be completely different depending on where you use RxDB and what you do with it. Here you can see some performance measurements and descriptions on how the different [storages](./rx-storage.md) work and how their performance is different.
+Therefore the performance can be completely different depending on where you use RxDB and what you do with it. Here you can see some performance measurements and descriptions on how the different [storages](https://rxdb.info/rx-storage.html.md) work and how their performance is different.
 
 ### Persistent vs Semi-Persistent storages
 
 The "normal" storages are always persistent. This means each RxDB write is directly written to disc and all queries run on the disc state. This means a good startup performance because nothing has to be done on startup.
 
-In contrast, semi-persistent storages like [memory mapped](./rx-storage-memory-mapped.md) store all data in memory on startup and only save to disc occasionally (or on exit). Therefore it has a very fast read/write performance, but loading all data into memory on the first page load can take longer for big amounts of documents. Also these storages can only be used when all data fits into the memory at least once. In general it is recommended to stay on the persistent storages and only use semi-persistent ones, when you know for sure that the dataset will stay small (less than 2k documents).
+In contrast, semi-persistent storages like [memory mapped](https://rxdb.info/rx-storage-memory-mapped.html.md) store all data in memory on startup and only save to disc occasionally (or on exit). Therefore it has a very fast read/write performance, but loading all data into memory on the first page load can take longer for big amounts of documents. Also these storages can only be used when all data fits into the memory at least once. In general it is recommended to stay on the persistent storages and only use semi-persistent ones, when you know for sure that the dataset will stay small (less than 2k documents).
 
 ### Performance comparison
 
@@ -1956,18 +1956,18 @@ Here the following metrics are measured:
 
 ### Browser based Storages Performance Comparison
 
-The performance patterns of the browser based storages are very diverse. The [IndexedDB storage](./rx-storage-indexeddb.md) is recommended for mostly all use cases so you should start with that one. Later you can do performance testings and switch to another storage like [OPFS](./rx-storage-opfs.md) or [memory-mapped](./rx-storage-memory-mapped.md).
+The performance patterns of the browser based storages are very diverse. The [IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md) is recommended for mostly all use cases so you should start with that one. Later you can do performance testings and switch to another storage like [OPFS](https://rxdb.info/rx-storage-opfs.html.md) or [memory-mapped](https://rxdb.info/rx-storage-memory-mapped.html.md).
 
 ### Node/Native based Storages Performance Comparison
 
-For most client-side native applications ([react-native](./react-native-database.md), [electron](./electron-database.md), [capacitor](./capacitor-database.md)), using the [SQLite RxStorage](./rx-storage-sqlite.md) is recommended as a solid baseline. For React Native and Expo applications specifically, the new [Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md) bypasses the bridge and offers significantly better CPU and I/O performance. For non-client side applications like a server, use the [MongoDB storage](./rx-storage-mongodb.md) instead.
+For most client-side native applications ([react-native](https://rxdb.info/react-native-database.html.md), [electron](https://rxdb.info/electron-database.html.md), [capacitor](https://rxdb.info/capacitor-database.html.md)), using the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) is recommended as a solid baseline. For React Native and Expo applications specifically, the new [Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md) bypasses the bridge and offers significantly better CPU and I/O performance. For non-client side applications like a server, use the [MongoDB storage](https://rxdb.info/rx-storage-mongodb.html.md) instead.
 
 ### Server based Storages Performance Comparison
-When using RxDB on backend servers, you have different options compared to client-side applications. The [Filesystem Node storage](./rx-storage-filesystem-node.md) is a great choice for standalone Node.js processes utilizing local disk storage. The [MongoDB storage](./rx-storage-mongodb.md) provides solid performance for heavy server workloads. The [FoundationDB storage](./rx-storage-foundationdb.md) is very fast and works well for distributed systems. For purely in-memory operations, the [Memory storage](./rx-storage-memory.md) offers the lowest latency.
+When using RxDB on backend servers, you have different options compared to client-side applications. The [Filesystem Node storage](https://rxdb.info/rx-storage-filesystem-node.html.md) is a great choice for standalone Node.js processes utilizing local disk storage. The [MongoDB storage](https://rxdb.info/rx-storage-mongodb.html.md) provides solid performance for heavy server workloads. The [FoundationDB storage](https://rxdb.info/rx-storage-foundationdb.html.md) is very fast and works well for distributed systems. For purely in-memory operations, the [Memory storage](https://rxdb.info/rx-storage-memory.html.md) offers the lowest latency.
 
 ### FAQ
 
-IndexedDB sits securely in the middle of [browser storage](./articles/browser-storage.md) performance. It is significantly slower than the fully synchronous [LocalStorage](./articles/localstorage.md) memory cache, but it completely avoids blocking the main UI thread. However, compared to modern APIs like the **[Origin Private File System (OPFS)](./rx-storage-opfs.md)**, IndexedDB's complex internal B-tree implementations combined with serialization overhead make it significantly slower for high-throughput I/O operations and raw bulk writes.
+IndexedDB sits securely in the middle of [browser storage](https://rxdb.info/articles/browser-storage.html.md) performance. It is significantly slower than the fully synchronous [LocalStorage](https://rxdb.info/articles/localstorage.html.md) memory cache, but it completely avoids blocking the main UI thread. However, compared to modern APIs like the **[Origin Private File System (OPFS)](https://rxdb.info/rx-storage-opfs.html.md)**, IndexedDB's complex internal B-tree implementations combined with serialization overhead make it significantly slower for high-throughput I/O operations and raw bulk writes.
 
 ---
 
@@ -1980,7 +1980,7 @@ import {DeprecatedBlock} from '@site/src/components/deprecated-block';
 
 The PouchDB RxStorage is based on the [PouchDB](https://github.com/pouchdb/pouchdb) database. It is the most battle proven RxStorage and has a big ecosystem of adapters. PouchDB does a lot of overhead to enable CouchDB replication which makes the PouchDB RxStorage one of the slowest.
 
-The PouchDB RxStorage is removed from RxDB and can no longer be used in new projects. You should switch to a different [RxStorage](./rx-storage.md).
+The PouchDB RxStorage is removed from RxDB and can no longer be used in new projects. You should switch to a different [RxStorage](https://rxdb.info/rx-storage.html.md).
 
 ### Why is the PouchDB RxStorage deprecated?
 When I started developing RxDB in 2016, I had a specific use case to solve.
@@ -1995,26 +1995,26 @@ Another problem was that many issues in PouchDB have never been fixed, but only 
 these issues for RxDB users. Many these patches decreased performance even further. Sometimes it was not possible to fix things from the outside, for example queries with `$gt` operators return [the wrong documents](https://github.com/pouchdb/pouchdb/pull/8471) which is a no-go for a production database
 and hard to debug.
 
-In version [10.0.0](./releases/10.0.0.md) RxDB introduced the [RxStorage](./rx-storage.md) layer which
+In version [10.0.0](https://rxdb.info/releases/10.0.0.html.md) RxDB introduced the [RxStorage](https://rxdb.info/rx-storage.html.md) layer which
 allows users to swap out the underlying storage engine where RxDB stores and queries documents from.
-This allowed to use alternatives from PouchDB, for example the [IndexedDB RxStorage](./rx-storage-indexeddb.md) in browsers
-or even the [FoundationDB RxStorage](./rx-storage-foundationdb.md) on the server side.
+This allowed to use alternatives from PouchDB, for example the [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) in browsers
+or even the [FoundationDB RxStorage](https://rxdb.info/rx-storage-foundationdb.html.md) on the server side.
 There where not many use cases left where it was a good choice to use the PouchDB RxStorage. Only replicating with a
-CouchDB server, was only possible with PouchDB. But this has also changed. RxDB has [a plugin](./replication-couchdb.md) that allows
-to replicate clients with any CouchDB server by using the [RxDB Sync Engine](./replication.md). This plugins work with any RxStorage so that it is not necessary to use the PouchDB storage.
+CouchDB server, was only possible with PouchDB. But this has also changed. RxDB has [a plugin](https://rxdb.info/replication-couchdb.html.md) that allows
+to replicate clients with any CouchDB server by using the [RxDB Sync Engine](https://rxdb.info/replication.html.md). This plugins work with any RxStorage so that it is not necessary to use the PouchDB storage.
 Removing PouchDB allows RxDB to add many awaited features like filtered change streams for easier replication and permission handling. It will also free up development time.
 
 If you are currently using the PouchDB RxStorage, you have these options:
 
-- Migrate to another [RxStorage](./rx-storage.md) (recommended)
+- Migrate to another [RxStorage](https://rxdb.info/rx-storage.html.md) (recommended)
 - Never update RxDB to the next major version (stay on older 14.0.0)
-- Fork the [PouchDB RxStorage](./rx-storage-pouchdb.md) and maintain the plugin by yourself.
+- Fork the [PouchDB RxStorage](https://rxdb.info/rx-storage-pouchdb.html.md) and maintain the plugin by yourself.
 - Fix all the [PouchDB problems](https://github.com/pouchdb/pouchdb/issues?q=author%3Apubkey) so that we can add PouchDB to the RxDB Core again.
 
 ### Pros 
   - Most battle proven RxStorage
   - Supports replication with a CouchDB endpoint
-  - Support storing [attachments](./rx-attachment.md)
+  - Support storing [attachments](https://rxdb.info/rx-attachment.html.md)
   - Big ecosystem of adapters
 
 ### Cons
@@ -2061,7 +2061,7 @@ You have to add them by your own, like we do [here](https://github.com/pubkey/rx
 
 ### Adapters
 
-[PouchDB has many adapters for all JavaScript runtimes](./adapters.md).
+[PouchDB has many adapters for all JavaScript runtimes](/adapters.html).
 
 ### Using the internal PouchDB Database
 
@@ -2079,15 +2079,15 @@ const pouch = getPouchDBOfRxCollection(myRxCollection);
 
 ### FAQ
 
-No, PouchDB is largely considered legacy and deprecated for modern high-performance architectures. Because PouchDB is forced to maintain full CouchDB compliance, it permanently stores exhaustive revision trees for every document modification, leading to perpetual storage bloat and slow multi-document queries. **[RxDB](./rx-database.md)** aggressively stripped the PouchDB dependency in version 10.0, replacing its legacy sync mechanics with streamlined WebRTC, GraphQL, and [WebSocket replication](./replication-websocket.md) protocols mounted on top of significantly faster modular `RxStorage` engines.
+No, PouchDB is largely considered legacy and deprecated for modern high-performance architectures. Because PouchDB is forced to maintain full CouchDB compliance, it permanently stores exhaustive revision trees for every document modification, leading to perpetual storage bloat and slow multi-document queries. **[RxDB](https://rxdb.info/rx-database.html.md)** aggressively stripped the PouchDB dependency in version 10.0, replacing its legacy sync mechanics with streamlined WebRTC, GraphQL, and [WebSocket replication](https://rxdb.info/replication-websocket.html.md) protocols mounted on top of significantly faster modular `RxStorage` engines.
 
 ---
 
 ## Remote RxStorage
 
-The Remote [RxStorage](./rx-storage.md) is made to use a remote storage and communicate with it over an asynchronous message channel.
+The Remote [RxStorage](https://rxdb.info/rx-storage.html.md) is made to use a remote storage and communicate with it over an asynchronous message channel.
 The remote part could be on another JavaScript process or even on a different host machine.
-The remote storage plugin is used in many RxDB plugins like the [worker](./rx-storage-worker.md) or the [electron](./electron.md) plugin.
+The remote storage plugin is used in many RxDB plugins like the [worker](https://rxdb.info/rx-storage-worker.html.md) or the [electron](https://rxdb.info/electron.html.md) plugin.
 
 ### Usage
 
@@ -2203,7 +2203,7 @@ import {ShardingSplit} from '@site/src/components/animations/sharding-split';
 
 
 With the sharding plugin, you can improve the write and query times of **some** `RxStorage` implementations.
-For example on [slow IndexedDB](./slow-indexeddb.md), a performance gain of **30-50% on reads**, and **25% on writes** can be achieved by using multiple IndexedDB Stores instead of putting all documents into the same store.
+For example on [slow IndexedDB](https://rxdb.info/slow-indexeddb.html.md), a performance gain of **30-50% on reads**, and **25% on writes** can be achieved by using multiple IndexedDB Stores instead of putting all documents into the same store.
 
 The sharding plugin works as a wrapper around any other `RxStorage`. The sharding plugin will automatically create multiple shards per storage instance and it will merge and split read and write calls to it.
 
@@ -2279,7 +2279,7 @@ const database = await createRxDatabase({
 
 ### Performance
 
-The Sharding [RxStorage](./rx-storage.md) wrapper can improve performance, especially when using an underlying storage that has bottlenecks with large single stores like IndexedDB. Below is a comparison.
+The Sharding [RxStorage](https://rxdb.info/rx-storage.html.md) wrapper can improve performance, especially when using an underlying storage that has bottlenecks with large single stores like IndexedDB. Below is a comparison.
 
 ---
 
@@ -2290,7 +2290,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 ## SharedWorker RxStorage 
 
-The SharedWorker [RxStorage](./rx-storage.md) uses the [SharedWorker API](https://developer.mozilla.org/en-US/docs/Web/API/SharedWorker) to run the storage inside of a separate JavaScript process **in browsers**. Compared to a normal [WebWorker](./rx-storage-worker.md), the SharedWorker is created exactly once, even when there are multiple browser tabs opened. Because of having exactly one worker, multiple performance optimizations can be done because the storage itself does not have to handle multiple opened database connections.
+The SharedWorker [RxStorage](https://rxdb.info/rx-storage.html.md) uses the [SharedWorker API](https://developer.mozilla.org/en-US/docs/Web/API/SharedWorker) to run the storage inside of a separate JavaScript process **in browsers**. Compared to a normal [WebWorker](https://rxdb.info/rx-storage-worker.html.md), the SharedWorker is created exactly once, even when there are multiple browser tabs opened. Because of having exactly one worker, multiple performance optimizations can be done because the storage itself does not have to handle multiple opened database connections.
 
 ### Usage
 
@@ -2382,12 +2382,12 @@ const database = await createRxDatabase({
 
 ### Building a custom worker
 
-To build a custom `worker.js` file, check out the webpack config at the [worker](./rx-storage-worker.md#building-a-custom-worker) documentation. Any worker file form the worker storage can also be used in a shared worker because `exposeWorkerRxStorage` detects where it runs and exposes the correct messaging endpoints.
+To build a custom `worker.js` file, check out the webpack config at the [worker](https://rxdb.info/rx-storage-worker.html.md#building-a-custom-worker) documentation. Any worker file form the worker storage can also be used in a shared worker because `exposeWorkerRxStorage` detects where it runs and exposes the correct messaging endpoints.
 
 ### Passing in a SharedWorker instance
 
 Instead of setting an url as `workerInput`, you can also specify a function that returns a new `SharedWorker` instance when called. This is mostly used when you have a custom worker file and dynamically import it.
-This works equal to the [workerInput of the Worker Storage](./rx-storage-worker.md#passing-in-a-worker-instance)
+This works equal to the [workerInput of the Worker Storage](https://rxdb.info/rx-storage-worker.html.md#passing-in-a-worker-instance)
 
 ### Set multiInstance: false
 
@@ -2395,7 +2395,7 @@ When you know that you only ever create your RxDatabase inside of the shared wor
 
 ### Replication with SharedWorker
 
-When a SharedWorker RxStorage is used, it is recommended to run the [replication](./replication.md) **inside** of the worker. This is the best option for performance. You can do that by opening another [RxDatabase](./rx-database.md) inside of it and starting the replication there. If you are not concerned about performance, you can still start replication on the main thread instead. But you should never run replication on both the main thread **and** the worker.
+When a SharedWorker RxStorage is used, it is recommended to run the [replication](https://rxdb.info/replication.html.md) **inside** of the worker. This is the best option for performance. You can do that by opening another [RxDatabase](https://rxdb.info/rx-database.html.md) inside of it and starting the replication there. If you are not concerned about performance, you can still start replication on the main thread instead. But you should never run replication on both the main thread **and** the worker.
 
 ```ts
 // shared-worker.ts
@@ -2454,21 +2454,21 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 ## SQLite RxStorage
 
-The **SQLite RxStorage** is an [RxStorage](./rx-storage.md) that stores the data of [RxDB](https://rxdb.info/) in a [SQLite](https://www.sqlite.org/index.html) database. It is made to work with **Node.js**, [Electron](./electron-database.md), [React Native](./react-native-database.md) and [Capacitor](./capacitor-database.md) or SQLite via webassembly in the browser. It can be used with different so called `sqliteBasics` adapters to account for the differences in the various SQLite bundles and libraries that exist.
+The **SQLite RxStorage** is an [RxStorage](https://rxdb.info/rx-storage.html.md) that stores the data of [RxDB](https://rxdb.info/) in a [SQLite](https://www.sqlite.org/index.html) database. It is made to work with **Node.js**, [Electron](https://rxdb.info/electron-database.html.md), [React Native](https://rxdb.info/react-native-database.html.md) and [Capacitor](https://rxdb.info/capacitor-database.html.md) or SQLite via webassembly in the browser. It can be used with different so called `sqliteBasics` adapters to account for the differences in the various SQLite bundles and libraries that exist.
 
-SQLite fits RxDB because most platforms already ship with it. Android and iOS have a built-in SQLite engine and Node.js has the `node:sqlite` module, so you do not have to bundle another database engine into your app. On top of SQLite, RxDB adds what you need for interactive, [offline-capable](./offline-first.md) apps: [realtime queries](./rx-query.md#observe), [conflict handling](./transactions-conflicts-revisions.md), [data encryption](./encryption.md), [schema management](./rx-schema.md), and [replication](./replication.md) with your backend.
+SQLite fits RxDB because most platforms already ship with it. Android and iOS have a built-in SQLite engine and Node.js has the `node:sqlite` module, so you do not have to bundle another database engine into your app. On top of SQLite, RxDB adds what you need for interactive, [offline-capable](https://rxdb.info/offline-first.html.md) apps: [realtime queries](https://rxdb.info/rx-query.html.md#observe), [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md), [data encryption](https://rxdb.info/encryption.html.md), [schema management](https://rxdb.info/rx-schema.html.md), and [replication](https://rxdb.info/replication.html.md) with your backend.
 
 ### Performance comparison with other storages
 
-The SQLite storage is a bit slower compared to other Node.js based storages like the [Filesystem Storage](./rx-storage-filesystem-node.md) because wrapping SQLite has a bit of overhead and sending data from the JavaScript process to SQLite and backwards increases the latency. However for most hybrid apps the SQLite storage is the best option because it can leverage the SQLite version that comes already installed on the smartphone's OS (iOS and android). Also for desktop Electron apps it can be a viable solution because it is easy to ship SQLite together inside of the Electron bundle.
+The SQLite storage is a bit slower compared to other Node.js based storages like the [Filesystem Storage](https://rxdb.info/rx-storage-filesystem-node.html.md) because wrapping SQLite has a bit of overhead and sending data from the JavaScript process to SQLite and backwards increases the latency. However for most hybrid apps the SQLite storage is the best option because it can leverage the SQLite version that comes already installed on the smartphone's OS (iOS and android). Also for desktop Electron apps it can be a viable solution because it is easy to ship SQLite together inside of the Electron bundle.
 
 ### Using the SQLite RxStorage
 
 There are two versions of the SQLite storage available for RxDB:
 
-- The **trial version** which comes directly shipped with RxDB Core. It contains an SQLite storage that allows you to try out RxDB on devices that support SQLite, like React Native or Electron. While the trial version does pass the full RxDB storage test-suite, it is not made for production. It is not using indexes, has no [attachment support](./rx-attachment.md), is limited to store 500 non-deleted documents, runs at most 500 operations per collection until the collection is closed, and fetches the whole storage state to run queries in memory. Each query, count, read by id, and cleanup run counts as one operation, and each write counts as one operation plus one for every inserted document. When a limit is reached, the storage throws the error [`SQL2`](./errors.md#SQL2) or [`SQL3`](./errors.md#SQL3). **Use it for evaluation and prototypes only!**
+- The **trial version** which comes directly shipped with RxDB Core. It contains an SQLite storage that allows you to try out RxDB on devices that support SQLite, like React Native or Electron. While the trial version does pass the full RxDB storage test-suite, it is not made for production. It is not using indexes, has no [attachment support](https://rxdb.info/rx-attachment.html.md), is limited to store 500 non-deleted documents, runs at most 500 operations per collection until the collection is closed, and fetches the whole storage state to run queries in memory. Each query, count, read by id, and cleanup run counts as one operation, and each write counts as one operation plus one for every inserted document. See [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) for what is free and what is premium on each runtime. When a limit is reached, the storage throws the error [`SQL2`](https://rxdb.info/errors.html.md#SQL2) or [`SQL3`](https://rxdb.info/errors.html.md#SQL3). **Use it for evaluation and prototypes only!**
 
-- The **[RxDB Premium ](/premium/) version** which contains the full production-ready SQLite storage. It contains a full load of performance optimizations and full query support. To use the SQLite storage you have to import `getRxStorageSQLite` from the [RxDB Premium ](/premium/) package and then add the correct `sqliteBasics` adapter depending on which sqlite module you want to use. This can then be used as storage when creating the [RxDatabase](./rx-database.md). In the following you can see some examples for some of the most common SQLite packages.
+- The **[RxDB Premium ](/premium/) version** which contains the full production-ready SQLite storage. It contains a full load of performance optimizations and full query support. To use the SQLite storage you have to import `getRxStorageSQLite` from the [RxDB Premium ](/premium/) package and then add the correct `sqliteBasics` adapter depending on which sqlite module you want to use. This can then be used as storage when creating the [RxDatabase](https://rxdb.info/rx-database.html.md). In the following you can see some examples for some of the most common SQLite packages.
 
 ### Trial Version
 ```ts
@@ -2579,7 +2579,7 @@ const myRxDatabase = await createRxDatabase({
 
 #### Usage with Webassembly in the Browser
 
-In the browser you can use the [wa-sqlite](https://github.com/rhashimoto/wa-sqlite) package to run SQLite in Webassembly. The wa-sqlite module also allows using persistence with IndexedDB or OPFS. Notice that in general SQLite via Webassembly is slower compared to other storages like [IndexedDB](./rx-storage-indexeddb.md) or [OPFS](./rx-storage-opfs.md) because sending data from the main thread to wasm and backwards is slow in the browser. Have a look at the [performance comparison](./rx-storage-performance.md) and at the article [RxDB vs. SQLite-Wasm vs. PGlite](./articles/rxdb-vs-sqlite-wasm-vs-pglite.md) for how RxDB on SQLite differs from using a WASM SQL engine directly.
+In the browser you can use the [wa-sqlite](https://github.com/rhashimoto/wa-sqlite) package to run SQLite in Webassembly. The wa-sqlite module also allows using persistence with IndexedDB or OPFS. Notice that in general SQLite via Webassembly is slower compared to other storages like [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or [OPFS](https://rxdb.info/rx-storage-opfs.html.md) because sending data from the main thread to wasm and backwards is slow in the browser. Have a look at the [performance comparison](https://rxdb.info/rx-storage-performance.html.md) and at the article [RxDB vs. SQLite-Wasm vs. PGlite](https://rxdb.info/articles/rxdb-vs-sqlite-wasm-vs-pglite.html.md) for how RxDB on SQLite differs from using a WASM SQL engine directly.
 
 ```ts
 import {
@@ -2615,7 +2615,7 @@ const myRxDatabase = await createRxDatabase({
 Install the [react-native-nitro-sqlite npm module](https://www.npmjs.com/package/react-native-nitro-sqlite) and its `react-native-nitro-modules` peer dependency. It replaces the deprecated `react-native-quick-sqlite` and works with the same `getSQLiteBasicsQuickSQLite()` helper.
 
 ##### 2. Create the Database
-Import `getSQLiteBasicsQuickSQLite` from the SQLite plugin and use it to create a [RxDatabase](./rx-database.md):
+Import `getSQLiteBasicsQuickSQLite` from the SQLite plugin and use it to create a [RxDatabase](https://rxdb.info/rx-database.html.md):
 
 ```ts
 import {
@@ -2654,7 +2654,7 @@ const storage = getRxStorageSQLite({
 #### Usage with **Expo SQLite**
 
 :::info
-For Expo apps, the **[Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md)** exists and has significantly better performance compared to SQLite.
+For Expo apps, the **[Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md)** exists and has significantly better performance compared to SQLite.
 :::
 
 Notice that [expo-sqlite](https://www.npmjs.com/package/expo-sqlite) cannot be used on android (but it works on iOS) if you use an Expo SDK version older than 50. Please update to version 50 or newer to use it.
@@ -2760,7 +2760,7 @@ const myRxDatabase = await createRxDatabase({
 #### Usage with Tauri SQLite
 
 ##### 1. Add the Tauri SQL plugin
-Add the [Tauri SQL plugin](https://tauri.app/plugin/sql/#setup) to your Tauri project. The [Tauri database guide](./tauri-database.md) explains the full setup, including the required permissions.
+Add the [Tauri SQL plugin](https://tauri.app/plugin/sql/#setup) to your Tauri project. The [Tauri database guide](https://rxdb.info/tauri-database.html.md) explains the full setup, including the required permissions.
 
 ##### 2. Add sqlite as your database engine
 Make sure to add `sqlite` as your database engine by running `cargo add tauri-plugin-sql --features sqlite` inside `src-tauri`.
@@ -2805,7 +2805,7 @@ getDatabaseConnection(
 
 ### Query Operators
 
-The premium SQLite storage translates the [Mango query](./rx-query.md) selector into a SQL `WHERE` clause, so that SQLite can use the indexes and only returns the matching rows. Not every operator has a SQL translation. The operators without one are run in memory with the same query matcher that the other storages use, so the results are the same on all storages.
+The premium SQLite storage translates the [Mango query](https://rxdb.info/rx-query.html.md) selector into a SQL `WHERE` clause, so that SQLite can use the indexes and only returns the matching rows. Not every operator has a SQL translation. The operators without one are run in memory with the same query matcher that the other storages use, so the results are the same on all storages.
 
 **Translated to SQL:**
 - `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`
@@ -2842,7 +2842,7 @@ const result = await myDatabase.todos.find({
 
 Keep in mind that a query with an operator that is run in memory has to read and parse each pre-filtered row. On big collections, combine it with an indexed field like in the example above, so that SQLite returns as few rows as possible. A search field that runs a `$regex` query on each keystroke without any other filter reads the whole table each time.
 
-Also notice that `count()` cannot run in SQL when the selector contains an operator that is run in memory. The storage then counts the rows in memory and reports a slow count, which throws the error [`QU14`](./errors.md#QU14) unless you set [`allowSlowCount`](./rx-query.md#allowslowcount) when creating the database.
+Also notice that `count()` cannot run in SQL when the selector contains an operator that is run in memory. The storage then counts the rows in memory and reports a slow count, which throws the error [`QU14`](https://rxdb.info/errors.html.md#QU14) unless you set [`allowSlowCount`](https://rxdb.info/rx-query.html.md#allowslowcount) when creating the database.
 
 The trial version of the SQLite storage does not translate any operator to SQL. It always fetches all documents and runs the query in memory.
 
@@ -2872,14 +2872,14 @@ const storage = getRxStorageSQLite({
 
 ### FAQ
 
-Yes, starting natively from version `3.38.0`, SQLite includes comprehensive built-in core JSON functions like `JSON_EXTRACT`. The **[RxDB SQLite Storage](./rx-storage.md)** engine utilizes these exact JSON extension methods to seamlessly run complex NoSQL document queries, indexes, and sorting operations directly within the SQLite runtime, bridging the gap between flat tabular paradigms and rich document store flexibility.
+Yes, starting natively from version `3.38.0`, SQLite includes comprehensive built-in core JSON functions like `JSON_EXTRACT`. The **[RxDB SQLite Storage](https://rxdb.info/rx-storage.html.md)** engine utilizes these exact JSON extension methods to seamlessly run complex NoSQL document queries, indexes, and sorting operations directly within the SQLite runtime, bridging the gap between flat tabular paradigms and rich document store flexibility.
 
 The premium **[SQLite RxStorage](#query-operators)** translates `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$exists`, `$and`, `$or`, `$nor`, `$size`, `$elemMatch`, the field-level `$not` and the common cases of `$type` and `$mod` to SQL. `$regex` is checked in memory on the rows that the translated part of the query returns. The results are the same as on all other storages.
 
-You can save and export an active SQLite database by closing the connection and copying its physical `.sqlite` storage file traversing the underlying OS filesystem. If you are operating within a strict sandboxed web environment using WebAssembly, you must extract the SQLite file via exactly matching the `wa-sqlite` export streams, or rely on **[RxDB](./rx-database.md)** JSON export plugins to seamlessly migrate data out of local constraints into raw JSON streams regardless of the active SQLite engine.
+You can save and export an active SQLite database by closing the connection and copying its physical `.sqlite` storage file traversing the underlying OS filesystem. If you are operating within a strict sandboxed web environment using WebAssembly, you must extract the SQLite file via exactly matching the `wa-sqlite` export streams, or rely on **[RxDB](https://rxdb.info/rx-database.html.md)** JSON export plugins to seamlessly migrate data out of local constraints into raw JSON streams regardless of the active SQLite engine.
 
 ### Related
-- [React Native Databases](./react-native-database.md)
+- [React Native Databases](https://rxdb.info/react-native-database.html.md)
 
 ---
 
@@ -2892,7 +2892,7 @@ import {WorkerStorage} from '@site/src/components/animations/worker-storage';
 
 ## Worker RxStorage
 
-With the worker plugin, you can put the [RxStorage](./rx-storage.md) of your database inside of a WebWorker (in browsers) or a Worker Thread (in node.js). By doing so, you can take CPU load from the main process and move it into the worker's process which can improve the perceived performance of your application. Notice that for browsers, it is recommended to use the [SharedWorker](./rx-storage-shared-worker.md) instead to get a better performance.
+With the worker plugin, you can put the [RxStorage](https://rxdb.info/rx-storage.html.md) of your database inside of a WebWorker (in browsers) or a Worker Thread (in node.js). By doing so, you can take CPU load from the main process and move it into the worker's process which can improve the perceived performance of your application. Notice that for browsers, it is recommended to use the [SharedWorker](https://rxdb.info/rx-storage-shared-worker.html.md) instead to get a better performance.
 
 ### On the worker process
 
@@ -3086,7 +3086,7 @@ exposeWorkerRxStorage({
 
 ### FAQ
 
-WebWorkers (and Worker Threads in Node.js) execute in entirely separate, wholly isolated V8 JavaScript environments that do *not* share memory heaps with the main UI thread. Because they cannot pass memory pointers, transferring **[RxDB](./rx-database.md)** queries and JSON arrays between the UI and the Worker RxStorage requires structural cloning serialization over IPC channels. While this adds minor IPC latency, it guarantees the main thread's 60fps render loop remains utterly unblocked during extremely heavy database I/O workloads.
+WebWorkers (and Worker Threads in Node.js) execute in entirely separate, wholly isolated V8 JavaScript environments that do *not* share memory heaps with the main UI thread. Because they cannot pass memory pointers, transferring **[RxDB](https://rxdb.info/rx-database.html.md)** queries and JSON arrays between the UI and the Worker RxStorage requires structural cloning serialization over IPC channels. While this adds minor IPC latency, it guarantees the main thread's 60fps render loop remains utterly unblocked during extremely heavy database I/O workloads.
 
 ---
 
@@ -3099,13 +3099,15 @@ import {StorageWrapperStack} from '@site/src/components/animations/storage-wrapp
 
 ## RxStorage
 
-RxDB is not a self-contained database. Instead the data is stored in an implementation of the [RxStorage interface](https://github.com/pubkey/rxdb/blob/master/src/types/rx-storage.interface.d.ts). This allows you to **switch out** the underlying data layer, depending on the JavaScript environment and performance requirements. For example you can use the SQLite storage for a capacitor app or you can use the LocalStorage RxStorage to store data in localstorage in a browser-based application. There are also storages for other JavaScript runtimes like Node.js, React-Native, NativeScript and more. The import path of every storage is listed in the [import reference](./install.md#import-reference).
+RxDB is not a self-contained database. Instead the data is stored in an implementation of the [RxStorage interface](https://github.com/pubkey/rxdb/blob/master/src/types/rx-storage.interface.d.ts). This allows you to **switch out** the underlying data layer, depending on the JavaScript environment and performance requirements. For example you can use the SQLite storage for a capacitor app or you can use the LocalStorage RxStorage to store data in localstorage in a browser-based application. There are also storages for other JavaScript runtimes like Node.js, React-Native, NativeScript and more. The import path of every storage is listed in the [import reference](https://rxdb.info/install.html.md#import-reference).
 
 ### Quick Recommendations
 
-- In the Browser: Use the [LocalStorage](./rx-storage-localstorage.md) storage for simple setup and small build size. For bigger datasets, use either the [dexie.js storage](./rx-storage-dexie.md) (free) or the [IndexedDB RxStorage](./rx-storage-indexeddb.md) if you have [ premium access](/premium/) which is a bit faster and has a smaller build size.
-- In [Electron](./electron-database.md) and [ReactNative](./react-native-database.md): Use the [SQLite RxStorage](./rx-storage-sqlite.md) if you have [ premium access](/premium/) or the [trial-SQLite RxStorage](./rx-storage-sqlite.md) for tryouts. For ultimate performance in Expo and React Native, use the [Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md).
-- In Capacitor: Use the [SQLite RxStorage](./rx-storage-sqlite.md) if you have [ premium access](/premium/), otherwise use the [localStorage](./rx-storage-localstorage.md) storage.
+The page [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) lists for the browser, Node.js, React Native, Expo, Capacitor, Electron, and Tauri which storage is free, which is limited, and which is part of [ RxDB Premium](/premium/).
+
+- In the Browser: Use the [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) storage for simple setup and small build size. For bigger datasets, use either the [dexie.js storage](https://rxdb.info/rx-storage-dexie.html.md) (free) or the [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) if you have [ premium access](/premium/) which is a bit faster and has a smaller build size.
+- In [Electron](https://rxdb.info/electron-database.html.md) and [ReactNative](https://rxdb.info/react-native-database.html.md): Use the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) if you have [ premium access](/premium/) or the [trial-SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) for tryouts. For ultimate performance in Expo and React Native, use the [Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md).
+- In Capacitor: Use the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) if you have [ premium access](/premium/), otherwise use the [localStorage](https://rxdb.info/rx-storage-localstorage.html.md) storage.
 
 ### Configuration Examples
 
@@ -3115,7 +3117,7 @@ The RxStorage layer of RxDB is very flexible. Here are some examples on how to c
 
 Lets say you build a browser app that needs to store a big amount of data as securely as possible. Here we can use a combination of the storages (encryption, IndexedDB, compression, schema-checks) that increase security and reduce the stored data size.
 
-We use the schema-validation on the top level to ensure schema-errors are clearly readable and do not contain [encrypted](./encryption.md)/[compressed](./key-compression.md) data. The encryption is used inside of the compression because encryption of compressed data is more efficient.
+We use the schema-validation on the top level to ensure schema-errors are clearly readable and do not contain [encrypted](https://rxdb.info/encryption.html.md)/[compressed](https://rxdb.info/key-compression.html.md) data. The encryption is used inside of the compression because encryption of compressed data is more efficient.
 
 ```ts
 import { wrappedValidateAjvStorage } from 'rxdb/plugins/validate-ajv';
@@ -3138,7 +3140,7 @@ const myDatabase = await createRxDatabase({
 
 #### High query Load
 
-Also we can utilize a combination of storages to create a database that is optimized to run complex queries on the data really fast. Here we use the sharding storage together with the worker storage. This allows to run queries in parallel multithreading instead of a single JavaScript process. Because the worker initialization can slow down the initial page load, we also use the [localstorage-meta-optimizer](./rx-storage-localstorage-meta-optimizer.md) to improve initialization time.
+Also we can utilize a combination of storages to create a database that is optimized to run complex queries on the data really fast. Here we use the sharding storage together with the worker storage. This allows to run queries in parallel multithreading instead of a single JavaScript process. Because the worker initialization can slow down the initial page load, we also use the [localstorage-meta-optimizer](https://rxdb.info/rx-storage-localstorage-meta-optimizer.html.md) to improve initialization time.
 
 ```ts
 import { getRxStorageSharding } from 'rxdb-premium/plugins/storage-sharding';
@@ -3187,79 +3189,79 @@ const myDatabase = await createRxDatabase({
 
 #### Memory
 
-A storage that stores the data as plain data in the memory of the JavaScript process. Really fast and can be used in all environments. [Read more](./rx-storage-memory.md)
+A storage that stores the data as plain data in the memory of the JavaScript process. Really fast and can be used in all environments. [Read more](https://rxdb.info/rx-storage-memory.html.md)
 
 #### LocalStorage
 
-The localStorage based storage stores the data inside of a browsers [localStorage API](./articles/localstorage.md). It is the easiest to set up and has a small bundle size. **If you are new to RxDB, you should start with the LocalStorage RxStorage**. [Read more](./rx-storage-localstorage.md)
+The localStorage based storage stores the data inside of a browsers [localStorage API](https://rxdb.info/articles/localstorage.html.md). It is the easiest to set up and has a small bundle size. **If you are new to RxDB, you should start with the LocalStorage RxStorage**. [Read more](https://rxdb.info/rx-storage-localstorage.html.md)
 
 ####  IndexedDB
 
-The IndexedDB `RxStorage` is based on plain IndexedDB. For most use cases, this has the best performance together with the OPFS storage. [Read more](./rx-storage-indexeddb.md)
+The IndexedDB `RxStorage` is based on plain IndexedDB. For most use cases, this has the best performance together with the OPFS storage. [Read more](https://rxdb.info/rx-storage-indexeddb.html.md)
 
 ####  OPFS
 
-The OPFS `RxStorage` is based on the File System Access API. This has the best performance of all other non-in-memory storage, when RxDB is used inside of a browser. [Read more](./rx-storage-opfs.md)
+The OPFS `RxStorage` is based on the File System Access API. This has the best performance of all other non-in-memory storage, when RxDB is used inside of a browser. [Read more](https://rxdb.info/rx-storage-opfs.html.md)
 
 ####  Filesystem Node
 
-The Filesystem Node storage is best suited when you use RxDB in a Node.js process or with [electron.js](./electron.md). [Read more](./rx-storage-filesystem-node.md)
+The Filesystem Node storage is best suited when you use RxDB in a Node.js process or with [electron.js](https://rxdb.info/electron.html.md). [Read more](https://rxdb.info/rx-storage-filesystem-node.html.md)
 
 #### Storage Wrapper Plugins
 
 #####  Worker
 
-The worker RxStorage is a wrapper around any other RxStorage which allows to run the storage in a WebWorker (in browsers) or a Worker Thread (in Node.js). By doing so, you can take CPU load from the main process and move it into the worker's process which can improve the perceived performance of your application. [Read more](./rx-storage-worker.md)
+The worker RxStorage is a wrapper around any other RxStorage which allows to run the storage in a WebWorker (in browsers) or a Worker Thread (in Node.js). By doing so, you can take CPU load from the main process and move it into the worker's process which can improve the perceived performance of your application. [Read more](https://rxdb.info/rx-storage-worker.html.md)
 
 #####  SharedWorker
 
-The SharedWorker RxStorage is a wrapper around any other RxStorage which allows to run the storage in a SharedWorker (only in browsers). By doing so, you can take CPU load from the main process and move it into the worker's process which can improve the perceived performance of your application. [Read more](./rx-storage-shared-worker.md)
+The SharedWorker RxStorage is a wrapper around any other RxStorage which allows to run the storage in a SharedWorker (only in browsers). By doing so, you can take CPU load from the main process and move it into the worker's process which can improve the perceived performance of your application. [Read more](https://rxdb.info/rx-storage-shared-worker.html.md)
 
 ##### Remote
-The Remote RxStorage is made to use a remote storage and communicate with it over an asynchronous message channel. The remote part could be on another JavaScript process or even on a different host machine. Mostly used internally in other storages like Worker or Electron-ipc. [Read more](./rx-storage-remote.md)
+The Remote RxStorage is made to use a remote storage and communicate with it over an asynchronous message channel. The remote part could be on another JavaScript process or even on a different host machine. Mostly used internally in other storages like Worker or Electron-ipc. [Read more](https://rxdb.info/rx-storage-remote.html.md)
 
 #####  Sharding
 
-On some `RxStorage` implementations (like IndexedDB), a huge performance improvement can be done by sharding the documents into multiple database instances. With the sharding plugin you can wrap any other `RxStorage` into a sharded storage. [Read more](./rx-storage-sharding.md)
+On some `RxStorage` implementations (like IndexedDB), a huge performance improvement can be done by sharding the documents into multiple database instances. With the sharding plugin you can wrap any other `RxStorage` into a sharded storage. [Read more](https://rxdb.info/rx-storage-sharding.html.md)
 
 #####  Memory Mapped
 
-The memory-mapped [RxStorage](./rx-storage.md) is a wrapper around any other RxStorage. The wrapper creates an in-memory storage that is used for query and write operations. This memory instance stores its data in an underlying storage for persistence.
-The main reason to use this is to improve query/write performance while still having the data stored on disk. [Read more](./rx-storage-memory-mapped.md)
+The memory-mapped [RxStorage](https://rxdb.info/rx-storage.html.md) is a wrapper around any other RxStorage. The wrapper creates an in-memory storage that is used for query and write operations. This memory instance stores its data in an underlying storage for persistence.
+The main reason to use this is to improve query/write performance while still having the data stored on disk. [Read more](https://rxdb.info/rx-storage-memory-mapped.html.md)
 
 #####  Localstorage Meta Optimizer
 
-The [RxStorage](./rx-storage.md) Localstorage Meta Optimizer is a wrapper around any other RxStorage. The wrapper uses the original RxStorage for normal collection documents. But to optimize the initial page load time, it uses [localstorage](./articles/localstorage.md) to store the plain key-value metadata that RxDB needs to create databases and collections. This plugin can only be used in browsers. [Read more](./rx-storage-localstorage-meta-optimizer.md)
+The [RxStorage](https://rxdb.info/rx-storage.html.md) Localstorage Meta Optimizer is a wrapper around any other RxStorage. The wrapper uses the original RxStorage for normal collection documents. But to optimize the initial page load time, it uses [localstorage](https://rxdb.info/articles/localstorage.html.md) to store the plain key-value metadata that RxDB needs to create databases and collections. This plugin can only be used in browsers. [Read more](https://rxdb.info/rx-storage-localstorage-meta-optimizer.html.md)
 
 ##### Electron IpcRenderer & IpcMain
 
-To use RxDB in [electron](./electron-database.md), it is recommended to run the RxStorage in the main process and the [RxDatabase](./rx-database.md) in the renderer processes. With the rxdb electron plugin you can create a remote RxStorage and consume it from the renderer process. [Read more](./electron.md)
+To use RxDB in [electron](https://rxdb.info/electron-database.html.md), it is recommended to run the RxStorage in the main process and the [RxDatabase](https://rxdb.info/rx-database.html.md) in the renderer processes. With the rxdb electron plugin you can create a remote RxStorage and consume it from the renderer process. [Read more](https://rxdb.info/electron.html.md)
 
 #### Third Party based Storages
 
 #####  Expo Filesystem
 
-The Expo Filesystem storage brings blazing-fast OPFS capabilities to React Native and Expo applications, bypassing the bridge via JSI bindings for maximum performance. This is the fastest storage engine for React Native. [Read more](./rx-storage-filesystem-expo.md)
+The Expo Filesystem storage brings blazing-fast OPFS capabilities to React Native and Expo applications, bypassing the bridge via JSI bindings for maximum performance. This is the fastest storage engine for React Native. [Read more](https://rxdb.info/rx-storage-filesystem-expo.html.md)
 
 #####  SQLite
 
-The SQLite storage has great performance when RxDB is used on **Node.js**, **Electron**, **React Native**, **Cordova** or **Capacitor**. [Read more](./rx-storage-sqlite.md)
+The SQLite storage has great performance when RxDB is used on **Node.js**, **Electron**, **React Native**, **Cordova** or **Capacitor**. [Read more](https://rxdb.info/rx-storage-sqlite.html.md)
 
 ##### Dexie.js
 
-The Dexie.js based storage is based on the Dexie.js IndexedDB wrapper library. [Read more](./rx-storage-dexie.md)
+The Dexie.js based storage is based on the Dexie.js IndexedDB wrapper library. [Read more](https://rxdb.info/rx-storage-dexie.html.md)
 
 ##### MongoDB
 
-To use RxDB on the server side, the MongoDB RxStorage provides a way of having a secure, scalable and performant storage based on the popular MongoDB NoSQL database. [Read more](./rx-storage-mongodb.md)
+To use RxDB on the server side, the MongoDB RxStorage provides a way of having a secure, scalable and performant storage based on the popular MongoDB NoSQL database. [Read more](https://rxdb.info/rx-storage-mongodb.html.md)
 
 ##### DenoKV
 
-To use RxDB in Deno. The DenoKV RxStorage provides a way of having a secure, scalable and performant storage based on the Deno Key Value Store. It is deprecated because Deno Deploy shuts down, and it will be removed in the next major version. [Read more](./rx-storage-denokv.md)
+To use RxDB in Deno. The DenoKV RxStorage provides a way of having a secure, scalable and performant storage based on the Deno Key Value Store. It is deprecated because Deno Deploy shuts down, and it will be removed in the next major version. [Read more](https://rxdb.info/rx-storage-denokv.html.md)
 
 ##### FoundationDB
 
-To use RxDB on the server side, the FoundationDB RxStorage provides a way of having a secure, fault-tolerant and performant storage. [Read more](./rx-storage-foundationdb.md)
+To use RxDB on the server side, the FoundationDB RxStorage provides a way of having a secure, fault-tolerant and performant storage. [Read more](https://rxdb.info/rx-storage-foundationdb.html.md)
 
 ---
 
@@ -3274,11 +3276,11 @@ import {SchemaValidationLogo} from '@site/src/components/animations/schema-valid
 ## Schema validation
 
 RxDB has multiple validation implementations that can be used to ensure that your document data is always matching the provided JSON 
-schema of your [RxCollection](./rx-collection.md).
+schema of your [RxCollection](https://rxdb.info/rx-collection.html.md).
 
 The schema validation is **not a plugin** but comes in as a wrapper around any other `RxStorage` and it will then validate all data that is written into that storage. This is required for multiple reasons:
-- It allows us to run the validation inside of a [Worker RxStorage](./rx-storage-worker.md) instead of running it in the main JavaScript process.
-- It allows us to configure which [RxDatabase](./rx-database.md) instance must use the validation and which does not. In production it often makes sense to validate user data, but you might not need the validation for data that is only replicated from the backend.
+- It allows us to run the validation inside of a [Worker RxStorage](https://rxdb.info/rx-storage-worker.html.md) instead of running it in the main JavaScript process.
+- It allows us to configure which [RxDatabase](https://rxdb.info/rx-database.html.md) instance must use the validation and which does not. In production it often makes sense to validate user data, but you might not need the validation for data that is only replicated from the backend.
 
 :::warning
 Schema validation can be **CPU expensive** and increases your build size. You should always use a schema validation in development mode. When you also validate in production, use the [validate-ajv-standalone](#validate-ajv-standalone) plugin for the smallest build size and the best performance.
@@ -3286,7 +3288,7 @@ Schema validation can be **CPU expensive** and increases your build size. You sh
 
 When no validation is used, any document data can be saved but there might be **undefined behavior** when saving data that does not comply to the schema of a `RxCollection`.
 
-RxDB has different implementations to validate data, each of them is based on a different [JSON Schema library](https://json-schema.org/tools). In this example we use the [LocalStorage RxStorage](./rx-storage-localstorage.md), but you can wrap the validation around **any other** [RxStorage](./rx-storage.md).
+RxDB has different implementations to validate data, each of them is based on a different [JSON Schema library](https://json-schema.org/tools). In this example we use the [LocalStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md), but you can wrap the validation around **any other** [RxStorage](https://rxdb.info/rx-storage.html.md).
 
 #### validate-ajv
 
@@ -3341,7 +3343,7 @@ fs.writeFileSync(
 );
 ```
 
-In the app, pass the generated `validatorBySchemaHash` map to the storage wrapper. When a storage instance is created, the plugin hashes its schema and looks up the validator. If no validator exists for that hash, it throws the error [`VD3`](./errors.md#VD3).
+In the app, pass the generated `validatorBySchemaHash` map to the storage wrapper. When a storage instance is created, the plugin hashes its schema and looks up the validator. If no validator exists for that hash, it throws the error [`VD3`](https://rxdb.info/errors.html.md#VD3).
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -3362,11 +3364,11 @@ const db = await createRxDatabase({
 
 Keep in mind that:
 - You have to rerun the build script whenever a schema changes, because any change also changes the hash.
-- During a [schema migration](./migration-schema.md), RxDB opens the storage instance of the previous schema version. So you have to include the validators of previous schema versions as long as clients can still have data stored with them.
-- The storage instances that RxDB creates for its own data (the internal store, [local documents](./rx-local-document.md), [RxState](./rx-state.md) and replication meta data) are not validated and need no validator.
+- During a [schema migration](https://rxdb.info/migration-schema.html.md), RxDB opens the storage instance of the previous schema version. So you have to include the validators of previous schema versions as long as clients can still have data stored with them.
+- The storage instances that RxDB creates for its own data (the internal store, [local documents](https://rxdb.info/rx-local-document.html.md), [RxState](https://rxdb.info/rx-state.html.md) and replication meta data) are not validated and need no validator.
 - The hash is equal to `await myCollection.schema.hash` when the database uses the default `hashFunction`.
 
-The validation itself runs at the same speed as with `validate-ajv`, because ajv generates the same validation code in both cases. The difference is the startup time: `validate-ajv` compiles each schema when the first document is written, while `validate-ajv-standalone` only looks up the precompiled validator. The following results were measured with the [Memory RxStorage](./rx-storage-memory.md) on Node.js 22 (lower is better). Each test run takes the median of 40 runs, and the chart shows the best of 5 test runs. Each run uses a new schema, so that `validate-ajv` cannot reuse a compiled validator. You can reproduce them with `npm run test:performance:validation`.
+The validation itself runs at the same speed as with `validate-ajv`, because ajv generates the same validation code in both cases. The difference is the startup time: `validate-ajv` compiles each schema when the first document is written, while `validate-ajv-standalone` only looks up the precompiled validator. The following results were measured with the [Memory RxStorage](https://rxdb.info/rx-storage-memory.html.md) on Node.js 22 (lower is better). Each test run takes the median of 40 runs, and the chart shows the best of 5 test runs. Each run uses a new schema, so that `validate-ajv` cannot reuse a compiled validator. You can reproduce them with `npm run test:performance:validation`.
 
 #### validate-z-schema
 
@@ -3455,4 +3457,58 @@ Including a validator library also increases your JavaScript bundle size. Here's
 
 ### FAQ
 
-Schema validation structurally guarantees that all document mutations strictly comply with the statically defined **[RxCollection](./rx-collection.md)** JSON Schema format before data is physically committed to the underlying `RxStorage`. Yes, both `ajv` (via `ajv-formats`) and `is-my-json-valid` rely natively on `eval()` or `new Function()` during compilation to aggressively optimize their validation runtimes. If your deployment environment enforces extremely strict `unsafe-eval` Content Security Policies (CSP), you must explicitly swap the validator wrapper to **`validate-z-schema`**, which strictly avoids `eval()` at the cost of marginally slower execution.
+Schema validation structurally guarantees that all document mutations strictly comply with the statically defined **[RxCollection](https://rxdb.info/rx-collection.html.md)** JSON Schema format before data is physically committed to the underlying `RxStorage`. Yes, both `ajv` (via `ajv-formats`) and `is-my-json-valid` rely natively on `eval()` or `new Function()` during compilation to aggressively optimize their validation runtimes. If your deployment environment enforces extremely strict `unsafe-eval` Content Security Policies (CSP), you must explicitly swap the validator wrapper to **`validate-z-schema`**, which strictly avoids `eval()` at the cost of marginally slower execution.
+
+---
+
+## RxDB Storage per Runtime - What Is Free and What Is Premium
+
+## Storage per Runtime: What Is Free and What Is Premium
+
+The **RxDB core** is open source under the Apache 2.0 license. It includes the [replication plugins](https://rxdb.info/replication.html.md), the [reactive queries](https://rxdb.info/rx-query.html.md), and several [RxStorage](https://rxdb.info/rx-storage.html.md) implementations. Some storages that are made for production on a specific runtime are part of [RxDB Premium ](/premium/). This page lists for each runtime what is free, what is limited, and what is paid, so that you can see before you start where a paid storage becomes necessary. Pricing and license are described on the [premium page](/premium/).
+
+The table is correct for RxDB `17.7.2` (December 16, 2026). Each cell links to the page that describes the storage.
+
+### The Table
+
+| Runtime | Free and persistent | Free, but limited | Premium  | Free storage for production |
+| --- | --- | --- | --- | --- |
+| **Browser** | [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md), [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) (IndexedDB) | | [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [OPFS](https://rxdb.info/rx-storage-opfs.html.md) | Optional, see [performance](https://rxdb.info/rx-storage-performance.html.md). |
+| **Node.js** | [MongoDB](https://rxdb.info/rx-storage-mongodb.html.md) and [FoundationDB](https://rxdb.info/rx-storage-foundationdb.html.md) (both need a database server), [LocalStorage](https://rxdb.info/nodejs-database.html.md#free-persistence-for-small-data) with the Node.js web storage flags (small data only) | [SQLite trial](https://rxdb.info/rx-storage-sqlite.html.md) | [Filesystem Node](https://rxdb.info/rx-storage-filesystem-node.html.md), [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) | ❌ No embedded storage without limits. |
+| **React Native** | None | [SQLite trial](https://rxdb.info/rx-storage-sqlite.html.md) | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [Expo Filesystem](https://rxdb.info/rx-storage-filesystem-expo.html.md) | ❌ No. |
+| **Expo** | None | [SQLite trial](https://rxdb.info/rx-storage-sqlite.html.md) | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) with `expo-sqlite`, [Expo Filesystem](https://rxdb.info/rx-storage-filesystem-expo.html.md) | ❌ No. |
+| **Capacitor** | [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) and [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) in the WebView, which the operating system can clear | [SQLite trial](https://rxdb.info/rx-storage-sqlite.html.md) | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) | ⚠️ Only in the WebView. The [Capacitor guide](https://rxdb.info/capacitor-database.html.md) says you cannot fully rely on it. |
+| **Electron** | [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) and [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) in the renderer process | [SQLite trial](https://rxdb.info/rx-storage-sqlite.html.md) | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [Filesystem Node](https://rxdb.info/rx-storage-filesystem-node.html.md), [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) | ⚠️ Only in the renderer process. The [Electron guide](https://rxdb.info/electron-database.html.md) recommends running the storage in the main process in production, where the free option is the SQLite trial. |
+| **Tauri** | [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) in the WebView | [SQLite trial](https://rxdb.info/rx-storage-sqlite.html.md) | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) | ⚠️ Only in the WebView. The [Tauri guide](https://rxdb.info/tauri-database.html.md) calls it suitable for prototypes and small datasets. |
+
+The [Memory storage](https://rxdb.info/rx-storage-memory.html.md) is free on every runtime, but it does not persist data. It is made for tests and server-side rendering.
+
+### The SQLite Trial Storage
+
+The trial version of the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) is part of the free core and runs on every runtime that has SQLite. It is made for evaluation and prototypes, not for production. These are its limits:
+
+- It stores at most `500` non-deleted documents per collection instance.
+- It runs at most `500` operations per collection instance until the collection is closed. Queries, reads, and writes all count, so `250` single inserts reach the limit.
+- It has no indexes and no [attachments](https://rxdb.info/rx-attachment.html.md), and it runs queries in memory.
+- When a limit is reached, it throws the error `SQL2` (documents) or `SQL3` (operations). See the [error page](https://rxdb.info/errors.html.md).
+
+The production [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) has none of these limits. It is the storage that [RxDB Premium ](/premium/) provides for React Native, Expo, Capacitor, Electron, Tauri, and Node.js.
+
+### Where a Paid Storage Becomes Necessary
+
+- **Browser**: Not necessary. Start with the [LocalStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md) for small data and switch to [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) when the data grows. The premium [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) and [OPFS](https://rxdb.info/rx-storage-opfs.html.md) storages are faster, see [RxStorage Performance](https://rxdb.info/rx-storage-performance.html.md) for the numbers.
+- **Node.js**: When you need an embedded database that stores more than fits into the [small localStorage](https://rxdb.info/nodejs-database.html.md#free-persistence-for-small-data). The other free options are a database server and the trial storage with its limits.
+- **React Native and Expo**: In production. The [React Native guide](https://rxdb.info/react-native-database.html.md) states that a production app needs one of the two premium storages.
+- **Capacitor and Tauri**: When the data must survive for sure on the device. The free storages live in the WebView.
+- **Electron**: In production. The [Electron guide](https://rxdb.info/electron-database.html.md) recommends running the storage in the main process, where the free option is the SQLite trial.
+
+### Alternatives for Runtimes Without a Free Production Storage
+
+When a paid storage is not an option on a runtime where RxDB has no free production storage, the [React Native guide](https://rxdb.info/react-native-database.html.md#when-rxdb-is-not-the-right-choice) lists libraries that are fully free. Compare them in the [alternatives overview](https://rxdb.info/alternatives.html.md).
+
+### Follow Up
+
+- Start with the [Quickstart](https://rxdb.info/quickstart.html.md) in the browser.
+- Read the [RxStorage overview](https://rxdb.info/rx-storage.html.md) for all storages.
+- See the runtime guides for [React Native](https://rxdb.info/react-native-database.html.md), [Electron](https://rxdb.info/electron-database.html.md), [Capacitor](https://rxdb.info/capacitor-database.html.md), [Tauri](https://rxdb.info/tauri-database.html.md), and [Node.js](https://rxdb.info/nodejs-database.html.md).
+- Check [pricing and license](/premium/) of RxDB Premium.

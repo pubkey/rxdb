@@ -7,17 +7,17 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 
 
-**TanStack DB** is a reactive client store with live queries and optimistic mutations, and it keeps its collections in memory while persistence and networking come from the collection implementation you choose. The official `@tanstack/rxdb-db-collection` package puts [RxDB](https://rxdb.info/) underneath, as described in [TanStack DB + RxDB](./rxdb-collection-for-tanstack-db.md). Because RxDB owns storage and sync, a **TanStack DB GraphQL** setup becomes a configuration task: you run RxDB's [GraphQL replication plugin](../../replication-graphql.md) on the underlying collection and the synced data streams into TanStack DB automatically. This page explains what your GraphQL server must provide, how to set up pull, push, and subscriptions, and how the result wires into `createCollection()` and `useLiveQuery`.
+**TanStack DB** is a reactive client store with live queries and optimistic mutations, and it keeps its collections in memory while persistence and networking come from the collection implementation you choose. The official `@tanstack/rxdb-db-collection` package puts [RxDB](https://rxdb.info/) underneath, as described in [TanStack DB + RxDB](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md). Because RxDB owns storage and sync, a **TanStack DB GraphQL** setup becomes a configuration task: you run RxDB's [GraphQL replication plugin](https://rxdb.info/replication-graphql.html.md) on the underlying collection and the synced data streams into TanStack DB automatically. This page explains what your GraphQL server must provide, how to set up pull, push, and subscriptions, and how the result wires into `createCollection()` and `useLiveQuery`.
 
 ## How TanStack DB Talks to GraphQL
 
-It does not, and that is the point. TanStack DB never contacts your backend. The RxDB collection underneath handles storage and replication, and the RxDB [Sync Engine](../../replication.md) needs three endpoints: a pull handler that returns documents changed after a checkpoint, a push handler that accepts local writes and returns conflicts, and an optional pull stream for realtime events. The [GraphQL replication plugin](../../replication-graphql.md) maps these to a GraphQL `Query`, a `Mutation`, and a `Subscription`.
+It does not, and that is the point. TanStack DB never contacts your backend. The RxDB collection underneath handles storage and replication, and the RxDB [Sync Engine](https://rxdb.info/replication.html.md) needs two endpoints: a pull handler that returns documents changed after a checkpoint and a push handler that accepts local writes and returns conflicts. An optional pull stream adds realtime events. The [GraphQL replication plugin](https://rxdb.info/replication-graphql.html.md) maps these to a GraphQL `Query`, a `Mutation`, and a `Subscription`.
 
-Every document that arrives through replication is written to the local [RxStorage](../../rx-storage.md) first and then streams into the TanStack DB collection through RxDB's change feed. Every local mutation on the TanStack DB collection is persisted to RxDB and pushed to the GraphQL server in the background. Your components only ever see the TanStack DB collection.
+Every document that arrives through replication is written to the local [RxStorage](https://rxdb.info/rx-storage.html.md) first and then streams into the TanStack DB collection through RxDB's change feed. Every local mutation on the TanStack DB collection is persisted to RxDB and pushed to the GraphQL server in the background. Your components only ever see the TanStack DB collection.
 
 ## What Your GraphQL Server Must Provide
 
-The [Sync Engine](../../replication.md) has two requirements on the server-side data layout:
+The [Sync Engine](https://rxdb.info/replication.html.md) has two requirements on the server-side data layout:
 
 - **Documents are deterministically sortable by their last write time.** The common pattern is an `updatedAt` timestamp with the primary key as tiebreaker, and both fields together form the replication checkpoint.
 - **Documents are never physically deleted.** Instead a boolean flag like `deleted` is set to `true`, so that deletions can be replicated to other clients. RxDB maps this field to its internal `_deleted` flag through the `deletedField` option.
@@ -88,7 +88,7 @@ The GraphQL replication plugin ships inside the `rxdb` package. No extra install
 
 ### Create the Database and Collection
 
-The setup matches the [hub article](./rxdb-collection-for-tanstack-db.md), with an added `updatedAt` field so the server can build checkpoints.
+The setup matches the [hub article](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md), with an added `updatedAt` field so the server can build checkpoints.
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -316,38 +316,38 @@ todosCollection.insert({
 
 With the `streamQueryBuilder` in place, the replication runs in two modes. On startup and after reconnects it iterates the checkpoint through `pullTodo` until the server returns fewer documents than `batchSize`. From then on it observes the `streamTodo` subscription and applies incoming batches directly. Documents arriving over the websocket are written to RxDB and appear in the TanStack DB collection without any component code changing.
 
-The websocket connection can be tuned with the `pull.includeWsHeaders` flag, which includes the headers as connection parameter, and with `pull.wsOptions`, which accepts the `graphql-ws` client options like `retryAttempts`. Both are documented on the [GraphQL replication page](../../replication-graphql.md).
+The websocket connection can be tuned with the `pull.includeWsHeaders` flag, which includes the headers as connection parameter, and with `pull.wsOptions`, which accepts the `graphql-ws` client options like `retryAttempts`. Both are documented on the [GraphQL replication page](https://rxdb.info/replication-graphql.html.md).
 
-One GraphQL-specific detail: GraphQL returns `null` for optional fields that do not exist, while RxDB expects them to be `undefined`. When your schema has optional properties, add a `pull.modifier` that deletes `null` values from the pulled documents, as shown in the [plugin docs](../../replication-graphql.md).
+One GraphQL-specific detail: GraphQL returns `null` for optional fields that do not exist, while RxDB expects them to be `undefined`. When your schema has optional properties, add a `pull.modifier` that deletes `null` values from the pulled documents, as shown in the [plugin docs](https://rxdb.info/replication-graphql.html.md).
 
 ## Offline Behavior
 
-All reads and writes go against the [local database](../local-database.md) first, so the app keeps working without a connection. Mutations made through TanStack DB are persisted to the local [RxStorage](../../rx-storage.md) immediately. When the client is offline, the push simply fails and is retried after `retryTime`, and the retry is skipped when an offline-to-online switch is detected. After reconnecting, the replication catches up through checkpoint iteration, so no server change is lost even when the websocket missed events.
+All reads and writes go against the [local database](https://rxdb.info/articles/local-database.html.md) first, so the app keeps working without a connection. Mutations made through TanStack DB are persisted to the local [RxStorage](https://rxdb.info/rx-storage.html.md) immediately. When the client is offline, the push simply fails and is retried after `retryTime`, and the retry is skipped when an offline-to-online switch is detected. After reconnecting, the replication catches up through checkpoint iteration, so no server change is lost even when the websocket missed events.
 
-Conflicts are resolved on the client. When the server rejects a push because another client changed the same document, the conflicting server state is returned by `pushTodo` and RxDB runs the collection's [conflict handler](../../transactions-conflicts-revisions.md). The broader offline pattern is described in [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md), and multi-tab behavior in [Multi-Tab Sync for TanStack DB](./tanstack-db-multi-tab.md).
+Conflicts are resolved on the client. When the server rejects a push because another client changed the same document, the conflicting server state is returned by `pushTodo` and RxDB runs the collection's [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md). The broader offline pattern is described in [Building an Offline-First App with TanStack DB and RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-offline-first.html.md), and multi-tab behavior in [Multi-Tab Sync for TanStack DB](https://rxdb.info/articles/tanstack-db/tanstack-db-multi-tab.html.md).
 
 ## Generating Queries from the RxDB Schema
 
-Writing three query builders per collection is repetitive. RxDB ships the helper functions `graphQLSchemaFromRxSchema()`, `pullQueryBuilderFromRxSchema()`, `pullStreamBuilderFromRxSchema()`, and `pushQueryBuilderFromRxSchema()` that generate the GraphQL schema parts and the builders from your [RxJsonSchema](../../rx-schema.md). The [GraphQL example project](https://github.com/pubkey/rxdb/tree/master/examples/graphql) shows them in use on both the server and the client.
+Writing three query builders per collection is repetitive. RxDB ships the helper functions `graphQLSchemaFromRxSchema()`, `pullQueryBuilderFromRxSchema()`, `pullStreamBuilderFromRxSchema()`, and `pushQueryBuilderFromRxSchema()` that generate the GraphQL schema parts and the builders from your [RxJsonSchema](https://rxdb.info/rx-schema.html.md). The [GraphQL example project](https://github.com/pubkey/rxdb/tree/master/examples/graphql) shows them in use on both the server and the client.
 
 ## FAQ
 
-Yes. TanStack DB itself has no GraphQL client, but with the RxDB collection underneath you configure the **[GraphQL replication plugin](../../replication-graphql.md)** on the RxCollection. Pulled and streamed documents then flow into the TanStack DB collection automatically and local mutations are pushed back as GraphQL mutations.
+Yes. TanStack DB itself has no GraphQL client, but with the RxDB collection underneath you configure the **[GraphQL replication plugin](https://rxdb.info/replication-graphql.html.md)** on the RxCollection. Pulled and streamed documents then flow into the TanStack DB collection automatically and local mutations are pushed back as GraphQL mutations.
 
-Yes, through RxDB's pull stream. You provide a `streamQueryBuilder` and a websocket url, and the **[Sync Engine](../../replication.md)** applies every subscription event to the local database, which updates the TanStack DB live queries in the same render cycle as local writes.
+Yes, through RxDB's pull stream. You provide a `streamQueryBuilder` and a websocket url, and the **[Sync Engine](https://rxdb.info/replication.html.md)** applies every subscription event to the local database, which updates the TanStack DB live queries in the same render cycle as local writes.
 
-Yes. Writes are stored in the local **[RxStorage](../../rx-storage.md)** first and pushed when the client is online again. The replication resumes from its last checkpoint after a reconnect, so the client catches up on all server changes it missed while offline.
+Yes. Writes are stored in the local **[RxStorage](https://rxdb.info/rx-storage.html.md)** first and pushed when the client is online again. The replication resumes from its last checkpoint after a reconnect, so the client catches up on all server changes it missed while offline.
 
-No. The **[GraphQL replication plugin](../../replication-graphql.md)** sends plain GraphQL queries over `fetch` and uses `graphql-ws` for subscriptions. You can still use Apollo or urql elsewhere in your app, but the replication does not depend on them.
+No. The **[GraphQL replication plugin](https://rxdb.info/replication-graphql.html.md)** sends plain GraphQL queries over `fetch` and uses `graphql-ws` for subscriptions. You can still use Apollo or urql elsewhere in your app, but the replication does not depend on them.
 
-No special sync service is required. Your server needs a pull `Query` that returns documents changed after a checkpoint, a push `Mutation` that returns conflicts, and optionally a `Subscription` for realtime events. Documents must be sortable by last write time and carry a boolean deleted flag, as described in the **[replication docs](../../replication.md)**.
+No special sync service is required. Your server needs a pull `Query` that returns documents changed after a checkpoint, a push `Mutation` that returns conflicts, and optionally a `Subscription` for realtime events. Documents must be sortable by last write time and carry a boolean deleted flag, as described in the **[replication docs](https://rxdb.info/replication.html.md)**.
 
 ## Follow Up
 
-- Read the full guide to the [RxDB collection for TanStack DB](./rxdb-collection-for-tanstack-db.md).
-- See the [GraphQL replication plugin docs](../../replication-graphql.md) for all options.
-- Learn the general pattern in [How to Sync TanStack DB with Your Backend](./sync-tanstack-db.md).
-- Go deeper with [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md).
-- New to RxDB? Start with the [Quickstart](../../quickstart.md).
+- Read the full guide to the [RxDB collection for TanStack DB](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md).
+- See the [GraphQL replication plugin docs](https://rxdb.info/replication-graphql.html.md) for all options.
+- Learn the general pattern in [How to Sync TanStack DB with Your Backend](https://rxdb.info/articles/tanstack-db/sync-tanstack-db.html.md).
+- Go deeper with [Building an Offline-First App with TanStack DB and RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-offline-first.html.md).
+- New to RxDB? Start with the [Quickstart](https://rxdb.info/quickstart.html.md).
 - Check out the [RxDB GitHub repository](/code/) and leave a star ⭐.
 - Join the [RxDB Discord](/chat/) to discuss your setup.

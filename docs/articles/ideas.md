@@ -21,7 +21,7 @@
 
 X- "optimistic ui"
 X- "local database" (rddt done)
-X- "react-native [encryption](../encryption.md)"
+X- "react-native [encryption](https://rxdb.info/encryption.html.md)"
 X- "vue database" (rddt done)
 X- "jquery database"
 X- "vue indexeddb"
@@ -31,7 +31,7 @@ X- "ionic storage" (rddt done)
 X- "local database"
 X- "offline database"
 X- "zero local first"
-X- "webrtc p2p" - 390 http://localhost:3000/[replication](../replication.md)-webrtc.html
+X- "webrtc p2p" - 390 http://localhost:3000/[replication](https://rxdb.info/replication.html.md)-webrtc.html
 
 X- "indexeddb storage limit" - 590 https://rxdb.info/articles/indexeddb-max-storage-limit.html
 X- "indexeddb size limit" - 260 https://rxdb.info/articles/indexeddb-max-storage-limit.html
@@ -54,7 +54,7 @@ X- "reactjs storage"
 - "reactive database" - 210
 - "electron sqlite"
 - "in browser database" - 90
-- "[offline first](../offline-first.md) app" - 260
+- "[offline first](https://rxdb.info/offline-first.html.md) app" - 260
 - "react native sql" - 110
 - "sqlite electron"
 - "localstorage vs indexeddb"

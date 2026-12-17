@@ -6,7 +6,7 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
 
 
-The *Server Replication Plugin* connects to the [replication](./replication.md) endpoint of an [RxDB Server Replication Endpoint](./rx-server.md#replication-endpoint) and replicates data between the client and the server.
+The *Server Replication Plugin* connects to the [replication](https://rxdb.info/replication.html.md) endpoint of an [RxDB Server Replication Endpoint](https://rxdb.info/rx-server.html.md#replication-endpoint) and replicates data between the client and the server.
 
 ## Usage
 

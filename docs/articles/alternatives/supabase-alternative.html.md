@@ -122,7 +122,7 @@ Supabase is built on PostgreSQL. The data model is relational: tables, rows, for
 
 [RxDB](https://rxdb.info) is a local-first JavaScript database. All reads and writes go to local storage first. Replication with a backend runs in the background. The application works offline by design, and data is synced when connectivity is available.
 
-RxDB includes a dedicated [Supabase Replication Plugin](../../replication-supabase.md) that connects your RxDB collections to Supabase tables using PostgREST for pull and push, and Supabase Realtime for live streaming. This gives you the best of both: a locally cached, reactive database on the client, and a PostgreSQL backend in the cloud.
+RxDB includes a dedicated [Supabase Replication Plugin](https://rxdb.info/replication-supabase.html.md) that connects your RxDB collections to Supabase tables using PostgREST for pull and push, and Supabase Realtime for live streaming. This gives you the best of both: a locally cached, reactive database on the client, and a PostgreSQL backend in the cloud.
 
 ### Local-First Data Storage
 
@@ -164,7 +164,7 @@ const openTodos = await db.todos.find({
 }).exec();
 ```
 
-The IndexedDB RxStorage is part of [RxDB Premium ](/premium/). The free [Dexie.js RxStorage](../../rx-storage-dexie.md) also stores data in IndexedDB. Swap in `getRxStorageDexie()` from `rxdb/plugins/storage-dexie` and the rest of the code stays the same.
+The IndexedDB RxStorage is part of [RxDB Premium ](/premium/). The free [Dexie.js RxStorage](https://rxdb.info/rx-storage-dexie.html.md) also stores data in IndexedDB. Swap in `getRxStorageDexie()` from `rxdb/plugins/storage-dexie` and the rest of the code stays the same.
 
 Writes made while offline are stored locally and automatically pushed to Supabase when the connection is restored.
 
@@ -297,7 +297,7 @@ await db.addCollections({
 });
 ```
 
-For collaborative applications where concurrent edits from different users should be merged rather than one discarding the other, RxDB supports [CRDTs (Conflict-free Replicated Data Types)](../../crdt.md):
+For collaborative applications where concurrent edits from different users should be merged rather than one discarding the other, RxDB supports [CRDTs (Conflict-free Replicated Data Types)](https://rxdb.info/crdt.html.md):
 
 ```ts
 import { getCRDTSchemaPart, RxDBcrdtPlugin } from 'rxdb/plugins/crdt';
@@ -329,12 +329,12 @@ RxDB's storage layer is pluggable. You choose the storage engine based on the pl
 
 | Environment | Storage Option |
 |---|---|
-| Browser | [IndexedDB](../../rx-storage-indexeddb.md)  |
-| Browser (high-throughput writes) | [OPFS (Origin Private File System)](../../rx-storage-opfs.md)  |
-| React Native / Expo | [SQLite via expo-sqlite or op-sqlite](../../rx-storage-sqlite.md)  |
-| Node.js / Electron | [SQLite (better-sqlite3)](../../rx-storage-sqlite.md)  |
-| Multiple browser tabs | [SharedWorker](../../rx-storage-shared-worker.md)  |
-| Tests | [Memory](../../rx-storage-memory.md) |
+| Browser | [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md)  |
+| Browser (high-throughput writes) | [OPFS (Origin Private File System)](https://rxdb.info/rx-storage-opfs.html.md)  |
+| React Native / Expo | [SQLite via expo-sqlite or op-sqlite](https://rxdb.info/rx-storage-sqlite.html.md)  |
+| Node.js / Electron | [SQLite (better-sqlite3)](https://rxdb.info/rx-storage-sqlite.html.md)  |
+| Multiple browser tabs | [SharedWorker](https://rxdb.info/rx-storage-shared-worker.html.md)  |
+| Tests | [Memory](https://rxdb.info/rx-storage-memory.html.md) |
 
 The storages marked with  are part of [RxDB Premium](/premium/).
 
@@ -353,13 +353,13 @@ const db = await createRxDatabase({
 });
 ```
 
-The [OPFS storage](../../rx-storage-opfs.md) option is worth noting specifically for applications that Supabase users might build. OPFS gives browsers access to a private file system with low-level read and write operations. This is significantly faster than IndexedDB for write-heavy workloads, because IndexedDB transactions carry significant overhead per operation.
+The [OPFS storage](https://rxdb.info/rx-storage-opfs.html.md) option is worth noting specifically for applications that Supabase users might build. OPFS gives browsers access to a private file system with low-level read and write operations. This is significantly faster than IndexedDB for write-heavy workloads, because IndexedDB transactions carry significant overhead per operation.
 
 ### Multi-Tab Support in the Browser
 
 When a user opens a web application in multiple browser tabs, each tab typically has its own JavaScript runtime. Without coordination, each tab would have its own copy of the local database, and writes from one tab would not appear in others.
 
-RxDB solves this with the [SharedWorker storage](../../rx-storage-shared-worker.md) :
+RxDB solves this with the [SharedWorker storage](https://rxdb.info/rx-storage-shared-worker.html.md) :
 
 ```ts
 import { getRxStorageSharedWorker } from 'rxdb-premium/plugins/storage-worker';
@@ -377,7 +377,7 @@ All tabs share one database instance running in the SharedWorker. A write from t
 
 ### Schema Validation and TypeScript Support
 
-RxDB validates every document against a [JSON Schema](../../rx-schema.md) before writing it to storage. Invalid documents are rejected at the database level:
+RxDB validates every document against a [JSON Schema](https://rxdb.info/rx-schema.html.md) before writing it to storage. Invalid documents are rejected at the database level:
 
 ```ts
 try {
@@ -406,7 +406,7 @@ if (todo) {
 
 ### Schema Migrations
 
-When your data model changes, RxDB's [migration system](../../migration-schema.md) handles the transition automatically. You increment the schema version number and provide a migration strategy:
+When your data model changes, RxDB's [migration system](https://rxdb.info/migration-schema.html.md) handles the transition automatically. You increment the schema version number and provide a migration strategy:
 
 ```ts
 await db.addCollections({
@@ -442,7 +442,7 @@ When the database is opened with the new schema version, RxDB migrates the exist
 
 ### Encryption at Rest
 
-RxDB includes a [built-in encryption plugin](../../encryption.md) for encrypting document fields before writing them to local storage. This is important for mobile applications that store sensitive user data locally:
+RxDB includes a [built-in encryption plugin](https://rxdb.info/encryption.html.md) for encrypting document fields before writing them to local storage. This is important for mobile applications that store sensitive user data locally:
 
 ```ts
 import {
@@ -498,7 +498,7 @@ This combination gives you a complete local-first application stack. The RxDB Su
    Auth (GoTrue)
 ```
 
-You can also add custom backends or migrate away from Supabase later. RxDB supports [HTTP replication](../../replication-http.md), [GraphQL replication](../../replication-graphql.md), [CouchDB replication](../../replication-couchdb.md), [WebSocket replication](../../replication-websocket.md), and [WebRTC replication](../../replication-webrtc.md) without changing any of the application logic that works against the local database.
+You can also add custom backends or migrate away from Supabase later. RxDB supports [HTTP replication](https://rxdb.info/replication-http.html.md), [GraphQL replication](https://rxdb.info/replication-graphql.html.md), [CouchDB replication](https://rxdb.info/replication-couchdb.html.md), [WebSocket replication](https://rxdb.info/replication-websocket.html.md), and [WebRTC replication](https://rxdb.info/replication-webrtc.html.md) without changing any of the application logic that works against the local database.
 
 ---
 
@@ -613,11 +613,11 @@ From this point, the application reads and writes to IndexedDB, and the replicat
 
 ## FAQ
 
-No. RxDB is a client-side database and does not replace a backend. It stores data locally in the browser or on the device. Supabase provides the PostgreSQL backend, authentication, and storage. The two are designed to work together: RxDB handles local data and sync logic, Supabase handles server-side persistence and auth. If you want to sync RxDB with Supabase, use the [Supabase Replication Plugin](../../replication-supabase.md).
+No. RxDB is a client-side database and does not replace a backend. It stores data locally in the browser or on the device. Supabase provides the PostgreSQL backend, authentication, and storage. The two are designed to work together: RxDB handles local data and sync logic, Supabase handles server-side persistence and auth. If you want to sync RxDB with Supabase, use the [Supabase Replication Plugin](https://rxdb.info/replication-supabase.html.md).
 
 Yes. The Supabase replication plugin uses the official `@supabase/supabase-js` client, which works with both hosted and self-hosted Supabase. Point the client at your self-hosted instance URL and the replication plugin will work without any changes.
 
-When both clients reconnect, RxDB detects that the local version and the server version differ. It calls the conflict handler you defined when creating the collection. You decide the resolution strategy: last-write-wins by timestamp, field-level merge, or server-always-wins. For complex collaborative scenarios, RxDB's [CRDT plugin](../../crdt.md) can merge changes from multiple clients automatically without a custom handler.
+When both clients reconnect, RxDB detects that the local version and the server version differ. It calls the conflict handler you defined when creating the collection. You decide the resolution strategy: last-write-wins by timestamp, field-level merge, or server-always-wins. For complex collaborative scenarios, RxDB's [CRDT plugin](https://rxdb.info/crdt.html.md) can merge changes from multiple clients automatically without a custom handler.
 
 Yes. The Supabase replication plugin uses the official Supabase JS client, which sends the user's JWT with every request. Your RLS policies apply normally. The plugin does not bypass or override RLS. Each user's RxDB instance only pulls and pushes the rows that their RLS policies permit.
 

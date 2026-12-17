@@ -6,7 +6,7 @@ import {CenteredImage} from '@site/src/components/centered-image';
 
 # RxDB Tradeoffs
 
-[RxDB](https://rxdb.info) is client-side, [offline first](./offline-first.md) Database for JavaScript applications.
+[RxDB](https://rxdb.info) is client-side, [offline first](https://rxdb.info/offline-first.html.md) Database for JavaScript applications.
 While RxDB could be used on the server side, most people use it on the client side together with an UI based application.
 Therefore RxDB was optimized for client side applications and had to take completely different tradeoffs than what a server side database would do.
 
@@ -78,13 +78,13 @@ Because of the document based approach, TypeScript can know the exact type of th
 
 - Does not work with offline-first
 - Does not work with multi-tab
-- Easier [conflict handling](./transactions-conflicts-revisions.md) on document level
+- Easier [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md) on document level
 
 -- Instead of transactions, rxdb works with revisions
 
 ## Why no relations
 
-- Does not work with easy [replication](./replication.md)
+- Does not work with easy [replication](https://rxdb.info/replication.html.md)
 
 ## Why is a schema required
 

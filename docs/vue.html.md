@@ -8,9 +8,9 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # Using RxDB with Vue
 
-RxDB integrates into **Vue** through the `reactivity-vue` plugin. The plugin converts the observables of each [RxQuery](./rx-query.md) and each [RxDocument](./rx-document.md) into Vue refs, so that you can use them in a template like any other reactive state.
+RxDB integrates into **Vue** through the `reactivity-vue` plugin. The plugin converts the observables of each [RxQuery](https://rxdb.info/rx-query.html.md) and each [RxDocument](https://rxdb.info/rx-document.html.md) into Vue refs, so that you can use them in a template like any other reactive state.
 
-This page shows how to create the [RxDatabase](./rx-database.md), provide it to your components with a Vue plugin, and read and write data with the Composition API. The same code runs in the browser, in [Electron](./electron-database.md), and in [Capacitor](./capacitor-database.md) apps. Only the [storage](./rx-storage.md) differs between these platforms.
+This page shows how to create the [RxDatabase](https://rxdb.info/rx-database.html.md), provide it to your components with a Vue plugin, and read and write data with the Composition API. The same code runs in the browser, in [Electron](https://rxdb.info/electron-database.html.md), and in [Capacitor](https://rxdb.info/capacitor-database.html.md) apps. Only the [storage](https://rxdb.info/rx-storage.html.md) differs between these platforms.
 
 ## General Concept
 
@@ -161,7 +161,7 @@ No manual subscription or cleanup code is required. The subscription ends when t
 
 ### Write Data
 
-Writes are done with the normal [RxCollection](./rx-collection.md) and RxDocument methods. Each query that is affected by the write emits a new result, so the templates update without any additional code.
+Writes are done with the normal [RxCollection](https://rxdb.info/rx-collection.html.md) and RxDocument methods. Each query that is affected by the write emits a new result, so the templates update without any additional code.
 
 ```html
 <!-- TodoInsert.vue -->
@@ -236,7 +236,7 @@ const nameRef = todo.name$$;
 const deletedRef = todo.deleted$$;
 ```
 
-All available reactive getters are listed in the [custom reactivity documentation](./reactivity.md#accessing-custom-reactivity-objects).
+All available reactive getters are listed in the [custom reactivity documentation](https://rxdb.info/reactivity.html.md#accessing-custom-reactivity-objects).
 
 ## Using Observables Without the Plugin
 
@@ -262,22 +262,22 @@ onUnmounted(() => subscription.unsubscribe());
 </script>
 ```
 
-The same pattern works for the observables of an [RxReplicationState](./replication.md) like `active$` and `error$` when you want to show a sync indicator.
+The same pattern works for the observables of an [RxReplicationState](https://rxdb.info/replication.html.md) like `active$` and `error$` when you want to show a sync indicator.
 
 ## FAQ
 
-Yes. The `reactivity-vue` plugin of **[RxDB](./rx-database.md)** returns Vue refs for queries, documents, and document fields. You access them with the double dollar sign inside of `<script setup>`, for example `collection.find().$$`, and use them in the template like any other ref.
+Yes. The `reactivity-vue` plugin of **[RxDB](https://rxdb.info/rx-database.html.md)** returns Vue refs for queries, documents, and document fields. You access them with the double dollar sign inside of `<script setup>`, for example `collection.find().$$`, and use them in the template like any other ref.
 
-No, not when you use the `$$` refs of the **[reactivity plugin](./reactivity.md)**. The plugin registers the cleanup with `onScopeDispose()`, so the subscription ends when the component is unmounted. You only have to unsubscribe yourself when you call `.subscribe()` on an observable.
+No, not when you use the `$$` refs of the **[reactivity plugin](https://rxdb.info/reactivity.html.md)**. The plugin registers the cleanup with `onScopeDispose()`, so the subscription ends when the component is unmounted. You only have to unsubscribe yourself when you call `.subscribe()` on an observable.
 
-Yes. Pinia and **[RxDB](./rx-database.md)** solve different problems. Keep persistent data in RxDB collections and query it with refs, and use Pinia for temporary UI state like the selected tab or an open dialog. Do not copy query results into a Pinia store, because the RxDB refs are already reactive.
+Yes. Pinia and **[RxDB](https://rxdb.info/rx-database.html.md)** solve different problems. Keep persistent data in RxDB collections and query it with refs, and use Pinia for temporary UI state like the selected tab or an open dialog. Do not copy query results into a Pinia store, because the RxDB refs are already reactive.
 
-For a quick start in the browser use the **[localStorage RxStorage](./rx-storage-localstorage.md)**. For bigger datasets use the [IndexedDB RxStorage](./rx-storage-indexeddb.md) or the [OPFS RxStorage](./rx-storage-opfs.md). In Capacitor and Electron apps the [SQLite RxStorage](./rx-storage-sqlite.md) is the recommended choice.
+For a quick start in the browser use the **[localStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md)**. For bigger datasets use the [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) or the [OPFS RxStorage](https://rxdb.info/rx-storage-opfs.html.md). In Capacitor and Electron apps the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) is the recommended choice.
 
 ## Follow Up
 
 - The [RxDB Vue example](https://github.com/pubkey/rxdb/tree/master/examples/vue) contains a full application with the database plugin, live queries, and replication.
-- Read how [signals and custom reactivity](./reactivity.md) work in RxDB.
-- Learn why RxDB fits Vue apps in the [Vue database article](./articles/vue-database.md) and how it compares to plain IndexedDB in [IndexedDB in Vue](./articles/vue-indexeddb.md).
-- RxDB also has integrations for [React](./react.md), [Angular](./angular.md), and [Svelte](./svelte.md).
-- Start with the [RxDB Quickstart](./quickstart.md).
+- Read how [signals and custom reactivity](https://rxdb.info/reactivity.html.md) work in RxDB.
+- Learn why RxDB fits Vue apps in the [Vue database article](https://rxdb.info/articles/vue-database.html.md) and how it compares to plain IndexedDB in [IndexedDB in Vue](https://rxdb.info/articles/vue-indexeddb.html.md).
+- RxDB also has integrations for [React](https://rxdb.info/react.html.md), [Angular](https://rxdb.info/angular.html.md), and [Svelte](https://rxdb.info/svelte.html.md).
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).

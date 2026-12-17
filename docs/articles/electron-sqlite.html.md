@@ -9,13 +9,13 @@ import {CenteredImage} from '@site/src/components/centered-image';
 
 [Electron](https://www.electronjs.org/) apps run on the user's device, so storing data locally is the natural way to build them. [SQLite](https://www.sqlite.org/) is the most proven embedded database and a great fit for Electron because it runs inside the app process, needs no server and stores everything in a single file.
 
-But plain SQLite alone is not enough for a modern desktop application. It has no way to observe queries, no sync to a backend, no encryption and it can only run in the Electron **main** process, not in the **renderer** where your UI lives. This article shows how to combine SQLite with [RxDB](https://rxdb.info/) to get the reliability of SQLite together with reactive queries, [replication](../replication.md) and [encryption](../encryption.md), while keeping all heavy database work out of the UI process.
+But plain SQLite alone is not enough for a modern desktop application. It has no way to observe queries, no sync to a backend, no encryption and it can only run in the Electron **main** process, not in the **renderer** where your UI lives. This article shows how to combine SQLite with [RxDB](https://rxdb.info/) to get the reliability of SQLite together with reactive queries, [replication](https://rxdb.info/replication.html.md) and [encryption](https://rxdb.info/encryption.html.md), while keeping all heavy database work out of the UI process.
 
 ![Electron SQLite](../files/icons/electron.svg)&nbsp;&nbsp;&nbsp;![SQLite Electron](../files/icons/sqlite_text.svg)
 
 ## Why SQLite is a good fit for Electron
 
-- **No server process**: SQLite is embedded. Your Electron app opens a database file directly, there is no port to expose and no binary to manage. Shipping a server database like PostgreSQL or MySQL inside an Electron bundle is not practical, as explained in the [Electron database comparison](../electron-database.md).
+- **No server process**: SQLite is embedded. Your Electron app opens a database file directly, there is no port to expose and no binary to manage. Shipping a server database like PostgreSQL or MySQL inside an Electron bundle is not practical, as explained in the [Electron database comparison](https://rxdb.info/electron-database.html.md).
 - **Single file storage**: All data lives in one `.sqlite` file inside the app's user-data folder. Backups and debugging are simple.
 - **Built into Node.js**: Since Node.js version 22, the [node:sqlite](https://nodejs.org/api/sqlite.html) module ships with Node itself. Recent Electron versions include a Node.js runtime with this module, so you can use SQLite **without native module rebuilds**. Packages like `sqlite3` or `better-sqlite3` require [@electron/rebuild](https://github.com/electron/rebuild) to compile against the Electron headers on every Electron upgrade. With `node:sqlite` this whole step disappears.
 - **Proven at scale**: SQLite is the most deployed database in the world and Chromium itself uses it internally.
@@ -67,36 +67,36 @@ This works for a prototype, but several problems show up as the app grows:
 
 ## RxDB on top of SQLite
 
-[RxDB](https://rxdb.info/) is a local-first, NoSQL database for JavaScript applications. It stores documents in [collections](../rx-collection.md), validates them against a [JSON schema](../rx-schema.md) and exposes queries as RxJS observables. Through its swappable [storage layer](../rx-storage.md) it can persist data in the [SQLite RxStorage](../rx-storage-sqlite.md), which means you keep SQLite as the storage engine and gain:
+[RxDB](https://rxdb.info/) is a local-first, NoSQL database for JavaScript applications. It stores documents in [collections](https://rxdb.info/rx-collection.html.md), validates them against a [JSON schema](https://rxdb.info/rx-schema.html.md) and exposes queries as RxJS observables. Through its swappable [storage layer](https://rxdb.info/rx-storage.html.md) it can persist data in the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md), which means you keep SQLite as the storage engine and gain:
 
 - **Reactive queries**: Subscribe to a query and get a new result set each time the underlying data changes, across components and across windows.
-- **Realtime replication**: The RxDB [Sync Engine](../replication.md) replicates with [CouchDB](../replication-couchdb.md), [Firestore](../replication-firestore.md), [GraphQL](../replication-graphql.md) or any [custom HTTP endpoint](../replication-http.md), including offline-first conflict handling.
-- **Encryption**: Store sensitive fields encrypted on disk with the [encryption plugins](../encryption.md).
-- **Compression**: Reduce storage size with [key compression](../key-compression.md).
+- **Realtime replication**: The RxDB [Sync Engine](https://rxdb.info/replication.html.md) replicates with [CouchDB](https://rxdb.info/replication-couchdb.html.md), [Firestore](https://rxdb.info/replication-firestore.html.md), [GraphQL](https://rxdb.info/replication-graphql.html.md) or any [custom HTTP endpoint](https://rxdb.info/replication-http.html.md), including offline-first conflict handling.
+- **Encryption**: Store sensitive fields encrypted on disk with the [encryption plugins](https://rxdb.info/encryption.html.md).
+- **Compression**: Reduce storage size with [key compression](https://rxdb.info/key-compression.html.md).
 - **TypeScript support**: Typed documents, typed queries and typed results out of the box.
 
 ## Why you should use the RxDB SQLite storage instead of SQLite by itself
 
-With the RxDB SQLite storage you keep everything that makes SQLite attractive. The data still lives in a normal SQLite file on disk and the [Premium SQLite RxStorage](../rx-storage-sqlite.md) runs queries inside SQLite itself, using its JSON functions and real indexes. What changes is the layer your application code talks to:
+With the RxDB SQLite storage you keep everything that makes SQLite attractive. The data still lives in a normal SQLite file on disk and the [Premium SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) runs queries inside SQLite itself, using its JSON functions and real indexes. What changes is the layer your application code talks to:
 
 | Concern | SQLite by itself | RxDB SQLite storage |
 |---|---|---|
 | Observe queries | Not possible | RxJS observables on any query |
-| Access from renderer | Hand-written IPC handlers | [Electron plugin](../electron.md) |
+| Access from renderer | Hand-written IPC handlers | [Electron plugin](https://rxdb.info/electron.html.md) |
 | Multiple windows | Manual change broadcasting | Built in |
-| Backend sync | Not included | [Sync Engine](../replication.md) |
-| Conflict handling | Not included | [Conflict handlers](../transactions-conflicts-revisions.md) |
-| Schema and migrations | Hand-written SQL | [JSON schema](../rx-schema.md) and [migration plugin](../migration-schema.md) |
-| Encryption on disk | Requires paid SQLite extensions | [Encryption plugin](../encryption.md) |
+| Backend sync | Not included | [Sync Engine](https://rxdb.info/replication.html.md) |
+| Conflict handling | Not included | [Conflict handlers](https://rxdb.info/transactions-conflicts-revisions.html.md) |
+| Schema and migrations | Hand-written SQL | [JSON schema](https://rxdb.info/rx-schema.html.md) and [migration plugin](https://rxdb.info/migration-schema.html.md) |
+| Encryption on disk | Requires paid SQLite extensions | [Encryption plugin](https://rxdb.info/encryption.html.md) |
 | Query results | Untyped rows | Typed documents |
 
 Each row of the left column is code you would write and maintain yourself. The IPC layer alone tends to grow into a custom protocol with one handler per use case, and the change-notification logic that keeps several windows in sync is hard to get right. RxDB replaces all of it with a documented, tested API while SQLite keeps doing what it does best: storing bytes reliably in one file.
 
 ## Setup: RxDB with SQLite in Electron
 
-The recommended architecture runs the SQLite storage in the main process and connects each renderer window to it with the [RxDB Electron plugin](../electron.md). The renderer creates a normal `RxDatabase`, while all SQLite operations happen in the main process and never block the UI.
+The recommended architecture runs the SQLite storage in the main process and connects each renderer window to it with the [RxDB Electron plugin](https://rxdb.info/electron.html.md). The renderer creates a normal `RxDatabase`, while all SQLite operations happen in the main process and never block the UI.
 
-RxDB ships a free **trial version** of the SQLite storage that you can use to evaluate the setup. For production apps, the full [SQLite RxStorage](../rx-storage-sqlite.md) is part of the [RxDB Premium ](/premium/) plugins.
+RxDB ships a free **trial version** of the SQLite storage that you can use to evaluate the setup. For production apps, the full [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) is part of the [RxDB Premium ](/premium/) plugins.
 
 ### 1. Install RxDB
 
@@ -130,7 +130,7 @@ app.on('ready', () => {
 });
 ```
 
-The `sqliteBasics` adapter tells RxDB how to talk to the given SQLite library. Adapters for `sqlite3`, `better-sqlite3` and others exist as well, see the [SQLite RxStorage documentation](../rx-storage-sqlite.md).
+The `sqliteBasics` adapter tells RxDB how to talk to the given SQLite library. Adapters for `sqlite3`, `better-sqlite3` and others exist as well, see the [SQLite RxStorage documentation](https://rxdb.info/rx-storage-sqlite.html.md).
 
 ### 3. Create the database in the renderer
 
@@ -167,7 +167,7 @@ await db.addCollections({
 ```
 
 :::note
-`nodeIntegration` must be enabled on the `BrowserWindow` so that the renderer can use `ipcRenderer`, see the [Electron plugin docs](../electron.md).
+`nodeIntegration` must be enabled on the `BrowserWindow` so that the renderer can use `ipcRenderer`, see the [Electron plugin docs](https://rxdb.info/electron.html.md).
 :::
 
 ### 4. Read and write data
@@ -200,7 +200,7 @@ This last snippet is the reason RxDB and SQLite work so well together in Electro
 
 ## Production: the Premium SQLite storage
 
-The trial storage passes the full RxDB test suite but is limited to 500 non-deleted documents, skips indexes and runs queries in memory. For production, switch to the [Premium SQLite RxStorage](../rx-storage-sqlite.md), which uses real SQLite indexes and runs the queries inside SQLite with its JSON functions. The switch is a two-line change:
+The trial storage passes the full RxDB test suite but is limited to 500 non-deleted documents and 500 operations per collection instance, skips indexes and runs queries in memory. For production, switch to the [Premium SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md), which uses real SQLite indexes and runs the queries inside SQLite with its JSON functions. The switch is a two-line change:
 
 ```ts
 import {
@@ -214,13 +214,13 @@ const storage = getRxStorageSQLite({
 });
 ```
 
-Because the [storage layer](../rx-storage.md) is swappable, none of your application code changes. You can also start development with the [memory storage](../rx-storage-memory.md) for fast test runs and use SQLite only in the packaged app.
+Because the [storage layer](https://rxdb.info/rx-storage.html.md) is swappable, none of your application code changes. You can also start development with the [memory storage](https://rxdb.info/rx-storage-memory.html.md) for fast test runs and use SQLite only in the packaged app.
 
 ## Syncing the Electron SQLite database with a backend
 
-Local SQLite data becomes more useful when it replicates, and [SQLite sync](./sqlite-sync.md) explains which approaches exist for that. With the RxDB [Sync Engine](../replication.md) your Electron app pulls and pushes changes in realtime and keeps working offline. Writes land in SQLite first, the UI updates instantly and the replication catches up whenever the network allows it. Conflicts are detected and resolved with a [conflict handler](../transactions-conflicts-revisions.md) that you control.
+Local SQLite data becomes more useful when it replicates, and [SQLite sync](https://rxdb.info/articles/sqlite-sync.html.md) explains which approaches exist for that. With the RxDB [Sync Engine](https://rxdb.info/replication.html.md) your Electron app pulls and pushes changes in realtime and keeps working offline. Writes land in SQLite first, the UI updates instantly and the replication catches up whenever the network allows it. Conflicts are detected and resolved with a [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md) that you control.
 
-A basic [HTTP replication](../replication-http.md) needs two endpoints on your server: one to pull document changes after a given checkpoint and one to push local change rows. On the client you wire them into `replicateRxCollection`:
+A basic [HTTP replication](https://rxdb.info/replication-http.html.md) needs two endpoints on your server: one to pull document changes after a given checkpoint and one to push local change rows. On the client you wire them into `replicateRxCollection`:
 
 ```ts
 import { replicateRxCollection } from 'rxdb/plugins/replication';
@@ -261,22 +261,22 @@ const replicationState = replicateRxCollection({
 });
 ```
 
-The pull handler fetches batches of changed documents from the server until the client is up to date. The push handler sends local writes and receives conflicting server states back, which RxDB then resolves with your conflict handler. For realtime updates from the server and the full server-side implementation, see the [HTTP replication tutorial](../replication-http.md).
+The pull handler fetches batches of changed documents from the server until the client is up to date. The push handler sends local writes and receives conflicting server states back, which RxDB then resolves with your conflict handler. For realtime updates from the server and the full server-side implementation, see the [HTTP replication tutorial](https://rxdb.info/replication-http.html.md).
 
 ## SQLite vs. the Node Filesystem storage
 
-RxDB offers a second persistent storage for the Electron main process: the [Filesystem Node RxStorage](../rx-storage-filesystem-node.md). Instead of one SQLite file it stores documents as plain JSON text files in a folder via the Node.js filesystem API.
+RxDB offers a second persistent storage for the Electron main process: the [Filesystem Node RxStorage](https://rxdb.info/rx-storage-filesystem-node.html.md). Instead of one SQLite file it stores documents as plain JSON text files in a folder via the Node.js filesystem API.
 
-In the [performance comparison](../rx-storage-performance.md) the filesystem storage is a bit faster than the SQLite storage. Wrapping SQLite adds overhead, and every operation pays latency for moving data between the JavaScript process and the SQLite engine. The filesystem storage skips that boundary and writes JSON directly to disk.
+In the [performance comparison](https://rxdb.info/rx-storage-performance.html.md) the filesystem storage is a bit faster than the SQLite storage. Wrapping SQLite adds overhead, and every operation pays latency for moving data between the JavaScript process and the SQLite engine. The filesystem storage skips that boundary and writes JSON directly to disk.
 
 Reasons to still pick SQLite:
 
 - **Single file**: One portable `.sqlite` file is easier to back up, copy and inspect than a folder tree of JSON files, and many tools can open it.
-- **Same storage across platforms**: If you also ship mobile apps with [Capacitor](../capacitor-database.md) or [React Native](../react-native-database.md), the SQLite storage works there too, so all your apps behave the same.
+- **Same storage across platforms**: If you also ship mobile apps with [Capacitor](https://rxdb.info/capacitor-database.html.md) or [React Native](https://rxdb.info/react-native-database.html.md), the SQLite storage works there too, so all your apps behave the same.
 
 Reasons to pick the filesystem storage:
 
-- **Speed**: Lower per-operation overhead, see the [performance measurements](../rx-storage-performance.md).
+- **Speed**: Lower per-operation overhead, see the [performance measurements](https://rxdb.info/rx-storage-performance.html.md).
 - **Simpler setup**: No SQLite library and no `sqliteBasics` adapter needed.
 
 Using it looks like this, again combined with the Electron IPC plugin in the main process:
@@ -293,20 +293,20 @@ const storage = getRxStorageFilesystemNode({
 });
 ```
 
-Because the application code only sees the RxDB API, you can start with SQLite and move to the filesystem storage later (or the other way around) by exchanging the storage and running the [storage migration](../migration-storage.md).
+Because the application code only sees the RxDB API, you can start with SQLite and move to the filesystem storage later (or the other way around) by exchanging the storage and running the [storage migration](https://rxdb.info/migration-storage.html.md).
 
 ## Alternatives to SQLite in Electron
 
 SQLite and the filesystem storage in the main process are the recommended defaults, but RxDB supports other storages that can make sense in specific setups:
 
-- The [IndexedDB RxStorage](../rx-storage-indexeddb.md) or [LocalStorage RxStorage](../rx-storage-localstorage.md) run directly in the renderer without any main-process code. Good for quick prototypes, slower for large datasets because [IndexedDB has performance limits](../slow-indexeddb.md).
-- The [memory storage](../rx-storage-memory.md) keeps everything in RAM, useful for tests or caches.
+- The [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) or [LocalStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md) run directly in the renderer without any main-process code. Good for quick prototypes, slower for large datasets because [IndexedDB has performance limits](https://rxdb.info/slow-indexeddb.html.md).
+- The [memory storage](https://rxdb.info/rx-storage-memory.html.md) keeps everything in RAM, useful for tests or caches.
 
-A broader comparison of the options is in the [Electron database overview](../electron-database.md).
+A broader comparison of the options is in the [Electron database overview](https://rxdb.info/electron-database.html.md).
 
 ## FAQ
 
-No. SQLite needs Node.js APIs that the renderer does not provide. The database must run in the main process. With the RxDB [Electron plugin](../electron.md) the renderer still gets a full database API because all operations are forwarded over IPC to the SQLite storage in the main process.
+No. SQLite needs Node.js APIs that the renderer does not provide. The database must run in the main process. With the RxDB [Electron plugin](https://rxdb.info/electron.html.md) the renderer still gets a full database API because all operations are forwarded over IPC to the SQLite storage in the main process.
 
 Not when you use the `node:sqlite` module that ships with Node.js 22 and newer, which recent Electron versions include. Third-party packages like `sqlite3` or `better-sqlite3` are native addons and must be rebuilt with [@electron/rebuild](https://github.com/electron/rebuild) whenever the Electron version changes.
 
@@ -316,7 +316,7 @@ Yes. Each `BrowserWindow` connects to the same main-process storage through `get
 
 ## Follow up
 
-- Start with the RxDB [Quickstart](../quickstart.md)
-- Read the full [SQLite RxStorage documentation](../rx-storage-sqlite.md)
+- Start with the RxDB [Quickstart](https://rxdb.info/quickstart.html.md)
+- Read the full [SQLite RxStorage documentation](https://rxdb.info/rx-storage-sqlite.html.md)
 - Check out the [RxDB Electron example project](https://github.com/pubkey/rxdb/tree/master/examples/electron)
-- Compare [other databases for Electron](../electron-database.md)
+- Compare [other databases for Electron](https://rxdb.info/electron-database.html.md)

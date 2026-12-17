@@ -9,24 +9,24 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
 # HTTP Replication from a custom server to RxDB clients
 
-While RxDB has a range of backend-specific replication plugins (like [GraphQL](./replication-graphql.md) or [Firestore](./replication-firestore.md)), the replication is built in a way to make it very easy to replicate data from a custom server to RxDB clients. 
+While RxDB has a range of backend-specific replication plugins (like [GraphQL](https://rxdb.info/replication-graphql.html.md) or [Firestore](https://rxdb.info/replication-firestore.html.md)), the replication is built in a way to make it very easy to replicate data from a custom server to RxDB clients. 
 
   ![HTTP replication](./files/icons/with-gradient/replication.svg)
 
 Using **HTTP** as a transport protocol makes it simple to create a compatible backend on top of your existing infrastructure. For events that must be sent from the server to the client, we can use [Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events).
 
-In this tutorial we will implement a HTTP replication between an RxDB client and a [MongoDB](./rx-storage-mongodb.md) express server. You can adapt this for any other backend database technology like PostgreSQL or even a non-Node.js server like go or java.
+In this tutorial we will implement a HTTP replication between an RxDB client and a [MongoDB](https://rxdb.info/rx-storage-mongodb.html.md) express server. You can adapt this for any other backend database technology like PostgreSQL or even a non-Node.js server like go or java.
 
 To create a compatible server for replication, we will start a server and implement the correct HTTP routes and replication handlers. We need a push-handler, a pull-handler and for the ongoing changes `pull.stream` we use **Server-Sent Events**.
 
-For a complete todo app that is built on such endpoints, with offline writes and conflict handling, read the guide [How to Build a Local-First App with Sync](./articles/how-to-build-local-first-app.md).
+For a complete todo app that is built on such endpoints, with offline writes and conflict handling, read the guide [How to Build a Local-First App with Sync](https://rxdb.info/articles/how-to-build-local-first-app.html.md).
 
 ## Setup
 
 ### Start the Replication on the RxDB Client
 
-RxDB does not have a specific HTTP-replication plugin because the [replication primitives plugin](./replication.md) is simple enough to start a HTTP replication on top of it.
-We import the `replicateRxCollection` function and start the replication from there for a single [RxCollection](./rx-collection.md).
+RxDB does not have a specific HTTP-replication plugin because the [replication primitives plugin](https://rxdb.info/replication.html.md) is simple enough to start a HTTP replication on top of it.
+We import the `replicateRxCollection` function and start the replication from there for a single [RxCollection](https://rxdb.info/rx-collection.html.md).
 
 ```ts
 // > client.ts
@@ -140,7 +140,7 @@ const replicationState = await replicateRxCollection({
 
 To send client side writes to the server, we have to implement the `push.handler`. It gets an array of change rows as input and has to return only the conflicting documents that have not been written to the server. Each change row contains a `newDocumentState` and an optional `assumedMasterState`.
 
-For [conflict detection](./transactions-conflicts-revisions.md), on the server we first have to detect if the `assumedMasterState` is correct for each row. If yes, we have to write the new document state to the database, otherwise we have to return the "real" master state in the conflict array.
+For [conflict detection](https://rxdb.info/transactions-conflicts-revisions.html.md), on the server we first have to detect if the `assumedMasterState` is correct for each row. If yes, we have to write the new document state to the database, otherwise we have to return the "real" master state in the conflict array.
 
 The server also creates an `event` that is emitted to the `pullStream$` which is later used in the [pull.stream$](#implement-the-pullstream-endpoint).
 
@@ -239,9 +239,9 @@ const replicationState = await replicateRxCollection({
 
 ### Implement the pullStream$ Endpoint
 
-While the normal pull handler is used when the replication is in [iteration mode](./replication.md#checkpoint-iteration), we also need a stream of ongoing changes when the replication is in [event observation mode](./replication.md#event-observation). This brings the realtime replication to RxDB where changes on the server or on a client will directly get propagated to the other instances.
+While the normal pull handler is used when the replication is in [iteration mode](https://rxdb.info/replication.html.md#checkpoint-iteration), we also need a stream of ongoing changes when the replication is in [event observation mode](https://rxdb.info/replication.html.md#event-observation). This brings the realtime replication to RxDB where changes on the server or on a client will directly get propagated to the other instances.
 
-On the server we have to implement the `pullStream` route and emit the events. We use the `pullStream$` observable from [above](#implement-the-push-endpoint) to fetch all ongoing events and respond them to the client. Here we use Server-Sent-Events (SSE) which is the most commonly used way to stream data from the server to the client. Other method also exist like [WebSockets or Long-Polling](./articles/websockets-sse-polling-webrtc-webtransport.md).
+On the server we have to implement the `pullStream` route and emit the events. We use the `pullStream$` observable from [above](#implement-the-push-endpoint) to fetch all ongoing events and respond them to the client. Here we use Server-Sent-Events (SSE) which is the most commonly used way to stream data from the server to the client. Other method also exist like [WebSockets or Long-Polling](https://rxdb.info/articles/websockets-sse-polling-webrtc-webtransport.html.md).
 
 ```ts
 // > server.ts
@@ -296,7 +296,7 @@ const replicationState = await replicateRxCollection({
 ### pullStream$ RESYNC flag
 
 In case the client loses the connection, the EventSource will automatically reconnect but there might have been some changes that have been missed out in the meantime. The replication has to be informed that it might have missed events by emitting a `RESYNC` flag from the `pull.stream$`.
-The replication will then catch up by switching to the [iteration mode](./replication.md#checkpoint-iteration) until it is in sync with the server again.
+The replication will then catch up by switching to the [iteration mode](https://rxdb.info/replication.html.md#checkpoint-iteration) until it is in sync with the server again.
 
 ```ts
 // > client.ts
@@ -328,7 +328,7 @@ const replicationState = await replicateRxCollection({
 
 ### Close the pullStream$ connection on pause
 
-A [paused](./rx-replication-state.md#pause) replication does not need the events of the `pull.stream$`. But the replication does not know the connection that is behind your observable, so the `EventSource` stays open when you call `pause()` or `cancel()`. Close the connection at the place where you pause or cancel the replication, and open a new one before you call `start()` again.
+A [paused](https://rxdb.info/rx-replication-state.html.md#pause) replication does not need the events of the `pull.stream$`. But the replication does not know the connection that is behind your observable, so the `EventSource` stays open when you call `pause()` or `cancel()`. Close the connection at the place where you pause or cancel the replication, and open a new one before you call `start()` again.
 
 ```ts
 // > client.ts
@@ -363,7 +363,7 @@ eventSource.close();
 await replicationState.cancel();
 ```
 
-When a replication is started after a pause, it runs one resync cycle by itself, which fetches the changes that happened on the server during the pause with the [checkpoint iteration](./replication.md#checkpoint-iteration). But the new connection is not open at that moment. A write that happens on the server after the pull of that resync cycle and before the connection is open is in neither of them, and the next event of the stream moves the checkpoint past it. Therefore the example emits the `RESYNC` flag in `onopen`, each time a connection is open, also after an automatic reconnect.
+When a replication is started after a pause, it runs one resync cycle by itself, which fetches the changes that happened on the server during the pause with the [checkpoint iteration](https://rxdb.info/replication.html.md#checkpoint-iteration). But the new connection is not open at that moment. A write that happens on the server after the pull of that resync cycle and before the connection is open is in neither of them, and the next event of the stream moves the checkpoint past it. Therefore the example emits the `RESYNC` flag in `onopen`, each time a connection is open, also after an automatic reconnect.
 
 ## Missing implementation details
 

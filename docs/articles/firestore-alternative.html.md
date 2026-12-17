@@ -8,7 +8,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 When you search for a **Firestore alternative**, you find two different kinds of products. The first kind replaces the Firestore **server**: hosted backends like Supabase, MongoDB Atlas, Appwrite, or Amazon DynamoDB. The second kind replaces the Firestore **client SDK**: a database that runs inside your app, stores the data on the device, and syncs with a backend of your choice.
 
-[RxDB](https://rxdb.info/) belongs to the second kind. It is a [local-first](./local-first-future.md) NoSQL database for JavaScript that runs in the [browser](./browser-database.md), in [React Native](../react-native-database.md), in [Electron](../electron-database.md), and in [Node.js](../nodejs-database.md). It can replicate with Firestore itself, with one of the hosted backends above, or with your own server. This page explains what Firestore is, compares the server alternatives in a table, shows where the documented limits of Firestore are, and how RxDB works as an alternative.
+[RxDB](https://rxdb.info/) belongs to the second kind. It is a [local-first](https://rxdb.info/articles/local-first-future.html.md) NoSQL database for JavaScript that runs in the [browser](https://rxdb.info/articles/browser-database.html.md), in [React Native](https://rxdb.info/react-native-database.html.md), in [Electron](https://rxdb.info/electron-database.html.md), and in [Node.js](https://rxdb.info/nodejs-database.html.md). It can replicate with Firestore itself, with one of the hosted backends above, or with your own server. This page explains what Firestore is, compares the server alternatives in a table, shows where the documented limits of Firestore are, and how RxDB works as an alternative.
 
 ## What is Firestore?
 
@@ -35,12 +35,12 @@ Notes on the rows:
 - **Supabase** gives each project "a full Postgres database, not a Postgres abstraction" ([docs](https://supabase.com/docs/guides/database/overview)). Its partner catalog lists RxDB as one of the tools that add offline support ([catalog](https://supabase.com/partners/catalog/rxdb)).
 - **PocketBase** is one executable with an embedded SQLite. Its FAQ answers the hosting question with "No. PocketBase is self-hosted only." ([FAQ](https://pocketbase.io/faq/)).
 - **Appwrite** describes offline sync as a pattern where the app "saves it locally on their device via local-first data stores like IndexedDB, LocalStorage, SQLite, or RxDB" ([docs](https://appwrite.io/docs/products/databases/offline)).
-- **MongoDB Atlas** had an offline-first client with Realm and Atlas Device Sync. That product is gone, see the [MongoDB Realm alternative](./alternatives/mongodb-realm-alternative.md) page.
-- **Amazon DynamoDB** bills like Firestore: "You are billed per read or write request consumed" ([pricing](https://aws.amazon.com/dynamodb/pricing/)). The offline layer of AWS was Amplify DataStore, which exists only in Amplify Gen 1. The Amplify docs state that "Amplify Gen 1 has entered maintenance mode and will reach end of life on May 1, 2027" ([docs](https://docs.amplify.aws/react/build-a-backend/data/)). See the [AWS Amplify DataStore alternative](./alternatives/aws-amplify-datastore-alternative.md) page.
+- **MongoDB Atlas** had an offline-first client with Realm and Atlas Device Sync. That product is gone, see the [MongoDB Realm alternative](https://rxdb.info/articles/alternatives/mongodb-realm-alternative.html.md) page.
+- **Amazon DynamoDB** bills like Firestore: "You are billed per read or write request consumed" ([pricing](https://aws.amazon.com/dynamodb/pricing/)). The offline layer of AWS was Amplify DataStore, which exists only in Amplify Gen 1. The Amplify docs state that "Amplify Gen 1 has entered maintenance mode and will reach end of life on May 1, 2027" ([docs](https://docs.amplify.aws/react/build-a-backend/data/)). See the [AWS Amplify DataStore alternative](https://rxdb.info/articles/alternatives/aws-amplify-datastore-alternative.html.md) page.
 - **Convex** states that its license "is a fair source license" and that the code becomes Apache 2.0 after two years ([self-hosting docs](https://docs.convex.dev/self-hosting)).
-- **Firebase Realtime Database** is the older database of Firebase. See the [Firebase Realtime Database alternative](./firebase-realtime-database-alternative.md) page.
+- **Firebase Realtime Database** is the older database of Firebase. See the [Firebase Realtime Database alternative](https://rxdb.info/articles/firebase-realtime-database-alternative.html.md) page.
 
-So a move from Firestore to one of these backends changes the billing, the data model, or the hosting. It does not give the app an offline mode. That part is solved on the client, and this is where RxDB fits: it runs on top of the backend that you pick, with replication plugins for [Supabase](../replication-supabase.md), [Appwrite](../replication-appwrite.md), [MongoDB](../replication-mongodb.md), and [Firestore](../replication-firestore.md), and with the [HTTP replication](../replication-http.md) for every other backend.
+So a move from Firestore to one of these backends changes the billing, the data model, or the hosting. It does not give the app an offline mode. That part is solved on the client, and this is where RxDB fits: it runs on top of the backend that you pick, with replication plugins for [Supabase](https://rxdb.info/replication-supabase.html.md), [Appwrite](https://rxdb.info/replication-appwrite.html.md), [MongoDB](https://rxdb.info/replication-mongodb.html.md), and [Firestore](https://rxdb.info/replication-firestore.html.md), and with the [HTTP replication](https://rxdb.info/replication-http.html.md) for every other backend.
 
 ## Where Firestore Falls Short
 
@@ -83,19 +83,19 @@ The Firestore SDK only talks to Firestore. Queries, listeners, security rules, a
 
 ## What RxDB Does Differently
 
-RxDB turns the architecture around. The database on the device is the **source of truth** for your app. All reads and writes go to the [local database](./local-database.md), and a [Sync Engine](../replication.md) replicates the changes with the backend in the background.
+RxDB turns the architecture around. The database on the device is the **source of truth** for your app. All reads and writes go to the [local database](https://rxdb.info/articles/local-database.html.md), and a [Sync Engine](https://rxdb.info/replication.html.md) replicates the changes with the backend in the background.
 
 ### 1. Reads Are Local and Not Billed
 
-A query in RxDB runs against the local storage. It does not create a network request, so there is nothing to bill. The replication only transfers documents that have changed since the last [checkpoint](../replication.md). In the example from above, a user who opens the list of `500` documents every day causes `500` document reads once, and afterward only the changed documents are read from the server.
+A query in RxDB runs against the local storage. It does not create a network request, so there is nothing to bill. The replication only transfers documents that have changed since the last [checkpoint](https://rxdb.info/replication.html.md). In the example from above, a user who opens the list of `500` documents every day causes `500` document reads once, and afterward only the changed documents are read from the server.
 
 ### 2. Offline-First Instead of an Offline Cache
 
-The whole dataset of the user is stored on the device, with the indexes that you define in the [schema](../rx-schema.md). Queries use these indexes and return complete results without a connection. There is no cache threshold that removes documents. The app can also start [offline](../offline-first.md) and write data before it has ever reached the server.
+The whole dataset of the user is stored on the device, with the indexes that you define in the [schema](https://rxdb.info/rx-schema.html.md). Queries use these indexes and return complete results without a connection. There is no cache threshold that removes documents. The app can also start [offline](https://rxdb.info/offline-first.html.md) and write data before it has ever reached the server.
 
 ### 3. Custom Conflict Handling
 
-By default, RxDB keeps the server state on a conflict. You can replace that with your own [conflict handler](../transactions-conflicts-revisions.md) per collection. The handler gets both document states and returns the merged document.
+By default, RxDB keeps the server state on a conflict. You can replace that with your own [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md) per collection. The handler gets both document states and returns the merged document.
 
 ```ts
 import type { RxConflictHandler } from 'rxdb';
@@ -124,11 +124,11 @@ export const todoConflictHandler: RxConflictHandler<TodoDocType> = {
 
 ### 4. Any Backend
 
-The replication protocol is not bound to a vendor. There are plugins for [Firestore](../replication-firestore.md), [Supabase](../replication-supabase.md), [MongoDB](../replication-mongodb.md), [Appwrite](../replication-appwrite.md), [CouchDB](../replication-couchdb.md), and [GraphQL](../replication-graphql.md). For your own server you implement two [HTTP endpoints](../replication-http.md). When you switch the backend, you replace the replication plugin. The schemas, queries, and UI code of your app stay the same.
+The replication protocol is not bound to a vendor. There are plugins for [Firestore](https://rxdb.info/replication-firestore.html.md), [Supabase](https://rxdb.info/replication-supabase.html.md), [MongoDB](https://rxdb.info/replication-mongodb.html.md), [Appwrite](https://rxdb.info/replication-appwrite.html.md), [CouchDB](https://rxdb.info/replication-couchdb.html.md), and [GraphQL](https://rxdb.info/replication-graphql.html.md). For your own server you implement two [HTTP endpoints](https://rxdb.info/replication-http.html.md). When you switch the backend, you replace the replication plugin. The schemas, queries, and UI code of your app stay the same.
 
 ### 5. Queries Without Server Limits
 
-RxDB runs [Mango queries](../rx-query.md) on the device, so the query limits of a server do not apply. Each query can be [observed](../rx-query.md#observe), which re-renders your UI when the result changes. Local [full-text search](../fulltext-search.md) and [vector search](./javascript-vector-database.md) also work offline.
+RxDB runs [Mango queries](https://rxdb.info/rx-query.html.md) on the device, so the query limits of a server do not apply. Each query can be [observed](https://rxdb.info/rx-query.html.md#observe), which re-renders your UI when the result changes. Local [full-text search](https://rxdb.info/fulltext-search.html.md) and [vector search](https://rxdb.info/articles/javascript-vector-database.html.md) also work offline.
 
 ### 6. Open Source
 
@@ -136,7 +136,7 @@ The RxDB core is licensed under Apache 2.0 and developed in the open. As of Dece
 
 ## Code Sample: Keep Firestore and Move the Reads to the Client
 
-You do not have to leave Firestore on day one. The [Firestore replication plugin](../replication-firestore.md) keeps Firestore as your backend while your app reads from and writes to RxDB.
+You do not have to leave Firestore on day one. The [Firestore replication plugin](https://rxdb.info/replication-firestore.html.md) keeps Firestore as your backend while your app reads from and writes to RxDB.
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -192,7 +192,7 @@ db.todos.find({
 });
 ```
 
-Notice that existing Firestore documents need a `serverTimestamp` field before they can be replicated. The [plugin documentation](../replication-firestore.md#using-the-replication-with-an-already-existing-firestore-database-state) shows how to add it.
+Notice that existing Firestore documents need a `serverTimestamp` field before they can be replicated. The [plugin documentation](https://rxdb.info/replication-firestore.html.md#using-the-replication-with-an-already-existing-firestore-database-state) shows how to add it.
 
 ## Code Sample: Sync with Your Own Backend
 
@@ -229,14 +229,14 @@ const replicationState = replicateRxCollection({
 });
 ```
 
-The [HTTP replication guide](../replication-http.md) contains the matching server code.
+The [HTTP replication guide](https://rxdb.info/replication-http.html.md) contains the matching server code.
 
 ## When Firestore Still Makes Sense
 
 RxDB is not the better choice for every app.
 
 - **You have no backend team and your app is mostly online**: Firestore with security rules gives you a working backend without a server. RxDB does not replace your server, it needs one to sync with.
-- **Your dataset does not fit on the device**: A local-first database stores the data of the user on the device. When each user works on gigabytes of shared data, a cloud-first database or a [partial sync](../partial-sync.md) is the better fit.
+- **Your dataset does not fit on the device**: A local-first database stores the data of the user on the device. When each user works on gigabytes of shared data, a cloud-first database or a [partial sync](https://rxdb.info/partial-sync.html.md) is the better fit.
 - **Your read volume is small**: When you stay inside the free quota, the read billing is not a problem that you have to solve.
 - **You need server-side text search or joins**: The Firestore Enterprise edition has both, as long as you do not need them offline.
 
@@ -244,17 +244,17 @@ Also keep in mind that RxDB is a JavaScript database. For native Swift or Kotlin
 
 ## FAQ
 
-It depends on which part of Firestore you want to replace. When you want a different hosted backend, Supabase, MongoDB Atlas, and Appwrite are common choices. When you want offline-first storage on the client, local queries that are not billed, and the freedom to pick any backend, **[RxDB](https://rxdb.info/)** is the alternative to the Firestore client SDK. Both can be combined, because RxDB has replication plugins for [Supabase](../replication-supabase.md), [MongoDB](../replication-mongodb.md), and [Appwrite](../replication-appwrite.md).
+It depends on which part of Firestore you want to replace. When you want a different hosted backend, Supabase, MongoDB Atlas, and Appwrite are common choices. When you want offline-first storage on the client, local queries that are not billed, and the freedom to pick any backend, **[RxDB](https://rxdb.info/)** is the alternative to the Firestore client SDK. Both can be combined, because RxDB has replication plugins for [Supabase](https://rxdb.info/replication-supabase.html.md), [MongoDB](https://rxdb.info/replication-mongodb.html.md), and [Appwrite](https://rxdb.info/replication-appwrite.html.md).
 
-Yes, but only as a cache. Offline persistence is enabled by default on Android and Apple platforms and "disabled by default" on the web. The default cache size is `40 MB` on the web and `100 MB` on mobile, and offline queries scan all cached documents of a collection by default ([offline data docs](https://firebase.google.com/docs/firestore/manage-data/enable-offline)). For apps that have to work offline for days, an [offline-first](../offline-first.md) database is the safer choice.
+Yes, but only as a cache. Offline persistence is enabled by default on Android and Apple platforms and "disabled by default" on the web. The default cache size is `40 MB` on the web and `100 MB` on mobile, and offline queries scan all cached documents of a collection by default ([offline data docs](https://firebase.google.com/docs/firestore/manage-data/enable-offline)). For apps that have to work offline for days, an [offline-first](https://rxdb.info/offline-first.html.md) database is the safer choice.
 
-Yes. The [Firestore replication plugin](../replication-firestore.md) runs a two-way realtime sync between RxDB on the client and Firestore on the server. Your app reads and writes locally, and Firestore stays your backend. This is also the easiest first step of a migration.
+Yes. The [Firestore replication plugin](https://rxdb.info/replication-firestore.html.md) runs a two-way realtime sync between RxDB on the client and Firestore on the server. Your app reads and writes locally, and Firestore stays your backend. This is also the easiest first step of a migration.
 
 Firestore bills each document that a query or listener reads. With RxDB the queries run against the local database, which is not billed. The replication reads each document from Firestore once and afterward only when it has changed. The effect is largest in read-heavy apps where the same documents are shown many times.
 
-Firestore uses last write wins: "For multiple changes to the same document, it's last write wins" ([offline data docs](https://firebase.google.com/docs/firestore/manage-data/enable-offline)). RxDB lets you define a [conflict handler](../transactions-conflicts-revisions.md) per collection that merges both document states.
+Firestore uses last write wins: "For multiple changes to the same document, it's last write wins" ([offline data docs](https://firebase.google.com/docs/firestore/manage-data/enable-offline)). RxDB lets you define a [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md) per collection that merges both document states.
 
-Yes. The RxDB core, the replication plugins, and several storages are open source under the Apache 2.0 license. Some storages with higher performance, like the [IndexedDB](../rx-storage-indexeddb.md) and [SQLite](../rx-storage-sqlite.md) storage, are part of the paid [Premium Plugins](/premium/).
+Yes. The RxDB core, the replication plugins, and several storages are open source under the Apache 2.0 license. Some storages with higher performance, like the [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) and [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) storage, are part of the paid [Premium Plugins](/premium/).
 
 ## Comparison Table
 
@@ -268,7 +268,7 @@ Yes. The RxDB core, the replication plugins, and several storages are open sourc
 | **Start the app offline** | ⚠️ Only with previously cached data | ✅ |
 | **Conflict handling** | Last write wins | Custom conflict handler |
 | **Query limits** | 30 disjunctions, one `not-in` or `!=` per query | No server limits, Mango queries run locally |
-| **Text search** | ❌ Enterprise edition only, not offline | ✅ Local [full-text search](../fulltext-search.md) (Premium) |
+| **Text search** | ❌ Enterprise edition only, not offline | ✅ Local [full-text search](https://rxdb.info/fulltext-search.html.md) (Premium) |
 | **Realtime updates** | ✅ Snapshot listeners | ✅ Observable queries |
 | **Hosted backend included** | ✅ | ❌ You bring your own |
 | **License** | Proprietary service | Apache 2.0 core |
@@ -278,9 +278,9 @@ Yes. The RxDB core, the replication plugins, and several storages are open sourc
 Now that you know where the two differ, the fastest way to decide is to run RxDB next to your existing Firestore project with the replication plugin and compare the read counts in the Firebase console.
 
 More resources:
-- [RxDB Quickstart](../quickstart.md)
-- [Firestore Replication Plugin](../replication-firestore.md)
-- [RxDB Sync Engine](../replication.md)
-- [Custom Conflict Resolution](../transactions-conflicts-revisions.md)
-- [Firebase Realtime Database Alternative](./firebase-realtime-database-alternative.md)
+- [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
+- [Firestore Replication Plugin](https://rxdb.info/replication-firestore.html.md)
+- [RxDB Sync Engine](https://rxdb.info/replication.html.md)
+- [Custom Conflict Resolution](https://rxdb.info/transactions-conflicts-revisions.html.md)
+- [Firebase Realtime Database Alternative](https://rxdb.info/articles/firebase-realtime-database-alternative.html.md)
 - [RxDB GitHub Repository](/code/) (leave a star ⭐)

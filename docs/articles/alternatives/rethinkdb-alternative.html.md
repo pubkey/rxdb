@@ -137,7 +137,7 @@ db.todos.find({
 });
 ```
 
-The IndexedDB RxStorage is part of [RxDB Premium ](/premium/). The free [Dexie.js RxStorage](../../rx-storage-dexie.md) also stores data in IndexedDB. Swap in `getRxStorageDexie()` from `rxdb/plugins/storage-dexie` and the rest of the code stays the same.
+The IndexedDB RxStorage is part of [RxDB Premium ](/premium/). The free [Dexie.js RxStorage](https://rxdb.info/rx-storage-dexie.html.md) also stores data in IndexedDB. Swap in `getRxStorageDexie()` from `rxdb/plugins/storage-dexie` and the rest of the code stays the same.
 
 This works entirely offline. The query runs against IndexedDB (or any other configured storage), not against a remote server. There is no connection to establish and no disconnection to handle.
 
@@ -147,7 +147,7 @@ RxDB uses the [event-reduce](https://github.com/pubkey/event-reduce) algorithm t
 
 When a user opens an RxDB application without network access, every feature works normally. Writes go to local storage. Queries return from local storage. The UI renders without any loading spinner or error state.
 
-When network connectivity becomes available, RxDB's replication plugins synchronize local changes with the remote backend in the background. When the user goes offline again, the local database continues working. This is the [offline-first architecture](../../offline-first.md) pattern.
+When network connectivity becomes available, RxDB's replication plugins synchronize local changes with the remote backend in the background. When the user goes offline again, the local database continues working. This is the [offline-first architecture](https://rxdb.info/offline-first.html.md) pattern.
 
 RethinkDB's architecture cannot deliver this. Data lives on the server, so offline means no data. There is no path to genuine offline-first operation without adding a separate local storage layer and writing the reconciliation logic yourself, at which point RethinkDB is just a backend, not a realtime client database.
 
@@ -157,12 +157,12 @@ RxDB has a pluggable storage layer. The same application code works with differe
 
 | Environment | Storage Option |
 |---|---|
-| Browser (standard) | [IndexedDB](../../rx-storage-indexeddb.md)  |
-| Browser (high-throughput) | [OPFS (Origin Private File System)](../../rx-storage-opfs.md)  |
-| React Native / Expo | [SQLite via expo-sqlite or op-sqlite](../../rx-storage-sqlite.md)  |
-| Node.js / Electron | [SQLite (better-sqlite3)](../../rx-storage-sqlite.md)  |
-| Multi-tab browsers | [SharedWorker](../../rx-storage-shared-worker.md)  |
-| Testing / CI | [Memory](../../rx-storage-memory.md) |
+| Browser (standard) | [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md)  |
+| Browser (high-throughput) | [OPFS (Origin Private File System)](https://rxdb.info/rx-storage-opfs.html.md)  |
+| React Native / Expo | [SQLite via expo-sqlite or op-sqlite](https://rxdb.info/rx-storage-sqlite.html.md)  |
+| Node.js / Electron | [SQLite (better-sqlite3)](https://rxdb.info/rx-storage-sqlite.html.md)  |
+| Multi-tab browsers | [SharedWorker](https://rxdb.info/rx-storage-shared-worker.html.md)  |
+| Testing / CI | [Memory](https://rxdb.info/rx-storage-memory.html.md) |
 
 The storages marked with  are part of [RxDB Premium](/premium/).
 
@@ -181,7 +181,7 @@ const db = await createRxDatabase({
 
 RethinkDB is both the storage layer and the realtime transport. RxDB separates these concerns. RxDB stores data locally, and replication to a backend is a separate, configurable plugin.
 
-The [HTTP replication plugin](../../replication-http.md) works with any REST or HTTP endpoint. The [GraphQL replication plugin](../../replication-graphql.md) connects to GraphQL APIs including AWS AppSync. The [WebSocket replication plugin](../../replication-websocket.md) provides low-latency push from a server. The [CouchDB replication plugin](../../replication-couchdb.md) uses CouchDB's multi-master protocol. You can also implement a [custom replication handler](../../replication.md) for any proprietary API.
+The [HTTP replication plugin](https://rxdb.info/replication-http.html.md) works with any REST or HTTP endpoint. The [GraphQL replication plugin](https://rxdb.info/replication-graphql.html.md) connects to GraphQL APIs including AWS AppSync. The [WebSocket replication plugin](https://rxdb.info/replication-websocket.html.md) provides low-latency push from a server. The [CouchDB replication plugin](https://rxdb.info/replication-couchdb.html.md) uses CouchDB's multi-master protocol. You can also implement a [custom replication handler](https://rxdb.info/replication.html.md) for any proprietary API.
 
 ```typescript
 import { replicateRxCollection } from 'rxdb/plugins/replication';
@@ -227,7 +227,7 @@ The replication state is fully observable. You know exactly when replication is 
 
 RethinkDB is a server process; it does not have a concept of browser tabs. On the client side, running multiple browser tabs with independent in-memory state is a common source of consistency problems.
 
-RxDB solves this with the [SharedWorker storage](../../rx-storage-shared-worker.md) . All tabs share a single database instance running in a SharedWorker, so a write from any tab is immediately reflected in reactive queries in all other tabs:
+RxDB solves this with the [SharedWorker storage](https://rxdb.info/rx-storage-shared-worker.html.md) . All tabs share a single database instance running in a SharedWorker, so a write from any tab is immediately reflected in reactive queries in all other tabs:
 
 ```typescript
 import { getRxStorageSharedWorker } from 'rxdb-premium/plugins/storage-worker';
@@ -241,7 +241,7 @@ const db = await createRxDatabase({
 });
 ```
 
-For tab coordination in scenarios that require exactly one tab to do background work (like running replication), RxDB includes a [leader election plugin](../../leader-election.md). One tab is elected leader and performs background tasks, while others wait. If the leader tab closes, another takes over automatically.
+For tab coordination in scenarios that require exactly one tab to do background work (like running replication), RxDB includes a [leader election plugin](https://rxdb.info/leader-election.html.md). One tab is elected leader and performs background tasks, while others wait. If the leader tab closes, another takes over automatically.
 
 ```typescript
 import { RxDBLeaderElectionPlugin } from 'rxdb/plugins/leader-election';
@@ -256,7 +256,7 @@ startReplication(db);
 
 ### Observable Change Events
 
-RxDB exposes a [changestream](../../rx-database.md) on both the database and collection level. You can subscribe to all document changes, similar to RethinkDB's table changefeeds, but the events come from the local database rather than a server:
+RxDB exposes a [changestream](https://rxdb.info/rx-database.html.md) on both the database and collection level. You can subscribe to all document changes, similar to RethinkDB's table changefeeds, but the events come from the local database rather than a server:
 
 ```typescript
 // Subscribe to all changes in the todos collection
@@ -281,7 +281,7 @@ In a realtime multi-user system, two users can edit the same document concurrent
 
 RxDB operates on a local-first model: users can edit locally while offline, and those edits sync when connectivity returns. If two clients edited the same document while disconnected, both versions must be reconciled when they sync.
 
-RxDB handles this with a configurable [conflict handler](../../transactions-conflicts-revisions.md#custom-conflict-handler):
+RxDB handles this with a configurable [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md#custom-conflict-handler):
 
 ```typescript
 await db.addCollections({
@@ -301,7 +301,7 @@ await db.addCollections({
 });
 ```
 
-For collaborative editing scenarios where merge semantics matter (text that two users edited in different places), RxDB supports [CRDT-based conflict resolution](../../crdt.md). CRDTs merge concurrent edits deterministically without requiring a central authority:
+For collaborative editing scenarios where merge semantics matter (text that two users edited in different places), RxDB supports [CRDT-based conflict resolution](https://rxdb.info/crdt.html.md). CRDTs merge concurrent edits deterministically without requiring a central authority:
 
 ```typescript
 import { getCRDTSchemaPart, RxDBcrdtPlugin } from 'rxdb/plugins/crdt';
@@ -326,7 +326,7 @@ const todoSchema = {
 
 ### Schema Validation and TypeScript Support
 
-RxDB validates every document against a [JSON Schema](../../rx-schema.md) before writing it to storage. Documents that do not match the schema are rejected at the database level, preventing corrupted data from entering the local store.
+RxDB validates every document against a [JSON Schema](https://rxdb.info/rx-schema.html.md) before writing it to storage. Documents that do not match the schema are rejected at the database level, preventing corrupted data from entering the local store.
 
 ```typescript
 try {
@@ -345,7 +345,7 @@ RxDB generates TypeScript types automatically from the schema, giving you IDE au
 
 ### Schema Migration
 
-As an application evolves, data models change. RxDB has a built-in [schema migration system](../../migration-schema.md). When the local database opens with a higher schema version than the stored data, RxDB runs the migration automatically:
+As an application evolves, data models change. RxDB has a built-in [schema migration system](https://rxdb.info/migration-schema.html.md). When the local database opens with a higher schema version than the stored data, RxDB runs the migration automatically:
 
 ```typescript
 await db.addCollections({
@@ -368,7 +368,7 @@ Migrations run locally on each client's data independently. They do not require 
 
 ### Encryption at Rest
 
-RxDB includes a built-in [encryption plugin](../../encryption.md) that encrypts individual document fields before writing them to the local storage. This is useful for applications that store sensitive user data locally:
+RxDB includes a built-in [encryption plugin](https://rxdb.info/encryption.html.md) that encrypts individual document fields before writing them to the local storage. This is useful for applications that store sensitive user data locally:
 
 ```typescript
 import {
@@ -487,13 +487,13 @@ All of this works offline. Connect a replication plugin when you need server syn
 
 ## FAQ
 
-RxDB does not have a native RethinkDB replication plugin. If you run RethinkDB on the server, you can build a custom HTTP or WebSocket API in front of it and use RxDB's [custom replication](../../replication.md) or [WebSocket replication](../../replication-websocket.md) plugin to sync. RxDB's replication protocol only requires that the backend can serve document changes since a given checkpoint and accept pushed documents. Any server-side language with a RethinkDB driver can expose this interface.
+RxDB does not have a native RethinkDB replication plugin. If you run RethinkDB on the server, you can build a custom HTTP or WebSocket API in front of it and use RxDB's [custom replication](https://rxdb.info/replication.html.md) or [WebSocket replication](https://rxdb.info/replication-websocket.html.md) plugin to sync. RxDB's replication protocol only requires that the backend can serve document changes since a given checkpoint and accept pushed documents. Any server-side language with a RethinkDB driver can expose this interface.
 
 RethinkDB changefeeds push individual change events (old value and new value) from the server to the client. The client receives raw events and must maintain its own state from them.
 
 RxDB reactive queries emit the complete, current result set after every relevant change. When a query matches ten documents and one is updated, the subscriber receives all ten current documents. This maps directly to UI rendering: you always have the full state, not a stream of deltas to apply. The [event-reduce](https://github.com/pubkey/event-reduce) algorithm makes this efficient by computing result set updates from change events without re-running the full query against storage.
 
-Yes. RxDB is used in production for collaborative applications. The local database ensures the UI is always responsive. Replication keeps all clients synchronized. For concurrent edits by multiple users on the same document, RxDB supports both custom [conflict handlers](../../replication.md) and [CRDT-based merging](../../crdt.md). The SharedWorker storage mode handles the case of multiple browser tabs in the same session sharing state without duplication.
+Yes. RxDB is used in production for collaborative applications. The local database ensures the UI is always responsive. Replication keeps all clients synchronized. For concurrent edits by multiple users on the same document, RxDB supports both custom [conflict handlers](https://rxdb.info/replication.html.md) and [CRDT-based merging](https://rxdb.info/crdt.html.md). The SharedWorker storage mode handles the case of multiple browser tabs in the same session sharing state without duplication.
 
 RxDB's replication plugins run continuously with automatic retry. When the network is unavailable, the pull and push handlers fail, and RxDB waits for `retryTime` milliseconds before trying again. When the network returns, replication resumes automatically from the last successful checkpoint. No changes are lost: writes made while offline are stored locally and pushed to the server as soon as the connection is re-established.
 

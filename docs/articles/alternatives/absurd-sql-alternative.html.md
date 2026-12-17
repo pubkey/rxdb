@@ -15,20 +15,20 @@ This page compares **absurd-sql** with **RxDB** and shows where each one fits. I
 
 absurd-sql was published by James Long around 2021 with a single, focused idea: SQLite compiled to WebAssembly is fast, but durable persistence in the browser was awkward. The available IndexedDB SQLite VFS implementations made one IndexedDB transaction per query, and IndexedDB transactions are slow. absurd-sql treated IndexedDB as a block device and stored SQLite pages as fixed-size blocks, batching reads and writes. The result was much faster than naive IndexedDB persistence and enabled production apps like [Actual Budget](https://actualbudget.org/) to ship a real SQL database in the browser.
 
-The web platform has moved on since then. The [Origin Private File System (OPFS)](../../rx-storage-opfs.md) is now widely available and gives WASM SQLite direct synchronous file access through `FileSystemSyncAccessHandle`. Most modern SQLite-in-browser stacks (including the official `sqlite-wasm` build from the SQLite team) use OPFS as the default storage backend. The original problem absurd-sql solved is largely addressed by OPFS today, and the absurd-sql repository itself has not seen active development for some time.
+The web platform has moved on since then. The [Origin Private File System (OPFS)](https://rxdb.info/rx-storage-opfs.html.md) is now widely available and gives WASM SQLite direct synchronous file access through `FileSystemSyncAccessHandle`. Most modern SQLite-in-browser stacks (including the official `sqlite-wasm` build from the SQLite team) use OPFS as the default storage backend. The original problem absurd-sql solved is largely addressed by OPFS today, and the absurd-sql repository itself has not seen active development for some time.
 
 ## What is RxDB?
 
-[RxDB](https://rxdb.info/) is a [local-first](../../articles/local-first-future.md), reactive, NoSQL JavaScript database. It runs in the browser, [Node.js](../../nodejs-database.md), [React Native](../../react-native-database.md), [Electron](../../electron-database.md), and other JavaScript runtimes. RxDB separates the **database engine** from the **storage layer** so the same application code works on top of IndexedDB, OPFS, SQLite, in-memory, or custom storages.
+[RxDB](https://rxdb.info/) is a [local-first](https://rxdb.info/articles/local-first-future.html.md), reactive, NoSQL JavaScript database. It runs in the browser, [Node.js](https://rxdb.info/nodejs-database.html.md), [React Native](https://rxdb.info/react-native-database.html.md), [Electron](https://rxdb.info/electron-database.html.md), and other JavaScript runtimes. RxDB separates the **database engine** from the **storage layer** so the same application code works on top of IndexedDB, OPFS, SQLite, in-memory, or custom storages.
 
 The features that distinguish RxDB from a raw SQL VFS shim:
 
 - **Schemas** validated against JSON Schema with versioned migrations.
-- **Reactive queries** that emit new results when underlying data changes (see [reactivity](../../reactivity.md)).
-- **Replication primitives** for syncing with any HTTP, WebSocket, GraphQL, or P2P backend (see [replication](../../replication.md)).
-- **Storage agnostic** with adapters for [IndexedDB](../../rx-storage-indexeddb.md), [OPFS](../../rx-storage-opfs.md), [SQLite](../../rx-storage-sqlite.md), memory, and others.
+- **Reactive queries** that emit new results when underlying data changes (see [reactivity](https://rxdb.info/reactivity.html.md)).
+- **Replication primitives** for syncing with any HTTP, WebSocket, GraphQL, or P2P backend (see [replication](https://rxdb.info/replication.html.md)).
+- **Storage agnostic** with adapters for [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [OPFS](https://rxdb.info/rx-storage-opfs.html.md), [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), memory, and others.
 - **Multi-tab safe** with leader election and cross-tab event propagation.
-- **Offline-first by default** ([offline-first](../../offline-first.md)).
+- **Offline-first by default** ([offline-first](https://rxdb.info/offline-first.html.md)).
 
 ## Limitations of absurd-sql
 
@@ -40,11 +40,11 @@ absurd-sql exposes SQLite. Every collection, index, foreign key, migration, and 
 
 ### 2. No observable queries
 
-SQLite (and absurd-sql by extension) does not push change events. To keep a UI in sync with the database you have to invalidate queries manually after every write, or build your own pub/sub layer. RxDB's [RxQuery](../../rx-query.md) returns an observable that emits new result sets whenever a matching document changes, with the `EventReduce` algorithm minimizing recomputation cost.
+SQLite (and absurd-sql by extension) does not push change events. To keep a UI in sync with the database you have to invalidate queries manually after every write, or build your own pub/sub layer. RxDB's [RxQuery](https://rxdb.info/rx-query.html.md) returns an observable that emits new result sets whenever a matching document changes, with the `EventReduce` algorithm minimizing recomputation cost.
 
 ### 3. No replication
 
-absurd-sql does not ship a sync protocol. If you want offline-first sync with a server, you build it: change tracking tables, conflict resolution, push and pull endpoints, retry logic, and checkpoint storage. RxDB includes a [replication protocol](../../replication.md) with first-party plugins for HTTP, GraphQL, WebRTC, CouchDB, Firestore, and more.
+absurd-sql does not ship a sync protocol. If you want offline-first sync with a server, you build it: change tracking tables, conflict resolution, push and pull endpoints, retry logic, and checkpoint storage. RxDB includes a [replication protocol](https://rxdb.info/replication.html.md) with first-party plugins for HTTP, GraphQL, WebRTC, CouchDB, Firestore, and more.
 
 ### 4. Blocking work on the SQLite WASM thread
 
@@ -70,18 +70,18 @@ The numbers reflect this. As of July 30, 2026, [absurd-sql](https://github.com/j
 
 You pick the storage that matches your runtime and constraints, and you can swap it without changing application code:
 
-- [OPFS storage](../../rx-storage-opfs.md)  for the fastest persistent option in modern browsers.
-- [IndexedDB storage](../../rx-storage-indexeddb.md)  for broad compatibility (and for working around the [slow IndexedDB problem](../../slow-indexeddb.md) using RxDB's optimizations).
-- [SQLite storage](../../rx-storage-sqlite.md)  when you do want SQLite under the hood, in Node.js, Electron, React Native, or in browsers via `sqlite-wasm`.
+- [OPFS storage](https://rxdb.info/rx-storage-opfs.html.md)  for the fastest persistent option in modern browsers.
+- [IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md)  for broad compatibility (and for working around the [slow IndexedDB problem](https://rxdb.info/slow-indexeddb.html.md) using RxDB's optimizations).
+- [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md)  when you do want SQLite under the hood, in Node.js, Electron, React Native, or in browsers via `sqlite-wasm`.
 - Memory storage for tests.
 
 ### Reactive queries and collections
 
-[RxCollection](../../rx-collection.md) and [RxQuery](../../rx-query.md) expose RxJS observables. The UI subscribes once and stays in sync.
+[RxCollection](https://rxdb.info/rx-collection.html.md) and [RxQuery](https://rxdb.info/rx-query.html.md) expose RxJS observables. The UI subscribes once and stays in sync.
 
 ### Replication built in
 
-The [sync engine](../../replication.md) handles checkpoints, conflict resolution, and live updates. Plug it into REST, GraphQL, WebSocket, WebRTC, or any custom transport.
+The [sync engine](https://rxdb.info/replication.html.md) handles checkpoints, conflict resolution, and live updates. Plug it into REST, GraphQL, WebSocket, WebRTC, or any custom transport.
 
 ### Schema validation and migrations
 
@@ -136,7 +136,7 @@ await db.todos.insert({
 });
 ```
 
-The IndexedDB RxStorage is part of [RxDB Premium ](/premium/). The free [Dexie.js RxStorage](../../rx-storage-dexie.md) also stores data in IndexedDB. Swap in `getRxStorageDexie()` from `rxdb/plugins/storage-dexie` and the rest of the code stays the same.
+The IndexedDB RxStorage is part of [RxDB Premium ](/premium/). The free [Dexie.js RxStorage](https://rxdb.info/rx-storage-dexie.html.md) also stores data in IndexedDB. Swap in `getRxStorageDexie()` from `rxdb/plugins/storage-dexie` and the rest of the code stays the same.
 
 No SQL strings, no manual cache invalidation, no hand-rolled change feed.
 
@@ -164,15 +164,15 @@ const db = await createRxDatabase({
 });
 ```
 
-Schemas, queries, replication setup, and reactive subscriptions stay identical. The same pattern applies if you target Node.js with [SQLite storage](../../rx-storage-sqlite.md) or React Native.
+Schemas, queries, replication setup, and reactive subscriptions stay identical. The same pattern applies if you target Node.js with [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) or React Native.
 
 ## FAQ
 
-No. RxDB has its own [storage layer abstraction](../../rx-storage-indexeddb.md) and ships several first-party storage adapters. For browser persistence you can pick the [IndexedDB storage](../../rx-storage-indexeddb.md) or the [OPFS storage](../../rx-storage-opfs.md). If you want SQLite specifically, the [SQLite storage](../../rx-storage-sqlite.md) uses `sqlite-wasm` (or native SQLite on Node.js and React Native) without the absurd-sql block-on-IndexedDB trick.
+No. RxDB has its own [storage layer abstraction](https://rxdb.info/rx-storage-indexeddb.html.md) and ships several first-party storage adapters. For browser persistence you can pick the [IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md) or the [OPFS storage](https://rxdb.info/rx-storage-opfs.html.md). If you want SQLite specifically, the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) uses `sqlite-wasm` (or native SQLite on Node.js and React Native) without the absurd-sql block-on-IndexedDB trick.
 
-For most modern browsers, yes. OPFS gives WASM modules synchronous file access through `FileSystemSyncAccessHandle`, which is what SQLite wants. The official `sqlite-wasm` build from the SQLite team uses OPFS as its primary persistent VFS. RxDB exposes this through the [OPFS storage](../../rx-storage-opfs.md). absurd-sql's IndexedDB-as-block-device approach was a workaround for the absence of OPFS, and that absence is mostly gone.
+For most modern browsers, yes. OPFS gives WASM modules synchronous file access through `FileSystemSyncAccessHandle`, which is what SQLite wants. The official `sqlite-wasm` build from the SQLite team uses OPFS as its primary persistent VFS. RxDB exposes this through the [OPFS storage](https://rxdb.info/rx-storage-opfs.html.md). absurd-sql's IndexedDB-as-block-device approach was a workaround for the absence of OPFS, and that absence is mostly gone.
 
-RxDB's primary query API is a NoSQL Mongo-style selector with sort, skip, and limit, designed for reactive subscriptions. If you specifically need SQL semantics, the [SQLite storage](../../rx-storage-sqlite.md) lets you use SQLite as the underlying engine while still keeping RxDB's schemas, [reactive queries](../../reactivity.md), and replication on top. Most applications find the document API plus indexes covers what they would otherwise write in SQL.
+RxDB's primary query API is a NoSQL Mongo-style selector with sort, skip, and limit, designed for reactive subscriptions. If you specifically need SQL semantics, the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) lets you use SQLite as the underlying engine while still keeping RxDB's schemas, [reactive queries](https://rxdb.info/reactivity.html.md), and replication on top. Most applications find the document API plus indexes covers what they would otherwise write in SQL.
 
 RxDB elects a leader tab using the BroadcastChannel API and serializes writes through a single storage instance, then broadcasts change events to every other tab. Reactive queries in all tabs update automatically when one tab writes a document. absurd-sql does not provide cross-tab coordination, so applications using it have to handle concurrent writers themselves.
 
@@ -212,13 +212,13 @@ const db = await createRxDatabase({
 });
 ```
 
-From there, add [collections](../../rx-collection.md), write [reactive queries](../../rx-query.md), and connect [replication](../../replication.md) when you are ready to sync. If you later decide to swap storages, the rest of your application code does not change.
+From there, add [collections](https://rxdb.info/rx-collection.html.md), write [reactive queries](https://rxdb.info/rx-query.html.md), and connect [replication](https://rxdb.info/replication.html.md) when you are ready to sync. If you later decide to swap storages, the rest of your application code does not change.
 
 More resources:
 
-- [RxDB Storage: OPFS](../../rx-storage-opfs.md)
-- [RxDB Storage: IndexedDB](../../rx-storage-indexeddb.md)
-- [RxDB Storage: SQLite](../../rx-storage-sqlite.md)
-- [Why IndexedDB is slow](../../slow-indexeddb.md)
-- [The local-first future](../../articles/local-first-future.md)
-- [RxDB Replication](../../replication.md)
+- [RxDB Storage: OPFS](https://rxdb.info/rx-storage-opfs.html.md)
+- [RxDB Storage: IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md)
+- [RxDB Storage: SQLite](https://rxdb.info/rx-storage-sqlite.html.md)
+- [Why IndexedDB is slow](https://rxdb.info/slow-indexeddb.html.md)
+- [The local-first future](https://rxdb.info/articles/local-first-future.html.md)
+- [RxDB Replication](https://rxdb.info/replication.html.md)

@@ -8,13 +8,13 @@ import {BackupCopy} from '@site/src/components/animations/backup-copy';
 # 📥 Backup Plugin
 
 With the backup plugin you can write the current database state and ongoing changes into folders on the filesystem.
-The files are written in plain json together with their [attachments](./rx-attachment.md) so that you can read them out with any software or tools, without being bound to RxDB.
+The files are written in plain json together with their [attachments](https://rxdb.info/rx-attachment.html.md) so that you can read them out with any software or tools, without being bound to RxDB.
 
 This is useful to:
   - Consume the database content with other software that cannot replicate with RxDB
   - Write a backup of the database to a remote server by mounting the backup folder on the other server.
 
-The backup plugin works only in [node.js](./nodejs-database.md), not in a browser. It is intended to have a backup strategy when using RxDB on the server side like with the [RxServer](./rx-server.md). To run backups on the client side, you should use one of the [replication](./replication.md) plugins instead, or write the data into a single [JSON dump](./json-import-export.md) that you can store or hand to the user.
+The backup plugin works only in [node.js](https://rxdb.info/nodejs-database.html.md), not in a browser. It is intended to have a backup strategy when using RxDB on the server side like with the [RxServer](https://rxdb.info/rx-server.html.md). To run backups on the client side, you should use one of the [replication](https://rxdb.info/replication.html.md) plugins instead, or write the data into a single [JSON dump](https://rxdb.info/json-import-export.html.md) that you can store or hand to the user.
 
 ## Installation
 

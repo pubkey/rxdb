@@ -8,7 +8,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 The storage migration plugin can be used to migrate all data from one existing RxStorage into another. This is useful when:
 
-- You want to migrate from one [RxStorage](./rx-storage.md) to another one.
+- You want to migrate from one [RxStorage](https://rxdb.info/rx-storage.html.md) to another one.
 - You want to migrate to a new major RxDB version while keeping the previous saved data. This function only works from the previous major version upwards. Do not use it to migrate like rxdb v9 to v14.
 
 The storage migration **drops deleted documents** and filters them out during the migration.
@@ -17,12 +17,12 @@ The storage migration **drops deleted documents** and filters them out during th
 
 When you migrate between storages, you might want to change the schema in the same process. You should never do that because it will lead to problems afterwards and might make your database unusable.
 
-When you also want to change your schema, first run the storage migration and afterwards run a normal [schema migration](./migration-schema.md).
+When you also want to change your schema, first run the storage migration and afterwards run a normal [schema migration](https://rxdb.info/migration-schema.html.md).
 :::
 
 ## Usage
 
-Lets say you want to migrate from [LocalStorage RxStorage](./rx-storage-localstorage.md) to the [IndexedDB RxStorage](./rx-storage-indexeddb.md).
+Lets say you want to migrate from [LocalStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md) to the [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md).
 
 ```ts
 import { migrateStorage } from 'rxdb/plugins/migration-storage';
@@ -66,7 +66,7 @@ This allows you to selectively migrate only certain collections if desired, by c
 
 ## Migrate Encrypted Collections
 
-When a collection has `encrypted` fields, you have to wrap the `oldStorage` with the same [encryption](./encryption.md) plugin that the old database used. The old storage is opened with the `password` of the new database, so the new database must be created with the same password as the old one.
+When a collection has `encrypted` fields, you have to wrap the `oldStorage` with the same [encryption](https://rxdb.info/encryption.html.md) plugin that the old database used. The old storage is opened with the `password` of the new database, so the new database must be created with the same password as the old one.
 
 ```ts
 import {
@@ -153,4 +153,4 @@ disableVersionCheck();
 
 ## FAQ
 
-Storage migration involves physically shifting all existing documents from one underlying RxStorage adapter (e.g., IndexedDB) into an entirely different storage engine (e.g., SQLite), often required during platform upgrades. Unlike PouchDB which lacked robust native migration rails, **[RxDB](./rx-database.md)** enforces distinct boundaries between structural Data Migrations (changing schema formats via the `migrationStrategy` map) and underlying Storage Migrations (`migrateStorage()`). These two distinct mechanisms must *never* be executed simultaneously.
+Storage migration involves physically shifting all existing documents from one underlying RxStorage adapter (e.g., IndexedDB) into an entirely different storage engine (e.g., SQLite), often required during platform upgrades. Unlike PouchDB which lacked robust native migration rails, **[RxDB](https://rxdb.info/rx-database.html.md)** enforces distinct boundaries between structural Data Migrations (changing schema formats via the `migrationStrategy` map) and underlying Storage Migrations (`migrateStorage()`). These two distinct mechanisms must *never* be executed simultaneously.

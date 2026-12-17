@@ -92,7 +92,7 @@ import 'core-js/stable';
 
 ### Polyfill the `global` variable
 
-When you use RxDB with [Angular](./articles/angular-database.md) or other **Webpack** based frameworks, you might get the error `Uncaught ReferenceError: global is not defined`.
+When you use RxDB with [Angular](https://rxdb.info/articles/angular-database.html.md) or other **Webpack** based frameworks, you might get the error `Uncaught ReferenceError: global is not defined`.
 This is because some dependencies of RxDB assume a Node.js-specific `global` variable that is not added to browser runtimes by some bundlers.
 You have to add them manually, like we do [here](https://github.com/pubkey/rxdb/blob/master/examples/angular/src/polyfills.ts).
 
@@ -174,31 +174,31 @@ import type {
 } from 'rxdb';
 ```
 
-How to combine these types is shown in the [TypeScript tutorial](./tutorials/typescript.md).
+How to combine these types is shown in the [TypeScript tutorial](https://rxdb.info/tutorials/typescript.html.md).
 
 #### Storages
 
 | Storage | Import |
 | --- | --- |
-| [Memory](./rx-storage-memory.md) | `import { getRxStorageMemory } from 'rxdb/plugins/storage-memory';` |
-| [LocalStorage](./rx-storage-localstorage.md) | `import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';` |
-| [Dexie.js](./rx-storage-dexie.md) | `import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';` |
-| [SQLite Trial](./rx-storage-sqlite.md) | `import { getRxStorageSQLiteTrial } from 'rxdb/plugins/storage-sqlite';` |
-| [MongoDB](./rx-storage-mongodb.md) | `import { getRxStorageMongoDB } from 'rxdb/plugins/storage-mongodb';` |
-| [DenoKV](./rx-storage-denokv.md) (deprecated) | `import { getRxStorageDenoKV } from 'rxdb/plugins/storage-denokv';` |
-| [FoundationDB](./rx-storage-foundationdb.md) | `import { getRxStorageFoundationDB } from 'rxdb/plugins/storage-foundationdb';` |
-| [Remote](./rx-storage-remote.md) | `import { getRxStorageRemote } from 'rxdb/plugins/storage-remote';` |
-| [Electron IpcRenderer](./electron.md) | `import { getRxStorageIpcRenderer } from 'rxdb/plugins/electron';` |
-| [IndexedDB ](./rx-storage-indexeddb.md) | `import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';` |
-| [OPFS ](./rx-storage-opfs.md) | `import { getRxStorageOPFS, getRxStorageOPFSMainThread } from 'rxdb-premium/plugins/storage-opfs';` |
-| [SQLite ](./rx-storage-sqlite.md) | `import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';` |
-| [Expo Filesystem ](./rx-storage-filesystem-expo.md) | `import { getRxStorageExpoAsync } from 'rxdb-premium/plugins/storage-filesystem-expo';` |
-| [Node.js Filesystem ](./rx-storage-filesystem-node.md) | `import { getRxStorageFilesystemNode } from 'rxdb-premium/plugins/storage-filesystem-node';` |
-| [Worker ](./rx-storage-worker.md) | `import { getRxStorageWorker } from 'rxdb-premium/plugins/storage-worker';` |
-| [SharedWorker ](./rx-storage-shared-worker.md) | `import { getRxStorageSharedWorker } from 'rxdb-premium/plugins/storage-worker';` |
-| [Sharding ](./rx-storage-sharding.md) | `import { getRxStorageSharding } from 'rxdb-premium/plugins/storage-sharding';` |
+| [Memory](https://rxdb.info/rx-storage-memory.html.md) | `import { getRxStorageMemory } from 'rxdb/plugins/storage-memory';` |
+| [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) | `import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';` |
+| [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) | `import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';` |
+| [SQLite Trial](https://rxdb.info/rx-storage-sqlite.html.md) | `import { getRxStorageSQLiteTrial } from 'rxdb/plugins/storage-sqlite';` |
+| [MongoDB](https://rxdb.info/rx-storage-mongodb.html.md) | `import { getRxStorageMongoDB } from 'rxdb/plugins/storage-mongodb';` |
+| [DenoKV](https://rxdb.info/rx-storage-denokv.html.md) (deprecated) | `import { getRxStorageDenoKV } from 'rxdb/plugins/storage-denokv';` |
+| [FoundationDB](https://rxdb.info/rx-storage-foundationdb.html.md) | `import { getRxStorageFoundationDB } from 'rxdb/plugins/storage-foundationdb';` |
+| [Remote](https://rxdb.info/rx-storage-remote.html.md) | `import { getRxStorageRemote } from 'rxdb/plugins/storage-remote';` |
+| [Electron IpcRenderer](https://rxdb.info/electron.html.md) | `import { getRxStorageIpcRenderer } from 'rxdb/plugins/electron';` |
+| [IndexedDB ](https://rxdb.info/rx-storage-indexeddb.html.md) | `import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';` |
+| [OPFS ](https://rxdb.info/rx-storage-opfs.html.md) | `import { getRxStorageOPFS, getRxStorageOPFSMainThread } from 'rxdb-premium/plugins/storage-opfs';` |
+| [SQLite ](https://rxdb.info/rx-storage-sqlite.html.md) | `import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';` |
+| [Expo Filesystem ](https://rxdb.info/rx-storage-filesystem-expo.html.md) | `import { getRxStorageExpoAsync } from 'rxdb-premium/plugins/storage-filesystem-expo';` |
+| [Node.js Filesystem ](https://rxdb.info/rx-storage-filesystem-node.html.md) | `import { getRxStorageFilesystemNode } from 'rxdb-premium/plugins/storage-filesystem-node';` |
+| [Worker ](https://rxdb.info/rx-storage-worker.html.md) | `import { getRxStorageWorker } from 'rxdb-premium/plugins/storage-worker';` |
+| [SharedWorker ](https://rxdb.info/rx-storage-shared-worker.html.md) | `import { getRxStorageSharedWorker } from 'rxdb-premium/plugins/storage-worker';` |
+| [Sharding ](https://rxdb.info/rx-storage-sharding.html.md) | `import { getRxStorageSharding } from 'rxdb-premium/plugins/storage-sharding';` |
 
-For unit tests, use the [Memory RxStorage](./rx-storage-memory.md). It needs no setup and all data is gone when the process ends. When your tests need a fresh database per test, give each database a random name with `randomToken()` from `rxdb`. More testing patterns are on the [testing page](./testing.md).
+For unit tests, use the [Memory RxStorage](https://rxdb.info/rx-storage-memory.html.md). It needs no setup and all data is gone when the process ends. When your tests need a fresh database per test, give each database a random name with `randomToken()` from `rxdb`. More testing patterns are on the [testing page](https://rxdb.info/testing.html.md).
 
 #### Common Plugins
 
@@ -258,7 +258,7 @@ RxDB is able to run in a wide range of JavaScript runtimes like browsers, mobile
 
 ##### LocalStorage
 
-Use this for the simplest browser setup and very small datasets. It has a tiny bundle size and works anywhere [localStorage](./articles/localstorage.md) is available, but is not optimized for large data or heavy writes.
+Use this for the simplest browser setup and very small datasets. It has a tiny bundle size and works anywhere [localStorage](https://rxdb.info/articles/localstorage.html.md) is available, but is not optimized for large data or heavy writes.
 
 ```ts
 import {
@@ -270,7 +270,7 @@ let storage = getRxStorageLocalstorage();
 
 ##### IndexedDB 
 
-The premium [IndexedDB storage](./rx-storage-indexeddb.md) is a high-performance, browser-native storage with a smaller bundle and faster startup compared to Dexie-based IndexedDB. Recommended when you have [ premium](/premium/) access and care about performance and bundle size.
+The premium [IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md) is a high-performance, browser-native storage with a smaller bundle and faster startup compared to Dexie-based IndexedDB. Recommended when you have [ premium](/premium/) access and care about performance and bundle size.
 
 ```ts
 import {
@@ -282,7 +282,7 @@ let storage = getRxStorageIndexedDB();
 
 ##### Dexie.js
 
-[Dexie.js](./rx-storage-dexie.md) is a friendly wrapper around IndexedDB and is a great default for browser apps when you don't use premium. It's reliable, works well for medium-sized datasets, and is free to use.
+[Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) is a friendly wrapper around IndexedDB and is a great default for browser apps when you don't use premium. It's reliable, works well for medium-sized datasets, and is free to use.
 
 ```ts
 import {
@@ -294,7 +294,7 @@ let storage = getRxStorageDexie();
 
 ##### SQLite
 
-[SQLite](./rx-storage-sqlite.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. Use the  premium storage for production; a trial version exists for quick experimentation.
+[SQLite](https://rxdb.info/rx-storage-sqlite.html.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. Use the  premium storage for production; a trial version exists for quick experimentation.
 
 **Premium SQLite (Node.js example)**
 
@@ -330,7 +330,7 @@ sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
 
 ##### Expo Filesystem 
 
-For React Native and Expo applications, the [Expo Filesystem storage](./rx-storage-filesystem-expo.md) offers superior performance compared to SQLite and Async Storage by utilizing OPFS JSI bindings.
+For React Native and Expo applications, the [Expo Filesystem storage](https://rxdb.info/rx-storage-filesystem-expo.html.md) offers superior performance compared to SQLite and Async Storage by utilizing OPFS JSI bindings.
 
 ```ts
 import {
@@ -342,7 +342,7 @@ let storage = getRxStorageExpoAsync();
 
 ##### And more...
 
-There are many more storages such as [MongoDB](./rx-storage-mongodb.md), [Filesystem](./rx-storage-filesystem-node.md), [Memory](./rx-storage-memory.md), [Memory-Mapped](./rx-storage-memory-mapped.md), [FoundationDB](./rx-storage-foundationdb.md) and more. [Browse the full list of storages](/rx-storage.html).
+There are many more storages such as [MongoDB](https://rxdb.info/rx-storage-mongodb.html.md), [Filesystem](https://rxdb.info/rx-storage-filesystem-node.html.md), [Memory](https://rxdb.info/rx-storage-memory.html.md), [Memory-Mapped](https://rxdb.info/rx-storage-memory-mapped.html.md), [FoundationDB](https://rxdb.info/rx-storage-foundationdb.html.md) and more. [Browse the full list of storages](/rx-storage.html).
 
 <details>
     <summary>Which storage should I use?</summary>
@@ -357,18 +357,20 @@ In Capacitor: Use the SQLite RxStorage if you have  premium access, otherwise us
 
 #### Dev-Mode
 
-When you use RxDB in development, you should always enable the [dev-mode plugin](./dev-mode.md), which adds helpful checks and validations, and tells you if you do something wrong.
+When you use RxDB in development, you should always enable the [dev-mode plugin](https://rxdb.info/dev-mode.html.md), which adds helpful checks and validations, and tells you if you do something wrong. The plugin adds about 90 KB to an esbuild bundle and slows down the runtime, so it must not be part of the production build. Load it with a dynamic import behind a check of `process.env.NODE_ENV`, so that bundlers can leave it out of the production bundle:
 
 ```ts
 import { addRxPlugin } from 'rxdb/plugins/core';
-import { RxDBDevModePlugin } from 'rxdb/plugins/dev-mode';
 
-addRxPlugin(RxDBDevModePlugin);
+if (process.env.NODE_ENV !== 'production') {
+    const { RxDBDevModePlugin } = await import('rxdb/plugins/dev-mode');
+    addRxPlugin(RxDBDevModePlugin);
+}
 ```
 
 #### Schema Validation
 
-[Schema validation](./schema-validation.md) is required when using dev-mode and recommended (but optional) in production. Wrap your storage with the AJV schema validator to ensure all documents match your schema before being saved.
+[Schema validation](https://rxdb.info/schema-validation.html.md) is required when using dev-mode and recommended (but optional) in production. Wrap your storage with the AJV schema validator to ensure all documents match your schema before being saved.
 
 ```ts
 import { wrappedValidateAjvStorage } from 'rxdb/plugins/validate-ajv';
@@ -391,8 +393,8 @@ const myDatabase = await createRxDatabase({
 
 #### Add a Collection
 
-An RxDatabase contains [RxCollection](./rx-collection.md)s for storing and querying data. A collection is similar to an SQL table, and individual records are stored in the collection as JSON documents. An [RxDatabase](./rx-database.md) can have as many collections as you need.
-Add a collection with a [schema](./rx-schema.md) to the database:
+An RxDatabase contains [RxCollection](https://rxdb.info/rx-collection.html.md)s for storing and querying data. A collection is similar to an SQL table, and individual records are stored in the collection as JSON documents. An [RxDatabase](https://rxdb.info/rx-database.html.md) can have as many collections as you need.
+Add a collection with a [schema](https://rxdb.info/rx-schema.html.md) to the database:
 
 ```ts
 await myDatabase.addCollections({
@@ -429,7 +431,7 @@ await myDatabase.addCollections({
 
 #### Insert a Document
 
-Now that we have an RxCollection we can store some [documents](./rx-document.md) in it.
+Now that we have an RxCollection we can store some [documents](https://rxdb.info/rx-document.html.md) in it.
 
 ```ts
 const myDocument = await myDatabase.todos.insert({
@@ -442,7 +444,7 @@ const myDocument = await myDatabase.todos.insert({
 
 #### Run a Query
 
-Execute a [query](./rx-query.md) that returns all found documents once:
+Execute a [query](https://rxdb.info/rx-query.html.md) that returns all found documents once:
 
 ```ts
 const foundDocuments = await myDatabase.todos.find({
@@ -475,7 +477,7 @@ await updatedDocument.remove();
 
 #### Observe a Query
 
-Subscribe to data changes so that your UI is always up-to-date with the data stored on disk. RxDB allows you to subscribe to data changes even when the change happens in another part of your application, another browser tab, or during database [replication/synchronization](./replication.md):
+Subscribe to data changes so that your UI is always up-to-date with the data stored on disk. RxDB allows you to subscribe to data changes even when the change happens in another part of your application, another browser tab, or during database [replication/synchronization](https://rxdb.info/replication.html.md):
 
 ```ts
 const observable = myDatabase.todos.find({
@@ -503,7 +505,7 @@ myDocument.done$.subscribe(isDone => {
 
 #### Sync the Client
 
-RxDB has multiple [replication plugins](./replication.md) to replicate database state with a server.
+RxDB has multiple [replication plugins](https://rxdb.info/replication.html.md) to replicate database state with a server.
 
 ##### HTTP
 
@@ -538,7 +540,7 @@ replicateRxCollection({
 
 ##### GraphQL
 
-The `queryBuilder` functions create the GraphQL queries for your endpoint. The [GraphQL replication](./replication-graphql.md) page shows how to write them.
+The `queryBuilder` functions create the GraphQL queries for your endpoint. The [GraphQL replication](https://rxdb.info/replication-graphql.html.md) page shows how to write them.
 
 ```ts
 import { replicateGraphQL } from 'rxdb/plugins/replication-graphql';
@@ -554,7 +556,7 @@ replicateGraphQL({
 
 ##### WebRTC (P2P)
 
-The easiest way to replicate data between your clients' devices is the [WebRTC replication plugin](./replication-webrtc.md) that replicates data between devices without a centralized server. This makes it easy to try out replication without having to host anything:
+The easiest way to replicate data between your clients' devices is the [WebRTC replication plugin](https://rxdb.info/replication-webrtc.html.md) that replicates data between devices without a centralized server. This makes it easy to try out replication without having to host anything:
 
 ```ts
 import {
@@ -591,8 +593,8 @@ Explore all [replication plugins](/replication.html), including advanced conflic
 ### Next steps
 
 You are now ready to dive deeper into RxDB. 
-- Start reading the full documentation [here](./install.md).
-- Build a complete app with its own sync server in the step by step guide [How to Build a Local-First App with Sync](./articles/how-to-build-local-first-app.md).
+- Start reading the full documentation [here](https://rxdb.info/install.html.md).
+- Build a complete app with its own sync server in the step by step guide [How to Build a Local-First App with Sync](https://rxdb.info/articles/how-to-build-local-first-app.html.md).
 - There is a full implementation of the [quickstart guide](https://github.com/pubkey/rxdb-quickstart) so you can clone that repository and play with the code.
 - For frameworks and runtimes like Angular, React Native and others, check out the list of [example implementations](https://github.com/pubkey/rxdb/tree/master/examples).
 - Also please continue reading the documentation, join the community on our [Discord chat](/chat/), and star the [GitHub repo](https://github.com/pubkey/rxdb).
@@ -614,8 +616,8 @@ Using attachments instead of adding the data to the normal document, ensures tha
 
 - You can store string, binary files, images and whatever you want side by side with your documents.
 - Deleted documents automatically lose all their attachments data.
-- Not all [replication](./replication.md) plugins support the replication of attachments.
-- Attachments can be stored [encrypted](./encryption.md).
+- Not all [replication](https://rxdb.info/replication.html.md) plugins support the replication of attachments.
+- Attachments can be stored [encrypted](https://rxdb.info/encryption.html.md).
 
 Internally, attachment data is stored as `Blob` objects. Blob is the canonical internal type because it is immutable, carries MIME type metadata via `Blob.type`, provides synchronous size via `Blob.size`, and is [structured-cloneable](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm) (works with Worker/Electron `postMessage` and IndexedDB). Conversion to `ArrayBuffer` only happens at system boundaries that require it: encryption (Web Crypto), compression (CompressionStream), digest hashing, and WebSocket serialization.
 
@@ -730,7 +732,7 @@ const attachments = myDocument.allAttachments();
 
 ### allAttachments$
 
-Gets an Observable which emits a stream of all attachments from the document. Re-emits each time an attachment gets added, replaced, or removed from the [RxDocument](./rx-document.md). Writes that only change other fields of the document do not emit.
+Gets an Observable which emits a stream of all attachments from the document. Re-emits each time an attachment gets added, replaced, or removed from the [RxDocument](https://rxdb.info/rx-document.html.md). Writes that only change other fields of the document do not emit.
 
 ```javascript
 const all = [];
@@ -849,7 +851,7 @@ This option works with `upsert()`, `bulkUpsert()`, and `incrementalUpsert()`.
 ### Attachment compression {#attachment-compression}
 
 Storing many attachments can be a problem when the disk space of the device is exceeded.
-Therefore it can make sense to compress the attachments before storing them in the [RxStorage](./rx-storage.md).
+Therefore it can make sense to compress the attachments before storing them in the [RxStorage](https://rxdb.info/rx-storage.html.md).
 With the `attachments-compression` plugin you can compress the attachments data on write and decompress it on reads.
 This happens internally and will not change how you use the API. The compression is run with the [Compression Streams API](https://developer.mozilla.org/en-US/docs/Web/API/Compression_Streams_API) which is only supported on [newer browsers](https://caniuse.com/?search=compressionstream).
 
@@ -923,7 +925,7 @@ A collection stores documents of the same type.
 
 ### Add a Collection
 
-Add a collection with a name and a [schema](./rx-schema.md) to the database. The collection is then available as a property of the database, so you can insert and query documents right away.
+Add a collection with a name and a [schema](https://rxdb.info/rx-schema.html.md) to the database. The collection is then available as a property of the database, so you can insert and query documents right away.
 
 ```ts
 await myDatabase.addCollections({
@@ -940,7 +942,7 @@ const allTodos = await myDatabase.todos.find().exec();
 ```
 
 ### Creating a Collection
-To create one or more collections you need an [RxDatabase](./rx-database.md) object which has the `.addCollections()` method. Every collection needs a collection name and a valid [RxJsonSchema](./rx-schema.md). Other attributes are optional.
+To create one or more collections you need an [RxDatabase](https://rxdb.info/rx-database.html.md) object which has the `.addCollections()` method. Every collection needs a collection name and a valid [RxJsonSchema](https://rxdb.info/rx-schema.html.md). Other attributes are optional.
 
 ```js
 const myCollections = await myDatabase.addCollections({
@@ -977,13 +979,13 @@ The name uniquely identifies the collection and should be used to refine the col
 
 #### schema
 
-The schema defines how the documents of the collection are structured. RxDB uses a schema format, similar to [JSON schema](https://json-schema.org/). Read more about the RxDB schema format [here](./rx-schema.md).
+The schema defines how the documents of the collection are structured. RxDB uses a schema format, similar to [JSON schema](https://json-schema.org/). Read more about the RxDB schema format [here](https://rxdb.info/rx-schema.html.md).
 
 #### ORM-functions
-With the parameters `statics`, `methods` and `attachments`, you can define ORM functions that are applied to each of these objects that belong to this collection. See [ORM/DRM](./orm.md).
+With the parameters `statics`, `methods` and `attachments`, you can define ORM functions that are applied to each of these objects that belong to this collection. See [ORM/DRM](https://rxdb.info/orm.html.md).
 
 #### Migration
-With the parameters `migrationStrategies` and `autoMigrate` you can specify how migration between different schema-versions should be done. [See Migration](./migration-schema.md).
+With the parameters `migrationStrategies` and `autoMigrate` you can specify how migration between different schema-versions should be done. [See Migration](https://rxdb.info/migration-schema.html.md).
 
 ### Get a collection from the database
 To get an existing collection from the database, call the collection name directly on the database:
@@ -1026,7 +1028,7 @@ const doc = await myDatabase.todos.insert({
 });
 ```
 
-Instead of plain document data, you can also pass an [RxDocument](./rx-document.md) instance, for example to copy a document into another collection with the same schema. RxDB then inserts the current data of that instance, same as when you pass `myRxDocument.toMutableJSON()`. The revision and the [attachments](./rx-attachment.md) of the given document are not copied. The same works for `insertIfNotExists()`, `bulkInsert()`, `upsert()`, `bulkUpsert()`, and `incrementalUpsert()`.
+Instead of plain document data, you can also pass an [RxDocument](https://rxdb.info/rx-document.html.md) instance, for example to copy a document into another collection with the same schema. RxDB then inserts the current data of that instance, same as when you pass `myRxDocument.toMutableJSON()`. The revision and the [attachments](https://rxdb.info/rx-attachment.html.md) of the given document are not copied. The same works for `insertIfNotExists()`, `bulkInsert()`, `upsert()`, `bulkUpsert()`, and `incrementalUpsert()`.
 
 ```js
 const doc = await myDatabase.todos.findOne('todo4').exec(true);
@@ -1035,9 +1037,9 @@ const copy = await myDatabase.archive.insert(doc);
 
 #### insertIfNotExists()
 
-The insertIfNotExists() method attempts to insert a new document into the collection only if a document with the same primary key does not already exist. This is useful for ensuring uniqueness without having to manually check for existing records before inserting or handling [conflicts](./transactions-conflicts-revisions.md).
+The insertIfNotExists() method attempts to insert a new document into the collection only if a document with the same primary key does not already exist. This is useful for ensuring uniqueness without having to manually check for existing records before inserting or handling [conflicts](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
-Returns either the newly added [RxDocument](./rx-document.md) or the previous existing document.
+Returns either the newly added [RxDocument](https://rxdb.info/rx-document.html.md) or the previous existing document.
 
 ```js
 const doc = await myDatabase.todos.insertIfNotExists({
@@ -1096,7 +1098,7 @@ const result = await myDatabase.todos.bulkRemove([
 // }
 ```
 
-Instead of providing the document ids, you can also use the [RxDocument](./rx-document.md) instances. This can have better performance if your code knows them already at the moment of removing them:
+Instead of providing the document ids, you can also use the [RxDocument](https://rxdb.info/rx-document.html.md) instances. This can have better performance if your code knows them already at the moment of removing them:
 ```js
 const result = await myDatabase.todos.bulkRemove([
   myRxDocument1,
@@ -1110,7 +1112,7 @@ Inserts the document if it does not exist within the collection, otherwise it wi
 
 When you pass an [RxDocument instance](#insert) that is no longer the latest state, `upsert()` writes the data of that instance and overwrites the newer state.
 
-When the document already exists, any [inline attachments](./rx-attachment.md#inline-attachments-on-insert-and-upsert) in the upsert data are **merged** with existing attachments by default. Pass `{ deleteExistingAttachments: true }` as the second argument to replace all existing attachments instead.
+When the document already exists, any [inline attachments](https://rxdb.info/rx-attachment.html.md#inline-attachments-on-insert-and-upsert) in the upsert data are **merged** with existing attachments by default. Pass `{ deleteExistingAttachments: true }` as the second argument to replace all existing attachments instead.
 
 ```js
 const doc = await myDatabase.todos.upsert({
@@ -1129,7 +1131,7 @@ const doc2 = await myDatabase.todos.upsert(docData, {
 
 #### bulkUpsert()
 Same as `upsert()` but runs over multiple documents. Improves performance compared to running many `upsert()` calls.
-Returns an `error` and a `success` array. Accepts an optional second argument for [upsert options](./rx-attachment.md#upsert-behavior-with-attachments).
+Returns an `error` and a `success` array. Accepts an optional second argument for [upsert options](https://rxdb.info/rx-attachment.html.md#upsert-behavior-with-attachments).
 
 ```js
 const docs = await myDatabase.todos.bulkUpsert([
@@ -1157,7 +1159,7 @@ const docs = await myDatabase.todos.bulkUpsert([
 ```
 
 #### find()
-To find documents in your collection, use this method. [See RxQuery.find()](./rx-query.md#find). Queries are written in the [Mango query syntax](./rx-query-examples.md) or with the chained methods of the [query builder](./query-builder.md).
+To find documents in your collection, use this method. [See RxQuery.find()](https://rxdb.info/rx-query.html.md#find). Queries are written in the [Mango query syntax](https://rxdb.info/rx-query-examples.html.md) or with the chained methods of the [query builder](https://rxdb.info/query-builder.html.md).
 
 ```js
 // find all todos with a priority greater than 5
@@ -1174,7 +1176,7 @@ const importantTodos = await myDatabase.todos
 #### findOne()
 This does basically what find() does, but it returns only a single document. You can pass a primary value to find a single document more easily.
 
-To find documents in your collection, use this method. [See RxQuery.find()](./rx-query.md#findOne).
+To find documents in your collection, use this method. [See RxQuery.find()](https://rxdb.info/rx-query.html.md#findOne).
 
 ```js
 // get document with id:todo1
@@ -1212,7 +1214,7 @@ The `Map` returned by `findByIds` is not guaranteed to return elements in the sa
 
 #### exportJSON()
 
-Creates a JSON export of every document in the collection. Needs the `json-dump` plugin. [Read more](./json-import-export.md)
+Creates a JSON export of every document in the collection. Needs the `json-dump` plugin. [Read more](https://rxdb.info/json-import-export.html.md)
 
 ```js
 const json = await myDatabase.todos.exportJSON();
@@ -1220,7 +1222,7 @@ const json = await myDatabase.todos.exportJSON();
 
 #### importJSON()
 
-Imports a previously exported JSON dump back into the collection. [Read more](./json-import-export.md)
+Imports a previously exported JSON dump back into the collection. [Read more](https://rxdb.info/json-import-export.html.md)
 
 ```js
 await myDatabase.todos.importJSON(json);
@@ -1237,7 +1239,7 @@ await myDatabase.todos.remove();
 ```
 
 #### close()
-Removes the collection's object instance from the [RxDatabase](./rx-database.md). This is to free up memory and stop all observers and replications. It will not delete the collection's data. When you create the collection again with `database.addCollections()`, the newly added collection will still have all data.
+Removes the collection's object instance from the [RxDatabase](https://rxdb.info/rx-database.html.md). This is to free up memory and stop all observers and replications. It will not delete the collection's data. When you create the collection again with `database.addCollections()`, the newly added collection will still have all data.
 ```js
 await myDatabase.todos.close();
 ```
@@ -1254,13 +1256,13 @@ The following option and functions are only needed for live queries with many wr
 
 #### liveQueryUpdateThrottleTime
 
-Overrides `liveQueryUpdateThrottleTime` set at the database level for this specific collection. See [liveQueryUpdateThrottleTime](./rx-query.md#livequeryupdatethrottletime).
+Overrides `liveQueryUpdateThrottleTime` set at the database level for this specific collection. See [liveQueryUpdateThrottleTime](https://rxdb.info/rx-query.html.md#livequeryupdatethrottletime).
 
 #### incrementalUpsert()
 
-When you run many `.upsert()` operations on the same RxDocument in parallel, they do not throw a [`409 CONFLICT`](./errors.md#CONFLICT) error. When the document already exists, the `.upsert()` writes on top of the current document state.
+When you run many `.upsert()` operations on the same RxDocument in parallel, they do not throw a [`409 CONFLICT`](https://rxdb.info/errors.html.md#CONFLICT) error. When the document already exists, the `.upsert()` writes on top of the current document state.
 `incrementalUpsert()` runs the operations for the same primary key one after another, in the order in which they were called.
-The behavior is similar to [RxDocument.incrementalModify](./rx-document.md#incrementalModify).
+The behavior is similar to [RxDocument.incrementalModify](https://rxdb.info/rx-document.html.md#incrementalModify).
 
 ```js
 const docData = {
@@ -1328,11 +1330,11 @@ import {DataModel} from '@site/src/components/animations/data-model';
 
 ## RxDatabase
 
-An RxDatabase Object contains your [collections](./rx-collection.md) and handles the synchronization of change events.
+An RxDatabase Object contains your [collections](https://rxdb.info/rx-collection.html.md) and handles the synchronization of change events.
 
 ### Create a Database
 
-Call `createRxDatabase()` with a `name` and a [storage](./rx-storage.md). The storage decides where the data is stored, in this example in the browser's localStorage. All other parameters are optional.
+Call `createRxDatabase()` with a `name` and a [storage](https://rxdb.info/rx-storage.html.md). The storage decides where the data is stored, in this example in the browser's localStorage. All other parameters are optional.
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -1344,7 +1346,7 @@ const myDatabase = await createRxDatabase({
 });
 ```
 
-Next, add [collections](./rx-collection.md) to the database to store documents.
+Next, add [collections](https://rxdb.info/rx-collection.html.md) to the database to store documents.
 
 ### Creation
 
@@ -1372,7 +1374,7 @@ The database name is a string which uniquely identifies the database. When two R
 Depending on the storage or adapter this can also be used to define the filesystem folder of your data.
 
 :::note Prefix the name on staging deployments
-When you deploy your app to a staging area, prefix the database name with the staging id. Browser storages like IndexedDB, OPFS, and localStorage are scoped to the origin and not to the URL path. Let's say your app lives on `example.com` and you have a feature preview at `example.com/commit-42/`. Both deployments run on the same origin, so with the same database name the preview reads and writes the stored data of the production app. This can corrupt data when the preview uses a different [schema version](./migration-schema.md) or stores test documents. To fix this, use `commit-42-mydatabasename` as name for the preview.
+When you deploy your app to a staging area, prefix the database name with the staging id. Browser storages like IndexedDB, OPFS, and localStorage are scoped to the origin and not to the URL path. Let's say your app lives on `example.com` and you have a feature preview at `example.com/commit-42/`. Both deployments run on the same origin, so with the same database name the preview reads and writes the stored data of the production app. This can corrupt data when the preview uses a different [schema version](https://rxdb.info/migration-schema.html.md) or stores test documents. To fix this, use `commit-42-mydatabasename` as name for the preview.
 
 ```ts
 // your own deploy config, for example 'commit-42' on a feature preview
@@ -1388,12 +1390,12 @@ const myDatabase = await createRxDatabase({
 
 #### storage
 
-RxDB works on top of an implementation of the [RxStorage](./rx-storage.md) interface. This interface is an abstraction that allows you to use different underlying databases that actually handle the documents. Depending on your use case you might use a different `storage` with different tradeoffs in performance, bundle size or supported runtimes.
+RxDB works on top of an implementation of the [RxStorage](https://rxdb.info/rx-storage.html.md) interface. This interface is an abstraction that allows you to use different underlying databases that actually handle the documents. Depending on your use case you might use a different `storage` with different tradeoffs in performance, bundle size or supported runtimes.
 
 There are many `RxStorage` implementations that can be used depending on the JavaScript environment and performance requirements.
-For example you can use the [LocalStorage RxStorage](./rx-storage-localstorage.md) in the browser or use the [MongoDB RxStorage](./rx-storage-mongodb.md) in Node.js.
+For example you can use the [LocalStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md) in the browser or use the [MongoDB RxStorage](https://rxdb.info/rx-storage-mongodb.html.md) in Node.js.
 
-- [List of RxStorage implementations](./rx-storage.md)
+- [List of RxStorage implementations](https://rxdb.info/rx-storage.html.md)
 
 ```javascript
 
@@ -1421,12 +1423,12 @@ const dbMongo = await createRxDatabase({
 `(optional)`
 If you want to use encrypted fields in the collections of a database, you have to set a password for it. The format of the password depends on which encryption plugin is used. With the `encryption-crypto-js` plugin, the password must be a string with at least 8 characters.
 
-[Read more about encryption here](./encryption.md).
+[Read more about encryption here](https://rxdb.info/encryption.html.md).
 
 #### multiInstance
 `(optional=true)`
 When you create more than one instance of the same database in a single javascript-runtime, you should set `multiInstance` to ```true```. This will enable the event sharing between the two instances. For example when the user has opened multiple browser windows, events will be shared between them so that both windows react to the same changes.
-`multiInstance` should be set to `false` when you have single instances like a single Node.js process, a React Native app, a Cordova app or a single-window [Electron](./electron-database.md) app which can decrease the startup time because no instance coordination has to be done.
+`multiInstance` should be set to `false` when you have single instances like a single Node.js process, a React Native app, a Cordova app or a single-window [Electron](https://rxdb.info/electron-database.html.md) app which can decrease the startup time because no instance coordination has to be done.
 
 :::warning
 Only set `multiInstance: false` when the same database is never open more than once at the same time. When you open it in multiple browser tabs, workers, or processes with `multiInstance: false`, the instances do not know about the writes of each other. Then observed queries can show outdated results, events can be missing, and writes can run into conflicts. This is a wrong configuration and not a bug of RxDB.
@@ -1435,8 +1437,8 @@ Only set `multiInstance: false` when the same database is never open more than o
 #### eventReduce
 `(optional=true)`
 
-Optimizes observed and recurring queries with the [EventReduce algorithm](./event-reduce.md). `true` uses the default options. Set `eventReduce: false` to disable it,
-or pass an object to configure it, like the size of the result window buffer. See [EventReduce](./event-reduce.md) for all options.
+Optimizes observed and recurring queries with the [EventReduce algorithm](https://rxdb.info/event-reduce.html.md). `true` uses the default options. Set `eventReduce: false` to disable it,
+or pass an object to configure it, like the size of the result window buffer. See [EventReduce](https://rxdb.info/event-reduce.html.md) for all options.
 
 ### Methods
 
@@ -1449,9 +1451,9 @@ myDatabase.$.subscribe(changeEvent => console.dir(changeEvent));
 
 #### exportJSON()
 
-Creates a JSON export of every piece of data in every collection of this database. Needs the `json-dump` plugin. [Read more](./json-import-export.md)
+Creates a JSON export of every piece of data in every collection of this database. Needs the `json-dump` plugin. [Read more](https://rxdb.info/json-import-export.html.md)
 
-An export can also be opened read-only in the [database viewer](./db-viewer.md), which is useful when you cannot reach the device that runs the database.
+An export can also be opened read-only in the [database viewer](https://rxdb.info/db-viewer.html.md), which is useful when you cannot reach the device that runs the database.
 
 ```javascript
 const json = await myDatabase.exportJSON();
@@ -1459,7 +1461,7 @@ const json = await myDatabase.exportJSON();
 
 #### importJSON()
 
-Imports a previously exported JSON dump back into the database. The collections have to be created before. [Read more](./json-import-export.md)
+Imports a previously exported JSON dump back into the database. The collections have to be created before. [Read more](https://rxdb.info/json-import-export.html.md)
 
 ```javascript
 await emptyDatabase.importJSON(json);
@@ -1467,10 +1469,10 @@ await emptyDatabase.importJSON(json);
 
 #### backup()
 
-Writes the current (or ongoing) database state to the filesystem. [Read more](./backup.md)
+Writes the current (or ongoing) database state to the filesystem. [Read more](https://rxdb.info/backup.html.md)
 
 #### waitForLeadership()
-Returns a Promise which resolves when the RxDatabase becomes [elected leader](./leader-election.md).
+Returns a Promise which resolves when the RxDatabase becomes [elected leader](https://rxdb.info/leader-election.html.md).
 
 #### requestIdlePromise()
 Returns a promise which resolves when the database is in idle. This works similar to [requestIdleCallback](https://developer.mozilla.org/de/docs/Web/API/Window/requestIdleCallback) but tracks the idleness of the database instead of the CPU.
@@ -1509,7 +1511,7 @@ await myDatabase.remove();
 ```
 
 You can also clear a database without removing its instance by using `removeRxDatabase()`. This is useful if you want to migrate data or reset the user's state by renaming the database. Then you can remove the previous data with `removeRxDatabase()` without creating a RxDatabase first. Notice that this will only remove the
-stored data on the storage. It will not clear the cache of any [RxDatabase](./rx-database.md) instances.
+stored data on the storage. It will not clear the cache of any [RxDatabase](https://rxdb.info/rx-database.html.md) instances.
 
 ```ts
 removeRxDatabase(
@@ -1520,7 +1522,7 @@ removeRxDatabase(
 ): Promise<string[]> // resolves with the names of the removed collections
 ```
 
-Pass the same [RxStorage](./rx-storage.md) that was used to create the database, not a string.
+Pass the same [RxStorage](https://rxdb.info/rx-storage.html.md) that was used to create the database, not a string.
 
 ```ts
 import { removeRxDatabase } from 'rxdb';
@@ -1531,7 +1533,7 @@ await removeRxDatabase('mydatabasename', getRxStorageLocalstorage());
 
 ##### Removing an encrypted database
 
-When the database uses the [encryption plugin](./encryption.md), the storage is wrapped with `wrappedKeyEncryptionCryptoJsStorage()`. To remove such a database, pass the wrapped storage and the password. Without the password, RxDB cannot open the storage instances of collections that have encrypted fields and `removeRxDatabase()` throws the error [`EN3`](./errors.md#EN3) ("Schema contains encrypted properties but no password is given").
+When the database uses the [encryption plugin](https://rxdb.info/encryption.html.md), the storage is wrapped with `wrappedKeyEncryptionCryptoJsStorage()`. To remove such a database, pass the wrapped storage and the password. Without the password, RxDB cannot open the storage instances of collections that have encrypted fields and `removeRxDatabase()` throws the error [`EN3`](https://rxdb.info/errors.html.md#EN3) ("Schema contains encrypted properties but no password is given").
 
 ```ts
 import { removeRxDatabase } from 'rxdb';
@@ -1566,7 +1568,7 @@ const is = isRxDatabase(myObj);
 
 #### collections$
 
-Emits events whenever an [RxCollection](./rx-collection.md) is added or removed to the instance of the RxDatabase. Notice that this only emits the JavaScript instance of the RxCollection class, it does not emit events across browser tabs.
+Emits events whenever an [RxCollection](https://rxdb.info/rx-collection.html.md) is added or removed to the instance of the RxDatabase. Notice that this only emits the JavaScript instance of the RxCollection class, it does not emit events across browser tabs.
 
 ```javascript
 const sub = myDatabase.collections$.subscribe(event => {
@@ -1592,7 +1594,7 @@ You only need these parameters of `createRxDatabase()` for special setups like u
 `(optional=false)`
 If you create multiple RxDatabase-instances with the same name and same adapter, it's very likely that you have done something wrong.
 To prevent this common mistake, RxDB will throw an error when you do this.
-In some rare cases like unit-tests, you want to do this intentionally by setting `ignoreDuplicate` to `true`. Because setting `ignoreDuplicate: true` in production will decrease the performance by having multiple instances of the same database, `ignoreDuplicate` is only allowed to be set in [dev-mode](./dev-mode.md).
+In some rare cases like unit-tests, you want to do this intentionally by setting `ignoreDuplicate` to `true`. Because setting `ignoreDuplicate: true` in production will decrease the performance by having multiple instances of the same database, `ignoreDuplicate` is only allowed to be set in [dev-mode](https://rxdb.info/dev-mode.html.md).
 
 ```js
 const db1 = await createRxDatabase({
@@ -1611,10 +1613,10 @@ const db2 = await createRxDatabase({
 
 #### resetCollectionOnSchemaChange
 `(optional=false)`
-When you change the schema of a collection without increasing its `version`, `addCollections()` throws the error [`DB6`](./errors.md#DB6) because the stored documents might not match the new schema.
+When you change the schema of a collection without increasing its `version`, `addCollections()` throws the error [`DB6`](https://rxdb.info/errors.html.md#DB6) because the stored documents might not match the new schema.
 During development this gets in the way, for example when you switch between git branches that use different schemas. With `resetCollectionOnSchemaChange: true`, RxDB deletes the whole stored state of that collection instead and creates the collection empty with the new schema. The deleted state includes the documents of all schema versions, the attachments, and the replication and migration states. Other collections are not touched, and each reset logs a `console.warn()` message.
 
-Because this deletes local data, `resetCollectionOnSchemaChange` is only allowed to be set in [dev-mode](./dev-mode.md). Without the dev-mode plugin, `createRxDatabase()` throws the error [`DB16`](./errors.md#DB16). In production, increase the schema `version` and add [migration strategies](./migration-schema.md) instead.
+Because this deletes local data, `resetCollectionOnSchemaChange` is only allowed to be set in [dev-mode](https://rxdb.info/dev-mode.html.md). Without the dev-mode plugin, `createRxDatabase()` throws the error [`DB16`](https://rxdb.info/errors.html.md#DB16). In production, increase the schema `version` and add [migration strategies](https://rxdb.info/migration-schema.html.md) instead.
 
 ```js
 const db = await createRxDatabase({
@@ -1671,13 +1673,13 @@ If you get the error message `TypeError: Cannot read properties of undefined (re
 #### liveQueryUpdateThrottleTime
 `(optional, default: 0 = disabled)`
 
-Groups write-triggered live query updates to limit how often RxDB re-evaluates queries during write bursts. See [liveQueryUpdateThrottleTime](./rx-query.md#livequeryupdatethrottletime) for full documentation.
+Groups write-triggered live query updates to limit how often RxDB re-evaluates queries during write bursts. See [liveQueryUpdateThrottleTime](https://rxdb.info/rx-query.html.md#livequeryupdatethrottletime) for full documentation.
 
 ---
 
 ## RxDocument
 
-An RxDocument is an object which represents the data of a single JSON document stored in a [collection](./rx-collection.md). It can be compared to a single record in a relational database table. You get an `RxDocument` either as return on inserts/updates, or as result-set of [queries](./rx-query.md).
+An RxDocument is an object which represents the data of a single JSON document stored in a [collection](https://rxdb.info/rx-collection.html.md). It can be compared to a single record in a relational database table. You get an `RxDocument` either as return on inserts/updates, or as result-set of [queries](https://rxdb.info/rx-query.html.md).
 
 RxDB works on RxDocuments instead of plain JSON data to have more convenient operations on the documents. Also Documents that are fetched multiple times by different queries or operations are automatically de-duplicated by RxDB in memory.
 
@@ -1711,7 +1713,7 @@ await myDatabase.todos.insert({
 ```
 
 ### find
-To find documents in a collection, you have to call the collection's `.find()` function. [See RxQuery](./rx-query.md).
+To find documents in a collection, you have to call the collection's `.find()` function. [See RxQuery](https://rxdb.info/rx-query.html.md).
 ```js
 const docs = await myDatabase.todos.find().exec(); // <- find all documents
 ```
@@ -1781,7 +1783,7 @@ todo5.meta.source.app$.subscribe(app => console.log(app));
 // > 'mobile'
 ```
 
-With the [dev-mode plugin](./dev-mode.md), `get$()` throws the error [`DOC4`](./errors.md#DOC4) when the path cannot exist in documents of the schema, for example a typo in a declared field like `get$('assignee.nmae')`. Paths inside free-form objects are allowed because the schema does not define their keys. Without dev-mode, this check does not run.
+With the [dev-mode plugin](https://rxdb.info/dev-mode.html.md), `get$()` throws the error [`DOC4`](https://rxdb.info/errors.html.md#DOC4) when the path cannot exist in documents of the schema, for example a typo in a declared field like `get$('assignee.nmae')`. Paths inside free-form objects are allowed because the schema does not define their keys. Without dev-mode, this check does not run.
 
 #### proxy-get
 All properties of an `RxDocument` are assigned as getters so you can also directly access values instead of using the get()-function.
@@ -1853,8 +1855,8 @@ console.log(myDocument.getLatest().name); // 'Learn RxDB queries'
 
 #### Prevent conflicts with the incremental methods {#incrementalModify}
 
-Making a normal change to the non-latest version of an `RxDocument` will lead to a [`409 CONFLICT`](./errors.md#CONFLICT) error because RxDB
-uses [revision checks](./transactions-conflicts-revisions.md) instead of transactions.
+Making a normal change to the non-latest version of an `RxDocument` will lead to a [`409 CONFLICT`](https://rxdb.info/errors.html.md#CONFLICT) error because RxDB
+uses [revision checks](https://rxdb.info/transactions-conflicts-revisions.html.md) instead of transactions.
 
 To make a change to a document, no matter what the current state is, you can use the `incremental` methods:
 
@@ -1905,7 +1907,7 @@ myDocument.$
 
 #### remove()
 This removes the document from the collection. Notice that this will not purge the document from the store but set `_deleted:true` so that it will be no longer returned on queries.
-To fully purge a document, use the [cleanup plugin](./cleanup.md).
+To fully purge a document, use the [cleanup plugin](https://rxdb.info/cleanup.html.md).
 ```js
 myDocument.remove();
 ```
@@ -1956,7 +1958,7 @@ console.dir(json);
 */
 ```
 
-You can also set `withMetaFields: true` to get additional meta fields like the revision, [attachments](./rx-attachment.md) or the deleted flag.
+You can also set `withMetaFields: true` to get additional meta fields like the revision, [attachments](https://rxdb.info/rx-attachment.html.md) or the deleted flag.
 
 ```js
 const json = myDocument.toJSON(true);
@@ -2009,22 +2011,22 @@ console.log(doc.getLatest().priority); // 10
 
 **RxDB de-duplicates document instances.** When the same document is fetched multiple times without any writes in between, RxDB returns the same instance to save memory. Once a write occurs, subsequent fetches return a new instance reflecting the updated state.
 
-**Calling non-incremental write methods on an outdated instance throws a [`CONFLICT`](./errors.md#CONFLICT) error.** If you hold a reference to a document and another operation modifies that document in the meantime, calling `.patch()`, `.update()`, or `.modify()` on the outdated instance will fail with a conflict error. See [Transactions, Conflicts and Revisions](./transactions-conflicts-revisions.md) for details on how RxDB handles conflicts.
+**Calling non-incremental write methods on an outdated instance throws a [`CONFLICT`](https://rxdb.info/errors.html.md#CONFLICT) error.** If you hold a reference to a document and another operation modifies that document in the meantime, calling `.patch()`, `.update()`, or `.modify()` on the outdated instance will fail with a conflict error. See [Transactions, Conflicts and Revisions](https://rxdb.info/transactions-conflicts-revisions.html.md) for details on how RxDB handles conflicts.
 
 To avoid this, either:
 - Use the [incremental methods](#incrementalModify) (`incrementalPatch`, `incrementalModify`, `incrementalUpdate`) which always fetch the latest state before applying changes.
 - Call `getLatest()` to get the current state before writing.
 - Re-query the collection to get a fresh document.
 
-**How long to keep a reference to an `RxDocument`.** Treat an `RxDocument` like plain JSON data - it is a snapshot valid at the time of retrieval. RxDB manages query result caching internally via [event-reduce](./rx-query.md), so you do not need to cache documents yourself. For components that display document data and need live updates, subscribe to the document's `$` observable instead of holding a static reference.
+**How long to keep a reference to an `RxDocument`.** Treat an `RxDocument` like plain JSON data - it is a snapshot valid at the time of retrieval. RxDB manages query result caching internally via [event-reduce](https://rxdb.info/rx-query.html.md), so you do not need to cache documents yourself. For components that display document data and need live updates, subscribe to the document's `$` observable instead of holding a static reference.
 
 ### Advanced Operations
 
-The following operation is mostly needed together with [replication](./replication.md), where a deleted document still has to carry a last change.
+The following operation is mostly needed together with [replication](https://rxdb.info/replication.html.md), where a deleted document still has to carry a last change.
 
 #### Remove and update in a single atomic operation
 
-Sometimes you want to change a document's value and also remove it in the same operation. For example this can be useful when you use [replication](./replication.md) and want to set a `deletedAt` timestamp. Then you might have to ensure that setting this timestamp and deleting the document happens in the same atomic operation.
+Sometimes you want to change a document's value and also remove it in the same operation. For example this can be useful when you use [replication](https://rxdb.info/replication.html.md) and want to set a `deletedAt` timestamp. Then you might have to ensure that setting this timestamp and deleting the document happens in the same atomic operation.
 
 To do this the modifying operations of a document accept setting the `_deleted` field. For example:
 
@@ -2053,7 +2055,7 @@ Every stored document has a `_rev` field that RxDB sets on each write. You never
 The revision string has the format `<height>-<token>`, for example `3-dwtwqbarqc`:
 
 - **height**: a number that starts with `1` on insert and increases by one with every write to that document.
-- **token**: the `token` of the [RxDatabase](./rx-database.md) instance that did the write (`myDatabase.token`). It is not a hash of the document content.
+- **token**: the `token` of the [RxDatabase](https://rxdb.info/rx-database.html.md) instance that did the write (`myDatabase.token`). It is not a hash of the document content.
 
 ```ts
 const doc = await myDatabase.todos.insert({
@@ -2068,9 +2070,9 @@ const doc2 = await doc.incrementalPatch({ priority: 2 });
 console.log(doc2.revision); // '2-dwtwqbarqc'
 ```
 
-RxDB uses the revision for optimistic concurrency control. Every write sends the previous document state together with the new one. The storage compares the `_rev` of the previous state with the `_rev` that is currently stored. When they differ, another write happened in the meantime and the write fails with a [`409 CONFLICT`](./errors.md#CONFLICT) error. This is why non-incremental methods like `patch()` throw on an outdated `RxDocument` instance, while the incremental methods retry with the latest state. Read more in [Transactions, Conflicts and Revisions](./transactions-conflicts-revisions.md).
+RxDB uses the revision for optimistic concurrency control. Every write sends the previous document state together with the new one. The storage compares the `_rev` of the previous state with the `_rev` that is currently stored. When they differ, another write happened in the meantime and the write fails with a [`409 CONFLICT`](https://rxdb.info/errors.html.md#CONFLICT) error. This is why non-incremental methods like `patch()` throw on an outdated `RxDocument` instance, while the incremental methods retry with the latest state. Read more in [Transactions, Conflicts and Revisions](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
-The `_rev` field is local to each client. By default it is stripped before documents are sent by the [replication](./replication.md) and the [conflict handler](./transactions-conflicts-revisions.md#custom-conflict-handler) does not see it. To detect conflicts between clients, the replication compares the assumed master state with the real master state instead. If your backend needs a version field, add your own field like `updatedAt` to the schema.
+The `_rev` field is local to each client. By default it is stripped before documents are sent by the [replication](https://rxdb.info/replication.html.md) and the [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md#custom-conflict-handler) does not see it. To detect conflicts between clients, the replication compares the assumed master state with the real master state instead. If your backend needs a version field, add your own field like `updatedAt` to the schema.
 
 ---
 
@@ -2081,16 +2083,16 @@ The `_rev` field is local to each client. By default it is stripped before docum
 Local documents are a special class of documents which are used to store local metadata.
 They come in handy when you want to store settings or additional data next to your documents.
 
-- Local Documents can exist on a [RxDatabase](./rx-database.md) or [RxCollection](./rx-collection.md).
+- Local Documents can exist on a [RxDatabase](https://rxdb.info/rx-database.html.md) or [RxCollection](https://rxdb.info/rx-collection.html.md).
 - Local Document do not have to match the collections schema.
 - Local Documents do not get replicated.
 - Local Documents will not be found on queries.
-- Local Documents can not have [attachments](./rx-attachment.md).
-- Local Documents will not get handled by the [migration-schema](./migration-schema.md).
+- Local Documents can not have [attachments](https://rxdb.info/rx-attachment.html.md).
+- Local Documents will not get handled by the [migration-schema](https://rxdb.info/migration-schema.html.md).
 - The id of a local document has the `maxLength` of `128` characters.
 
 :::note
-While local documents can be very useful, in many cases the [RxState](./rx-state.md) API is more convenient.
+While local documents can be very useful, in many cases the [RxState](https://rxdb.info/rx-state.html.md) API is more convenient.
 :::
 
 ### Add the local documents plugin
@@ -2184,7 +2186,7 @@ const subscription = myCollection.getLocal$('foobar').subscribe(documentOrNull =
 
 ### RxLocalDocument
 
-A `RxLocalDocument` behaves like a normal [RxDocument](./rx-document.md).
+A `RxLocalDocument` behaves like a normal [RxDocument](https://rxdb.info/rx-document.html.md).
 To change the data, you have to use `incrementalPatch()` or `incrementalModify()`. Both only work on the data of the local document and they return the updated `RxLocalDocument`.
 
 ```javascript
@@ -2258,7 +2260,7 @@ mySourceCollection.$.subscribe(event => {/* ...process...*/});
 ```
 
 While this could work in some cases, it causes many problems that are fixed by using the pipeline plugin instead:
-- In an RxPipeline, only the [Leading Instance](./leader-election.md) runs the operations. For example when you have multiple browser tabs open, only one will run the processing and when that tab is closed, another tab will become elected leader and continue the pipeline processing.
+- In an RxPipeline, only the [Leading Instance](https://rxdb.info/leader-election.html.md) runs the operations. For example when you have multiple browser tabs open, only one will run the processing and when that tab is closed, another tab will become elected leader and continue the pipeline processing.
 - On sudden stops and restarts of the JavaScript process, the processing will continue at the correct checkpoint and not miss out any documents even on unexpected crashes.
 - Queries on the destination collection are halted while the pipeline is processing. This ensures your queries only return fully processed documents and no partial results. So when you run a query to the destination collection directly after a write to the source collection, you can be sure your query results are up to date and the pipeline has already been run at the moment the query resolved:
 
@@ -2283,11 +2285,11 @@ import { RxDBPipelinePlugin } from 'rxdb/plugins/pipeline';
 addRxPlugin(RxDBPipelinePlugin);
 ```
 
-The pipeline plugin adds the [leader election plugin](./leader-election.md) by itself because a pipeline waits for the leadership before it starts. You do not have to add it on your own.
+The pipeline plugin adds the [leader election plugin](https://rxdb.info/leader-election.html.md) by itself because a pipeline waits for the leadership before it starts. You do not have to add it on your own.
 
 ### Creating a RxPipeline
 
-Pipelines are created on top of a source [RxCollection](./rx-collection.md) and have another `RxCollection` as destination. An identifier is used to identify the state of the pipeline so that different pipelines have a different processing checkpoint state. A plain JavaScript function `handler` is used to process the data of the source collection writes.
+Pipelines are created on top of a source [RxCollection](https://rxdb.info/rx-collection.html.md) and have another `RxCollection` as destination. An identifier is used to identify the state of the pipeline so that different pipelines have a different processing checkpoint state. A plain JavaScript function `handler` is used to process the data of the source collection writes.
 
 ```ts
 const pipeline = await mySourceCollection.addPipeline({
@@ -2320,7 +2322,7 @@ The RxPipeline is a handy building block for different features and plugins. You
 
 #### UseCase: Re-Index data that comes from replication
 
-Sometimes you want to [replicate](./replication.md) atomic documents over the wire but locally you want to split these documents for better indexing. For example you replicate email documents that have multiple receivers in a string-array. While string-arrays cannot be indexed, locally you need a way to query for all emails of a given receiver.
+Sometimes you want to [replicate](https://rxdb.info/replication.html.md) atomic documents over the wire but locally you want to split these documents for better indexing. For example you replicate email documents that have multiple receivers in a string-array. While string-arrays cannot be indexed, locally you need a way to query for all emails of a given receiver.
 To handle this case you can set up a RxPipeline that writes the mapping into a separate collection:
 
 ```ts
@@ -2357,7 +2359,7 @@ const mailIds = await emailByReceiverCollection.find({
 
 #### UseCase: Fulltext Search
 
-You can utilize the pipeline plugin to index text data for efficient [fulltext search](./fulltext-search.md).
+You can utilize the pipeline plugin to index text data for efficient [fulltext search](https://rxdb.info/fulltext-search.html.md).
 
 ```ts
 const pipeline = await emailCollection.addPipeline({
@@ -2421,7 +2423,7 @@ You can await the idleness of a pipeline with `await myRxPipeline.awaitIdle()`. 
 
 #### close()
 
-`await myRxPipeline.close()` stops the pipeline so that it is no longer doing stuff. This is automatically called when the RxCollection or [RxDatabase](./rx-database.md) of the pipeline is closed.
+`await myRxPipeline.close()` stops the pipeline so that it is no longer doing stuff. This is automatically called when the RxCollection or [RxDatabase](https://rxdb.info/rx-database.html.md) of the pipeline is closed.
 
 #### remove()
 
@@ -2439,7 +2441,7 @@ Pipeline handlers must never throw. If you run operations inside of the handler 
 
 #### Be careful when doing http requests in the handler
 
-When you run http requests inside of your handler, you no longer have an [offline first](./offline-first.md) application because reads to the destination collection will be blocked until all handlers have finished. When your client is offline, queries on the destination collection are blocked until the requests succeed.
+When you run http requests inside of your handler, you no longer have an [offline first](https://rxdb.info/offline-first.html.md) application because reads to the destination collection will be blocked until all handlers have finished. When your client is offline, queries on the destination collection are blocked until the requests succeed.
 
 #### Pipelines temporarily block external reads
 
@@ -2501,13 +2503,13 @@ import {ReactiveQuery} from '@site/src/components/animations/reactive-query';
 
 
 
-To find documents inside of an [RxCollection](./rx-collection.md), RxDB uses the RxQuery interface that handles all query operations: it serves as the main interface for fetching documents, relies on a MongoDB-like [Mango Query Syntax](./rx-query-examples.md), and provides three types of queries: [find()](#find), [findOne()](#findOne) and [count()](#count). By caching and de-duplicating results, RxQuery ensures efficient in-memory handling, and when queries are observed or re-run, the [EventReduce algorithm](https://github.com/pubkey/event-reduce) speeds up updates for a fast real-time experience and queries that run more than once.
+To find documents inside of an [RxCollection](https://rxdb.info/rx-collection.html.md), RxDB uses the RxQuery interface that handles all query operations: it serves as the main interface for fetching documents, relies on a MongoDB-like [Mango Query Syntax](https://rxdb.info/rx-query-examples.html.md), and provides three types of queries: [find()](#find), [findOne()](#findOne) and [count()](#count). By caching and de-duplicating results, RxQuery ensures efficient in-memory handling, and when queries are observed or re-run, the [EventReduce algorithm](https://github.com/pubkey/event-reduce) speeds up updates for a fast real-time experience and queries that run more than once.
 
 What makes RxDB different from most other databases is that every query is reactive.
 
 ### Run and Observe a Query
 
-Create a query with `find()` and a [Mango selector](./rx-query-examples.md). `exec()` returns the matching documents once. The `$` observable emits the current result and emits again whenever a write changes the result, also when the write happens in another browser tab or comes from [replication](./replication.md).
+Create a query with `find()` and a [Mango selector](https://rxdb.info/rx-query-examples.html.md). `exec()` returns the matching documents once. The `$` observable emits the current result and emits again whenever a write changes the result, also when the write happens in another browser tab or comes from [replication](https://rxdb.info/replication.html.md).
 
 ```ts
 const query = myDatabase.todos.find({
@@ -2577,10 +2579,10 @@ await myDatabase.todos.insert({/* ... */}); // insert one
 querySub.unsubscribe()
 ```
 
-When the [RxCollection](./rx-collection.md) or the [RxDatabase](./rx-database.md) of the query gets closed or removed, the observable completes and emits no more results or errors.
+When the [RxCollection](https://rxdb.info/rx-collection.html.md) or the [RxDatabase](https://rxdb.info/rx-database.html.md) of the query gets closed or removed, the observable completes and emits no more results or errors.
 
 ### findOne() {#findOne}
-A findOne-query has only a single [RxDocument](./rx-document.md) or `null` as result-set.
+A findOne-query has only a single [RxDocument](https://rxdb.info/rx-document.html.md) or `null` as result-set.
 
 ```js
 // find the todo with the name 'Buy groceries'
@@ -2610,7 +2612,7 @@ const doc = await query.exec();
 const query = myDatabase.todos.findOne('todo1');
 ```
 ### update()
-Runs an [update](./rx-document.md#update) on every RxDocument of the query-result.
+Runs an [update](https://rxdb.info/rx-document.html.md#update) on every RxDocument of the query-result.
 
 ```js
 
@@ -2634,7 +2636,7 @@ await query.update({
 
 ### patch() / incrementalPatch()
 
-Runs the [RxDocument.patch()](./rx-document.md#patch) function on every RxDocument of the query result.
+Runs the [RxDocument.patch()](https://rxdb.info/rx-document.html.md#patch) function on every RxDocument of the query result.
 
 ```js
 const query = myDatabase.todos.find({
@@ -2651,7 +2653,7 @@ await query.patch({
 
 ### modify() / incrementalModify()
 
-Runs the [RxDocument.modify()](./rx-document.md#modify) function on every RxDocument of the query result.
+Runs the [RxDocument.modify()](https://rxdb.info/rx-document.html.md#modify) function on every RxDocument of the query result.
 
 ```js
 const query = myDatabase.todos.find({
@@ -2724,9 +2726,9 @@ myDatabase.todos.find({
 
 ### Query Examples
 
-The `selector` of a query is written in the [Mango query syntax](./rx-query-examples.md). That page shows every supported operator with examples, including nested fields, array fields, regex queries, sorting, and pagination.
+The `selector` of a query is written in the [Mango query syntax](https://rxdb.info/rx-query-examples.html.md). That page shows every supported operator with examples, including nested fields, array fields, regex queries, sorting, and pagination.
 
-RxDB stores and sends queries as JSON, so a query can only contain values that are valid JSON. `NaN`, `Infinity`, `-Infinity`, and `RegExp` objects are not allowed in the `selector`, `sort`, `skip`, `limit`, or `index` of a query. In [dev-mode](./dev-mode.md) such a query throws [`QU22`](./errors.md#QU22), or [`QU16`](./errors.md#QU16) for a `RegExp` object.
+RxDB stores and sends queries as JSON, so a query can only contain values that are valid JSON. `NaN`, `Infinity`, `-Infinity`, and `RegExp` objects are not allowed in the `selector`, `sort`, `skip`, `limit`, or `index` of a query. In [dev-mode](https://rxdb.info/dev-mode.html.md) such a query throws [`QU22`](https://rxdb.info/errors.html.md#QU22), or [`QU16`](https://rxdb.info/errors.html.md#QU16) for a `RegExp` object.
 
 ```ts
 const results = await myDatabase.todos.find({
@@ -2739,7 +2741,7 @@ const results = await myDatabase.todos.find({
 // > [RxDocument[todo3], RxDocument[todo1]]
 ```
 
-To use chained query methods instead, add the [query builder plugin](./query-builder.md). Its page shows all chained methods with examples, including nested fields, array fields, logical operators, sorting, and pagination.
+To use chained query methods instead, add the [query builder plugin](https://rxdb.info/query-builder.html.md). Its page shows all chained methods with examples, including nested fields, array fields, logical operators, sorting, and pagination.
 
 ```ts
 // add the query builder plugin
@@ -2756,13 +2758,13 @@ const result = await query.exec();
 For several performance optimizations, like the [EventReduce algorithm](https://github.com/pubkey/event-reduce), RxDB expects all queries to return a deterministic sort order that does not depend on the insert order of the documents. To ensure a deterministic ordering, RxDB will always append the primary key as last sort parameter to all queries and to all indexes.
 This works in contrast to most other databases where a query without sorting would return the documents in the order in which they had been inserted to the database.
 
-A query without `sort` is NOT sorted by the primary key. RxDB sorts it by the fields of the [index](./rx-schema.md#indexes) that fits the selector best, so that the query can run over that index. When no index fits the selector, the first index of the schema is used, and the primary key only when the schema has no indexes. Set `sort` explicitly when your code depends on the order of the results.
+A query without `sort` is NOT sorted by the primary key. RxDB sorts it by the fields of the [index](https://rxdb.info/rx-schema.html.md#indexes) that fits the selector best, so that the query can run over that index. When no index fits the selector, the first index of the schema is used, and the primary key only when the schema has no indexes. Set `sort` explicitly when your code depends on the order of the results.
 :::
 
 ### Count
 
 When you only need the amount of documents that match a query, but you do not need the document data itself, you can use a count query for **better performance**.
-The performance difference compared to a normal query differs depending on which [RxStorage](./rx-storage.md) implementation is used.
+The performance difference compared to a normal query differs depending on which [RxStorage](https://rxdb.info/rx-storage.html.md) implementation is used.
 
 ```ts
 const query = myDatabase.todos.count({
@@ -2812,7 +2814,7 @@ await myDatabase.todos
 await myDatabase.todos.count({ limit: 0 }).exec(); // > 0
 ```
 
-The result of a count query is a number, so there are no documents that can be changed or removed. In [dev-mode](./dev-mode.md), calling `remove()`, `patch()`, `modify()`, `update()`, or one of their incremental variants on a count query throws [`QU21`](./errors.md#QU21). Use `find()` with the same selector instead.
+The result of a count query is a number, so there are no documents that can be changed or removed. In [dev-mode](https://rxdb.info/dev-mode.html.md), calling `remove()`, `patch()`, `modify()`, `update()`, or one of their incremental variants on a count query throws [`QU21`](https://rxdb.info/errors.html.md#QU21). Use `find()` with the same selector instead.
 
 :::note
 Count queries have a better performance than normal queries because they do not have to fetch the full document data out of the storage. Therefore it is **not** possible to run a `count()` query with a selector that requires fetching and comparing the document data. So if your query selector **does not** fully match an index of the schema, it is not allowed to run it. These queries would have no performance benefit compared to normal queries but have the tradeoff of not using the fetched document data for caching.
@@ -2918,7 +2920,7 @@ The following options help with performance tuning in special cases: a query pla
 
 #### Setting a specific index
 
-By default, the query will be sent to the RxStorage, where a query planner will determine which one of the available indexes must be used. This is the step you would otherwise write by hand, as shown in [IndexedDB query](./articles/indexeddb/indexeddb-query.md).
+By default, the query will be sent to the RxStorage, where a query planner will determine which one of the available indexes must be used. This is the step you would otherwise write by hand, as shown in [IndexedDB query](https://rxdb.info/articles/indexeddb/indexeddb-query.html.md).
 But the query planner cannot know everything and sometimes will not pick the most optimal index.
 To improve query performance, you can specify which index must be used, when running the query.
 
@@ -2954,7 +2956,7 @@ This is only recommended if the RxStorage is running remotely like in a WebWorke
 
 #### Query the Storage Directly
 
-`exec()` returns `RxDocument` instances. RxDB creates and caches these instances, which costs time and memory when a query returns many documents that you only read once, for example for an export or a bulk computation. In that case you can skip the `RxDocument` layer and run the query against the [RxStorage](./rx-storage.md) instance of the collection with `collection.storageInstance.query()`.
+`exec()` returns `RxDocument` instances. RxDB creates and caches these instances, which costs time and memory when a query returns many documents that you only read once, for example for an export or a bulk computation. In that case you can skip the `RxDocument` layer and run the query against the [RxStorage](https://rxdb.info/rx-storage.html.md) instance of the collection with `collection.storageInstance.query()`.
 
 `storageInstance.query()` needs a prepared query. Get it from a normal `RxQuery` with `getPreparedQuery()`. This normalizes the query, adds the `_deleted: false` condition so deleted documents are excluded, and calculates the query plan, the same way `exec()` does.
 
@@ -3004,10 +3006,10 @@ const result = await myDatabase.todos.storageInstance.query(preparedQuery);
 
 Keep in mind what you lose when you query the storage directly:
 
-- The results are plain `RxDocumentData` objects with the internal fields `_deleted`, `_attachments`, `_meta` and `_rev`. They have no [RxDocument](./rx-document.md) methods, no ORM methods and no getters for [population](./population.md).
+- The results are plain `RxDocumentData` objects with the internal fields `_deleted`, `_attachments`, `_meta` and `_rev`. They have no [RxDocument](https://rxdb.info/rx-document.html.md) methods, no ORM methods and no getters for [population](https://rxdb.info/population.html.md).
 - The results are not reactive and not cached. There is no `$` observable and every call runs the query on the storage again.
 - The document cache of the collection is not used. Normally RxDB keeps one `RxDocument` instance per document revision and returns that same instance from every query. The storage returns new objects on every call instead, so when you run several raw queries, or mix them with normal queries, the same document can end up in memory multiple times.
-- [Middleware](./middleware.md) hooks like `postCreate` do not run. Storage wrappers like [encryption](./encryption.md), [key compression](./key-compression.md) and schema validation still apply, because `collection.storageInstance` is the wrapped storage instance.
+- [Middleware](https://rxdb.info/middleware.html.md) hooks like `postCreate` do not run. Storage wrappers like [encryption](https://rxdb.info/encryption.html.md), [key compression](https://rxdb.info/key-compression.html.md) and schema validation still apply, because `collection.storageInstance` is the wrapped storage instance.
 
 #### liveQueryUpdateThrottleTime
 
@@ -3036,7 +3038,7 @@ await myDatabase.addCollections({
 
 ### FAQ
 
-  A query with `limit: 0` returns zero documents, same as `LIMIT 0` in SQL databases. The limit is often calculated from variables in your own code, and when that calculation ends at `0`, fetching zero documents is the expected result instead of all documents of the collection. To get all documents, leave out the `limit`. A negative `limit` throws the error [`QU23`](./errors.md#QU23), also when [dev-mode](./dev-mode.md) is not used.
+  A query with `limit: 0` returns zero documents, same as `LIMIT 0` in SQL databases. The limit is often calculated from variables in your own code, and when that calculation ends at `0`, fetching zero documents is the expected result instead of all documents of the collection. To get all documents, leave out the `limit`. A negative `limit` throws the error [`QU23`](https://rxdb.info/errors.html.md#QU23), also when [dev-mode](https://rxdb.info/dev-mode.html.md) is not used.
 
   Like most other NoSQL databases, RxDB uses the JSON-based [Mango query syntax](https://github.com/cloudant/mango), similar to MongoDB. Mango queries work better with TypeScript than SQL strings, and they are composable, so you can transform them in code without joining strings. They can also be run fast with only a minimal query planner that picks the best index and operations. And NoSQL queries can be optimized with the [EventReduce](https://github.com/pubkey/event-reduce) algorithm, which improves the performance of observed and cached queries.
 
@@ -3046,7 +3048,7 @@ await myDatabase.addCollections({
 
   RxDB is a client-side database and does not provide built-in cross-collection queries or transactions. Instead, you can execute multiple queries in your JavaScript code and combine their results as needed. Because everything runs in the same environment, this approach offers the same performance you would get if cross-collection queries were built in - without the added complexity.
 
-  RxDB relies on various storage engines as its backend, and these storage engines generally do not support case-insensitive search natively, like [IndexedDB](./rx-storage-indexeddb.md) or [FoundationDB](./rx-storage-foundationdb.md). This limitation arises from the design of these engines, which prioritize efficiency and flexibility for specific types of queries rather than universal features like case-insensitivity. Although RxDB does not offer built-in support for case-insensitive search, there are two common workarounds:
+  RxDB relies on various storage engines as its backend, and these storage engines generally do not support case-insensitive search natively, like [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or [FoundationDB](https://rxdb.info/rx-storage-foundationdb.html.md). This limitation arises from the design of these engines, which prioritize efficiency and flexibility for specific types of queries rather than universal features like case-insensitivity. Although RxDB does not offer built-in support for case-insensitive search, there are two common workarounds:
   - **Store Data in a Meta-Field for Lowercase Search**: To enable case-insensitive search, you can store an additional field in your documents where the relevant text data is preprocessed and saved in lowercase.
 ```ts
 const document = {
@@ -3118,8 +3120,8 @@ This example schema describes a `todos` collection with the following settings:
 - `priority` is an integer between `0` and `10`. Number fields in an index must have `minimum`, `maximum`, and `multipleOf`.
 - `tags` is an array of strings with `default: []`.
 - `assignee` is an optional nested object with a required `name`.
-- `subtasks` is an array of ids of other todos. The `ref: 'todos'` keyword makes it possible to load these documents with [population](./population.md).
-- `note` is an optional string. It can be [encrypted](./encryption.md) by adding it to the `encrypted` array.
+- `subtasks` is an array of ids of other todos. The `ref: 'todos'` keyword makes it possible to load these documents with [population](https://rxdb.info/population.html.md).
+- `note` is an optional string. It can be [encrypted](https://rxdb.info/encryption.html.md) by adding it to the `encrypted` array.
 - The `indexes` speed up sorting by `dueAt` and queries on `done` and `priority`.
 
 ```js
@@ -3332,7 +3334,7 @@ console.log(doc.done, doc.tags);
 ```
 
 ### final
-By setting a field to `final`, you make sure it cannot be modified later. A final field does not have to be required. When a final field is not set on insert, setting it later counts as a change of a final field, which the [dev-mode](./dev-mode.md) plugin rejects with [`DOC9`](./errors.md#DOC9).
+By setting a field to `final`, you make sure it cannot be modified later. A final field does not have to be required. When a final field is not set on insert, setting it later counts as a change of a final field, which the [dev-mode](https://rxdb.info/dev-mode.html.md) plugin rejects with [`DOC9`](https://rxdb.info/errors.html.md#DOC9).
 Final fields cannot be observed because they will not change.
 
 Advantages:
@@ -3363,7 +3365,7 @@ const todoSchemaWithFinalName = {
 ```
 
 ### attachments
-To use attachments in the collection, you have to add the `attachments`-attribute to the schema. [See RxAttachment](./rx-attachment.md).
+To use attachments in the collection, you have to add the `attachments`-attribute to the schema. [See RxAttachment](https://rxdb.info/rx-attachment.html.md).
 
 ### Advanced Schema Options
 
@@ -3432,7 +3434,7 @@ const myRxDocument = await myRxCollection.findOne(id).exec();
 
 #### internalIndexes
 
-When you use RxDB on the server-side, you might want to use internalIndexes to speed up internal queries. [Read more](./rx-server.md#server-only-indexes)
+When you use RxDB on the server-side, you might want to use internalIndexes to speed up internal queries. [Read more](https://rxdb.info/rx-server.html.md#server-only-indexes)
 
 #### Non allowed properties
 
@@ -3551,11 +3553,11 @@ Also the following class properties of `RxDocument` cannot be used as top level 
 
     RxDB automatically sets `additionalProperties: false` at the top level of a schema to ensure that all top-level fields are known in advance. This design choice offers several benefits:
 
-- Prevents collisions with [RxDocument](./rx-document.md) class properties:
+- Prevents collisions with [RxDocument](https://rxdb.info/rx-document.html.md) class properties:
 RxDB documents have built-in class methods (e.g., .toJSON, .patch) at the top level. By forbidding unknown top-level properties, we avoid accidental naming collisions with these built-in methods.
 
 - Avoids conflicts with user-defined ORM functions:
-Developers can add custom [ORM methods](./orm.md) to RxDocuments. If top-level properties were unbounded, a property name could accidentally conflict with a method name, leading to unexpected behavior.
+Developers can add custom [ORM methods](https://rxdb.info/orm.html.md) to RxDocuments. If top-level properties were unbounded, a property name could accidentally conflict with a method name, leading to unexpected behavior.
 
 - Improves TypeScript typings:
 If RxDB didn't know about all top-level fields, the document type would effectively become `any`. That means a simple typo like `myDocument.toJOSN()` would only be caught at runtime, not at build time. By disallowing unknown properties, TypeScript can provide strict typing and catch errors sooner.
@@ -3581,9 +3583,9 @@ To change the schema in **production**-mode, do the following steps:
 
 In **development**-mode, the schema-change can be simplified by **one of these** strategies:
 
--   Set [resetCollectionOnSchemaChange](./rx-database.md#resetcollectiononschemachange) to `true` when creating the database so that the stored data of a collection is deleted when its schema has changed
+-   Set [resetCollectionOnSchemaChange](https://rxdb.info/rx-database.html.md#resetcollectiononschemachange) to `true` when creating the database so that the stored data of a collection is deleted when its schema has changed
 -   Use the memory-storage so your db resets on restart and your schema is not saved permanently
--   Call `removeRxDatabase('mydatabasename', RxStorage);` before creating a new [RxDatabase](./rx-database.md)-instance
+-   Call `removeRxDatabase('mydatabasename', RxStorage);` before creating a new [RxDatabase](https://rxdb.info/rx-database.html.md)-instance
 -   Add a timestamp as suffix to the database-name to create a new one each run like `name: 'mydatabase' + new Date().getTime()`
 
 ---
@@ -3598,11 +3600,11 @@ import {RxStateBars} from '@site/src/components/animations/rx-state-bars';
 
 RxState is a flexible state library build on top of the [RxDB Database](https://rxdb.info/). While RxDB stores similar documents inside of collections, RxState can store any complex JSON data without having a predefined schema.
 
-The state is automatically persisted through RxDB and states changes are propagated between browser tabs. Even setting up replication is simple by using the RxDB [Replication feature](./replication.md).
+The state is automatically persisted through RxDB and states changes are propagated between browser tabs. Even setting up replication is simple by using the RxDB [Replication feature](https://rxdb.info/replication.html.md).
 
 ### Creating a RxState
 
-A `RxState` instance is created on top of a [RxDatabase](./rx-database.md). The state will automatically be persisted with the [storage](./rx-storage.md) that was used when setting up the RxDatabase. To use it you first have to import the `RxDBStatePlugin` and add it to RxDB with `addRxPlugin()`.
+A `RxState` instance is created on top of a [RxDatabase](https://rxdb.info/rx-database.html.md). The state will automatically be persisted with the [storage](https://rxdb.info/rx-storage.html.md) that was used when setting up the RxDatabase. To use it you first have to import the `RxDBStatePlugin` and add it to RxDB with `addRxPlugin()`.
 To create a state call the `addState()` method on the database instance. Calling `addState` multiple times will automatically de-duplicated and only create a single RxState object.
 
 ```javascript
@@ -3650,7 +3652,7 @@ await myState.set('myArray', myArray => {
 });
 ```
 
-When the modifier returns `undefined`, the value at that path is removed from the state. This works the same with and without a [schema validator](./schema-validation.md).
+When the modifier returns `undefined`, the value at that path is removed from the state. This works the same with and without a [schema validator](https://rxdb.info/schema-validation.html.md).
 
 The modifier is used instead of a direct assignment to ensure correct behavior when other JavaScript realms write to the state at the same time, like other browser tabs or WebWorkers. On conflicts, the modifier will just be run again to ensure deterministic and correct behavior. Therefore mutation is `async`, you have to `await` the call to the set function when you care about the moment when the change actually happened.
 
@@ -3696,7 +3698,7 @@ Subscription works across multiple JavaScript realms like browser tabs or WebWor
 
 ### RxState with signals and hooks
 
-With the double-dollar sign you can also access [custom reactivity](./reactivity.md) instances like signals or hooks. These are easier to use compared to rxjs, depending on which JavaScript framework you are using.
+With the double-dollar sign you can also access [custom reactivity](https://rxdb.info/reactivity.html.md) instances like signals or hooks. These are easier to use compared to rxjs, depending on which JavaScript framework you are using.
 
 For example in angular to use signals, you would first add a reactivity factory to your database and then access the signals of the RxState:
 
@@ -3722,7 +3724,7 @@ const mySignal = myState.myField$$;
 ### Cleanup RxState operations
 
 For faster writes, changes to the state are only written as list of operations to disc. After some time you might have too
-many operations written which would delay the initial state creation. To automatically merge the state operations into a single operation and clear the old operations, you should add the [Cleanup Plugin](./cleanup.md) before creating the [RxDatabase](./rx-database.md):
+many operations written which would delay the initial state creation. To automatically merge the state operations into a single operation and clear the old operations, you should add the [Cleanup Plugin](https://rxdb.info/cleanup.html.md) before creating the [RxDatabase](https://rxdb.info/rx-database.html.md):
 
 ```ts
 import { addRxPlugin } from 'rxdb';
@@ -3734,15 +3736,15 @@ addRxPlugin(RxDBCleanupPlugin);
 
 RxState is optimized for correctness, not for performance. Compared to other state libraries, RxState directly persists data to storage and ensures write conflicts are handled properly. Other state libraries are handles mainly in-memory and lazily persist to disc without caring about conflicts or multiple browser tabs which can cause problems and hard to reproduce bugs.
 
-RxState still uses RxDB which has a range of [great performing storages](./rx-storage-performance.md) so the write speed is more than sufficient. Also to further improve write performance you can use more RxState instances (with an different namespace) to split writes across multiple storage instances.
+RxState still uses RxDB which has a range of [great performing storages](https://rxdb.info/rx-storage-performance.html.md) so the write speed is more than sufficient. Also to further improve write performance you can use more RxState instances (with an different namespace) to split writes across multiple storage instances.
 
 Reads happen directly in-memory which makes RxState read performance comparable to other state libraries.
 
 ### RxState Replication
 
-Because the state data is stored inside of an internal [RxCollection](./rx-collection.md) you can easily use the [RxDB Replication](./replication.md) to sync data between users or devices of the same user.
+Because the state data is stored inside of an internal [RxCollection](https://rxdb.info/rx-collection.html.md) you can easily use the [RxDB Replication](https://rxdb.info/replication.html.md) to sync data between users or devices of the same user.
 
-For example with the [P2P WebRTC replication](./replication-webrtc.md) you can start the replication on the collection and automatically sync the RxState operations between users directly:
+For example with the [P2P WebRTC replication](https://rxdb.info/replication-webrtc.html.md) you can start the replication on the collection and automatically sync the RxState operations between users directly:
 
 ```ts
 import {
@@ -3772,7 +3774,7 @@ const replicationPool = await replicateWebRTC(
 
 RxState can be synced.
 
-RxState is used for persisted on-page state like "is element toggled" while [LocalDocuments](./rx-local-document.md) are more for logic-state like user-settings.
+RxState is used for persisted on-page state like "is element toggled" while [LocalDocuments](https://rxdb.info/rx-local-document.html.md) are more for logic-state like user-settings.
 
 RxState is a complex object while LocalDocuments are a key-object store.
 
@@ -3799,13 +3801,15 @@ import {StorageWrapperStack} from '@site/src/components/animations/storage-wrapp
 
 ## RxStorage
 
-RxDB is not a self-contained database. Instead the data is stored in an implementation of the [RxStorage interface](https://github.com/pubkey/rxdb/blob/master/src/types/rx-storage.interface.d.ts). This allows you to **switch out** the underlying data layer, depending on the JavaScript environment and performance requirements. For example you can use the SQLite storage for a capacitor app or you can use the LocalStorage RxStorage to store data in localstorage in a browser-based application. There are also storages for other JavaScript runtimes like Node.js, React-Native, NativeScript and more. The import path of every storage is listed in the [import reference](./install.md#import-reference).
+RxDB is not a self-contained database. Instead the data is stored in an implementation of the [RxStorage interface](https://github.com/pubkey/rxdb/blob/master/src/types/rx-storage.interface.d.ts). This allows you to **switch out** the underlying data layer, depending on the JavaScript environment and performance requirements. For example you can use the SQLite storage for a capacitor app or you can use the LocalStorage RxStorage to store data in localstorage in a browser-based application. There are also storages for other JavaScript runtimes like Node.js, React-Native, NativeScript and more. The import path of every storage is listed in the [import reference](https://rxdb.info/install.html.md#import-reference).
 
 ### Quick Recommendations
 
-- In the Browser: Use the [LocalStorage](./rx-storage-localstorage.md) storage for simple setup and small build size. For bigger datasets, use either the [dexie.js storage](./rx-storage-dexie.md) (free) or the [IndexedDB RxStorage](./rx-storage-indexeddb.md) if you have [ premium access](/premium/) which is a bit faster and has a smaller build size.
-- In [Electron](./electron-database.md) and [ReactNative](./react-native-database.md): Use the [SQLite RxStorage](./rx-storage-sqlite.md) if you have [ premium access](/premium/) or the [trial-SQLite RxStorage](./rx-storage-sqlite.md) for tryouts. For ultimate performance in Expo and React Native, use the [Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md).
-- In Capacitor: Use the [SQLite RxStorage](./rx-storage-sqlite.md) if you have [ premium access](/premium/), otherwise use the [localStorage](./rx-storage-localstorage.md) storage.
+The page [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) lists for the browser, Node.js, React Native, Expo, Capacitor, Electron, and Tauri which storage is free, which is limited, and which is part of [ RxDB Premium](/premium/).
+
+- In the Browser: Use the [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) storage for simple setup and small build size. For bigger datasets, use either the [dexie.js storage](https://rxdb.info/rx-storage-dexie.html.md) (free) or the [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) if you have [ premium access](/premium/) which is a bit faster and has a smaller build size.
+- In [Electron](https://rxdb.info/electron-database.html.md) and [ReactNative](https://rxdb.info/react-native-database.html.md): Use the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) if you have [ premium access](/premium/) or the [trial-SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) for tryouts. For ultimate performance in Expo and React Native, use the [Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md).
+- In Capacitor: Use the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) if you have [ premium access](/premium/), otherwise use the [localStorage](https://rxdb.info/rx-storage-localstorage.html.md) storage.
 
 ### Configuration Examples
 
@@ -3815,7 +3819,7 @@ The RxStorage layer of RxDB is very flexible. Here are some examples on how to c
 
 Lets say you build a browser app that needs to store a big amount of data as securely as possible. Here we can use a combination of the storages (encryption, IndexedDB, compression, schema-checks) that increase security and reduce the stored data size.
 
-We use the schema-validation on the top level to ensure schema-errors are clearly readable and do not contain [encrypted](./encryption.md)/[compressed](./key-compression.md) data. The encryption is used inside of the compression because encryption of compressed data is more efficient.
+We use the schema-validation on the top level to ensure schema-errors are clearly readable and do not contain [encrypted](https://rxdb.info/encryption.html.md)/[compressed](https://rxdb.info/key-compression.html.md) data. The encryption is used inside of the compression because encryption of compressed data is more efficient.
 
 ```ts
 import { wrappedValidateAjvStorage } from 'rxdb/plugins/validate-ajv';
@@ -3838,7 +3842,7 @@ const myDatabase = await createRxDatabase({
 
 #### High query Load
 
-Also we can utilize a combination of storages to create a database that is optimized to run complex queries on the data really fast. Here we use the sharding storage together with the worker storage. This allows to run queries in parallel multithreading instead of a single JavaScript process. Because the worker initialization can slow down the initial page load, we also use the [localstorage-meta-optimizer](./rx-storage-localstorage-meta-optimizer.md) to improve initialization time.
+Also we can utilize a combination of storages to create a database that is optimized to run complex queries on the data really fast. Here we use the sharding storage together with the worker storage. This allows to run queries in parallel multithreading instead of a single JavaScript process. Because the worker initialization can slow down the initial page load, we also use the [localstorage-meta-optimizer](https://rxdb.info/rx-storage-localstorage-meta-optimizer.html.md) to improve initialization time.
 
 ```ts
 import { getRxStorageSharding } from 'rxdb-premium/plugins/storage-sharding';
@@ -3887,79 +3891,79 @@ const myDatabase = await createRxDatabase({
 
 #### Memory
 
-A storage that stores the data as plain data in the memory of the JavaScript process. Really fast and can be used in all environments. [Read more](./rx-storage-memory.md)
+A storage that stores the data as plain data in the memory of the JavaScript process. Really fast and can be used in all environments. [Read more](https://rxdb.info/rx-storage-memory.html.md)
 
 #### LocalStorage
 
-The localStorage based storage stores the data inside of a browsers [localStorage API](./articles/localstorage.md). It is the easiest to set up and has a small bundle size. **If you are new to RxDB, you should start with the LocalStorage RxStorage**. [Read more](./rx-storage-localstorage.md)
+The localStorage based storage stores the data inside of a browsers [localStorage API](https://rxdb.info/articles/localstorage.html.md). It is the easiest to set up and has a small bundle size. **If you are new to RxDB, you should start with the LocalStorage RxStorage**. [Read more](https://rxdb.info/rx-storage-localstorage.html.md)
 
 ####  IndexedDB
 
-The IndexedDB `RxStorage` is based on plain IndexedDB. For most use cases, this has the best performance together with the OPFS storage. [Read more](./rx-storage-indexeddb.md)
+The IndexedDB `RxStorage` is based on plain IndexedDB. For most use cases, this has the best performance together with the OPFS storage. [Read more](https://rxdb.info/rx-storage-indexeddb.html.md)
 
 ####  OPFS
 
-The OPFS `RxStorage` is based on the File System Access API. This has the best performance of all other non-in-memory storage, when RxDB is used inside of a browser. [Read more](./rx-storage-opfs.md)
+The OPFS `RxStorage` is based on the File System Access API. This has the best performance of all other non-in-memory storage, when RxDB is used inside of a browser. [Read more](https://rxdb.info/rx-storage-opfs.html.md)
 
 ####  Filesystem Node
 
-The Filesystem Node storage is best suited when you use RxDB in a Node.js process or with [electron.js](./electron.md). [Read more](./rx-storage-filesystem-node.md)
+The Filesystem Node storage is best suited when you use RxDB in a Node.js process or with [electron.js](https://rxdb.info/electron.html.md). [Read more](https://rxdb.info/rx-storage-filesystem-node.html.md)
 
 #### Storage Wrapper Plugins
 
 #####  Worker
 
-The worker RxStorage is a wrapper around any other RxStorage which allows to run the storage in a WebWorker (in browsers) or a Worker Thread (in Node.js). By doing so, you can take CPU load from the main process and move it into the worker's process which can improve the perceived performance of your application. [Read more](./rx-storage-worker.md)
+The worker RxStorage is a wrapper around any other RxStorage which allows to run the storage in a WebWorker (in browsers) or a Worker Thread (in Node.js). By doing so, you can take CPU load from the main process and move it into the worker's process which can improve the perceived performance of your application. [Read more](https://rxdb.info/rx-storage-worker.html.md)
 
 #####  SharedWorker
 
-The SharedWorker RxStorage is a wrapper around any other RxStorage which allows to run the storage in a SharedWorker (only in browsers). By doing so, you can take CPU load from the main process and move it into the worker's process which can improve the perceived performance of your application. [Read more](./rx-storage-shared-worker.md)
+The SharedWorker RxStorage is a wrapper around any other RxStorage which allows to run the storage in a SharedWorker (only in browsers). By doing so, you can take CPU load from the main process and move it into the worker's process which can improve the perceived performance of your application. [Read more](https://rxdb.info/rx-storage-shared-worker.html.md)
 
 ##### Remote
-The Remote RxStorage is made to use a remote storage and communicate with it over an asynchronous message channel. The remote part could be on another JavaScript process or even on a different host machine. Mostly used internally in other storages like Worker or Electron-ipc. [Read more](./rx-storage-remote.md)
+The Remote RxStorage is made to use a remote storage and communicate with it over an asynchronous message channel. The remote part could be on another JavaScript process or even on a different host machine. Mostly used internally in other storages like Worker or Electron-ipc. [Read more](https://rxdb.info/rx-storage-remote.html.md)
 
 #####  Sharding
 
-On some `RxStorage` implementations (like IndexedDB), a huge performance improvement can be done by sharding the documents into multiple database instances. With the sharding plugin you can wrap any other `RxStorage` into a sharded storage. [Read more](./rx-storage-sharding.md)
+On some `RxStorage` implementations (like IndexedDB), a huge performance improvement can be done by sharding the documents into multiple database instances. With the sharding plugin you can wrap any other `RxStorage` into a sharded storage. [Read more](https://rxdb.info/rx-storage-sharding.html.md)
 
 #####  Memory Mapped
 
-The memory-mapped [RxStorage](./rx-storage.md) is a wrapper around any other RxStorage. The wrapper creates an in-memory storage that is used for query and write operations. This memory instance stores its data in an underlying storage for persistence.
-The main reason to use this is to improve query/write performance while still having the data stored on disk. [Read more](./rx-storage-memory-mapped.md)
+The memory-mapped [RxStorage](https://rxdb.info/rx-storage.html.md) is a wrapper around any other RxStorage. The wrapper creates an in-memory storage that is used for query and write operations. This memory instance stores its data in an underlying storage for persistence.
+The main reason to use this is to improve query/write performance while still having the data stored on disk. [Read more](https://rxdb.info/rx-storage-memory-mapped.html.md)
 
 #####  Localstorage Meta Optimizer
 
-The [RxStorage](./rx-storage.md) Localstorage Meta Optimizer is a wrapper around any other RxStorage. The wrapper uses the original RxStorage for normal collection documents. But to optimize the initial page load time, it uses [localstorage](./articles/localstorage.md) to store the plain key-value metadata that RxDB needs to create databases and collections. This plugin can only be used in browsers. [Read more](./rx-storage-localstorage-meta-optimizer.md)
+The [RxStorage](https://rxdb.info/rx-storage.html.md) Localstorage Meta Optimizer is a wrapper around any other RxStorage. The wrapper uses the original RxStorage for normal collection documents. But to optimize the initial page load time, it uses [localstorage](https://rxdb.info/articles/localstorage.html.md) to store the plain key-value metadata that RxDB needs to create databases and collections. This plugin can only be used in browsers. [Read more](https://rxdb.info/rx-storage-localstorage-meta-optimizer.html.md)
 
 ##### Electron IpcRenderer & IpcMain
 
-To use RxDB in [electron](./electron-database.md), it is recommended to run the RxStorage in the main process and the [RxDatabase](./rx-database.md) in the renderer processes. With the rxdb electron plugin you can create a remote RxStorage and consume it from the renderer process. [Read more](./electron.md)
+To use RxDB in [electron](https://rxdb.info/electron-database.html.md), it is recommended to run the RxStorage in the main process and the [RxDatabase](https://rxdb.info/rx-database.html.md) in the renderer processes. With the rxdb electron plugin you can create a remote RxStorage and consume it from the renderer process. [Read more](https://rxdb.info/electron.html.md)
 
 #### Third Party based Storages
 
 #####  Expo Filesystem
 
-The Expo Filesystem storage brings blazing-fast OPFS capabilities to React Native and Expo applications, bypassing the bridge via JSI bindings for maximum performance. This is the fastest storage engine for React Native. [Read more](./rx-storage-filesystem-expo.md)
+The Expo Filesystem storage brings blazing-fast OPFS capabilities to React Native and Expo applications, bypassing the bridge via JSI bindings for maximum performance. This is the fastest storage engine for React Native. [Read more](https://rxdb.info/rx-storage-filesystem-expo.html.md)
 
 #####  SQLite
 
-The SQLite storage has great performance when RxDB is used on **Node.js**, **Electron**, **React Native**, **Cordova** or **Capacitor**. [Read more](./rx-storage-sqlite.md)
+The SQLite storage has great performance when RxDB is used on **Node.js**, **Electron**, **React Native**, **Cordova** or **Capacitor**. [Read more](https://rxdb.info/rx-storage-sqlite.html.md)
 
 ##### Dexie.js
 
-The Dexie.js based storage is based on the Dexie.js IndexedDB wrapper library. [Read more](./rx-storage-dexie.md)
+The Dexie.js based storage is based on the Dexie.js IndexedDB wrapper library. [Read more](https://rxdb.info/rx-storage-dexie.html.md)
 
 ##### MongoDB
 
-To use RxDB on the server side, the MongoDB RxStorage provides a way of having a secure, scalable and performant storage based on the popular MongoDB NoSQL database. [Read more](./rx-storage-mongodb.md)
+To use RxDB on the server side, the MongoDB RxStorage provides a way of having a secure, scalable and performant storage based on the popular MongoDB NoSQL database. [Read more](https://rxdb.info/rx-storage-mongodb.html.md)
 
 ##### DenoKV
 
-To use RxDB in Deno. The DenoKV RxStorage provides a way of having a secure, scalable and performant storage based on the Deno Key Value Store. It is deprecated because Deno Deploy shuts down, and it will be removed in the next major version. [Read more](./rx-storage-denokv.md)
+To use RxDB in Deno. The DenoKV RxStorage provides a way of having a secure, scalable and performant storage based on the Deno Key Value Store. It is deprecated because Deno Deploy shuts down, and it will be removed in the next major version. [Read more](https://rxdb.info/rx-storage-denokv.html.md)
 
 ##### FoundationDB
 
-To use RxDB on the server side, the FoundationDB RxStorage provides a way of having a secure, fault-tolerant and performant storage. [Read more](./rx-storage-foundationdb.md)
+To use RxDB on the server side, the FoundationDB RxStorage provides a way of having a secure, fault-tolerant and performant storage. [Read more](https://rxdb.info/rx-storage-foundationdb.html.md)
 
 ---
 
@@ -3970,9 +3974,9 @@ import {Steps} from '@site/src/components/steps';
 ## Using RxDB with TypeScript
 
 In this tutorial you will learn how to use RxDB with TypeScript.
-We will create a basic database with one collection and several [ORM](../orm.md)-methods, fully typed!
+We will create a basic database with one collection and several [ORM](https://rxdb.info/orm.html.md)-methods, fully typed!
 
-RxDB directly comes with its typings and you do not have to install anything else. The latest version of RxDB requires TypeScript v3.8 or newer. All types are exported from `rxdb`, see the [import reference](../install.md#import-reference) for the full list of type and plugin imports. How to type a replication is shown in [using the replication with TypeScript](../replicate-rx-collection.md#using-the-replication-with-typescript).
+RxDB directly comes with its typings and you do not have to install anything else. The latest version of RxDB requires TypeScript v3.8 or newer. All types are exported from `rxdb`, see the [import reference](https://rxdb.info/install.html.md#import-reference) for the full list of type and plugin imports. How to type a replication is shown in [using the replication with TypeScript](https://rxdb.info/replicate-rx-collection.html.md#using-the-replication-with-typescript).
 Our way to go is
 
 - First define what the documents look like
@@ -4083,7 +4087,7 @@ export type TodoDocMethods = {
 };
 ```
 
-### Create [RxDocument](../rx-document.md) Type
+### Create [RxDocument](https://rxdb.info/rx-document.html.md) Type
 
 We can merge these into our TodoDocument.
 
@@ -4091,7 +4095,7 @@ We can merge these into our TodoDocument.
 export type TodoDocument = RxDocument<TodoDocType, TodoDocMethods>;
 ```
 
-### Create [RxCollection](../rx-collection.md) Type
+### Create [RxCollection](https://rxdb.info/rx-collection.html.md) Type
 
 Now we can define type for the collection which contains the documents.
 
@@ -4110,7 +4114,7 @@ export type TodoCollection = RxCollection<
 >;
 ```
 
-### Create [RxDatabase](../rx-database.md) Type
+### Create [RxDatabase](https://rxdb.info/rx-database.html.md) Type
 
 Before we can define the database, we make a helper-type which contains all collections of it.
 

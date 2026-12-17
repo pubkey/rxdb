@@ -6,7 +6,7 @@ import {PremiumBlock} from '@site/src/components/premium-block';
 
 # Query Optimizer
 
-The query optimizer can be used to determine which index is the best to use for a given query. To see which index a single query uses right now, run it with the Explain button of the [database viewer](./db-viewer.md).
+The query optimizer can be used to determine which index is the best to use for a given query. To see which index a single query uses right now, run it with the Explain button of the [database viewer](https://rxdb.info/db-viewer.html.md).
 Because RxDB is used in client side applications, it cannot do any background checks or measurements to optimize the query plan because that would cause significant performance problems.
 
 ## Usage
@@ -61,7 +61,7 @@ const bestIndexes = await findBestIndex({
 
 ## Schemas with Encrypted Fields
 
-When your schema has `encrypted` fields, you have to run the optimizer with a storage that is wrapped with the [encryption plugin](./encryption.md), the same as your production [RxDatabase](./rx-database.md). Pass the same `password` that you use for `createRxDatabase()`. Without the `password`, `findBestIndex()` throws the error [`EN3`](./errors.md#EN3).
+When your schema has `encrypted` fields, you have to run the optimizer with a storage that is wrapped with the [encryption plugin](https://rxdb.info/encryption.html.md), the same as your production [RxDatabase](https://rxdb.info/rx-database.html.md). Pass the same `password` that you use for `createRxDatabase()`. Without the `password`, `findBestIndex()` throws the error [`EN3`](https://rxdb.info/errors.html.md#EN3).
 
 ```ts
 import {
@@ -98,7 +98,7 @@ const bestIndexes = await findBestIndex({
 
 - This is a build time tool. You should use it to find the best indexes for your queries during **build time**. Then you store these results and you application can use the best indexes during **run time**.
 
-- It makes no sense to run time optimization with a different [RxStorage](./rx-storage.md) (+settings) that what you use in production. The result of the query optimizer is heavily dependent on the RxStorage and JavaScript runtime. For example it makes no sense to run the optimization in Node.js and then use the optimized indexes in the browser.
+- It makes no sense to run time optimization with a different [RxStorage](https://rxdb.info/rx-storage.html.md) (+settings) that what you use in production. The result of the query optimizer is heavily dependent on the RxStorage and JavaScript runtime. For example it makes no sense to run the optimization in Node.js and then use the optimized indexes in the browser.
 
 - It is very important that you use **production like** `testData`. Finding the best index heavily depends on data distribution and amount of stored/queried documents. For example if you store and query users with an `age` field, it makes no sense to just use a random number for the age because in production the `age` of your users is not equally distributed.
 

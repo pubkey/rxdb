@@ -11,11 +11,11 @@ import {SchemaValidationLogo} from '@site/src/components/animations/schema-valid
 # Schema validation
 
 RxDB has multiple validation implementations that can be used to ensure that your document data is always matching the provided JSON 
-schema of your [RxCollection](./rx-collection.md).
+schema of your [RxCollection](https://rxdb.info/rx-collection.html.md).
 
 The schema validation is **not a plugin** but comes in as a wrapper around any other `RxStorage` and it will then validate all data that is written into that storage. This is required for multiple reasons:
-- It allows us to run the validation inside of a [Worker RxStorage](./rx-storage-worker.md) instead of running it in the main JavaScript process.
-- It allows us to configure which [RxDatabase](./rx-database.md) instance must use the validation and which does not. In production it often makes sense to validate user data, but you might not need the validation for data that is only replicated from the backend.
+- It allows us to run the validation inside of a [Worker RxStorage](https://rxdb.info/rx-storage-worker.html.md) instead of running it in the main JavaScript process.
+- It allows us to configure which [RxDatabase](https://rxdb.info/rx-database.html.md) instance must use the validation and which does not. In production it often makes sense to validate user data, but you might not need the validation for data that is only replicated from the backend.
 
 :::warning
 Schema validation can be **CPU expensive** and increases your build size. You should always use a schema validation in development mode. When you also validate in production, use the [validate-ajv-standalone](#validate-ajv-standalone) plugin for the smallest build size and the best performance.
@@ -23,7 +23,7 @@ Schema validation can be **CPU expensive** and increases your build size. You sh
 
 When no validation is used, any document data can be saved but there might be **undefined behavior** when saving data that does not comply to the schema of a `RxCollection`.
 
-RxDB has different implementations to validate data, each of them is based on a different [JSON Schema library](https://json-schema.org/tools). In this example we use the [LocalStorage RxStorage](./rx-storage-localstorage.md), but you can wrap the validation around **any other** [RxStorage](./rx-storage.md).
+RxDB has different implementations to validate data, each of them is based on a different [JSON Schema library](https://json-schema.org/tools). In this example we use the [LocalStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md), but you can wrap the validation around **any other** [RxStorage](https://rxdb.info/rx-storage.html.md).
 
 ### validate-ajv
 
@@ -78,7 +78,7 @@ fs.writeFileSync(
 );
 ```
 
-In the app, pass the generated `validatorBySchemaHash` map to the storage wrapper. When a storage instance is created, the plugin hashes its schema and looks up the validator. If no validator exists for that hash, it throws the error [`VD3`](./errors.md#VD3).
+In the app, pass the generated `validatorBySchemaHash` map to the storage wrapper. When a storage instance is created, the plugin hashes its schema and looks up the validator. If no validator exists for that hash, it throws the error [`VD3`](https://rxdb.info/errors.html.md#VD3).
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -99,11 +99,11 @@ const db = await createRxDatabase({
 
 Keep in mind that:
 - You have to rerun the build script whenever a schema changes, because any change also changes the hash.
-- During a [schema migration](./migration-schema.md), RxDB opens the storage instance of the previous schema version. So you have to include the validators of previous schema versions as long as clients can still have data stored with them.
-- The storage instances that RxDB creates for its own data (the internal store, [local documents](./rx-local-document.md), [RxState](./rx-state.md) and replication meta data) are not validated and need no validator.
+- During a [schema migration](https://rxdb.info/migration-schema.html.md), RxDB opens the storage instance of the previous schema version. So you have to include the validators of previous schema versions as long as clients can still have data stored with them.
+- The storage instances that RxDB creates for its own data (the internal store, [local documents](https://rxdb.info/rx-local-document.html.md), [RxState](https://rxdb.info/rx-state.html.md) and replication meta data) are not validated and need no validator.
 - The hash is equal to `await myCollection.schema.hash` when the database uses the default `hashFunction`.
 
-The validation itself runs at the same speed as with `validate-ajv`, because ajv generates the same validation code in both cases. The difference is the startup time: `validate-ajv` compiles each schema when the first document is written, while `validate-ajv-standalone` only looks up the precompiled validator. The following results were measured with the [Memory RxStorage](./rx-storage-memory.md) on Node.js 22 (lower is better). Each test run takes the median of 40 runs, and the chart shows the best of 5 test runs. Each run uses a new schema, so that `validate-ajv` cannot reuse a compiled validator. You can reproduce them with `npm run test:performance:validation`.
+The validation itself runs at the same speed as with `validate-ajv`, because ajv generates the same validation code in both cases. The difference is the startup time: `validate-ajv` compiles each schema when the first document is written, while `validate-ajv-standalone` only looks up the precompiled validator. The following results were measured with the [Memory RxStorage](https://rxdb.info/rx-storage-memory.html.md) on Node.js 22 (lower is better). Each test run takes the median of 40 runs, and the chart shows the best of 5 test runs. Each run uses a new schema, so that `validate-ajv` cannot reuse a compiled validator. You can reproduce them with `npm run test:performance:validation`.
 
 ### validate-z-schema
 
@@ -192,4 +192,4 @@ Including a validator library also increases your JavaScript bundle size. Here's
 
 ## FAQ
 
-Schema validation structurally guarantees that all document mutations strictly comply with the statically defined **[RxCollection](./rx-collection.md)** JSON Schema format before data is physically committed to the underlying `RxStorage`. Yes, both `ajv` (via `ajv-formats`) and `is-my-json-valid` rely natively on `eval()` or `new Function()` during compilation to aggressively optimize their validation runtimes. If your deployment environment enforces extremely strict `unsafe-eval` Content Security Policies (CSP), you must explicitly swap the validator wrapper to **`validate-z-schema`**, which strictly avoids `eval()` at the cost of marginally slower execution.
+Schema validation structurally guarantees that all document mutations strictly comply with the statically defined **[RxCollection](https://rxdb.info/rx-collection.html.md)** JSON Schema format before data is physically committed to the underlying `RxStorage`. Yes, both `ajv` (via `ajv-formats`) and `is-my-json-valid` rely natively on `eval()` or `new Function()` during compilation to aggressively optimize their validation runtimes. If your deployment environment enforces extremely strict `unsafe-eval` Content Security Policies (CSP), you must explicitly swap the validator wrapper to **`validate-z-schema`**, which strictly avoids `eval()` at the cost of marginally slower execution.

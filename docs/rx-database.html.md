@@ -7,11 +7,11 @@ import {DataModel} from '@site/src/components/animations/data-model';
 
 # RxDatabase
 
-An RxDatabase Object contains your [collections](./rx-collection.md) and handles the synchronization of change events.
+An RxDatabase Object contains your [collections](https://rxdb.info/rx-collection.html.md) and handles the synchronization of change events.
 
 ## Create a Database
 
-Call `createRxDatabase()` with a `name` and a [storage](./rx-storage.md). The storage decides where the data is stored, in this example in the browser's localStorage. All other parameters are optional.
+Call `createRxDatabase()` with a `name` and a [storage](https://rxdb.info/rx-storage.html.md). The storage decides where the data is stored, in this example in the browser's localStorage. All other parameters are optional.
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -23,7 +23,7 @@ const myDatabase = await createRxDatabase({
 });
 ```
 
-Next, add [collections](./rx-collection.md) to the database to store documents.
+Next, add [collections](https://rxdb.info/rx-collection.html.md) to the database to store documents.
 
 ## Creation
 
@@ -51,7 +51,7 @@ The database name is a string which uniquely identifies the database. When two R
 Depending on the storage or adapter this can also be used to define the filesystem folder of your data.
 
 :::note Prefix the name on staging deployments
-When you deploy your app to a staging area, prefix the database name with the staging id. Browser storages like IndexedDB, OPFS, and localStorage are scoped to the origin and not to the URL path. Let's say your app lives on `example.com` and you have a feature preview at `example.com/commit-42/`. Both deployments run on the same origin, so with the same database name the preview reads and writes the stored data of the production app. This can corrupt data when the preview uses a different [schema version](./migration-schema.md) or stores test documents. To fix this, use `commit-42-mydatabasename` as name for the preview.
+When you deploy your app to a staging area, prefix the database name with the staging id. Browser storages like IndexedDB, OPFS, and localStorage are scoped to the origin and not to the URL path. Let's say your app lives on `example.com` and you have a feature preview at `example.com/commit-42/`. Both deployments run on the same origin, so with the same database name the preview reads and writes the stored data of the production app. This can corrupt data when the preview uses a different [schema version](https://rxdb.info/migration-schema.html.md) or stores test documents. To fix this, use `commit-42-mydatabasename` as name for the preview.
 
 ```ts
 // your own deploy config, for example 'commit-42' on a feature preview
@@ -67,12 +67,12 @@ const myDatabase = await createRxDatabase({
 
 ### storage
 
-RxDB works on top of an implementation of the [RxStorage](./rx-storage.md) interface. This interface is an abstraction that allows you to use different underlying databases that actually handle the documents. Depending on your use case you might use a different `storage` with different tradeoffs in performance, bundle size or supported runtimes.
+RxDB works on top of an implementation of the [RxStorage](https://rxdb.info/rx-storage.html.md) interface. This interface is an abstraction that allows you to use different underlying databases that actually handle the documents. Depending on your use case you might use a different `storage` with different tradeoffs in performance, bundle size or supported runtimes.
 
 There are many `RxStorage` implementations that can be used depending on the JavaScript environment and performance requirements.
-For example you can use the [LocalStorage RxStorage](./rx-storage-localstorage.md) in the browser or use the [MongoDB RxStorage](./rx-storage-mongodb.md) in Node.js.
+For example you can use the [LocalStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md) in the browser or use the [MongoDB RxStorage](https://rxdb.info/rx-storage-mongodb.html.md) in Node.js.
 
-- [List of RxStorage implementations](./rx-storage.md)
+- [List of RxStorage implementations](https://rxdb.info/rx-storage.html.md)
 
 ```javascript
 
@@ -100,12 +100,12 @@ const dbMongo = await createRxDatabase({
 `(optional)`
 If you want to use encrypted fields in the collections of a database, you have to set a password for it. The format of the password depends on which encryption plugin is used. With the `encryption-crypto-js` plugin, the password must be a string with at least 8 characters.
 
-[Read more about encryption here](./encryption.md).
+[Read more about encryption here](https://rxdb.info/encryption.html.md).
 
 ### multiInstance
 `(optional=true)`
 When you create more than one instance of the same database in a single javascript-runtime, you should set `multiInstance` to ```true```. This will enable the event sharing between the two instances. For example when the user has opened multiple browser windows, events will be shared between them so that both windows react to the same changes.
-`multiInstance` should be set to `false` when you have single instances like a single Node.js process, a React Native app, a Cordova app or a single-window [Electron](./electron-database.md) app which can decrease the startup time because no instance coordination has to be done.
+`multiInstance` should be set to `false` when you have single instances like a single Node.js process, a React Native app, a Cordova app or a single-window [Electron](https://rxdb.info/electron-database.html.md) app which can decrease the startup time because no instance coordination has to be done.
 
 :::warning
 Only set `multiInstance: false` when the same database is never open more than once at the same time. When you open it in multiple browser tabs, workers, or processes with `multiInstance: false`, the instances do not know about the writes of each other. Then observed queries can show outdated results, events can be missing, and writes can run into conflicts. This is a wrong configuration and not a bug of RxDB.
@@ -114,8 +114,8 @@ Only set `multiInstance: false` when the same database is never open more than o
 ### eventReduce
 `(optional=true)`
 
-Optimizes observed and recurring queries with the [EventReduce algorithm](./event-reduce.md). `true` uses the default options. Set `eventReduce: false` to disable it,
-or pass an object to configure it, like the size of the result window buffer. See [EventReduce](./event-reduce.md) for all options.
+Optimizes observed and recurring queries with the [EventReduce algorithm](https://rxdb.info/event-reduce.html.md). `true` uses the default options. Set `eventReduce: false` to disable it,
+or pass an object to configure it, like the size of the result window buffer. See [EventReduce](https://rxdb.info/event-reduce.html.md) for all options.
 
 ## Methods
 
@@ -128,9 +128,9 @@ myDatabase.$.subscribe(changeEvent => console.dir(changeEvent));
 
 ### exportJSON()
 
-Creates a JSON export of every piece of data in every collection of this database. Needs the `json-dump` plugin. [Read more](./json-import-export.md)
+Creates a JSON export of every piece of data in every collection of this database. Needs the `json-dump` plugin. [Read more](https://rxdb.info/json-import-export.html.md)
 
-An export can also be opened read-only in the [database viewer](./db-viewer.md), which is useful when you cannot reach the device that runs the database.
+An export can also be opened read-only in the [database viewer](https://rxdb.info/db-viewer.html.md), which is useful when you cannot reach the device that runs the database.
 
 ```javascript
 const json = await myDatabase.exportJSON();
@@ -138,7 +138,7 @@ const json = await myDatabase.exportJSON();
 
 ### importJSON()
 
-Imports a previously exported JSON dump back into the database. The collections have to be created before. [Read more](./json-import-export.md)
+Imports a previously exported JSON dump back into the database. The collections have to be created before. [Read more](https://rxdb.info/json-import-export.html.md)
 
 ```javascript
 await emptyDatabase.importJSON(json);
@@ -146,10 +146,10 @@ await emptyDatabase.importJSON(json);
 
 ### backup()
 
-Writes the current (or ongoing) database state to the filesystem. [Read more](./backup.md)
+Writes the current (or ongoing) database state to the filesystem. [Read more](https://rxdb.info/backup.html.md)
 
 ### waitForLeadership()
-Returns a Promise which resolves when the RxDatabase becomes [elected leader](./leader-election.md).
+Returns a Promise which resolves when the RxDatabase becomes [elected leader](https://rxdb.info/leader-election.html.md).
 
 ### requestIdlePromise()
 Returns a promise which resolves when the database is in idle. This works similar to [requestIdleCallback](https://developer.mozilla.org/de/docs/Web/API/Window/requestIdleCallback) but tracks the idleness of the database instead of the CPU.
@@ -188,7 +188,7 @@ await myDatabase.remove();
 ```
 
 You can also clear a database without removing its instance by using `removeRxDatabase()`. This is useful if you want to migrate data or reset the user's state by renaming the database. Then you can remove the previous data with `removeRxDatabase()` without creating a RxDatabase first. Notice that this will only remove the
-stored data on the storage. It will not clear the cache of any [RxDatabase](./rx-database.md) instances.
+stored data on the storage. It will not clear the cache of any [RxDatabase](https://rxdb.info/rx-database.html.md) instances.
 
 ```ts
 removeRxDatabase(
@@ -199,7 +199,7 @@ removeRxDatabase(
 ): Promise<string[]> // resolves with the names of the removed collections
 ```
 
-Pass the same [RxStorage](./rx-storage.md) that was used to create the database, not a string.
+Pass the same [RxStorage](https://rxdb.info/rx-storage.html.md) that was used to create the database, not a string.
 
 ```ts
 import { removeRxDatabase } from 'rxdb';
@@ -210,7 +210,7 @@ await removeRxDatabase('mydatabasename', getRxStorageLocalstorage());
 
 #### Removing an encrypted database
 
-When the database uses the [encryption plugin](./encryption.md), the storage is wrapped with `wrappedKeyEncryptionCryptoJsStorage()`. To remove such a database, pass the wrapped storage and the password. Without the password, RxDB cannot open the storage instances of collections that have encrypted fields and `removeRxDatabase()` throws the error [`EN3`](./errors.md#EN3) ("Schema contains encrypted properties but no password is given").
+When the database uses the [encryption plugin](https://rxdb.info/encryption.html.md), the storage is wrapped with `wrappedKeyEncryptionCryptoJsStorage()`. To remove such a database, pass the wrapped storage and the password. Without the password, RxDB cannot open the storage instances of collections that have encrypted fields and `removeRxDatabase()` throws the error [`EN3`](https://rxdb.info/errors.html.md#EN3) ("Schema contains encrypted properties but no password is given").
 
 ```ts
 import { removeRxDatabase } from 'rxdb';
@@ -245,7 +245,7 @@ const is = isRxDatabase(myObj);
 
 ### collections$
 
-Emits events whenever an [RxCollection](./rx-collection.md) is added or removed to the instance of the RxDatabase. Notice that this only emits the JavaScript instance of the RxCollection class, it does not emit events across browser tabs.
+Emits events whenever an [RxCollection](https://rxdb.info/rx-collection.html.md) is added or removed to the instance of the RxDatabase. Notice that this only emits the JavaScript instance of the RxCollection class, it does not emit events across browser tabs.
 
 ```javascript
 const sub = myDatabase.collections$.subscribe(event => {
@@ -271,7 +271,7 @@ You only need these parameters of `createRxDatabase()` for special setups like u
 `(optional=false)`
 If you create multiple RxDatabase-instances with the same name and same adapter, it's very likely that you have done something wrong.
 To prevent this common mistake, RxDB will throw an error when you do this.
-In some rare cases like unit-tests, you want to do this intentionally by setting `ignoreDuplicate` to `true`. Because setting `ignoreDuplicate: true` in production will decrease the performance by having multiple instances of the same database, `ignoreDuplicate` is only allowed to be set in [dev-mode](./dev-mode.md).
+In some rare cases like unit-tests, you want to do this intentionally by setting `ignoreDuplicate` to `true`. Because setting `ignoreDuplicate: true` in production will decrease the performance by having multiple instances of the same database, `ignoreDuplicate` is only allowed to be set in [dev-mode](https://rxdb.info/dev-mode.html.md).
 
 ```js
 const db1 = await createRxDatabase({
@@ -290,10 +290,10 @@ const db2 = await createRxDatabase({
 
 ### resetCollectionOnSchemaChange
 `(optional=false)`
-When you change the schema of a collection without increasing its `version`, `addCollections()` throws the error [`DB6`](./errors.md#DB6) because the stored documents might not match the new schema.
+When you change the schema of a collection without increasing its `version`, `addCollections()` throws the error [`DB6`](https://rxdb.info/errors.html.md#DB6) because the stored documents might not match the new schema.
 During development this gets in the way, for example when you switch between git branches that use different schemas. With `resetCollectionOnSchemaChange: true`, RxDB deletes the whole stored state of that collection instead and creates the collection empty with the new schema. The deleted state includes the documents of all schema versions, the attachments, and the replication and migration states. Other collections are not touched, and each reset logs a `console.warn()` message.
 
-Because this deletes local data, `resetCollectionOnSchemaChange` is only allowed to be set in [dev-mode](./dev-mode.md). Without the dev-mode plugin, `createRxDatabase()` throws the error [`DB16`](./errors.md#DB16). In production, increase the schema `version` and add [migration strategies](./migration-schema.md) instead.
+Because this deletes local data, `resetCollectionOnSchemaChange` is only allowed to be set in [dev-mode](https://rxdb.info/dev-mode.html.md). Without the dev-mode plugin, `createRxDatabase()` throws the error [`DB16`](https://rxdb.info/errors.html.md#DB16). In production, increase the schema `version` and add [migration strategies](https://rxdb.info/migration-schema.html.md) instead.
 
 ```js
 const db = await createRxDatabase({
@@ -350,4 +350,4 @@ If you get the error message `TypeError: Cannot read properties of undefined (re
 ### liveQueryUpdateThrottleTime
 `(optional, default: 0 = disabled)`
 
-Groups write-triggered live query updates to limit how often RxDB re-evaluates queries during write bursts. See [liveQueryUpdateThrottleTime](./rx-query.md#livequeryupdatethrottletime) for full documentation.
+Groups write-triggered live query updates to limit how often RxDB re-evaluates queries during write bursts. See [liveQueryUpdateThrottleTime](https://rxdb.info/rx-query.html.md#livequeryupdatethrottletime) for full documentation.

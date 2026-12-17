@@ -9,7 +9,7 @@ import {Steps} from '@site/src/components/steps';
 
 Data security is a critical concern in modern mobile applications. As React Native continues to grow in popularity for building cross-platform apps, ensuring that your data is protected is paramount. RxDB, a real-time database for JavaScript applications, offers powerful encryption features that can help you secure your React Native app's data.
 
-This article explains why encryption is important, how to set it up with RxDB in [React Native](../react-native-database.md), and best practices to keep your app secure.
+This article explains why encryption is important, how to set it up with RxDB in [React Native](https://rxdb.info/react-native-database.html.md), and best practices to keep your app secure.
 
 ## 🔒 Why Encryption Matters
 
@@ -20,7 +20,7 @@ Encryption ensures that, even if an unauthorized party obtains physical access t
 React Native supports multiple ways to secure local data:
 
 1. **Encrypted Databases**
-   Use databases with built-in encryption capabilities, such as SQLite with encryption layers or RxDB with its [encryption plugin](../encryption.md).
+   Use databases with built-in encryption capabilities, such as SQLite with encryption layers or RxDB with its [encryption plugin](https://rxdb.info/encryption.html.md).
 
 2. **Secure Storage Libraries**
    For key-value data (like tokens or secrets), you can use libraries like [react-native-keychain](https://github.com/oblador/react-native-keychain) or [react-native-encrypted-storage](https://github.com/emeraldsanto/react-native-encrypted-storage).
@@ -41,11 +41,11 @@ npm install crypto-js
 
 ### 2. Set Up Your RxDB Database with Encryption
 
-RxDB offers two [encryption plugins](../encryption.md):
+RxDB offers two [encryption plugins](https://rxdb.info/encryption.html.md):
 - **CryptoJS Plugin**: A free and straightforward solution for most basic use cases.
 - **Web Crypto Plugin**: A [premium plugin](/premium) that utilizes the native Web Crypto API for better performance and security.
 
-Below is an example showing how to set up RxDB using the CryptoJS plugin. This example uses the [in-memory storage](../rx-storage-memory.md) for testing purposes. In a real production scenario, you would use a persistent storage adapter, mostly the [SQLite-based storage](../rx-storage-sqlite.md).
+Below is an example showing how to set up RxDB using the CryptoJS plugin. This example uses the [in-memory storage](https://rxdb.info/rx-storage-memory.html.md) for testing purposes. In a real production scenario, you would use a persistent storage adapter, mostly the [SQLite-based storage](https://rxdb.info/rx-storage-sqlite.html.md).
 
 ```js
 import { createRxDatabase, addRxPlugin } from 'rxdb';
@@ -163,7 +163,7 @@ async function getDatabasePassword() {
 ```
 
 - **Encrypt Attachments**:
-If you need to store files (images, text files, etc.), consider encrypting [attachments](../rx-attachment.md). RxDB supports attachments that can be encrypted automatically, ensuring your files are protected:
+If you need to store files (images, text files, etc.), consider encrypting [attachments](https://rxdb.info/rx-attachment.html.md). RxDB supports attachments that can be encrypted automatically, ensuring your files are protected:
 
 ```ts
 import { createBlob } from 'rxdb';
@@ -183,11 +183,11 @@ const attachment = await doc.putAttachment({
   - If performance is critical, consider using the premium Web Crypto plugin, which leverages native APIs for faster encryption and decryption.
   - If big chunks of data are encrypted, store them in attachments instead of document fields. Attachments will only be decrypted on explicit fetches, not during queries.
 
-- **Use DevMode in Development**: RxDB's [DevMode Plugin](../dev-mode.md) can help validate your schema and encryption setup during development. Disable it in production for performance reasons.
+- **Use DevMode in Development**: RxDB's [DevMode Plugin](https://rxdb.info/dev-mode.html.md) can help validate your schema and encryption setup during development. Disable it in production for performance reasons.
 
 - **Secure Communication**: 
   - Use HTTPS to secure network communication between the app and any backend services.
-  - If you're synchronizing data to a server, ensure the data is also encrypted in transit. RxDB's [replication plugins](../replication.md) can work with secure endpoints to keep data consistent.
+  - If you're synchronizing data to a server, ensure the data is also encrypted in transit. RxDB's [replication plugins](https://rxdb.info/replication.html.md) can work with secure endpoints to keep data consistent.
 
 - **SSL Pinning**: Consider SSL Pinning if you want to prevent man-in-the-middle attacks. SSL Pinning ensures the device trusts only the pinned certificate, preventing attackers from swapping out valid certificates with their own.
 
@@ -199,13 +199,13 @@ An encrypted key-value storage reads and writes one value per key. An encrypted 
 
 In the secure storage of the operating system, which is the Keychain on iOS and the Keystore on Android. Libraries like `react-native-keychain` or `expo-secure-store` give access to it. Do not put the password into the source code or into AsyncStorage. The [best practices](#best-practices-for-react-native-encryption) section shows an example.
 
-No. AsyncStorage stores its data unencrypted. The article about [React Native storage](./react-native-storage.md) compares it with the secure storage options.
+No. AsyncStorage stores its data unencrypted. The article about [React Native storage](https://rxdb.info/articles/react-native-storage.html.md) compares it with the secure storage options.
 
 ## Follow Up
 
-- Learn how to use RxDB with the [RxDB Quickstart](../quickstart.md) for a guided introduction.
+- Learn how to use RxDB with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md) for a guided introduction.
 - A good way to learn using RxDB database with React Native is to check out the [RxDB React Native example](https://github.com/pubkey/rxdb/tree/master/examples/react-native) and use that as a tutorial.
 - Check out the [RxDB GitHub repository](https://github.com/pubkey/rxdb) and leave a star ⭐ if you find it useful.
-- Learn more about the [RxDB encryption plugins](../encryption.md).
+- Learn more about the [RxDB encryption plugins](https://rxdb.info/encryption.html.md).
 
 By following these best practices and leveraging RxDB's powerful encryption plugins, you can build secure, performant, and robust React Native applications that keep your users' data safe.

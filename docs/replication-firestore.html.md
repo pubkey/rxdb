@@ -8,14 +8,14 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 # Replication with Firestore from Firebase
 
 With the `replication-firestore` plugin you can do a two-way realtime replication
-between your client side [RxDB](./) Database and a [Cloud Firestore](https://firebase.google.com/docs/firestore) database that is hosted on the Firebase platform. It will use the [RxDB Sync Engine](./replication.md) to manage the replication streams, error- and [conflict handling](./transactions-conflicts-revisions.md).
+between your client side [RxDB](./) Database and a [Cloud Firestore](https://firebase.google.com/docs/firestore) database that is hosted on the Firebase platform. It will use the [RxDB Sync Engine](https://rxdb.info/replication.html.md) to manage the replication streams, error- and [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
 Replicating your Firestore state to RxDB can bring multiple benefits compared to using the Firestore directly:
 - It can reduce your cloud fees because your queries run against the local state of the documents without touching a server and writes can be batched up locally and send to the backend in bulks. This is mostly the case for read heavy applications.
-- You can run complex [NoSQL queries](./why-nosql.md) on your documents because you are not bound to the [Firestore Query](https://firebase.google.com/docs/firestore/query-data/queries) handling. You can also use local indexes, [compression](./key-compression.md) and [encryption](./encryption.md) and do things like [fulltext search](./fulltext-search.md), fully locally.
-- Your application can be truly [Offline-First](./offline-first.md) because your data is stored in a client side database. In contrast Firestore by itself only provides options to support [offline also](https://cloud.google.com/firestore/docs/manage-data/enable-offline) which more works like a cache and requires the user to be online at application start to run authentication.
-- It reduces the vendor lock in because you can switch out the backend server afterwards without having to rebuild big parts of the application. RxDB supports replication plugins with multiple technologies and it is even easy to set up with your [custom backend](./replication.md).
-- You can use sophisticated [conflict resolution strategies](./transactions-conflicts-revisions.md#replication-conflicts) so you are not bound to the Firestore [last-write-wins](https://stackoverflow.com/a/47781502/3443137) strategy which is not suitable for many applications.
+- You can run complex [NoSQL queries](https://rxdb.info/why-nosql.html.md) on your documents because you are not bound to the [Firestore Query](https://firebase.google.com/docs/firestore/query-data/queries) handling. You can also use local indexes, [compression](https://rxdb.info/key-compression.html.md) and [encryption](https://rxdb.info/encryption.html.md) and do things like [fulltext search](https://rxdb.info/fulltext-search.html.md), fully locally.
+- Your application can be truly [Offline-First](https://rxdb.info/offline-first.html.md) because your data is stored in a client side database. In contrast Firestore by itself only provides options to support [offline also](https://cloud.google.com/firestore/docs/manage-data/enable-offline) which more works like a cache and requires the user to be online at application start to run authentication.
+- It reduces the vendor lock in because you can switch out the backend server afterwards without having to rebuild big parts of the application. RxDB supports replication plugins with multiple technologies and it is even easy to set up with your [custom backend](https://rxdb.info/replication.html.md).
+- You can use sophisticated [conflict resolution strategies](https://rxdb.info/transactions-conflicts-revisions.html.md#replication-conflicts) so you are not bound to the Firestore [last-write-wins](https://stackoverflow.com/a/47781502/3443137) strategy which is not suitable for many applications.
 - The initial load time of your application can be decreased because it will do an incremental replication on restarts.
 
 ## Usage
@@ -47,7 +47,7 @@ const firestoreCollection = collection(firestoreDatabase, 'my-collection-name');
 
 ### Start the Replication
 
-Start the replication by calling `replicateFirestore()` on your [RxCollection](./rx-collection.md).
+Start the replication by calling `replicateFirestore()` on your [RxCollection](https://rxdb.info/rx-collection.html.md).
 
 ```ts
 const replicationState = replicateFirestore({
@@ -89,15 +89,15 @@ const replicationState = replicateFirestore({
 });
 ```
 
-To observe and cancel the replication, you can use any other methods from the [RxReplicationState](./rx-replication-state.md) like `error$`, `cancel()` and `awaitInitialReplication()`.
+To observe and cancel the replication, you can use any other methods from the [RxReplicationState](https://rxdb.info/rx-replication-state.html.md) like `error$`, `cancel()` and `awaitInitialReplication()`.
 
 ## Handling deletes
 
-RxDB requires you to never [fully delete documents](./replication.md#data-layout-on-the-server). This is needed to be able to replicate the deletion state of a document to other instances. The firestore replication will set a boolean `_deleted` field to all documents to indicate the deletion state. You can change this by setting a different `deletedField` in the sync options.
+RxDB requires you to never [fully delete documents](https://rxdb.info/replication.html.md#data-layout-on-the-server). This is needed to be able to replicate the deletion state of a document to other instances. The firestore replication will set a boolean `_deleted` field to all documents to indicate the deletion state. You can change this by setting a different `deletedField` in the sync options.
 
 ## Do not set `enableIndexedDbPersistence()`
 
-Firestore has the `enableIndexedDbPersistence()` feature which caches document states locally to [IndexedDB](./rx-storage-indexeddb.md). This is not needed when you replicate your Firestore with RxDB because RxDB itself will store the data locally already.
+Firestore has the `enableIndexedDbPersistence()` feature which caches document states locally to [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md). This is not needed when you replicate your Firestore with RxDB because RxDB itself will store the data locally already.
 
 ## Using the replication with an already existing Firestore Database State
 

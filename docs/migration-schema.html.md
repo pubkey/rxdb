@@ -7,7 +7,7 @@ import {SchemaMigrationLogo} from '@site/src/components/animations/schema-migrat
 
 # Migrate Database Data on schema changes
 
-The RxDB Data Migration Plugin helps developers easily update stored data in their apps when they make changes to the data structure by changing the schema of a [RxCollection](./rx-collection.md). This is useful when developers release a new version of the app with a different schema.
+The RxDB Data Migration Plugin helps developers easily update stored data in their apps when they make changes to the data structure by changing the schema of a [RxCollection](https://rxdb.info/rx-collection.html.md). This is useful when developers release a new version of the app with a different schema.
 
 Imagine you have your awesome todo-app distributed to many users. After a while, you decide that in your new version, you want to change the schema of the `todos` collection. Instead of saving the `dueAt` date as a unix-timestamp like `1486940585000` you want to have an ISO 8601 string like `2017-02-12T23:03:05.000Z` so that it is readable and can be used in an index with a `maxLength`. To accomplish this, you change the schema and **increase the version-number** and you also change your code where you save new todos. But one problem remains: what happens with the todos which are already stored in the database on the user's device in the old schema?
 
@@ -105,7 +105,7 @@ If you have lots of data or the migrationStrategies take a long time, it might b
 
 :::warning No writes during a running migration
 While a schema migration is running on a collection, writes to that collection are not allowed.
-Calls that would write will throw a [`COL25`](./errors.md#COL25) error until the migration finishes.
+Calls that would write will throw a [`COL25`](https://rxdb.info/errors.html.md#COL25) error until the migration finishes.
 Wait for `collection.migratePromise()` to resolve (or observe `collection.getMigrationState().$` until status is `DONE`)
 before performing writes.
 :::
@@ -218,7 +218,7 @@ const migrationStrategies = {
 
 ## Migrating attachments
 
-When you store [RxAttachment](./rx-attachment.md)s together with your document, they can also be changed, added or removed while running the migration.
+When you store [RxAttachment](https://rxdb.info/rx-attachment.html.md)s together with your document, they can also be changed, added or removed while running the migration.
 You can do this by mutating the `oldDoc._attachments` property.
 
 ```js
@@ -253,10 +253,10 @@ Also the `migrationState.$` events are emitted between browser tabs.
 
 ## Migration and Replication
 
-If you use any of the [RxReplication](./replication.md) plugins, the migration will also run on the internal replication-state storage. It will migrate all `assumedMasterState` documents
+If you use any of the [RxReplication](https://rxdb.info/replication.html.md) plugins, the migration will also run on the internal replication-state storage. It will migrate all `assumedMasterState` documents
 so that after the migration is done, you do not have to re-run the replication from scratch.
 RxDB assumes that you run the exact same migration on the servers and the clients. Notice that the replication `pull-checkpoint` will not be migrated. Your backend must be compatible with pull-checkpoints of older versions.
 
 ## Migration should be run on all database instances
 
-If you have multiple database instances (for example, if you are running replication inside of a [Worker](./rx-storage-worker.md) or [SharedWorker](./rx-storage-shared-worker.md) and have created a database instance inside of the worker), schema migration should be started on all database instances. All instances must know about all migration strategies and any updated schema versions.
+If you have multiple database instances (for example, if you are running replication inside of a [Worker](https://rxdb.info/rx-storage-worker.html.md) or [SharedWorker](https://rxdb.info/rx-storage-shared-worker.html.md) and have created a database instance inside of the worker), schema migration should be started on all database instances. All instances must know about all migration strategies and any updated schema versions.

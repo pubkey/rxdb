@@ -7,32 +7,32 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 
 
-**TanStack DB** is an in-memory reactive client store with live queries and optimistic mutations. Persistence and networking come from the collection implementation, and the official `@tanstack/rxdb-db-collection` package puts [RxDB](https://rxdb.info/) underneath as described in the [TanStack DB + RxDB](./rxdb-collection-for-tanstack-db.md) overview. Because replication is configured on the RxDB side, you can pick any plugin of the [Sync Engine](../../replication.md), including the [WebRTC replication plugin](../../replication-webrtc.md) that syncs data **peer-to-peer** between devices without a central database server. This page explains how P2P sync works under TanStack DB, what it does and does not give you, and walks through a runnable two-peer todo example.
+**TanStack DB** is an in-memory reactive client store with live queries and optimistic mutations. Persistence and networking come from the collection implementation, and the official `@tanstack/rxdb-db-collection` package puts [RxDB](https://rxdb.info/) underneath as described in the [TanStack DB + RxDB](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md) overview. Because replication is configured on the RxDB side, you can pick any plugin of the [Sync Engine](https://rxdb.info/replication.html.md), including the [WebRTC replication plugin](https://rxdb.info/replication-webrtc.html.md) that syncs data **peer-to-peer** between devices without a central database server. This page explains how P2P sync works under TanStack DB, what it does and does not give you, and walks through a runnable two-peer todo example.
 
 ## How P2P Sync Works Under TanStack DB
 
 The setup forms the same two loops as every other guide in this series, only the sync target changes:
 
-- **RxDB owns storage and replication.** Each peer runs its own [RxDatabase](../../rx-database.md) with a durable [RxStorage](../../rx-storage.md). The [WebRTC replication plugin](../../replication-webrtc.md) connects the peers directly through WebRTC data channels and runs the normal [replication protocol](../../replication.md) over them.
+- **RxDB owns storage and replication.** Each peer runs its own [RxDatabase](https://rxdb.info/rx-database.html.md) with a durable [RxStorage](https://rxdb.info/rx-storage.html.md). The [WebRTC replication plugin](https://rxdb.info/replication-webrtc.html.md) connects the peers directly through WebRTC data channels and runs the normal [replication protocol](https://rxdb.info/replication.html.md) over them.
 - **TanStack DB owns the reactive UI state.** It mirrors the RxDB collection in memory and serves live queries and optimistic mutations.
 
 There is no master and no slave. Every peer hosts its own full copy of the data, and all peers with the same `topic` string replicate with each other. When a document arrives from another peer, RxDB writes it to the local storage and the change streams into the TanStack DB collection automatically. Your `useLiveQuery` components re-render without any extra wiring.
 
-The plugin was formerly called `replication-p2p` and has been renamed to `replication-webrtc`. Old links redirect to the [current page](../../replication-webrtc.md).
+The plugin was formerly called `replication-p2p` and has been renamed to `replication-webrtc`. Old links redirect to the [current page](https://rxdb.info/replication-webrtc.html.md).
 
 ## What P2P Gives You and What It Does Not
 
 Peer-to-peer sync is a strong fit for collaboration between a user's own devices, local network apps, and privacy-sensitive tools where data should never touch a third-party server. But there is no free lunch. Be aware of these tradeoffs before you commit:
 
-- **No central server for data.** Documents travel directly between clients over WebRTC data channels. You do not host a database backend, and the data stays on the users' devices. This aligns well with [local-first](../local-first-future.md) architecture.
-- **A signaling server is still needed.** WebRTC peers cannot find each other on their own. A small [signaling server](../../replication-webrtc.md#signaling-server) handles peer discovery and connection setup. It never sees your documents, only connection metadata. RxDB ships a demo signaling server at `wss://signaling.rxdb.info/` for tryouts, but it is not reliable and might be offline at any time. In production you must run your own.
-- **No authority for conflicts.** In a client-server setup the server decides which write wins. In a P2P network there is no such authority, so conflicts are detected and resolved on each peer by the [conflict handler](./tanstack-db-conflict-resolution.md). With the default handler, concurrent edits to the same document resolve to one of the states. When you need merges, define a custom handler on the RxCollection.
+- **No central server for data.** Documents travel directly between clients over WebRTC data channels. You do not host a database backend, and the data stays on the users' devices. This aligns well with [local-first](https://rxdb.info/articles/local-first-future.html.md) architecture.
+- **A signaling server is still needed.** WebRTC peers cannot find each other on their own. A small [signaling server](https://rxdb.info/replication-webrtc.html.md#signaling-server) handles peer discovery and connection setup. It never sees your documents, only connection metadata. RxDB ships a demo signaling server at `wss://signaling.rxdb.info/` for tryouts, but it is not reliable and might be offline at any time. In production you must run your own.
+- **No authority for conflicts.** In a client-server setup the server decides which write wins. In a P2P network there is no such authority, so conflicts are detected and resolved on each peer by the [conflict handler](https://rxdb.info/articles/tanstack-db/tanstack-db-conflict-resolution.html.md). With the default handler, concurrent edits to the same document resolve to one of the states. When you need merges, define a custom handler on the RxCollection.
 - **Peers must be online at the same time.** Data only flows while a direct connection exists. When peer A writes while peer B is closed, B receives the change the next time both are connected. There is no server that buffers changes in between. Because every peer keeps a durable local copy, nothing is lost, the exchange is just delayed.
-- **Always live.** The WebRTC replication cannot run as a one-time sync because new peers can join the pool at any moment. The `live: false` option of other [replication plugins](../../replication.md) does not exist here.
+- **Always live.** The WebRTC replication cannot run as a one-time sync because new peers can join the pool at any moment. The `live: false` option of other [replication plugins](https://rxdb.info/replication.html.md) does not exist here.
 
 ## Example: Two-Peer Todo Sync
 
-The following example wires a TanStack DB todo collection to RxDB and replicates it peer-to-peer. Open the app on two devices (or two browsers) with the same topic and watch the todos appear on both. The database and collection setup is the same as in the [hub article](./rxdb-collection-for-tanstack-db.md), so the shared parts are kept short.
+The following example wires a TanStack DB todo collection to RxDB and replicates it peer-to-peer. Open the app on two devices (or two browsers) with the same topic and watch the todos appear on both. The database and collection setup is the same as in the [hub article](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md), so the shared parts are kept short.
 
 ### Install the Packages
 
@@ -168,31 +168,31 @@ const serverState = await startSignalingServerSimplePeer({
 });
 ```
 
-For real deployments you want to add authentication and your own logic on top. To keep unwanted clients out of a replication pool, pass a custom `isPeerValid()` function to `replicateWebRTC()` that returns `true` for valid peers and `false` for invalid ones. Details are on the [WebRTC replication page](../../replication-webrtc.md#signaling-server).
+For real deployments you want to add authentication and your own logic on top. To keep unwanted clients out of a replication pool, pass a custom `isPeerValid()` function to `replicateWebRTC()` that returns `true` for valid peers and `false` for invalid ones. Details are on the [WebRTC replication page](https://rxdb.info/replication-webrtc.html.md#signaling-server).
 
-Peers do not have to be browsers. Node.js lacks the WebRTC and WebSocket APIs, so a Node.js peer needs polyfills: wrap the `node-datachannel/polyfill` package with `createSimplePeerWrtc()` and pass the `ws` WebSocket as `webSocketConstructor`, as shown in the [known problems section](../../replication-webrtc.md#known-problems).
+Peers do not have to be browsers. Node.js lacks the WebRTC and WebSocket APIs, so a Node.js peer needs polyfills: wrap the `node-datachannel/polyfill` package with `createSimplePeerWrtc()` and pass the `ws` WebSocket as `webSocketConstructor`, as shown in the [known problems section](https://rxdb.info/replication-webrtc.html.md#known-problems).
 
 ## Protecting the Local Copy
 
-P2P sync means every peer stores a full copy of the shared data on its device. When that data is sensitive, combine the WebRTC replication with the [RxDB encryption plugins](../../encryption.md) so documents are encrypted before they are written to disk. The setup for TanStack DB is described in [Encrypting Local Data in TanStack DB with RxDB](./tanstack-db-encryption.md).
+P2P sync means every peer stores a full copy of the shared data on its device. When that data is sensitive, combine the WebRTC replication with the [RxDB encryption plugins](https://rxdb.info/encryption.html.md) so documents are encrypted before they are written to disk. The setup for TanStack DB is described in [Encrypting Local Data in TanStack DB with RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-encryption.html.md).
 
 ## FAQ
 
-Yes, for the data itself. With the **[RxDB WebRTC replication](../../replication-webrtc.md)** underneath, documents travel directly between peers and no server stores them. You still need a small signaling server for peer discovery, because WebRTC clients cannot find each other without one.
+Yes, for the data itself. With the **[RxDB WebRTC replication](https://rxdb.info/replication-webrtc.html.md)** underneath, documents travel directly between peers and no server stores them. You still need a small signaling server for peer discovery, because WebRTC clients cannot find each other without one.
 
-Yes. WebRTC data channels only transfer data while both peers are connected, and there is no server that buffers changes for absent peers. Each peer keeps a durable local copy in **[RxDB](../../rx-database.md)**, so the missing changes are exchanged the next time both peers are online together.
+Yes. WebRTC data channels only transfer data while both peers are connected, and there is no server that buffers changes for absent peers. Each peer keeps a durable local copy in **[RxDB](https://rxdb.info/rx-database.html.md)**, so the missing changes are exchanged the next time both peers are online together.
 
-No peer has authority, so the conflict is detected and resolved locally by the RxDB conflict handler. The default handler resolves to one of the conflicting states. For field-level merges you set a custom `conflictHandler` on the RxCollection, as described in **[Conflict Resolution in TanStack DB with RxDB](./tanstack-db-conflict-resolution.md)**.
+No peer has authority, so the conflict is detected and resolved locally by the RxDB conflict handler. The default handler resolves to one of the conflicting states. For field-level merges you set a custom `conflictHandler` on the RxCollection, as described in **[Conflict Resolution in TanStack DB with RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-conflict-resolution.html.md)**.
 
-No. The server at `wss://signaling.rxdb.info/` exists for demonstration purposes and tryouts, it is not reliable and might be offline at any time. In production you run your own signaling server, for example with `startSignalingServerSimplePeer()` from the **[WebRTC replication plugin](../../replication-webrtc.md)**.
+No. The server at `wss://signaling.rxdb.info/` exists for demonstration purposes and tryouts, it is not reliable and might be offline at any time. In production you run your own signaling server, for example with `startSignalingServerSimplePeer()` from the **[WebRTC replication plugin](https://rxdb.info/replication-webrtc.html.md)**.
 
-Yes. Node.js does not ship the WebRTC and WebSocket APIs, so you install `node-datachannel`, wrap its polyfill with `createSimplePeerWrtc()`, and pass a WebSocket constructor from the `ws` package. The exact setup is shown on the **[WebRTC replication page](../../replication-webrtc.md)**.
+Yes. Node.js does not ship the WebRTC and WebSocket APIs, so you install `node-datachannel`, wrap its polyfill with `createSimplePeerWrtc()`, and pass a WebSocket constructor from the `ws` package. The exact setup is shown on the **[WebRTC replication page](https://rxdb.info/replication-webrtc.html.md)**.
 
 ## Follow Up
 
-- Read the full [WebRTC replication plugin documentation](../../replication-webrtc.md).
-- Start with the [TanStack DB + RxDB integration guide](./rxdb-collection-for-tanstack-db.md) and the [RxDB Quickstart](../../quickstart.md).
-- Learn how conflicts are handled in [Conflict Resolution in TanStack DB with RxDB](./tanstack-db-conflict-resolution.md).
-- Compare P2P with server-based sync in [How to Sync TanStack DB with Your Backend](./sync-tanstack-db.md) and [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md).
+- Read the full [WebRTC replication plugin documentation](https://rxdb.info/replication-webrtc.html.md).
+- Start with the [TanStack DB + RxDB integration guide](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md) and the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).
+- Learn how conflicts are handled in [Conflict Resolution in TanStack DB with RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-conflict-resolution.html.md).
+- Compare P2P with server-based sync in [How to Sync TanStack DB with Your Backend](https://rxdb.info/articles/tanstack-db/sync-tanstack-db.html.md) and [Building an Offline-First App with TanStack DB and RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-offline-first.html.md).
 - Check out the [RxDB GitHub repository](/code/) and leave a star ⭐.
 - Join the [RxDB Discord](/chat/) to share your P2P setup.

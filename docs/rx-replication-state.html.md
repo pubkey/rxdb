@@ -6,9 +6,9 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # RxReplicationState
 
-The function [replicateRxCollection()](./replicate-rx-collection.md) returns an **`RxReplicationState`** that can be used to manage and observe the replication. All replication plugins return an object that extends it, for example the [HTTP replication](./replication-http.md), the [GraphQL replication](./replication-graphql.md), and the [CouchDB replication](./replication-couchdb.md). So everything on this page also works with the replication state of these plugins.
+The function [replicateRxCollection()](https://rxdb.info/replicate-rx-collection.html.md) returns an **`RxReplicationState`** that can be used to manage and observe the replication. All replication plugins return an object that extends it, for example the [HTTP replication](https://rxdb.info/replication-http.html.md), the [GraphQL replication](https://rxdb.info/replication-graphql.html.md), and the [CouchDB replication](https://rxdb.info/replication-couchdb.html.md). So everything on this page also works with the replication state of these plugins.
 
-How the replication itself works is explained on the [Sync Engine](./replication.md) page. To watch the pull and push state and the replicated documents without writing any code, open the Replication panel of the [database viewer](./db-viewer.md).
+How the replication itself works is explained on the [Sync Engine](https://rxdb.info/replication.html.md) page. To watch the pull and push state and the replicated documents without writing any code, open the Replication panel of the [database viewer](https://rxdb.info/db-viewer.html.md).
 
 ## Observable
 
@@ -36,11 +36,11 @@ myRxReplicationState.active$.subscribe(bool => console.dir(bool));
 myRxReplicationState.conflict$.subscribe(conflict => console.dir(conflict));
 ```
 
-The `conflictHandler` that resolves the conflicts of `conflict$` is explained in [replication conflicts](./transactions-conflicts-revisions.md#replication-conflicts).
+The `conflictHandler` that resolves the conflicts of `conflict$` is explained in [replication conflicts](https://rxdb.info/transactions-conflicts-revisions.html.md#replication-conflicts).
 
 ## awaitInitialReplication()
 
-With `awaitInitialReplication()` you can await the initial replication that is done when a full replication cycle was successfully finished for the first time. When you call [cancel()](#cancel) or [remove()](#remove) before the initial replication is done, the `onCancel` parameter defines what the promise does. It is `'pending'` by default, so the promise never resolves. Use `'resolve'` to let it resolve or `'reject'` to let it reject with [`RC_CANCELED`](./errors.md#RC_CANCELED). When the initial replication was done before the cancel, the promise always resolves.
+With `awaitInitialReplication()` you can await the initial replication that is done when a full replication cycle was successfully finished for the first time. When you call [cancel()](#cancel) or [remove()](#remove) before the initial replication is done, the `onCancel` parameter defines what the promise does. It is `'pending'` by default, so the promise never resolves. Use `'resolve'` to let it resolve or `'reject'` to let it reject with [`RC_CANCELED`](https://rxdb.info/errors.html.md#RC_CANCELED). When the initial replication was done before the cancel, the promise always resolves.
 
 The promise resolves only when **both directions** have finished their first cycle:
 
@@ -64,7 +64,7 @@ A canceled or removed replication is never in sync. The `onCancel` parameter def
 
 - `'resolve'`: the promise resolves with `true`.
 - `'pending'`: the promise never resolves.
-- `'reject'`: the promise rejects with [`RC_CANCELED`](./errors.md#RC_CANCELED).
+- `'reject'`: the promise rejects with [`RC_CANCELED`](https://rxdb.info/errors.html.md#RC_CANCELED).
 
 When you do not set `onCancel`, the promise resolves with `true` when the initial replication was done before the cancel, although the replication is not in sync. Otherwise it never resolves.
 
@@ -94,7 +94,7 @@ Often they just `await` the promise of `awaitInitialReplication()` or `awaitInSy
 - When `multiInstance: true` and `waitForLeadership: true (default)` and another tab is already running the replication, `awaitInitialReplication()` will not resolve until the other tab is closed and the replication starts in this tab.
 - Your app can no longer be started when the device is offline because there `awaitInitialReplication()` will never resolve and the app cannot be used.
 
-Instead you should store the last in-sync time in a [local document](./rx-local-document.md) and observe its value on all instances.
+Instead you should store the last in-sync time in a [local document](https://rxdb.info/rx-local-document.html.md) and observe its value on all instances.
 
 For example if you want to block clients from using the app if they have not been in sync for the last 24 hours, you could use this code:
 ```ts
@@ -166,7 +166,7 @@ await Promise.race([
 
 ## reSync()
 
-Triggers a `RESYNC` cycle where the replication goes into [checkpoint iteration](./replication.md#checkpoint-iteration) until the client is in sync with the backend. Used in unit tests or when no proper `pull.stream$` can be implemented so that the client only knows that something has been changed but not what.
+Triggers a `RESYNC` cycle where the replication goes into [checkpoint iteration](https://rxdb.info/replication.html.md#checkpoint-iteration) until the client is in sync with the backend. Used in unit tests or when no proper `pull.stream$` can be implemented so that the client only knows that something has been changed but not what.
 
 ```ts
 myRxReplicationState.reSync();
@@ -187,7 +187,7 @@ Cancels the replication. Returns a promise that resolves when everything has bee
 await myRxReplicationState.cancel();
 ```
 
-A canceled `RxReplicationState` can **never** be started again. After `cancel()`, `isStopped()` returns `true` and calling `start()` rejects with the error [`RC_START_CANCELED`](./errors.md#RC_START_CANCELED). To resume the replication, call `replicateRxCollection()` again with the same `replicationIdentifier`. The new replication state reuses the stored checkpoints and continues where the canceled one stopped, so it does not download all documents again.
+A canceled `RxReplicationState` can **never** be started again. After `cancel()`, `isStopped()` returns `true` and calling `start()` rejects with the error [`RC_START_CANCELED`](https://rxdb.info/errors.html.md#RC_START_CANCELED). To resume the replication, call `replicateRxCollection()` again with the same `replicationIdentifier`. The new replication state reuses the stored checkpoints and continues where the canceled one stopped, so it does not download all documents again.
 
 ```ts
 await replicationState.cancel();
@@ -213,9 +213,9 @@ await myRxReplicationState.pause();
 await myRxReplicationState.start(); // restart
 ```
 
-Changes that happen on the server during the pause are not lost. The resync cycle that `start()` runs after a pause fetches them with the [checkpoint iteration](./replication.md#checkpoint-iteration).
+Changes that happen on the server during the pause are not lost. The resync cycle that `start()` runs after a pause fetches them with the [checkpoint iteration](https://rxdb.info/replication.html.md#checkpoint-iteration).
 
-With `replicateRxCollection()` RxDB does not know which connection is behind your `pull.stream$`, so it cannot close it. You have to [close and open the connection of your own pull stream](./replication-http.md#close-the-pullstream-connection-on-pause) next to your `pause()` and `start()` calls.
+With `replicateRxCollection()` RxDB does not know which connection is behind your `pull.stream$`, so it cannot close it. You have to [close and open the connection of your own pull stream](https://rxdb.info/replication-http.html.md#close-the-pullstream-connection-on-pause) next to your `pause()` and `start()` calls.
 
 ## remove()
 
@@ -249,7 +249,7 @@ replicationState.isPaused(); // true/false
 | `cancel()` | `isStopped() === true` | ❌ No, `start()` throws `RC_START_CANCELED`. Call `replicateRxCollection()` again with the same `replicationIdentifier` | Kept, so a new replication continues from the last checkpoint |
 | `remove()` | `isStopped() === true` | ❌ No, `start()` throws `RC_START_CANCELED`. Call `replicateRxCollection()` again | Deleted, so a new replication starts from scratch |
 
-The replication is also canceled automatically when its [RxCollection](./rx-collection.md) or [RxDatabase](./rx-database.md) is closed.
+The replication is also canceled automatically when its [RxCollection](https://rxdb.info/rx-collection.html.md) or [RxDatabase](https://rxdb.info/rx-database.html.md) is closed.
 
 ## Error handling
 
@@ -259,7 +259,7 @@ The remote instance must be designed to handle this properly and to not crash on
 Depending on your use case, it might be ok to just write the duplicate document data again.
 But for a more resilient error handling you could compare the last write timestamps or add a unique write id field to the document. This field can then be used to detect duplicates and ignore re-sent data.
 
-Also the replication has an `.error$` stream that emits all [RxError](./errors.md) objects that arise during replication.
+Also the replication has an `.error$` stream that emits all [RxError](https://rxdb.info/errors.html.md) objects that arise during replication.
 Notice that these errors contain an inner `.parameters.errors` field that contains the original error. Also they contain a `.parameters.direction` field that indicates if the error was thrown during `pull` or `push`. You can use these to properly handle errors. For example when the client is outdated, the server might respond with a `426 Upgrade Required` error code that can then be used to force a page reload.
 
 ```ts

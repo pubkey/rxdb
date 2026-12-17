@@ -9,7 +9,7 @@ import {ComparisonTable} from '@site/src/components/comparison-table';
 
 [Convex](https://www.convex.dev/) is a reactive backend for TypeScript apps. You write queries and mutations as TypeScript functions that run on the server, and every client query is a live subscription that updates when the underlying data changes. The developer experience is the main reason teams pick it, and the numbers show it: the `convex` npm package was downloaded **6,188,547** times between September 27 and October 26, 2026 ([npm](https://api.npmjs.org/downloads/range/2026-09-27:2026-10-26/convex)), and the company raised a [$57M Series B](https://news.convex.dev/convex-raises-57m/) in August 2026.
 
-If you are looking for a **Convex alternative**, the reason is usually offline support, vendor lock-in, or pricing. [RxDB](https://rxdb.info/) is a [local-first](../local-first-future.md), NoSQL database for JavaScript that stores data on the device and syncs with any backend through its [Sync Engine](../../replication.md). This page explains how Convex works, where it falls short for offline-first apps, and how you can either replace it with RxDB or keep Convex and add RxDB as its offline layer.
+If you are looking for a **Convex alternative**, the reason is usually offline support, vendor lock-in, or pricing. [RxDB](https://rxdb.info/) is a [local-first](https://rxdb.info/articles/local-first-future.html.md), NoSQL database for JavaScript that stores data on the device and syncs with any backend through its [Sync Engine](https://rxdb.info/replication.html.md). This page explains how Convex works, where it falls short for offline-first apps, and how you can either replace it with RxDB or keep Convex and add RxDB as its offline layer.
 
 ## A Short History of Convex
 
@@ -26,19 +26,19 @@ Convex was founded in 2021 by former Dropbox infrastructure engineers, including
 
 ## What is RxDB?
 
-RxDB (Reactive Database) is a local-first, NoSQL database for JavaScript applications. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun. Documents are validated against a [JSON schema](../../rx-schema.md), queries use [MongoDB-style (Mango) queries](../../rx-query.md), and every query is an observable that emits when the result changes.
+RxDB (Reactive Database) is a local-first, NoSQL database for JavaScript applications. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun. Documents are validated against a [JSON schema](https://rxdb.info/rx-schema.html.md), queries use [MongoDB-style (Mango) queries](https://rxdb.info/rx-query.html.md), and every query is an observable that emits when the result changes.
 
-Data lives in a local [storage](../../rx-storage.md) of your choice, such as [IndexedDB](../../rx-storage-indexeddb.md), [OPFS](../../rx-storage-opfs.md), or [SQLite](../../rx-storage-sqlite.md). The [replication protocol](../../replication.md) syncs that data with any backend, including CouchDB, GraphQL, Firestore, Supabase, a custom HTTP API, or Convex itself.
+Data lives in a local [storage](https://rxdb.info/rx-storage.html.md) of your choice, such as [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [OPFS](https://rxdb.info/rx-storage-opfs.html.md), or [SQLite](https://rxdb.info/rx-storage-sqlite.html.md). The [replication protocol](https://rxdb.info/replication.html.md) syncs that data with any backend, including CouchDB, GraphQL, Firestore, Supabase, a custom HTTP API, or Convex itself.
 
 ## Where Convex Falls Short
 
 ### 1. No Offline Support
 
-Convex is online-first. The client keeps an in-memory cache of query results, not a persistent local database. Convex states it on its own [sync page](https://www.convex.dev/sync): "Convex doesn't currently provide a full offline sync mechanism, but some customers have used tools like Replicache." When the device is offline for longer than a network blip, the app cannot query data it has not loaded, and it cannot store writes across a reload. With RxDB, the full dataset of a collection lives on the device and every query runs locally, which makes it an [offline database](../offline-database.md).
+Convex is online-first. The client keeps an in-memory cache of query results, not a persistent local database. Convex states it on its own [sync page](https://www.convex.dev/sync): "Convex doesn't currently provide a full offline sync mechanism, but some customers have used tools like Replicache." When the device is offline for longer than a network blip, the app cannot query data it has not loaded, and it cannot store writes across a reload. With RxDB, the full dataset of a collection lives on the device and every query runs locally, which makes it an [offline database](https://rxdb.info/articles/offline-database.html.md).
 
 ### 2. Optimistic Updates Are Temporary
 
-Convex optimistic updates are "temporary, local changes to your query results" that are "rolled back when a mutation completes" ([docs](https://docs.convex.dev/client/react/optimistic-updates)). You write a separate update function for each mutation that should feel instant. In RxDB, every write goes to the local database first, so the UI updates at once without extra code, and the write survives a reload. See [optimistic UI](../optimistic-ui.md).
+Convex optimistic updates are "temporary, local changes to your query results" that are "rolled back when a mutation completes" ([docs](https://docs.convex.dev/client/react/optimistic-updates)). You write a separate update function for each mutation that should feel instant. In RxDB, every write goes to the local database first, so the UI updates at once without extra code, and the write survives a reload. See [optimistic UI](https://rxdb.info/articles/optimistic-ui.html.md).
 
 ### 3. Lock-In to the Convex Function Model
 
@@ -91,7 +91,7 @@ The Convex query needs a connection to the server. The RxDB query works offline 
 
 ## Using RxDB as an Offline Layer for Convex
 
-You do not have to leave Convex to get offline support. RxDB can hold the data on the device while Convex stays the server and source of truth. The UI only reads and writes RxDB, and the [RxDB replication](../../replication.md) syncs with Convex in the background:
+You do not have to leave Convex to get offline support. RxDB can hold the data on the device while Convex stays the server and source of truth. The UI only reads and writes RxDB, and the [RxDB replication](https://rxdb.info/replication.html.md) syncs with Convex in the background:
 
 - **Pull** is a Convex query that returns all documents changed after a checkpoint.
 - **Push** is a Convex mutation that writes the changed documents and returns conflicts.
@@ -259,7 +259,7 @@ const replicationState = replicateRxCollection({
 });
 ```
 
-While the device is offline, writes stay in the local database and the replication pushes them when the connection is back. Conflicts returned by the push mutation go through the collection's [conflict handler](../../transactions-conflicts-revisions.md). Only one browser tab runs the replication, through [leader election](../../leader-election.md).
+While the device is offline, writes stay in the local database and the replication pushes them when the connection is back. Conflicts returned by the push mutation go through the collection's [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md). Only one browser tab runs the replication, through [leader election](https://rxdb.info/leader-election.html.md).
 
 ### Things to Keep in Mind
 
@@ -278,13 +278,13 @@ While the device is offline, writes stay in the local database and the replicati
 
 ## FAQ
 
-No. Convex handles short network interruptions, but it "doesn't currently provide a full offline sync mechanism" according to its own sync page. The client caches query results in memory, and optimistic updates are rolled back after the mutation completes. **[RxDB](../../rx-database.md)** stores the data on the device, so queries and writes work without a connection.
+No. Convex handles short network interruptions, but it "doesn't currently provide a full offline sync mechanism" according to its own sync page. The client caches query results in memory, and optimistic updates are rolled back after the mutation completes. **[RxDB](https://rxdb.info/rx-database.html.md)** stores the data on the device, so queries and writes work without a connection.
 
-Yes. Use a Convex query as the pull handler, a Convex mutation as the push handler, and a Convex subscription to trigger new pulls. The **[RxDB replication](../../replication.md)** then keeps the local database in sync with Convex, and the app keeps working offline.
+Yes. Use a Convex query as the pull handler, a Convex mutation as the push handler, and a Convex subscription to trigger new pulls. The **[RxDB replication](https://rxdb.info/replication.html.md)** then keeps the local database in sync with Convex, and the app keeps working offline.
 
-No, not fully. The `convex` client package is Apache 2.0. The backend is source-available under FSL-1.1-Apache-2.0, which allows self-hosting but restricts competing uses until each release converts to Apache 2.0 after two years. The **[RxDB](../../rx-database.md)** core is Apache 2.0.
+No, not fully. The `convex` client package is Apache 2.0. The backend is source-available under FSL-1.1-Apache-2.0, which allows self-hosting but restricts competing uses until each release converts to Apache 2.0 after two years. The **[RxDB](https://rxdb.info/rx-database.html.md)** core is Apache 2.0.
 
-For a local-first JavaScript app, use a client-side database with replication, such as **[RxDB](../../rx-database.md)**, and sync it with the backend you already run. If you want a hosted Postgres sync service instead, compare the [PowerSync alternative page](./powersync-alternative.md).
+For a local-first JavaScript app, use a client-side database with replication, such as **[RxDB](https://rxdb.info/rx-database.html.md)**, and sync it with the backend you already run. If you want a hosted Postgres sync service instead, compare the [PowerSync alternative page](https://rxdb.info/articles/alternatives/powersync-alternative.html.md).
 
 ## Comparison Table
 
@@ -303,12 +303,12 @@ For a local-first JavaScript app, use a client-side database with replication, s
 
 ## Follow Up
 
-If your Convex app has to work offline, you can add RxDB next to Convex today instead of waiting for a local-first release. Start with the [Quickstart](../../quickstart.md), then read the [Sync Engine](../../replication.md) docs and the [HTTP replication](../../replication-http.md) guide for the full replication contract. The [Firebase alternative](../firestore-alternative.md) and the [Supabase alternative](./supabase-alternative.md) cover two more realtime backends.
+If your Convex app has to work offline, you can add RxDB next to Convex today instead of waiting for a local-first release. Start with the [Quickstart](https://rxdb.info/quickstart.html.md), then read the [Sync Engine](https://rxdb.info/replication.html.md) docs and the [HTTP replication](https://rxdb.info/replication-http.html.md) guide for the full replication contract. The [Firebase alternative](https://rxdb.info/articles/firestore-alternative.html.md) and the [Supabase alternative](https://rxdb.info/articles/alternatives/supabase-alternative.html.md) cover two more realtime backends.
 
 More resources:
 
-- [RxDB Sync Engine](../../replication.md)
-- [Optimistic UI](../optimistic-ui.md)
-- [Offline Database](../offline-database.md)
-- [Realtime Database](../realtime-database.md)
+- [RxDB Sync Engine](https://rxdb.info/replication.html.md)
+- [Optimistic UI](https://rxdb.info/articles/optimistic-ui.html.md)
+- [Offline Database](https://rxdb.info/articles/offline-database.html.md)
+- [Realtime Database](https://rxdb.info/articles/realtime-database.html.md)
 - [RxDB on GitHub](/code/), leave a star ⭐

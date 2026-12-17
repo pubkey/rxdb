@@ -4,9 +4,9 @@
 
 # Query Builder
 
-With the `query-builder` plugin you can write [RxQuery](./rx-query.md) selectors with chained methods instead of passing a JSON object. Each chained call adds one condition, and the result is a normal `RxQuery` with a normal [Mango query](./rx-query-examples.md) underneath. This means everything on the [RxQuery page](./rx-query.md) (`exec()`, `$`, `update()`, `remove()`, indexes, the [query cache](./query-cache.md)) works the same for chained queries.
+With the `query-builder` plugin you can write [RxQuery](https://rxdb.info/rx-query.html.md) selectors with chained methods instead of passing a JSON object. Each chained call adds one condition, and the result is a normal `RxQuery` with a normal [Mango query](https://rxdb.info/rx-query-examples.html.md) underneath. This means everything on the [RxQuery page](https://rxdb.info/rx-query.html.md) (`exec()`, `$`, `update()`, `remove()`, indexes, the [query cache](https://rxdb.info/query-cache.html.md)) works the same for chained queries.
 
-The query builder adds no new operators. Every operator is explained with examples on the [RxQuery Examples](./rx-query-examples.md) page, and the table below shows the chained method for each of them.
+The query builder adds no new operators. Every operator is explained with examples on the [RxQuery Examples](https://rxdb.info/rx-query-examples.html.md) page, and the table below shows the chained method for each of them.
 
 ## Add the Plugin
 
@@ -40,28 +40,28 @@ const results = await query.exec();
 query.$.subscribe(todos => console.dir(todos));
 ```
 
-The documents are the ones from the [example schema](./rx-schema.md#example-schema). You can inspect the generated Mango query with `query.mangoQuery` when a chained query does not return the documents you expect.
+The documents are the ones from the [example schema](https://rxdb.info/rx-schema.html.md#example-schema). You can inspect the generated Mango query with `query.mangoQuery` when a chained query does not return the documents you expect.
 
 ## Mango Query vs. Query Builder
 
 | Mango query | Query builder | Explained in |
 | --- | --- | --- |
-| `{ done: true }`, `{ done: { $eq: true } }` | `.where('done').eq(true)` or `.equals(true)` | [Selectors](./rx-query-examples.md#selectors) |
-| `{ 'assignee.name': 'Alice' }` | `.where('assignee.name').eq('Alice')` | [Nested Fields](./rx-query-examples.md#nested-fields) |
-| `{ priority: { $gt: 5 } }` | `.where('priority').gt(5)` | [Comparison Operators](./rx-query-examples.md#comparison-operators) |
-| `$gte`, `$lt`, `$lte` | `.gte(8)`, `.lt(3)`, `.lte(3)` | [Comparison Operators](./rx-query-examples.md#comparison-operators) |
-| `{ done: { $ne: true } }` | `.where('done').ne(true)` | [Comparison Operators](./rx-query-examples.md#comparison-operators) |
-| `{ tags: { $in: ['home', 'backend'] } }`, `$nin` | `.where('tags').in(['home', 'backend'])`, `.nin([...])` | [Comparison Operators](./rx-query-examples.md#comparison-operators) |
-| `{ note: { $exists: true } }` | `.where('note').exists(true)` | [Element Operators](./rx-query-examples.md#element-operators) |
-| `{ name: { $regex: '.*RxDB.*' } }` | `.where('name').regex('.*RxDB.*')` | [Regex Queries](./rx-query-examples.md#regex-queries) |
-| `{ tags: { $size: 2 } }` | `.where('tags').size(2)` | [Array Fields](./rx-query-examples.md#array-fields) |
-| `{ tags: { $elemMatch: { $regex: '^back' } } }` | `.where('tags').elemMatch({ $regex: '^back' })` | [Array Fields](./rx-query-examples.md#array-fields) |
-| `{ $or: [...] }`, `{ $and: [...] }`, `{ $nor: [...] }` | `.or([...])`, `.and([...])`, `.nor([...])` | [Logical Operators](./rx-query-examples.md#logical-operators) |
-| `{ priority: { $not: { $gt: 5 } } }` | `.where({ priority: { $not: { $gt: 5 } } })` | [Logical Operators](./rx-query-examples.md#logical-operators) |
-| `{ priority: { $mod: [2, 0] } }` | `.where('priority').mod(2, 0)` | [$mod](./rx-query-examples.md#mod) |
-| `sort: [{ priority: 'desc' }, { name: 'asc' }]` | `.sort('-priority name')` or `.sort({ priority: 'desc', name: 'asc' })` | [Sorting](./rx-query-examples.md#sorting) |
-| `skip: 2`, `limit: 2` | `.skip(2).limit(2)` | [Pagination with Skip and Limit](./rx-query-examples.md#pagination-with-skip-and-limit) |
-| `find({ selector: { done: false } })` plus more conditions | `myDatabase.todos.find({ selector: { done: false } }).where('priority').gte(8)` | [RxQuery instances are immutable](./rx-query.md#rxquery-instances-are-immutable) |
+| `{ done: true }`, `{ done: { $eq: true } }` | `.where('done').eq(true)` or `.equals(true)` | [Selectors](https://rxdb.info/rx-query-examples.html.md#selectors) |
+| `{ 'assignee.name': 'Alice' }` | `.where('assignee.name').eq('Alice')` | [Nested Fields](https://rxdb.info/rx-query-examples.html.md#nested-fields) |
+| `{ priority: { $gt: 5 } }` | `.where('priority').gt(5)` | [Comparison Operators](https://rxdb.info/rx-query-examples.html.md#comparison-operators) |
+| `$gte`, `$lt`, `$lte` | `.gte(8)`, `.lt(3)`, `.lte(3)` | [Comparison Operators](https://rxdb.info/rx-query-examples.html.md#comparison-operators) |
+| `{ done: { $ne: true } }` | `.where('done').ne(true)` | [Comparison Operators](https://rxdb.info/rx-query-examples.html.md#comparison-operators) |
+| `{ tags: { $in: ['home', 'backend'] } }`, `$nin` | `.where('tags').in(['home', 'backend'])`, `.nin([...])` | [Comparison Operators](https://rxdb.info/rx-query-examples.html.md#comparison-operators) |
+| `{ note: { $exists: true } }` | `.where('note').exists(true)` | [Element Operators](https://rxdb.info/rx-query-examples.html.md#element-operators) |
+| `{ name: { $regex: '.*RxDB.*' } }` | `.where('name').regex('.*RxDB.*')` | [Regex Queries](https://rxdb.info/rx-query-examples.html.md#regex-queries) |
+| `{ tags: { $size: 2 } }` | `.where('tags').size(2)` | [Array Fields](https://rxdb.info/rx-query-examples.html.md#array-fields) |
+| `{ tags: { $elemMatch: { $regex: '^back' } } }` | `.where('tags').elemMatch({ $regex: '^back' })` | [Array Fields](https://rxdb.info/rx-query-examples.html.md#array-fields) |
+| `{ $or: [...] }`, `{ $and: [...] }`, `{ $nor: [...] }` | `.or([...])`, `.and([...])`, `.nor([...])` | [Logical Operators](https://rxdb.info/rx-query-examples.html.md#logical-operators) |
+| `{ priority: { $not: { $gt: 5 } } }` | `.where({ priority: { $not: { $gt: 5 } } })` | [Logical Operators](https://rxdb.info/rx-query-examples.html.md#logical-operators) |
+| `{ priority: { $mod: [2, 0] } }` | `.where('priority').mod(2, 0)` | [$mod](https://rxdb.info/rx-query-examples.html.md#mod) |
+| `sort: [{ priority: 'desc' }, { name: 'asc' }]` | `.sort('-priority name')` or `.sort({ priority: 'desc', name: 'asc' })` | [Sorting](https://rxdb.info/rx-query-examples.html.md#sorting) |
+| `skip: 2`, `limit: 2` | `.skip(2).limit(2)` | [Pagination with Skip and Limit](https://rxdb.info/rx-query-examples.html.md#pagination-with-skip-and-limit) |
+| `find({ selector: { done: false } })` plus more conditions | `myDatabase.todos.find({ selector: { done: false } }).where('priority').gte(8)` | [RxQuery instances are immutable](https://rxdb.info/rx-query.html.md#rxquery-instances-are-immutable) |
 
 ## Rules of the Query Builder
 
@@ -73,7 +73,7 @@ The documents are the ones from the [example schema](./rx-schema.md#example-sche
 - **Regex**: `regex()` takes a regex string, or an object with `$regex` and an optional `$options` for flags: `.regex({ $regex: '^learn rxdb$', $options: 'i' })`. Passing a `RegExp` instance throws an error, because a `RegExp` is not JSON-serializable and is mutable.
 - **`elemMatch()` with a function**: for arrays of objects, `elemMatch()` also accepts a function that receives a nested query builder: `.where('items').elemMatch(elem => { elem.where('name').eq('foo'); })`.
 - **Sorting**: `sort()` takes a space-separated string where a `-` prefix means descending, or an object with `'asc'`, `'desc'`, `1` or `-1` as values. Same as with JSON queries, RxDB appends the primary key as last sort field to get a deterministic order.
-- **Limit**: `limit(0)` makes the query return zero documents and a negative value like `limit(-1)` throws [`QU23`](./errors.md#QU23).
+- **Limit**: `limit(0)` makes the query return zero documents and a negative value like `limit(-1)` throws [`QU23`](https://rxdb.info/errors.html.md#QU23).
 - **`findOne()`**: the chained methods also work on `findOne()`, for example `myDatabase.todos.findOne().where('priority').gt(5).sort('-priority')` returns `todo3`.
 - **Immutable queries**: each chained call returns a new `RxQuery` and does not modify the query it was called on, so you can derive multiple queries from one base query.
-- **No `findByIds()`**: chained methods cannot be used on the `RxQuery` of `findByIds()`. In [dev-mode](./dev-mode.md) this throws [`QU17`](./errors.md#QU17). Use `find()` instead.
+- **No `findByIds()`**: chained methods cannot be used on the `RxQuery` of `findByIds()`. In [dev-mode](https://rxdb.info/dev-mode.html.md) this throws [`QU17`](https://rxdb.info/errors.html.md#QU17). Use `find()` instead.

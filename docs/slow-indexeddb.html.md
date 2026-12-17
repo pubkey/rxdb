@@ -6,18 +6,18 @@ import {CenteredImage} from '@site/src/components/centered-image';
 
 # Why IndexedDB is slow and what to use instead
 
-So you have a JavaScript web application that needs to store data at the client side, either to make it [offline usable](./offline-first.md), just for caching purposes or for other reasons.
+So you have a JavaScript web application that needs to store data at the client side, either to make it [offline usable](https://rxdb.info/offline-first.html.md), just for caching purposes or for other reasons.
 
-For [in-browser data storage](./articles/browser-database.md), you have some options:
+For [in-browser data storage](https://rxdb.info/articles/browser-database.html.md), you have some options:
 
 - **Cookies** are sent with each HTTP request, so you cannot store more than a few strings in them.
 - **WebSQL** [is deprecated](https://hacks.mozilla.org/2010/06/beyond-html5-database-apis-and-the-road-to-indexeddb/) because it never was a real standard and turning it into a standard would have been too difficult.
-- [LocalStorage](./articles/localstorage.md) is a synchronous API over asynchronous IO-access. Storing and reading data can fully block the JavaScript process so you cannot use LocalStorage for more than few simple key-value pairs.
+- [LocalStorage](https://rxdb.info/articles/localstorage.html.md) is a synchronous API over asynchronous IO-access. Storing and reading data can fully block the JavaScript process so you cannot use LocalStorage for more than few simple key-value pairs.
 - The **FileSystem API** could be used to store plain binary files, but it is [only supported in chrome](https://caniuse.com/filesystem) for now.
 - **IndexedDB** is an indexed key-object database. It can store json data and iterate over its indexes. It is [widely supported](https://caniuse.com/indexeddb) and stable.
 
 :::note UPDATE April 2023
-Since beginning of 2023, all modern browsers ship the **File System Access API** which allows to persistently store data in the browser with a way better performance. For [RxDB](https://rxdb.info/) you can use the [OPFS RxStorage](./rx-storage-opfs.md) to get about 4x performance improvement compared to IndexedDB.
+Since beginning of 2023, all modern browsers ship the **File System Access API** which allows to persistently store data in the browser with a way better performance. For [RxDB](https://rxdb.info/) you can use the [OPFS RxStorage](https://rxdb.info/rx-storage-opfs.html.md) to get about 4x performance improvement compared to IndexedDB.
 
 :::
 
@@ -38,7 +38,7 @@ Another solution is to just not care about performance at all. In a few releases
 
 Switching to WebSQL (even if it is deprecated) is also not an option because, like [the comparison tool shows](https://pubkey.github.io/client-side-databases/database-comparison/index.html), it has even slower transactions.
 
-So you need a way to **make IndexedDB faster**. Reading less data by [picking the right index for a query](./articles/indexeddb/indexeddb-query.md) is one part of that. In the following I lay out some performance optimizations than can be made to have faster reads and writes in IndexedDB.
+So you need a way to **make IndexedDB faster**. Reading less data by [picking the right index for a query](https://rxdb.info/articles/indexeddb/indexeddb-query.html.md) is one part of that. In the following I lay out some performance optimizations than can be made to have faster reads and writes in IndexedDB.
 
 **HINT:** You can reproduce all performance tests [in this repo](https://github.com/pubkey/indexeddb-performance-tests). In all tests we work on a dataset of 40000 `human` documents with a random `age` between `1` and `100`.
 
@@ -114,7 +114,7 @@ console.dir(result);
 
 As the performance test results show, using a batched cursor can give a huge improvement. Interestingly choosing a high batch size is important. When you known that all results of a given `IDBKeyRange` are needed, you should not set a batch size at all and just directly query all documents via `getAll()`.
 
-RxDB uses batched cursors in the [IndexedDB RxStorage](./rx-storage-indexeddb.md).
+RxDB uses batched cursors in the [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md).
 
 ## IndexedDB Sharding
 
@@ -130,7 +130,7 @@ Getting a quarter of the dataset by batched iterating over an index, is even **4
 As downside, getting 10k documents by their id is slower when it has to run over the shards.
 Also it can be much effort to recombined the results from the different shards into the required query result. When a query without a limit is done, the sharding method might cause a data load huge overhead.
 
-Sharding can be used with RxDB with the [Sharding Plugin](./rx-storage-sharding.md).
+Sharding can be used with RxDB with the [Sharding Plugin](https://rxdb.info/rx-storage-sharding.html.md).
 
 ## Custom Indexes
 
@@ -194,7 +194,7 @@ As shown, using a custom index can further improve the performance of running a 
 
 Another big benefit of using custom indexes, is that you can also encode `boolean` values in them, which [cannot be done](https://github.com/w3c/IndexedDB/issues/76) with normal IndexedDB indexes.
 
-RxDB uses custom indexes in the [IndexedDB RxStorage](./rx-storage-indexeddb.md).
+RxDB uses custom indexes in the [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md).
 
 ## Relaxed durability
 
@@ -239,11 +239,11 @@ The only missing event that can happen is when the browser exists unexpectedly l
 
 ### In-Memory: Multi Tab Support
 
-One big difference between a web application and a 'normal' app, is that your users can use the app in multiple browser tabs at the same time. But when you have all database state in memory and only periodically write it to disc, multiple browser tabs could overwrite each other and you would loose data. This might not be a problem when you rely on a client-server [replication](./replication.md), because the lost data might already be replicated with the backend and therefore with the other tabs. But this would not work when the client is offline.
+One big difference between a web application and a 'normal' app, is that your users can use the app in multiple browser tabs at the same time. But when you have all database state in memory and only periodically write it to disc, multiple browser tabs could overwrite each other and you would loose data. This might not be a problem when you rely on a client-server [replication](https://rxdb.info/replication.html.md), because the lost data might already be replicated with the backend and therefore with the other tabs. But this would not work when the client is offline.
 
-The ideal way to solve that problem, is to use a [SharedWorker](https://developer.mozilla.org/en/docs/Web/API/SharedWorker). A [SharedWorker](./rx-storage-shared-worker.md) is like a [WebWorker](https://developer.mozilla.org/en/docs/Web/API/Web_Workers_API) that runs its own JavaScript process only that the SharedWorker is shared between multiple contexts. You could create the database in the SharedWorker and then all browser tabs could request the Worker for data instead of having their own database. But unfortunately the SharedWorker API does [not work](https://caniuse.com/sharedworkers) in all browsers. Safari [dropped](https://bugs.webkit.org/show_bug.cgi?id=140344) its support and InternetExplorer or Android Chrome, never adopted it. Also it cannot be polyfilled. **UPDATE:** [Apple added SharedWorkers back in Safari 142](https://developer.apple.com/safari/technology-preview/release-notes/)
+The ideal way to solve that problem, is to use a [SharedWorker](https://developer.mozilla.org/en/docs/Web/API/SharedWorker). A [SharedWorker](https://rxdb.info/rx-storage-shared-worker.html.md) is like a [WebWorker](https://developer.mozilla.org/en/docs/Web/API/Web_Workers_API) that runs its own JavaScript process only that the SharedWorker is shared between multiple contexts. You could create the database in the SharedWorker and then all browser tabs could request the Worker for data instead of having their own database. But unfortunately the SharedWorker API does [not work](https://caniuse.com/sharedworkers) in all browsers. Safari [dropped](https://bugs.webkit.org/show_bug.cgi?id=140344) its support and InternetExplorer or Android Chrome, never adopted it. Also it cannot be polyfilled. **UPDATE:** [Apple added SharedWorkers back in Safari 142](https://developer.apple.com/safari/technology-preview/release-notes/)
 
-Instead, we could use the [BroadcastChannel API](https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API) to communicate between tabs and then apply a [leader election](https://github.com/pubkey/broadcast-channel#using-the-leaderelection) between them. The [leader election](./leader-election.md) ensures that, no matter how many tabs are open, always one tab is the `Leader`.
+Instead, we could use the [BroadcastChannel API](https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API) to communicate between tabs and then apply a [leader election](https://github.com/pubkey/broadcast-channel#using-the-leaderelection) between them. The [leader election](https://rxdb.info/leader-election.html.md) ensures that, no matter how many tabs are open, always one tab is the `Leader`.
 
 The disadvantage is that the leader election process takes some time on the initial page load (about 150 milliseconds). Also the leader election can break when a JavaScript process is fully blocked for a longer time. When this happens, a good way is to just reload the browser tab to restart the election process.
 

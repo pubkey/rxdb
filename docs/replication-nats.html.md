@@ -9,7 +9,7 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
 With this RxDB plugin you can run a two-way realtime replication with a [NATS](https://nats.io/) server.
 
-The replication itself uses the [RxDB Sync Engine](./replication.md) which handles conflicts, errors and retries.
+The replication itself uses the [RxDB Sync Engine](https://rxdb.info/replication.html.md) which handles conflicts, errors and retries.
 On the client side the official [NATS npm package](https://www.npmjs.com/package/nats) is used to connect to the NATS server.
 
 NATS is a messaging system that by itself does not have a validation or granulary access control build in.
@@ -42,7 +42,7 @@ To start the replication, import the
 plugin and call it with the collection
 that must be replicated.
 The replication runs
-*per [RxCollection](./rx-collection.md)*,
+*per [RxCollection](https://rxdb.info/rx-collection.html.md)*,
 you can replicate multiple RxCollections by
 starting a new replication for each of them.
 
@@ -80,7 +80,7 @@ const replicationState = replicateNats({
 ## Handling deletes
 
 RxDB requires you to never
-[fully delete documents](./replication.md#data-layout-on-the-server).
+[fully delete documents](https://rxdb.info/replication.html.md#data-layout-on-the-server).
 This is needed to be able to replicate the
 deletion state of a document to other
 instances. The NATS replication will set a

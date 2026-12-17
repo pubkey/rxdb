@@ -9,11 +9,11 @@ import {RxServerRack} from '@site/src/components/animations/rx-server-rack';
 
 # RxDB Server
 
-The RxDB Server Plugin makes it possible to spawn a server on top of a RxDB database that offers multiple types of endpoints for various usages. It can spawn basic CRUD REST endpoints or even realtime replication endpoints that can be used by the client devices to replicate data. The RxServer plugin is designed to be used in Node.js but you can also use it in Deno, Bun or the [Electron](./electron-database.md) "main" process. You can use it either as a **standalone server** or add it on top of an **existing http server** (like express) in nodejs.
+The RxDB Server Plugin makes it possible to spawn a server on top of a RxDB database that offers multiple types of endpoints for various usages. It can spawn basic CRUD REST endpoints or even realtime replication endpoints that can be used by the client devices to replicate data. The RxServer plugin is designed to be used in Node.js but you can also use it in Deno, Bun or the [Electron](https://rxdb.info/electron-database.html.md) "main" process. You can use it either as a **standalone server** or add it on top of an **existing http server** (like express) in nodejs.
 
 ## Starting a RxServer
 
-To create an `RxServer`, you have to install the `rxdb-server` package with `npm install rxdb-server --save` and then you can import the `createRxServer()` function and create a server on a given [RxDatabase](./rx-database.md) and adapter.
+To create an `RxServer`, you have to install the `rxdb-server` package with `npm install rxdb-server --save` and then you can import the `createRxServer()` function and create a server on a given [RxDatabase](https://rxdb.info/rx-database.html.md) and adapter.
 
 After adding the endpoints to the server, do not forget to call `myServer.start()` to start the actually http-server.
 
@@ -73,7 +73,7 @@ await myServer.start();
 
 ## RxServer Endpoints
 
-On top of the RxServer you can add different types of **endpoints**. An endpoint is always connected to exactly one [RxCollection](./rx-collection.md) and it only serves data from that single collection.
+On top of the RxServer you can add different types of **endpoints**. An endpoint is always connected to exactly one [RxCollection](https://rxdb.info/rx-collection.html.md) and it only serves data from that single collection.
 
 For now there are only two endpoints implemented, the [replication endpoint](#replication-endpoint) and the [REST endpoint](#rest-endpoint). Others will be added in the future.
 
@@ -90,11 +90,11 @@ const myEndpoint = server.addReplicationEndpoint({
 console.log(myEndpoint.urlPath) // > 'my-endpoint/0'
 ```
 
-Notice that it is **not required** that the server side schema version is equal to the client side schema version. You might want to change server schemas more often and then only do a [migration](./migration-schema.md) on the server, not on the clients.
+Notice that it is **not required** that the server side schema version is equal to the client side schema version. You might want to change server schemas more often and then only do a [migration](https://rxdb.info/migration-schema.html.md) on the server, not on the clients.
 
 ## Replication Endpoint
 
-The replication endpoint allows clients that connect to it to replicate data with the server via the [RxDB Sync Engine](./replication.md). There is also the [Replication Server](./replication-server.md) plugin that is used on the client side to connect to the endpoint.
+The replication endpoint allows clients that connect to it to replicate data with the server via the [RxDB Sync Engine](https://rxdb.info/replication.html.md). There is also the [Replication Server](https://rxdb.info/replication-server.html.md) plugin that is used on the client side to connect to the endpoint.
 
 The endpoint is added to the server with the `addReplicationEndpoint()` method. It requires a specific collection and the endpoint will only provided replication for documents inside of that collection.
 
@@ -106,7 +106,7 @@ const endpoint = server.addReplicationEndpoint({
 });
 ```
 
-Then you can start the [Server Replication](./replication-server.md) on the client:
+Then you can start the [Server Replication](https://rxdb.info/replication-server.html.md) on the client:
 ```ts
 // > client.ts
 const replicationState = await replicateServer({
@@ -257,8 +257,8 @@ const endpoint = await server.addReplicationEndpoint({
 
 ## Server-only indexes
 
-Normal RxDB schema indexes get the `_deleted` field prepended because all [RxQueries](./rx-query.md) automatically only search for documents with `_deleted=false`.
-When you use RxDB on a server, this might not be optimal because there can be the need to query for documents where the value of `_deleted` does not matter. Mostly this is required in the [pull.stream$](./replication.md#checkpoint-iteration) of a replication when a [queryModifier](#query-modifier) is used to add an additional field to the query.
+Normal RxDB schema indexes get the `_deleted` field prepended because all [RxQueries](https://rxdb.info/rx-query.html.md) automatically only search for documents with `_deleted=false`.
+When you use RxDB on a server, this might not be optimal because there can be the need to query for documents where the value of `_deleted` does not matter. Mostly this is required in the [pull.stream$](https://rxdb.info/replication.html.md#checkpoint-iteration) of a replication when a [queryModifier](#query-modifier) is used to add an additional field to the query.
 
 To set indexes without `_deleted`, you can use the `internalIndexes` field of the schema like the following:
 
@@ -285,7 +285,7 @@ To set indexes without `_deleted`, you can use the `internalIndexes` field of th
 ```
 
 :::note
-Indexes come with a performance burden. You should only use the indexes you need and make sure you **do not** accidentally set the `internalIndexes` in your client side [RxCollections](./rx-collection.md).
+Indexes come with a performance burden. You should only use the indexes you need and make sure you **do not** accidentally set the `internalIndexes` in your client side [RxCollections](https://rxdb.info/rx-collection.html.md).
 :::
 
 ## Server-only fields
@@ -331,7 +331,7 @@ The `changeValidator` has to return `true` to allow the write and `false` to blo
 
 ## Conflict handling
 
-To [detect and handle conflicts](./transactions-conflicts-revisions.md#replication-conflicts), the conflict handler from the endpoints RxCollection is used.
+To [detect and handle conflicts](https://rxdb.info/transactions-conflicts-revisions.html.md#replication-conflicts), the conflict handler from the endpoints RxCollection is used.
 
 ## FAQ
 

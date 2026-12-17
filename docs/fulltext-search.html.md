@@ -9,7 +9,7 @@ import {FulltextSearchLens} from '@site/src/components/animations/fulltext-searc
 
 
 
-To run fulltext search queries on the local data, RxDB has a fulltext search plugin based on [flexsearch](https://github.com/nextapps-de/flexsearch) and [RxPipeline](./rx-pipeline.md). On each write to a given source [RxCollection](./rx-collection.md), an indexer is running to map the written document data into a fulltext search index.
+To run fulltext search queries on the local data, RxDB has a fulltext search plugin based on [flexsearch](https://github.com/nextapps-de/flexsearch) and [RxPipeline](https://rxdb.info/rx-pipeline.html.md). On each write to a given source [RxCollection](https://rxdb.info/rx-collection.html.md), an indexer is running to map the written document data into a fulltext search index.
 The index can then be queried efficiently with complex fulltext search operations.
 
 ## Benefits of using a local fulltext search
@@ -20,15 +20,15 @@ The plugin utilizes the [FlexSearch library](https://github.com/nextapps-de/flex
 
 2. Local Data Indexing
 
-With the plugin, all search operations are performed on the local data stored within the RxDB collections. This means that users can execute fulltext search queries without the need for an external server or database, which is especially beneficial for offline-first applications. The local indexing ensures that search queries are executed quickly, reducing the latency typically associated with remote database queries. Also when used in multiple browser tabs, it is ensured that through [Leader Election](./leader-election.md), only exactly one tabs is doing the work of indexing without having an overhead in the other browser tabs.
+With the plugin, all search operations are performed on the local data stored within the RxDB collections. This means that users can execute fulltext search queries without the need for an external server or database, which is especially beneficial for offline-first applications. The local indexing ensures that search queries are executed quickly, reducing the latency typically associated with remote database queries. Also when used in multiple browser tabs, it is ensured that through [Leader Election](https://rxdb.info/leader-election.html.md), only exactly one tabs is doing the work of indexing without having an overhead in the other browser tabs.
 
 3. Real-time Indexing
 
-The plugin integrates seamlessly with RxDB's reactive nature. Every time a document is written to an [RxCollection](./rx-collection.md), an indexer updates the fulltext search index in real-time. This ensures that search results are always up-to-date, reflecting the most current state of the data without requiring manual reindexing.
+The plugin integrates seamlessly with RxDB's reactive nature. Every time a document is written to an [RxCollection](https://rxdb.info/rx-collection.html.md), an indexer updates the fulltext search index in real-time. This ensures that search results are always up-to-date, reflecting the most current state of the data without requiring manual reindexing.
 
 4. Persistent indexing
 
-The fulltext search index is efficiently persisted within the [RxCollection](./rx-collection.md), ensuring that the index remains intact across app restarts. When documents are added or updated in the collection, the index is incrementally updated in real-time, meaning only the changes are processed rather than reindexing the entire dataset. This incremental approach not only optimizes performance but also ensures that subsequent app launches are quick, as there's no need to reindex all the data from scratch, making the search feature both reliable and fast from the moment the app starts. When using an [encrypted storage](./encryption.md) the index itself and incremental updates to it are stored fully encrypted and are only decrypted in-memory.
+The fulltext search index is efficiently persisted within the [RxCollection](https://rxdb.info/rx-collection.html.md), ensuring that the index remains intact across app restarts. When documents are added or updated in the collection, the index is incrementally updated in real-time, meaning only the changes are processed rather than reindexing the entire dataset. This incremental approach not only optimizes performance but also ensures that subsequent app launches are quick, as there's no need to reindex all the data from scratch, making the search feature both reliable and fast from the moment the app starts. When using an [encrypted storage](https://rxdb.info/encryption.html.md) the index itself and incremental updates to it are stored fully encrypted and are only decrypted in-memory.
 
 5. Complex Query Support
 
@@ -36,7 +36,7 @@ The FlexSearch-based plugin allows for [sophisticated search queries](https://gi
 
 6. Offline-First Support and Privacy
 
-As RxDB is designed with [offline-first applications](./offline-first.md) in mind, the fulltext search plugin supports this paradigm by ensuring that all search operations can be performed offline. This is crucial for applications that need to function in environments with intermittent or no internet connectivity, offering users a consistent and reliable search experience with [zero latency](./articles/zero-latency-local-first.md).
+As RxDB is designed with [offline-first applications](https://rxdb.info/offline-first.html.md) in mind, the fulltext search plugin supports this paradigm by ensuring that all search operations can be performed offline. This is crucial for applications that need to function in environments with intermittent or no internet connectivity, offering users a consistent and reliable search experience with [zero latency](https://rxdb.info/articles/zero-latency-local-first.html.md).
 
 ## Using the RxDB Fulltext Search
 

@@ -14,14 +14,14 @@ A **CRDT** (conflict-free replicated data type) is a data structure that can be 
 Whenever there are multiple instances in a distributed system, data writes can cause conflicts. Two different clients could do a write to the same document at the same time or while they are both offline. When the clients replicate the document state with the server, a conflict emerges that must be resolved by the system.
 
 In [RxDB](./), conflicts are normally resolved by setting a `conflictHandler` when creating a collection. The conflict handler is a JavaScript function that gets the two conflicting states of the same document and it will return the resolved document state.
-The [default conflict handler](./transactions-conflicts-revisions.md#replication-conflicts) will always drop the fork state and use the master state to ensure that clients that have been offline for a long time, do not overwrite other clients changes when they go online again.
+The [default conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md#replication-conflicts) will always drop the fork state and use the master state to ensure that clients that have been offline for a long time, do not overwrite other clients changes when they go online again.
 
 With CRDTs (short for [Conflict-free replicated data type](https://en.wikipedia.org/wiki/Conflict-free_replicated_data_type)), all document 
 writes are represented as CRDT operations in plain JSON. The CRDT operations are stored together with the document and each time a conflict arises, the CRDT conflict handler will automatically merge the operations in a deterministic way. Using CRDTs is an easy way to "magically" handle all conflict problems in your application by storing the deltas of writes together with the document data.
 
 ## RxDB CRDT operations
 
-In RxDB, a CRDT operation is defined with [NoSQL](./articles/in-memory-nosql-database.md) update operators, like you might know them from [MongoDB update operations](https://www.mongodb.com/docs/manual/reference/operator/update/) or the [RxDB update plugin](./rx-document.md#update).
+In RxDB, a CRDT operation is defined with [NoSQL](https://rxdb.info/articles/in-memory-nosql-database.html.md) update operators, like you might know them from [MongoDB update operations](https://www.mongodb.com/docs/manual/reference/operator/update/) or the [RxDB update plugin](https://rxdb.info/rx-document.html.md#update).
 To run the operators, RxDB uses the [mingo library](https://github.com/kofrasa/mingo#updating-documents).
 
 A CRDT operator example:
@@ -264,18 +264,18 @@ await doc.remove();
 ## CRDTs with replication
 
 CRDT operations are stored inside of a special field besides your 'normal' document fields.
-When replicating document data with the [RxDB replication](./replication.md) or the [CouchDB replication](./replication-couchdb.md) or even any custom replication, the CRDT operations must be replicated together with the document data as if they would be 'normal' a document property.
+When replicating document data with the [RxDB replication](https://rxdb.info/replication.html.md) or the [CouchDB replication](https://rxdb.info/replication-couchdb.html.md) or even any custom replication, the CRDT operations must be replicated together with the document data as if they would be 'normal' a document property.
 
-When any instances makes a write to the document, it is required to update the CRDT operations accordingly. For example if your custom backend updates a document, it must also do that by adding a CRDT operation. In [dev-mode](./dev-mode.md) RxDB will refuse to store any document data where the document properties do not match the result of the CRDT operations.
+When any instances makes a write to the document, it is required to update the CRDT operations accordingly. For example if your custom backend updates a document, it must also do that by adding a CRDT operation. In [dev-mode](https://rxdb.info/dev-mode.html.md) RxDB will refuse to store any document data where the document properties do not match the result of the CRDT operations.
 
 ## Why not automerge.js or yjs?
 
 There are already CRDT libraries out there that have been considered to be used with RxDB. The biggest ones are [automerge](https://github.com/automerge/automerge) and [yjs](https://github.com/yjs/yjs). The decision was made to not use these but instead go for a more NoSQL way of designing the CRDT format because:
 
 - Users do not have to learn a new syntax but instead can use the NoSQL query operations which they already know to manipulate the JSON data of a document.
-- RxDB is often used to [replicate](./replication.md) data with any custom backend on an already existing infrastructure. Using NoSQL operators instead of binary data in CRDTs, makes it easy to implement the exact same logic on these backends so that the backend can also do document writes and still be compliant to the RxDB CRDT plugin.
+- RxDB is often used to [replicate](https://rxdb.info/replication.html.md) data with any custom backend on an already existing infrastructure. Using NoSQL operators instead of binary data in CRDTs, makes it easy to implement the exact same logic on these backends so that the backend can also do document writes and still be compliant to the RxDB CRDT plugin.
 
-So instead of using YJS or Automerge with a database, you can use RxDB with the CRDT plugin to have a more database specific CRDT approach. This gives you additional features for free such as [schema validation](./schema-validation.md) or [data migration](./migration-schema.md).
+So instead of using YJS or Automerge with a database, you can use RxDB with the CRDT plugin to have a more database specific CRDT approach. This gives you additional features for free such as [schema validation](https://rxdb.info/schema-validation.html.md) or [data migration](https://rxdb.info/migration-schema.html.md).
 
 ## When to not use CRDTs
 
@@ -287,7 +287,7 @@ Also when CRDTs are used, it is no longer allowed to do non-CRDT writes to the d
 ## CRDT Alternative
 
 While the CRDT plugin can automatically merge concurrent document updates, it is not the only way to resolve conflicts in RxDB.
-An alternative approach to CRDT is to use RxDB's built-in [conflict handling system](./transactions-conflicts-revisions.md).
+An alternative approach to CRDT is to use RxDB's built-in [conflict handling system](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
 > Why use conflict handlers instead of CRDT?
 
@@ -347,7 +347,7 @@ In this example, if the two versions change different properties, the final merg
 
 ## FAQ
 
-RxDB provides a distributed database with conflict-free replication. You build [offline-first](./offline-first.md) applications using local data storage. RxDB synchronizes data across multiple client devices. The CRDT plugin resolves data conflicts automatically during replication. You maintain continuous data consistency without manual merge logic.
+RxDB provides a distributed database with conflict-free replication. You build [offline-first](https://rxdb.info/offline-first.html.md) applications using local data storage. RxDB synchronizes data across multiple client devices. The CRDT plugin resolves data conflicts automatically during replication. You maintain continuous data consistency without manual merge logic.
 
 A Conflict-free Replicated Data Type (CRDT) works by transforming all data writes into atomic mathematical operations (like `$inc` or `$set`) rather than absolute state replacements. When two offline clients modify the exact same document simultaneously, a CRDT merges these operations in a guaranteed deterministic order upon reconnection. Because the merge logic relies on commutative mathematics, conflicts are resolved automatically without requiring manual developer intervention or user prompts.
 

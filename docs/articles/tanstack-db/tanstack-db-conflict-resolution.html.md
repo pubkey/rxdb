@@ -7,16 +7,16 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 
 
-**TanStack DB conflict resolution** works on two levels that are easy to mix up. TanStack DB is an in-memory reactive client store with live queries and optimistic mutations, and when a local write fails to persist, it rolls the optimistic state back on its own. But when two offline clients change the same document and later sync, someone has to decide which state wins. That decision belongs to the persistence layer, and with the official `@tanstack/rxdb-db-collection` package described in [TanStack DB + RxDB](./rxdb-collection-for-tanstack-db.md), that layer is [RxDB](https://rxdb.info/) with its [Sync Engine](../../replication.md) and a pluggable conflict handler. This page separates the two failure modes, explains how RxDB detects and resolves replication conflicts, and shows a runnable custom conflict handler.
+**TanStack DB conflict resolution** works on two levels that are easy to mix up. TanStack DB is an in-memory reactive client store with live queries and optimistic mutations, and when a local write fails to persist, it rolls the optimistic state back on its own. But when two offline clients change the same document and later sync, someone has to decide which state wins. That decision belongs to the persistence layer, and with the official `@tanstack/rxdb-db-collection` package described in [TanStack DB + RxDB](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md), that layer is [RxDB](https://rxdb.info/) with its [Sync Engine](https://rxdb.info/replication.html.md) and a pluggable conflict handler. This page separates the two failure modes, explains how RxDB detects and resolves replication conflicts, and shows a runnable custom conflict handler.
 
 ## Two Failure Modes, Two Owners
 
-A write in a [TanStack DB + RxDB setup](./rxdb-collection-for-tanstack-db.md) can fail in two different places:
+A write in a [TanStack DB + RxDB setup](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md) can fail in two different places:
 
-- **Local persistence failure**: The optimistic mutation cannot be written to the [local database](../local-database.md), for example because of a schema validation error. TanStack DB handles this itself by rolling back the in-memory state.
+- **Local persistence failure**: The optimistic mutation cannot be written to the [local database](https://rxdb.info/articles/local-database.html.md), for example because of a schema validation error. TanStack DB handles this itself by rolling back the in-memory state.
 - **Replication conflict**: The write persisted fine on this client, but another client changed the same document in the meantime. The server rejects the push, and RxDB's conflict handler resolves the clash.
 
-The first case is local and immediate. The second case only appears during [sync with a backend](./sync-tanstack-db.md), sometimes hours after the original write. Keeping the two apart makes conflict behavior in an [offline-first app](./tanstack-db-offline-first.md) predictable.
+The first case is local and immediate. The second case only appears during [sync with a backend](https://rxdb.info/articles/tanstack-db/sync-tanstack-db.html.md), sometimes hours after the original write. Keeping the two apart makes conflict behavior in an [offline-first app](https://rxdb.info/articles/tanstack-db/tanstack-db-offline-first.html.md) predictable.
 
 ## Failure Mode 1: Optimistic Rollback
 
@@ -26,9 +26,9 @@ This is TanStack DB's own feature. It works without a network connection, there 
 
 ## Failure Mode 2: Replication Conflicts
 
-Imagine two of your users modify the same document, while both are offline. Each write succeeds locally, because a single write operation to a document is the only atomic thing you can do in an [RxDatabase](../../rx-database.md). The trouble starts when both clients come back online and push their changes to the same server.
+Imagine two of your users modify the same document, while both are offline. Each write succeeds locally, because a single write operation to a document is the only atomic thing you can do in an [RxDatabase](https://rxdb.info/rx-database.html.md). The trouble starts when both clients come back online and push their changes to the same server.
 
-On the document level, RxDB's [Sync Engine](../../replication.md) works like git, where the fork/client contains all new writes and must be merged with the master/server before it can push its new state:
+On the document level, RxDB's [Sync Engine](https://rxdb.info/replication.html.md) works like git, where the fork/client contains all new writes and must be merged with the master/server before it can push its new state:
 
 ```
 A---B1---C1---X    master/server state
@@ -38,7 +38,7 @@ A---B1---C1---X    master/server state
 
 The client tells the master to move the document from state `B1` to its new state `C2` by calling the push handler. But the actual master state is `C1`, because the other client was faster. The master detects this during the push, by comparing revisions or other properties, and rejects the write by sending back the actual master state `C1`.
 
-**RxDB resolves all conflicts on the client.** It calls the conflict handler of the [RxCollection](../../rx-collection.md) with both states, creates a new resolved document state `D`, and pushes that to the master again:
+**RxDB resolves all conflicts on the client.** It calls the conflict handler of the [RxCollection](https://rxdb.info/rx-collection.html.md) with both states, creates a new resolved document state `D`, and pushes that to the master again:
 
 ```
 A---B1---C1---X---D    master/server state
@@ -48,7 +48,7 @@ A---B1---C1---X---D    master/server state
 
 So detection happens on the master side during push, resolution happens on the client. This split keeps the backend simple, because the server never needs merge logic. The resolved document then streams from RxDB into the TanStack DB collection through the change feed, and your live queries re-render with the winning state.
 
-Under the hood, RxDB tracks document versions with **revisions**. Each document is stored with a revision string like `1-9dcca3b8e1a` that consists of a revision height and the database instance token. A write that assumes an outdated revision throws a [`409 CONFLICT`](../../errors.md#CONFLICT) error. The [Transactions, Conflicts and Revisions](../../transactions-conflicts-revisions.md) page explains this in detail.
+Under the hood, RxDB tracks document versions with **revisions**. Each document is stored with a revision string like `1-9dcca3b8e1a` that consists of a revision height and the database instance token. A write that assumes an outdated revision throws a [`409 CONFLICT`](https://rxdb.info/errors.html.md#CONFLICT) error. The [Transactions, Conflicts and Revisions](https://rxdb.info/transactions-conflicts-revisions.html.md) page explains this in detail.
 
 ## The Default Conflict Handler
 
@@ -63,7 +63,7 @@ A conflict handler is an object with two JavaScript functions:
 - `isEqual(a, b)` detects if two document states are equal.
 - `resolve(i)` solves existing conflicts.
 
-Because the conflict handler is also used for conflict detection, it runs many times on pull-, push-, and write operations. Most of the time it detects that there is no conflict and returns. This is what the [default conflict handler](../../transactions-conflicts-revisions.md#custom-conflict-handler) looks like:
+Because the conflict handler is also used for conflict detection, it runs many times on pull-, push-, and write operations. Most of the time it detects that there is no conflict and returns. This is what the [default conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md#custom-conflict-handler) looks like:
 
 ```ts
 import { deepEqual } from 'rxdb/plugins/utils';
@@ -181,7 +181,7 @@ const todosCollection = createCollection(
 );
 ```
 
-Your components query and mutate `todosCollection` with `useLiveQuery()` as shown in the [setup guide](./rxdb-collection-for-tanstack-db.md). Nothing conflict-related happens on this layer.
+Your components query and mutate `todosCollection` with `useLiveQuery()` as shown in the [setup guide](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md). Nothing conflict-related happens on this layer.
 
 ### Replicate and Observe Conflicts
 
@@ -208,26 +208,26 @@ When a conflict is resolved, RxDB pushes the resolved state to the server, and t
 
 ## CRDTs as a Conflict-Free Alternative
 
-For some apps, writing merge logic by hand is the wrong tool. With the [RxDB CRDT plugin](../../crdt.md), document writes are represented as CRDT operations in plain JSON, using NoSQL update operators like `$inc` and `$push`. The operations are stored together with the document, and each time a conflict arises, the CRDT conflict handler merges the operations in a deterministic way.
+For some apps, writing merge logic by hand is the wrong tool. With the [RxDB CRDT plugin](https://rxdb.info/crdt.html.md), document writes are represented as CRDT operations in plain JSON, using NoSQL update operators like `$inc` and `$push`. The operations are stored together with the document, and each time a conflict arises, the CRDT conflict handler merges the operations in a deterministic way.
 
-Two offline users incrementing the same counter is the classic case: a last-write-wins handler loses one increment, a CRDT `$inc` operation keeps both. When you use the CRDT plugin, you must NOT set a custom conflict handler, because the plugin brings its own. Read the [CRDT plugin docs](../../crdt.md) for the schema setup and the list of supported operators.
+Two offline users incrementing the same counter is the classic case: a last-write-wins handler loses one increment, a CRDT `$inc` operation keeps both. When you use the CRDT plugin, you must NOT set a custom conflict handler, because the plugin brings its own. Read the [CRDT plugin docs](https://rxdb.info/crdt.html.md) for the schema setup and the list of supported operators.
 
 ## FAQ
 
-No. TanStack DB rolls back the optimistic in-memory state when a local write fails to persist, but it does not talk to your backend. Replication and conflict resolution belong to the collection implementation, and with the RxDB collection they are handled by the **[RxDB Sync Engine](../../replication.md)** and the collection's conflict handler.
+No. TanStack DB rolls back the optimistic in-memory state when a local write fails to persist, but it does not talk to your backend. Replication and conflict resolution belong to the collection implementation, and with the RxDB collection they are handled by the **[RxDB Sync Engine](https://rxdb.info/replication.html.md)** and the collection's conflict handler.
 
-No. The server only detects the conflict during a push, by comparing the assumed master state with its actual state, and responds with the actual document state. RxDB then resolves the conflict on the client by calling the conflict handler of the **[RxCollection](../../rx-collection.md)** and pushes the resolved state again. Your backend never needs merge logic.
+No. The server only detects the conflict during a push, by comparing the assumed master state with its actual state, and responds with the actual document state. RxDB then resolves the conflict on the client by calling the conflict handler of the **[RxCollection](https://rxdb.info/rx-collection.html.md)** and pushes the resolved state again. Your backend never needs merge logic.
 
-Yes. Set a custom `conflictHandler` on the collection that compares a field like `updatedAt` and returns the newer of `realMasterState` and `newDocumentState`. Keep in mind that the **[default conflict handler](../../transactions-conflicts-revisions.md)** drops the fork state on purpose, so that clients that were offline for a long time do not overwrite other people's changes.
+Yes. Set a custom `conflictHandler` on the collection that compares a field like `updatedAt` and returns the newer of `realMasterState` and `newDocumentState`. Keep in mind that the **[default conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md)** drops the fork state on purpose, so that clients that were offline for a long time do not overwrite other people's changes.
 
-Yes. The **[RxDB CRDT plugin](../../crdt.md)** stores each write as a CRDT operation and merges conflicting operations deterministically with its own built-in handler. You must not set a custom conflict handler when the CRDT plugin is enabled.
+Yes. The **[RxDB CRDT plugin](https://rxdb.info/crdt.html.md)** stores each write as a CRDT operation and merges conflicting operations deterministically with its own built-in handler. You must not set a custom conflict handler when the CRDT plugin is enabled.
 
 ## Follow Up
 
-- Learn how the whole integration works in [TanStack DB + RxDB](./rxdb-collection-for-tanstack-db.md).
-- Read [Transactions, Conflicts and Revisions](../../transactions-conflicts-revisions.md) for the full conflict model.
-- Build the complete pattern in [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md).
-- Connect a backend with [How to Sync TanStack DB with Your Backend](./sync-tanstack-db.md).
-- Start with the [RxDB Quickstart](../../quickstart.md).
+- Learn how the whole integration works in [TanStack DB + RxDB](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md).
+- Read [Transactions, Conflicts and Revisions](https://rxdb.info/transactions-conflicts-revisions.html.md) for the full conflict model.
+- Build the complete pattern in [Building an Offline-First App with TanStack DB and RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-offline-first.html.md).
+- Connect a backend with [How to Sync TanStack DB with Your Backend](https://rxdb.info/articles/tanstack-db/sync-tanstack-db.html.md).
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).
 - Check out the [RxDB GitHub repository](/code/) and leave a star ⭐.
 - Join the [RxDB Discord](/chat/) to discuss your conflict strategy.

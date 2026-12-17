@@ -11,7 +11,7 @@ A collection stores documents of the same type.
 
 ## Add a Collection
 
-Add a collection with a name and a [schema](./rx-schema.md) to the database. The collection is then available as a property of the database, so you can insert and query documents right away.
+Add a collection with a name and a [schema](https://rxdb.info/rx-schema.html.md) to the database. The collection is then available as a property of the database, so you can insert and query documents right away.
 
 ```ts
 await myDatabase.addCollections({
@@ -28,7 +28,7 @@ const allTodos = await myDatabase.todos.find().exec();
 ```
 
 ## Creating a Collection
-To create one or more collections you need an [RxDatabase](./rx-database.md) object which has the `.addCollections()` method. Every collection needs a collection name and a valid [RxJsonSchema](./rx-schema.md). Other attributes are optional.
+To create one or more collections you need an [RxDatabase](https://rxdb.info/rx-database.html.md) object which has the `.addCollections()` method. Every collection needs a collection name and a valid [RxJsonSchema](https://rxdb.info/rx-schema.html.md). Other attributes are optional.
 
 ```js
 const myCollections = await myDatabase.addCollections({
@@ -65,13 +65,13 @@ The name uniquely identifies the collection and should be used to refine the col
 
 ### schema
 
-The schema defines how the documents of the collection are structured. RxDB uses a schema format, similar to [JSON schema](https://json-schema.org/). Read more about the RxDB schema format [here](./rx-schema.md).
+The schema defines how the documents of the collection are structured. RxDB uses a schema format, similar to [JSON schema](https://json-schema.org/). Read more about the RxDB schema format [here](https://rxdb.info/rx-schema.html.md).
 
 ### ORM-functions
-With the parameters `statics`, `methods` and `attachments`, you can define ORM functions that are applied to each of these objects that belong to this collection. See [ORM/DRM](./orm.md).
+With the parameters `statics`, `methods` and `attachments`, you can define ORM functions that are applied to each of these objects that belong to this collection. See [ORM/DRM](https://rxdb.info/orm.html.md).
 
 ### Migration
-With the parameters `migrationStrategies` and `autoMigrate` you can specify how migration between different schema-versions should be done. [See Migration](./migration-schema.md).
+With the parameters `migrationStrategies` and `autoMigrate` you can specify how migration between different schema-versions should be done. [See Migration](https://rxdb.info/migration-schema.html.md).
 
 ## Get a collection from the database
 To get an existing collection from the database, call the collection name directly on the database:
@@ -114,7 +114,7 @@ const doc = await myDatabase.todos.insert({
 });
 ```
 
-Instead of plain document data, you can also pass an [RxDocument](./rx-document.md) instance, for example to copy a document into another collection with the same schema. RxDB then inserts the current data of that instance, same as when you pass `myRxDocument.toMutableJSON()`. The revision and the [attachments](./rx-attachment.md) of the given document are not copied. The same works for `insertIfNotExists()`, `bulkInsert()`, `upsert()`, `bulkUpsert()`, and `incrementalUpsert()`.
+Instead of plain document data, you can also pass an [RxDocument](https://rxdb.info/rx-document.html.md) instance, for example to copy a document into another collection with the same schema. RxDB then inserts the current data of that instance, same as when you pass `myRxDocument.toMutableJSON()`. The revision and the [attachments](https://rxdb.info/rx-attachment.html.md) of the given document are not copied. The same works for `insertIfNotExists()`, `bulkInsert()`, `upsert()`, `bulkUpsert()`, and `incrementalUpsert()`.
 
 ```js
 const doc = await myDatabase.todos.findOne('todo4').exec(true);
@@ -123,9 +123,9 @@ const copy = await myDatabase.archive.insert(doc);
 
 ### insertIfNotExists()
 
-The insertIfNotExists() method attempts to insert a new document into the collection only if a document with the same primary key does not already exist. This is useful for ensuring uniqueness without having to manually check for existing records before inserting or handling [conflicts](./transactions-conflicts-revisions.md).
+The insertIfNotExists() method attempts to insert a new document into the collection only if a document with the same primary key does not already exist. This is useful for ensuring uniqueness without having to manually check for existing records before inserting or handling [conflicts](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
-Returns either the newly added [RxDocument](./rx-document.md) or the previous existing document.
+Returns either the newly added [RxDocument](https://rxdb.info/rx-document.html.md) or the previous existing document.
 
 ```js
 const doc = await myDatabase.todos.insertIfNotExists({
@@ -184,7 +184,7 @@ const result = await myDatabase.todos.bulkRemove([
 // }
 ```
 
-Instead of providing the document ids, you can also use the [RxDocument](./rx-document.md) instances. This can have better performance if your code knows them already at the moment of removing them:
+Instead of providing the document ids, you can also use the [RxDocument](https://rxdb.info/rx-document.html.md) instances. This can have better performance if your code knows them already at the moment of removing them:
 ```js
 const result = await myDatabase.todos.bulkRemove([
   myRxDocument1,
@@ -198,7 +198,7 @@ Inserts the document if it does not exist within the collection, otherwise it wi
 
 When you pass an [RxDocument instance](#insert) that is no longer the latest state, `upsert()` writes the data of that instance and overwrites the newer state.
 
-When the document already exists, any [inline attachments](./rx-attachment.md#inline-attachments-on-insert-and-upsert) in the upsert data are **merged** with existing attachments by default. Pass `{ deleteExistingAttachments: true }` as the second argument to replace all existing attachments instead.
+When the document already exists, any [inline attachments](https://rxdb.info/rx-attachment.html.md#inline-attachments-on-insert-and-upsert) in the upsert data are **merged** with existing attachments by default. Pass `{ deleteExistingAttachments: true }` as the second argument to replace all existing attachments instead.
 
 ```js
 const doc = await myDatabase.todos.upsert({
@@ -217,7 +217,7 @@ const doc2 = await myDatabase.todos.upsert(docData, {
 
 ### bulkUpsert()
 Same as `upsert()` but runs over multiple documents. Improves performance compared to running many `upsert()` calls.
-Returns an `error` and a `success` array. Accepts an optional second argument for [upsert options](./rx-attachment.md#upsert-behavior-with-attachments).
+Returns an `error` and a `success` array. Accepts an optional second argument for [upsert options](https://rxdb.info/rx-attachment.html.md#upsert-behavior-with-attachments).
 
 ```js
 const docs = await myDatabase.todos.bulkUpsert([
@@ -245,7 +245,7 @@ const docs = await myDatabase.todos.bulkUpsert([
 ```
 
 ### find()
-To find documents in your collection, use this method. [See RxQuery.find()](./rx-query.md#find). Queries are written in the [Mango query syntax](./rx-query-examples.md) or with the chained methods of the [query builder](./query-builder.md).
+To find documents in your collection, use this method. [See RxQuery.find()](https://rxdb.info/rx-query.html.md#find). Queries are written in the [Mango query syntax](https://rxdb.info/rx-query-examples.html.md) or with the chained methods of the [query builder](https://rxdb.info/query-builder.html.md).
 
 ```js
 // find all todos with a priority greater than 5
@@ -262,7 +262,7 @@ const importantTodos = await myDatabase.todos
 ### findOne()
 This does basically what find() does, but it returns only a single document. You can pass a primary value to find a single document more easily.
 
-To find documents in your collection, use this method. [See RxQuery.find()](./rx-query.md#findOne).
+To find documents in your collection, use this method. [See RxQuery.find()](https://rxdb.info/rx-query.html.md#findOne).
 
 ```js
 // get document with id:todo1
@@ -300,7 +300,7 @@ The `Map` returned by `findByIds` is not guaranteed to return elements in the sa
 
 ### exportJSON()
 
-Creates a JSON export of every document in the collection. Needs the `json-dump` plugin. [Read more](./json-import-export.md)
+Creates a JSON export of every document in the collection. Needs the `json-dump` plugin. [Read more](https://rxdb.info/json-import-export.html.md)
 
 ```js
 const json = await myDatabase.todos.exportJSON();
@@ -308,7 +308,7 @@ const json = await myDatabase.todos.exportJSON();
 
 ### importJSON()
 
-Imports a previously exported JSON dump back into the collection. [Read more](./json-import-export.md)
+Imports a previously exported JSON dump back into the collection. [Read more](https://rxdb.info/json-import-export.html.md)
 
 ```js
 await myDatabase.todos.importJSON(json);
@@ -325,7 +325,7 @@ await myDatabase.todos.remove();
 ```
 
 ### close()
-Removes the collection's object instance from the [RxDatabase](./rx-database.md). This is to free up memory and stop all observers and replications. It will not delete the collection's data. When you create the collection again with `database.addCollections()`, the newly added collection will still have all data.
+Removes the collection's object instance from the [RxDatabase](https://rxdb.info/rx-database.html.md). This is to free up memory and stop all observers and replications. It will not delete the collection's data. When you create the collection again with `database.addCollections()`, the newly added collection will still have all data.
 ```js
 await myDatabase.todos.close();
 ```
@@ -342,13 +342,13 @@ The following option and functions are only needed for live queries with many wr
 
 ### liveQueryUpdateThrottleTime
 
-Overrides `liveQueryUpdateThrottleTime` set at the database level for this specific collection. See [liveQueryUpdateThrottleTime](./rx-query.md#livequeryupdatethrottletime).
+Overrides `liveQueryUpdateThrottleTime` set at the database level for this specific collection. See [liveQueryUpdateThrottleTime](https://rxdb.info/rx-query.html.md#livequeryupdatethrottletime).
 
 ### incrementalUpsert()
 
-When you run many `.upsert()` operations on the same RxDocument in parallel, they do not throw a [`409 CONFLICT`](./errors.md#CONFLICT) error. When the document already exists, the `.upsert()` writes on top of the current document state.
+When you run many `.upsert()` operations on the same RxDocument in parallel, they do not throw a [`409 CONFLICT`](https://rxdb.info/errors.html.md#CONFLICT) error. When the document already exists, the `.upsert()` writes on top of the current document state.
 `incrementalUpsert()` runs the operations for the same primary key one after another, in the order in which they were called.
-The behavior is similar to [RxDocument.incrementalModify](./rx-document.md#incrementalModify).
+The behavior is similar to [RxDocument.incrementalModify](https://rxdb.info/rx-document.html.md#incrementalModify).
 
 ```js
 const docData = {

@@ -9,8 +9,8 @@ import {CenteredImage} from '@site/src/components/centered-image';
 
 # Capacitor Database - SQLite, RxDB and others
 
-[Capacitor](https://capacitorjs.com/) is an open source native JavaScript runtime to build Web based Native apps. You can use it to create cross-platform iOS, Android, and [Progressive Web Apps](./articles/progressive-web-app-database.md) with the web technologies JavaScript, HTML, and CSS.
-It is developed by the Ionic Team and provides a great alternative to create hybrid apps. Compared to [React Native](./react-native-database.md), Capacitor is more Web-Like because the JavaScript runtime supports most Web APIs like [IndexedDB](./rx-storage-indexeddb.md), fetch,  and so on.
+[Capacitor](https://capacitorjs.com/) is an open source native JavaScript runtime to build Web based Native apps. You can use it to create cross-platform iOS, Android, and [Progressive Web Apps](https://rxdb.info/articles/progressive-web-app-database.html.md) with the web technologies JavaScript, HTML, and CSS.
+It is developed by the Ionic Team and provides a great alternative to create hybrid apps. Compared to [React Native](https://rxdb.info/react-native-database.html.md), Capacitor is more Web-Like because the JavaScript runtime supports most Web APIs like [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), fetch,  and so on.
 
 To read and write persistent data in Capacitor, there are multiple solutions which are shown in the following.
 
@@ -40,11 +40,11 @@ const { value } = await Preferences.get({ key: 'foo' }); // > 'bar'
 await Preferences.remove({ key: 'foo' });
 ```
 
-The preferences API is good when only a small amount of data needs to be stored and when no query capabilities besides the key access are required. Complex queries or other features like indexes or [replication](./replication.md) are not supported which makes the preferences API not suitable for anything more than storing simple data like user settings.
+The preferences API is good when only a small amount of data needs to be stored and when no query capabilities besides the key access are required. Complex queries or other features like indexes or [replication](https://rxdb.info/replication.html.md) are not supported which makes the preferences API not suitable for anything more than storing simple data like user settings.
 
 ### Localstorage/IndexedDB/WebSQL
 
-Since Capacitor apps run in a web view, Web APIs like IndexedDB, [Localstorage](./articles/localstorage.md) and WebSQL are available. But the default browser behavior is to clean up these storages regularly when they are not in use for a long time or the device is low on space. Therefore you cannot 100% rely on the persistence of the stored data and your application needs to expect that the data will be lost eventually.
+Since Capacitor apps run in a web view, Web APIs like IndexedDB, [Localstorage](https://rxdb.info/articles/localstorage.html.md) and WebSQL are available. But the default browser behavior is to clean up these storages regularly when they are not in use for a long time or the device is low on space. Therefore you cannot 100% rely on the persistence of the stored data and your application needs to expect that the data will be lost eventually.
 
 Storing data in these storages can be done in browsers, because there is no other option. But in Capacitor iOS and Android, you should not rely on these.
 
@@ -56,7 +56,7 @@ To use SQLite in Capacitor, there are three options:
 
 - The [@capacitor-community/sqlite](https://github.com/capacitor-community/sqlite) package
 - The [cordova-sqlite-storage](https://github.com/storesafe/cordova-sqlite-storage) package
-- The non-free [Ionic](./articles/ionic-database.md) [Secure Storage](https://ionic.io/products/secure-storage) which comes at **999$** per month.
+- The non-free [Ionic](https://rxdb.info/articles/ionic-database.html.md) [Secure Storage](https://ionic.io/products/secure-storage) which comes at **999$** per month.
 
 It is recommended to use the `@capacitor-community/sqlite` because it has the best maintenance and is open source. Install it first `npm install --save @capacitor-community/sqlite` and then set the storage location for iOS apps:
 
@@ -97,9 +97,9 @@ The downside of SQLite is that it is lacking many features that are handful when
 
 [RxDB](https://rxdb.info/) is an local first, NoSQL database for JavaScript Applications like hybrid apps. Because it is reactive, you can subscribe to all state changes like the result of a query or even a single field of a document. This is great for UI-based realtime applications in a way that makes it easy to develop realtime applications like what you need in Capacitor.
 
-Because RxDB is made for Web applications, most of the [available RxStorage](./rx-storage.md) plugins can be used to store and query data in a Capacitor app. However it is recommended to use the [SQLite RxStorage](./rx-storage-sqlite.md) because it stores the data on the filesystem of the device, not in the JavaScript runtime (like IndexedDB). Storing data on the filesystem ensures it is persistent and will not be cleaned up by any process. Also the performance of SQLite is [much faster](./rx-storage-performance.md#performance-comparison) compared to IndexedDB, because SQLite does not have to go through a browsers permission layers. For the SQLite binding you should use the [@capacitor-community/sqlite](https://github.com/capacitor-community/sqlite) package.
+Because RxDB is made for Web applications, most of the [available RxStorage](https://rxdb.info/rx-storage.html.md) plugins can be used to store and query data in a Capacitor app. However it is recommended to use the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) because it stores the data on the filesystem of the device, not in the JavaScript runtime (like IndexedDB). Storing data on the filesystem ensures it is persistent and will not be cleaned up by any process. Also the performance of SQLite is [much faster](https://rxdb.info/rx-storage-performance.html.md#performance-comparison) compared to IndexedDB, because SQLite does not have to go through a browsers permission layers. For the SQLite binding you should use the [@capacitor-community/sqlite](https://github.com/capacitor-community/sqlite) package.
 
-Because the SQLite RxStorage is part of the [ Premium Plugins](/premium/) which must be purchased, it is recommended to use the [LocalStorage RxStorage](./rx-storage-localstorage.md) while testing and prototyping your Capacitor app.
+Because the SQLite RxStorage is part of the [ Premium Plugins](/premium/) which must be purchased, it is recommended to use the [LocalStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md) while testing and prototyping your Capacitor app. See [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) for what is free and what is premium on Capacitor and the other runtimes.
 
 To use the SQLite RxStorage in Capacitor you have to install all dependencies via `npm install rxdb rxjs rxdb-premium @capacitor-community/sqlite`.
 
@@ -238,9 +238,9 @@ myDatabase.todos.find({
 
 ## FAQ
 
-Capacitor is a lightweight, open-source JavaScript native runtime engineered by the Ionic team that bridges standard Web APIs into native iOS/Android builds. Unlike React Native, which bundles a proprietary JavaScript engine directly mapping to native UI components, Capacitor mounts a standard platform WebView capable of executing raw HTML/CSS/JS exactly as it runs in modern browsers. This allows seamless utilization of standard Web APIs like **[RxDB](./rx-database.md)** atop IndexedDB or OPFS without requiring platform-specific native C++ module compilation.
+Capacitor is a lightweight, open-source JavaScript native runtime engineered by the Ionic team that bridges standard Web APIs into native iOS/Android builds. Unlike React Native, which bundles a proprietary JavaScript engine directly mapping to native UI components, Capacitor mounts a standard platform WebView capable of executing raw HTML/CSS/JS exactly as it runs in modern browsers. This allows seamless utilization of standard Web APIs like **[RxDB](https://rxdb.info/rx-database.html.md)** atop IndexedDB or OPFS without requiring platform-specific native C++ module compilation.
 
 ## Follow up
 
-- If you haven't done yet, you should start learning about RxDB with the [Quickstart Tutorial](./quickstart.md).
-- There is a followup list of other [client side database alternatives](./alternatives.md).
+- If you haven't done yet, you should start learning about RxDB with the [Quickstart Tutorial](https://rxdb.info/quickstart.html.md).
+- There is a followup list of other [client side database alternatives](https://rxdb.info/alternatives.html.md).

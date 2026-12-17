@@ -8,7 +8,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # IndexedDB Relationships
 
-So you have a JavaScript web application that stores its data in [IndexedDB](../../rx-storage-indexeddb.md), and the data is not flat. Users write posts, posts carry comments, comments belong to users, and posts have tags. On the server you would write a `JOIN` and move on. In the browser you cannot.
+So you have a JavaScript web application that stores its data in [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), and the data is not flat. Users write posts, posts carry comments, comments belong to users, and posts have tags. On the server you would write a `JOIN` and move on. In the browser you cannot.
 
 IndexedDB has no joins, no foreign keys, and no referential integrity. It stores JSON values in object stores and looks them up by key. Everything above that is your job.
 
@@ -26,7 +26,7 @@ The issue is closed, labeled as a duplicate and a feature request. Ten years lat
 
 What IndexedDB does give you is the two primitives a relation needs:
 
-- **Indexes**: [an index on a non-unique field](./indexeddb-query.md) lets you fetch every record that points at a given key with one call. `IDBIndex.getAll()` has been available in all major browsers since January 2020 ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/IDBIndex/getAll)).
+- **Indexes**: [an index on a non-unique field](https://rxdb.info/articles/indexeddb/indexeddb-query.html.md) lets you fetch every record that points at a given key with one call. `IDBIndex.getAll()` has been available in all major browsers since January 2020 ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/IDBIndex/getAll)).
 - **Multi-store transactions**: one transaction can span several object stores, so a read across both sides of a relation sees one consistent snapshot.
 
 The scope of a transaction has to be declared when you open it, and it cannot grow later:
@@ -92,7 +92,7 @@ for (const post of posts) {
 }
 ```
 
-Each `await` here opens its own transaction, and transaction setup is what IndexedDB is slow at. The [RxDB IndexedDB performance analysis](../../slow-indexeddb.md) measured inserting `1k` documents in a single transaction at about **80 milliseconds**, and the same `1k` documents with one transaction per write at about **2 seconds**. Same data, same disk, **25x** slower. The bottleneck is transaction handling, not throughput.
+Each `await` here opens its own transaction, and transaction setup is what IndexedDB is slow at. The [RxDB IndexedDB performance analysis](https://rxdb.info/slow-indexeddb.html.md) measured inserting `1k` documents in a single transaction at about **80 milliseconds**, and the same `1k` documents with one transaction per write at about **2 seconds**. Same data, same disk, **25x** slower. The bottleneck is transaction handling, not throughput.
 
 The fix has two halves. Open one transaction for the whole operation, and do the join in memory:
 
@@ -167,7 +167,7 @@ The relation exists only in your code. IndexedDB will not stop you from breaking
 - **No cascade delete.** Deleting a user leaves their posts pointing at a key that no longer resolves. You have to delete or re-parent them yourself, in the same `readwrite` transaction, or the cleanup can fail halfway.
 - **No existence check.** An `authorId` that never pointed at a real user is a valid value, and nothing complains until a render finds `undefined`.
 - **No validation.** IndexedDB stores whatever structured-cloneable value you hand it, so a typo in a foreign key field is written without complaint.
-- **No integrity across schema versions.** A [migration](../../migration-schema.md) that renames a field has to rewrite both sides.
+- **No integrity across schema versions.** A [migration](https://rxdb.info/migration-schema.html.md) that renames a field has to rewrite both sides.
 
 So every relation in an IndexedDB app is a convention that lives in application code, and it breaks the first time someone writes to the store from a path that does not know about it.
 
@@ -175,16 +175,16 @@ So every relation in an IndexedDB app is a convention that lives in application 
 
 Wrappers help with different parts of the problem, and none of the popular ones adds a join.
 
-- **[idb](https://github.com/jakearchibald/idb)** wraps the callback API in promises and types your stores. Relations are still hand-written, but the promise API makes the batch-and-join pattern above readable. See [IndexedDB with TypeScript](./indexeddb-typescript.md) for the typing side.
+- **[idb](https://github.com/jakearchibald/idb)** wraps the callback API in promises and types your stores. Relations are still hand-written, but the promise API makes the batch-and-join pattern above readable. See [IndexedDB with TypeScript](https://rxdb.info/articles/indexeddb/indexeddb-typescript.html.md) for the typing side.
 - **[RxDB](https://rxdb.info/)** puts the reference into the schema and resolves it for you, which is the next section.
 
-Compare the full feature matrix in [the best IndexedDB wrapper](./best-indexeddb-wrapper.md).
+Compare the full feature matrix in [the best IndexedDB wrapper](https://rxdb.info/articles/indexeddb/best-indexeddb-wrapper.html.md).
 
 ## Relationships in RxDB
 
-RxDB is a local-first database that runs on top of IndexedDB and other [storages](../../rx-storage-indexeddb.md). It is NoSQL, so it has no joins either. What it has is [population](../../population.md), the same pattern Mongoose uses: a field declares which collection its value points into, and RxDB resolves it on access.
+RxDB is a local-first database that runs on top of IndexedDB and other [storages](https://rxdb.info/rx-storage-indexeddb.html.md). It is NoSQL, so it has no joins either. What it has is [population](https://rxdb.info/population.html.md), the same pattern Mongoose uses: a field declares which collection its value points into, and RxDB resolves it on access.
 
-The relation is part of the [schema](../../rx-schema.md):
+The relation is part of the [schema](https://rxdb.info/rx-schema.html.md):
 
 ```js
 const postSchema = {
@@ -268,7 +268,7 @@ console.dir(subtasks); // > Array.<RxDocument>
 const sameSubtasks = await releaseTodo.populate('subtasks');
 ```
 
-Adding a child means rewriting the parent's array, so use an [incremental write](../../rx-document.md) to avoid a conflict when two tabs do it at the same time:
+Adding a child means rewriting the parent's array, so use an [incremental write](https://rxdb.info/rx-document.html.md) to avoid a conflict when two tabs do it at the same time:
 
 ```js
 await releaseTodo.incrementalModify(docData => {
@@ -279,7 +279,7 @@ await releaseTodo.incrementalModify(docData => {
 
 This shape is worth it when the parent owns a **bounded** list: a user's three addresses, a post's twelve tags, a playlist's tracks. It keeps the relation in one document, so reading it costs one lookup plus one populate, and there is no query to index.
 
-It falls over on unbounded lists, for two reasons. Every added child rewrites the parent document, which creates a new revision and a [conflict](../../transactions-conflicts-revisions.md) point for every writer touching that parent. And the array cannot be indexed: RxDB allows indexes only on fields of type `string`, `integer`, and `number` ([schema docs](../../rx-schema.md)), so there is no efficient way to ask the reverse question of the array itself.
+It falls over on unbounded lists, for two reasons. Every added child rewrites the parent document, which creates a new revision and a [conflict](https://rxdb.info/transactions-conflicts-revisions.html.md) point for every writer touching that parent. And the array cannot be indexed: RxDB allows indexes only on fields of type `string`, `integer`, and `number` ([schema docs](https://rxdb.info/rx-schema.html.md)), so there is no efficient way to ask the reverse question of the array itself.
 
 So for the unbounded direction, put the `ref` on the child and index it, exactly like the raw IndexedDB foreign key from earlier:
 
@@ -321,9 +321,9 @@ const authors = await db.users.find({
 const authorsById = new Map(authors.map(a => [a.id, a]));
 ```
 
-Two things come for free that raw IndexedDB does not give you. The `ref` field is [validated](../../schema-validation.md) against the schema on every write, so a reference field cannot silently become a number. And queries are [reactive](../../reactivity.md), so a view that lists a user's posts re-renders when a post is written, from any tab.
+Two things come for free that raw IndexedDB does not give you. The `ref` field is [validated](https://rxdb.info/schema-validation.html.md) against the schema on every write, so a reference field cannot silently become a number. And queries are [reactive](https://rxdb.info/reactivity.html.md), so a view that lists a user's posts re-renders when a post is written, from any tab.
 
-What RxDB does not do is enforce the relation. There is no cascade delete and no check that the referenced document exists. Deleting a user still leaves dangling `authorId` values, and cleaning them up is your code, best placed in a [middleware hook](../../middleware.md) on the collection.
+What RxDB does not do is enforce the relation. There is no cascade delete and no check that the referenced document exists. Deleting a user still leaves dangling `authorId` values, and cleaning them up is your code, best placed in a [middleware hook](https://rxdb.info/middleware.html.md) on the collection.
 
 ## Comparison
 
@@ -350,7 +350,7 @@ Embed instead of referencing when all of this holds:
 
 A comment list that renders 200 comments with author names is a good case for embedding the name. A post that embeds its full author document is not, because a renamed user leaves 400 stale copies behind.
 
-It is recommended to keep the reference as the source of truth and embed only the fields you render. So the post keeps `authorId` and also carries `authorName`, and a rename fixes both. Read more in [why NoSQL](../../why-nosql.md) and the [NoSQL performance tips](../../nosql-performance-tips.md).
+It is recommended to keep the reference as the source of truth and embed only the fields you render. So the post keeps `authorId` and also carries `authorName`, and a rename fixes both. Read more in [why NoSQL](https://rxdb.info/why-nosql.html.md) and the [NoSQL performance tips](https://rxdb.info/nosql-performance-tips.html.md).
 
 ## FAQ
 
@@ -366,13 +366,13 @@ Use a junction object store whose primary key is the compound key `['postId', 't
 
 Two ways, and the choice is about size. For a bounded list, put `ref` on an array of strings in the parent schema (`{ type: 'array', ref: 'todos', items: { type: 'string' } }`) and read it with the underscore getter, which resolves to an array of `RxDocument`. For a list that can grow, put `ref` on a string field of the child and add that field to the collection's `indexes`, then query it. RxDB indexes only `string`, `integer`, and `number` fields, so an array of refs cannot be indexed.
 
-Because of transaction overhead, not data volume. Fetching a related record per row opens one transaction per row, and RxDB's [IndexedDB benchmarks](../../slow-indexeddb.md) measured `1k` writes at about 80ms in one transaction against about 2 seconds with one transaction each. Read both stores inside a single transaction and join them with a `Map`.
+Because of transaction overhead, not data volume. Fetching a related record per row opens one transaction per row, and RxDB's [IndexedDB benchmarks](https://rxdb.info/slow-indexeddb.html.md) measured `1k` writes at about 80ms in one transaction against about 2 seconds with one transaction each. Read both stores inside a single transaction and join them with a `Map`.
 
 ## Follow Up
 
-- Learn how [RxDB population](../../population.md) resolves references from the schema
-- Understand [why IndexedDB is slow](../../slow-indexeddb.md) and what to do about it
-- Read the [IndexedDB tutorial](./indexeddb-tutorial.md) for the API basics
-- Compare the [best IndexedDB wrappers](./best-indexeddb-wrapper.md)
-- Start with the [RxDB Quickstart](../../quickstart.md)
+- Learn how [RxDB population](https://rxdb.info/population.html.md) resolves references from the schema
+- Understand [why IndexedDB is slow](https://rxdb.info/slow-indexeddb.html.md) and what to do about it
+- Read the [IndexedDB tutorial](https://rxdb.info/articles/indexeddb/indexeddb-tutorial.html.md) for the API basics
+- Compare the [best IndexedDB wrappers](https://rxdb.info/articles/indexeddb/best-indexeddb-wrapper.html.md)
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
 - Check the [RxDB code on GitHub](/code/) and leave a star ⭐

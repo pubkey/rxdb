@@ -7,7 +7,7 @@ import {ComparisonTable} from '@site/src/components/comparison-table';
 
 # RxDB vs. SQLite-Wasm vs. PGlite
 
-When you want a real database inside the browser, three names come up again and again: **SQLite-Wasm**, **PGlite**, and [RxDB](https://rxdb.info/). SQLite-Wasm is the official build of SQLite compiled to WebAssembly. PGlite is Postgres compiled to WebAssembly. RxDB is a [local-first](./local-first-future.md), NoSQL database that runs on top of a swappable [storage layer](../rx-storage.md) and ships [reactive queries](../reactivity.md) and a [Sync Engine](../replication.md).
+When you want a real database inside the browser, three names come up again and again: **SQLite-Wasm**, **PGlite**, and [RxDB](https://rxdb.info/). SQLite-Wasm is the official build of SQLite compiled to WebAssembly. PGlite is Postgres compiled to WebAssembly. RxDB is a [local-first](https://rxdb.info/articles/local-first-future.html.md), NoSQL database that runs on top of a swappable [storage layer](https://rxdb.info/rx-storage.html.md) and ships [reactive queries](https://rxdb.info/reactivity.html.md) and a [Sync Engine](https://rxdb.info/replication.html.md).
 
 These three tools are not on the same layer, which is why a direct "which is faster" comparison misses the point. Two of them are SQL engines. One is a database product that can even use SQLite as its engine. This page explains what each tool is, how they differ in persistence, bundle size, reactivity, multi-tab behavior, and sync, and when each one is the right choice.
 
@@ -15,7 +15,7 @@ These three tools are not on the same layer, which is why a direct "which is fas
 
 - Pick **SQLite-Wasm** when you need the full SQLite dialect in the browser, you are fine with building reactivity, multi-tab handling, and sync yourself, and you can run your database code inside a Web Worker.
 - Pick **PGlite** when you need real Postgres on the client: the Postgres SQL dialect, extensions like `pgvector` or PostGIS, or a throwaway Postgres for tests and developer tools.
-- Pick **RxDB** when you build an application that writes data, has to react to changes in the UI, runs in multiple browser tabs, and has to sync with a backend. RxDB also runs on [React Native](../react-native-database.md), [Electron](../electron-database.md), and [Node.js](../nodejs-database.md) with the same code.
+- Pick **RxDB** when you build an application that writes data, has to react to changes in the UI, runs in multiple browser tabs, and has to sync with a backend. RxDB also runs on [React Native](https://rxdb.info/react-native-database.html.md), [Electron](https://rxdb.info/electron-database.html.md), and [Node.js](https://rxdb.info/nodejs-database.html.md) with the same code.
 
 ## What is SQLite-Wasm?
 
@@ -46,9 +46,9 @@ The parts that matter for a client-side decision:
 
 ## What is RxDB?
 
-RxDB (Reactive Database) is a local-first, NoSQL database for JavaScript applications. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun. Data is stored as JSON documents in [collections](../rx-collection.md) that are defined by a [JSON schema](../rx-schema.md), and you query them with MongoDB-style (Mango) [queries](../rx-query.md).
+RxDB (Reactive Database) is a local-first, NoSQL database for JavaScript applications. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun. Data is stored as JSON documents in [collections](https://rxdb.info/rx-collection.html.md) that are defined by a [JSON schema](https://rxdb.info/rx-schema.html.md), and you query them with MongoDB-style (Mango) [queries](https://rxdb.info/rx-query.html.md).
 
-RxDB does not implement its own low-level engine. Instead the [RxStorage](../rx-storage.md) layer lets you choose where the data lives: [localStorage](../rx-storage-localstorage.md), [IndexedDB](../rx-storage-indexeddb.md), [OPFS](../rx-storage-opfs.md), [SQLite](../rx-storage-sqlite.md), memory, and more. Switching storages is a configuration change, not a rewrite. On top of the storage RxDB adds what an application needs: observable queries, [schema migrations](../migration-schema.md), [encryption](../encryption.md), [multi-tab support](../leader-election.md), and the [replication protocol](../replication.md).
+RxDB does not implement its own low-level engine. Instead the [RxStorage](https://rxdb.info/rx-storage.html.md) layer lets you choose where the data lives: [localStorage](https://rxdb.info/rx-storage-localstorage.html.md), [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [OPFS](https://rxdb.info/rx-storage-opfs.html.md), [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), memory, and more. Switching storages is a configuration change, not a rewrite. On top of the storage RxDB adds what an application needs: observable queries, [schema migrations](https://rxdb.info/migration-schema.html.md), [encryption](https://rxdb.info/encryption.html.md), [multi-tab support](https://rxdb.info/leader-election.html.md), and the [replication protocol](https://rxdb.info/replication.html.md).
 
 ## The Main Difference: Engine vs. Database Product
 
@@ -56,7 +56,7 @@ SQLite-Wasm and PGlite answer the question "how do I run SQL in the browser". Rx
 
 With an engine you get tables and a query API. Everything around that is your job: keeping the UI in sync with the data, handling two open tabs, retrying writes to the server, and resolving conflicts when two devices edit the same row while offline. This is where most of the work in a local-first app is, and the engine does not help with it.
 
-The layers can also be combined. The [RxDB SQLite storage](../rx-storage-sqlite.md) runs RxDB on top of SQLite, both on native platforms and in the browser through a WebAssembly build of SQLite (the browser adapter `getSQLiteBasicsWasm()` uses the [wa-sqlite](https://github.com/rhashimoto/wa-sqlite) build, not the official `@sqlite.org/sqlite-wasm` package). There is no RxDB storage based on PGlite. Turso also ships a SQLite-compatible engine written in Rust for the browser, which has its own trade-offs with headers, tabs, and bundle size, see the [Turso and libSQL WASM comparison](./alternatives/turso-alternative.md).
+The layers can also be combined. The [RxDB SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) runs RxDB on top of SQLite, both on native platforms and in the browser through a WebAssembly build of SQLite (the browser adapter `getSQLiteBasicsWasm()` uses the [wa-sqlite](https://github.com/rhashimoto/wa-sqlite) build, not the official `@sqlite.org/sqlite-wasm` package). There is no RxDB storage based on PGlite. Turso also ships a SQLite-compatible engine written in Rust for the browser, which has its own trade-offs with headers, tabs, and bundle size, see the [Turso and libSQL WASM comparison](https://rxdb.info/articles/alternatives/turso-alternative.html.md).
 
 ## Comparing the Details
 
@@ -66,41 +66,41 @@ All three tools can persist data in the browser. The difference is in the requir
 
 SQLite-Wasm and PGlite both reach their fastest persistence through OPFS, and both can only use OPFS from inside a Web Worker. The standard SQLite OPFS VFS additionally needs the `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` headers, which you cannot always set (for example when your app embeds third-party iframes or is served from a static host without header control). So in practice you end up with a worker setup, a message protocol between the main thread and the worker, and a fallback for browsers where OPFS does not work.
 
-RxDB has the same browser APIs available, but it lets you pick the storage per environment. The [localStorage RxStorage](../rx-storage-localstorage.md) works everywhere without any worker. The [IndexedDB RxStorage](../rx-storage-indexeddb.md) and the [OPFS RxStorage](../rx-storage-opfs.md) (inside a [Worker](../rx-storage-worker.md) or [SharedWorker](../rx-storage-shared-worker.md)) are the faster options from [RxDB Premium ](/premium/). The application code stays the same.
+RxDB has the same browser APIs available, but it lets you pick the storage per environment. The [localStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md) works everywhere without any worker. The [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) and the [OPFS RxStorage](https://rxdb.info/rx-storage-opfs.html.md) (inside a [Worker](https://rxdb.info/rx-storage-worker.html.md) or [SharedWorker](https://rxdb.info/rx-storage-shared-worker.html.md)) are the faster options from [RxDB Premium ](/premium/). The application code stays the same.
 
 ### 2. Bundle Size and Startup Time
 
 Both SQL engines have to download and compile a WASM binary before the first query runs. The SQLite WASM binary is [about 938.9 kB](https://sqlite.org/download.html) uncompressed. PGlite is under 3 MB gzipped.
 
-In the [storage benchmark](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md) we ran in Chrome, it took **504 ms** until WASM SQLite could store the first document (535 ms with IndexedDB persistence). Opening an IndexedDB database with one store took **46 ms**. This is the cost of shipping a database engine to the client. PGlite was not part of that benchmark, but with a binary that is several times larger, you should not expect it to start faster.
+In the [storage benchmark](https://rxdb.info/articles/localstorage-indexeddb-cookies-opfs-sqlite-wasm.html.md) we ran in Chrome, it took **504 ms** until WASM SQLite could store the first document (535 ms with IndexedDB persistence). Opening an IndexedDB database with one store took **46 ms**. This is the cost of shipping a database engine to the client. PGlite was not part of that benchmark, but with a binary that is several times larger, you should not expect it to start faster.
 
 RxDB itself is plain JavaScript. With a storage that uses a native browser API (localStorage, IndexedDB, OPFS) there is no WASM binary to download at all.
 
 ### 3. Write and Read Latency
 
-WASM cannot access [browser storage](./browser-storage.md) directly. Every write has to leave the WASM module, go through JavaScript, and land in IndexedDB or OPFS. In the [same benchmark](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md#latency-of-small-writes) a single small write took **0.17 ms** with IndexedDB and **3.17 ms** with WASM SQLite persisting to IndexedDB. That is about 18 times slower.
+WASM cannot access [browser storage](https://rxdb.info/articles/browser-storage.html.md) directly. Every write has to leave the WASM module, go through JavaScript, and land in IndexedDB or OPFS. In the [same benchmark](https://rxdb.info/articles/localstorage-indexeddb-cookies-opfs-sqlite-wasm.html.md#latency-of-small-writes) a single small write took **0.17 ms** with IndexedDB and **3.17 ms** with WASM SQLite persisting to IndexedDB. That is about 18 times slower.
 
-For bulk operations the gap shrinks because the data crosses the WASM boundary only once. Writing 200 documents took 13.41 ms with IndexedDB and 37.12 ms with WASM SQLite on IndexedDB. Notice that these numbers measure plain key-value writes. When your workload is heavy relational queries with joins over large tables, a SQL engine can win back that overhead. For the typical app workload of many small reads and writes, the WASM boundary is the bottleneck. You can compare the RxDB storages in the [RxStorage performance](../rx-storage-performance.md) page.
+For bulk operations the gap shrinks because the data crosses the WASM boundary only once. Writing 200 documents took 13.41 ms with IndexedDB and 37.12 ms with WASM SQLite on IndexedDB. Notice that these numbers measure plain key-value writes. When your workload is heavy relational queries with joins over large tables, a SQL engine can win back that overhead. For the typical app workload of many small reads and writes, the WASM boundary is the bottleneck. You can compare the RxDB storages in the [RxStorage performance](https://rxdb.info/rx-storage-performance.html.md) page.
 
 ### 4. Reactivity
 
 A UI has to update when data changes. SQLite-Wasm has no change notifications, so you re-run queries after every write or build your own change tracking. PGlite has live queries through its `live` extension, which is a big step up from plain SQLite. But the live query only sees changes made through the same PGlite instance, which brings us back to the single-connection limit.
 
-In RxDB every query is observable. You call `.find().$` and get an RxJS Observable that emits a new result whenever a matching document changes, including changes from other tabs and from replication. RxDB uses the [EventReduce algorithm](https://github.com/pubkey/event-reduce) to compute the new result from the change event in many cases instead of running the query again. There are hooks and [signals](../reactivity.md) for React, Vue, Angular, and others.
+In RxDB every query is observable. You call `.find().$` and get an RxJS Observable that emits a new result whenever a matching document changes, including changes from other tabs and from replication. RxDB uses the [EventReduce algorithm](https://github.com/pubkey/event-reduce) to compute the new result from the change event in many cases instead of running the query again. There are hooks and [signals](https://rxdb.info/reactivity.html.md) for React, Vue, Angular, and others.
 
 ### 5. Multi-Tab Behavior
 
 Users open your app in several tabs. With an OPFS-based SQL engine this is the sharp edge: OPFS access handles are exclusive, so two tabs cannot open the same database file at the same time. SQLite-Wasm users run into `SQLITE_BUSY` errors and have to coordinate access themselves. PGlite solves this with its multi-tab worker, which elects one tab to own the database and proxies the queries from all other tabs.
 
-RxDB handles multiple tabs out of the box. Changes from one tab are broadcast to all other tabs so that their observable queries update, and [leader election](../leader-election.md) makes sure that only one tab runs the replication. You do not write any coordination code.
+RxDB handles multiple tabs out of the box. Changes from one tab are broadcast to all other tabs so that their observable queries update, and [leader election](https://rxdb.info/leader-election.html.md) makes sure that only one tab runs the replication. You do not write any coordination code.
 
 ### 6. Sync and Conflict Handling
 
-SQLite-Wasm has no sync at all. You design the protocol, the change tracking, and the conflict logic yourself, as described in [SQLite sync](./sqlite-sync.md).
+SQLite-Wasm has no sync at all. You design the protocol, the change tracking, and the conflict logic yourself, as described in [SQLite sync](https://rxdb.info/articles/sqlite-sync.html.md).
 
 PGlite can receive data from a server-side Postgres through Electric. That sync is server-authoritative and focused on the read path: the client subscribes to "shapes" (subsets of server tables). How local writes travel back to the server is up to your application.
 
-RxDB ships a [replication protocol](../replication.md) that works offline-first in both directions. It has checkpoints, retries, resumes after being offline, and runs your [conflict handler](../transactions-conflicts-revisions.md) when two clients edit the same document. There are ready-to-use plugins for [HTTP](../replication-http.md), [GraphQL](../replication-graphql.md), [WebSocket](../replication-websocket.md), [CouchDB](../replication-couchdb.md), [Firestore](../replication-firestore.md), [Supabase](../replication-supabase.md), [MongoDB](../replication-mongodb.md), and [WebRTC](../replication-webrtc.md). So your server can even be a Postgres database, while the client runs RxDB.
+RxDB ships a [replication protocol](https://rxdb.info/replication.html.md) that works offline-first in both directions. It has checkpoints, retries, resumes after being offline, and runs your [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md) when two clients edit the same document. There are ready-to-use plugins for [HTTP](https://rxdb.info/replication-http.html.md), [GraphQL](https://rxdb.info/replication-graphql.html.md), [WebSocket](https://rxdb.info/replication-websocket.html.md), [CouchDB](https://rxdb.info/replication-couchdb.html.md), [Firestore](https://rxdb.info/replication-firestore.html.md), [Supabase](https://rxdb.info/replication-supabase.html.md), [MongoDB](https://rxdb.info/replication-mongodb.html.md), and [WebRTC](https://rxdb.info/replication-webrtc.html.md). So your server can even be a Postgres database, while the client runs RxDB.
 
 ### 7. Query Power
 
@@ -207,7 +207,7 @@ db.todos.find({ selector: { done: false } }).$.subscribe(todos => {
 });
 ```
 
-To sync the todos with your backend, you add one [replication](../replication.md) call, for example `replicateRxCollection()` with an HTTP endpoint. The query above then also updates when data comes in from the server.
+To sync the todos with your backend, you add one [replication](https://rxdb.info/replication.html.md) call, for example `replicateRxCollection()` with an HTTP endpoint. The query above then also updates when data comes in from the server.
 
 ## When SQLite-Wasm or PGlite Still Make Sense
 
@@ -223,15 +223,15 @@ The trouble starts when one of these engines becomes the database of a regular, 
 
 ## FAQ
 
-No, not for small writes. In our [browser storage benchmark](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md) a single write took 3.17 ms with WASM SQLite on IndexedDB and 0.17 ms with plain IndexedDB, because every write has to cross the WASM boundary. SQLite-Wasm can be faster for complex SQL queries over large tables. **[RxDB](../rx-database.md)** lets you choose the storage that fits your workload.
+No, not for small writes. In our [browser storage benchmark](https://rxdb.info/articles/localstorage-indexeddb-cookies-opfs-sqlite-wasm.html.md) a single write took 3.17 ms with WASM SQLite on IndexedDB and 0.17 ms with plain IndexedDB, because every write has to cross the WASM boundary. SQLite-Wasm can be faster for complex SQL queries over large tables. **[RxDB](https://rxdb.info/rx-database.html.md)** lets you choose the storage that fits your workload.
 
-Yes. The **[RxDB SQLite storage](../rx-storage-sqlite.md)** can run on a WebAssembly build of SQLite in the browser through the `getSQLiteBasicsWasm()` adapter, which is based on wa-sqlite. On React Native, Capacitor, Electron, and Node.js the same storage uses the native SQLite of the platform.
+Yes. The **[RxDB SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md)** can run on a WebAssembly build of SQLite in the browser through the `getSQLiteBasicsWasm()` adapter, which is based on wa-sqlite. On React Native, Capacitor, Electron, and Node.js the same storage uses the native SQLite of the platform.
 
-No. There is no RxDB storage based on PGlite. RxDB is a document database and stores its data in storages like IndexedDB, OPFS, localStorage, or SQLite. When your backend is Postgres, you keep Postgres on the server and sync it with RxDB through the **[replication protocol](../replication.md)**, for example with the [Supabase plugin](../replication-supabase.md) or a custom HTTP endpoint.
+No. There is no RxDB storage based on PGlite. RxDB is a document database and stores its data in storages like IndexedDB, OPFS, localStorage, or SQLite. When your backend is Postgres, you keep Postgres on the server and sync it with RxDB through the **[replication protocol](https://rxdb.info/replication.html.md)**, for example with the [Supabase plugin](https://rxdb.info/replication-supabase.html.md) or a custom HTTP endpoint.
 
-Yes. PGlite runs fully in the browser and persists to IndexedDB or OPFS, so local reads and writes work offline. Syncing local writes back to a server is not part of the core, so you have to design that path yourself. **[RxDB](../offline-first.md)** includes bidirectional offline-first replication with conflict handling.
+Yes. PGlite runs fully in the browser and persists to IndexedDB or OPFS, so local reads and writes work offline. Syncing local writes back to a server is not part of the core, so you have to design that path yourself. **[RxDB](https://rxdb.info/offline-first.html.md)** includes bidirectional offline-first replication with conflict handling.
 
-For a local-first app that writes data, works offline, runs in multiple tabs, and syncs with a server, use a database with reactivity and replication built in, such as **[RxDB](../quickstart.md)**. Use SQLite-Wasm or PGlite when your main requirement is running SQL in the browser and you are willing to build the sync layer yourself.
+For a local-first app that writes data, works offline, runs in multiple tabs, and syncs with a server, use a database with reactivity and replication built in, such as **[RxDB](https://rxdb.info/quickstart.html.md)**. Use SQLite-Wasm or PGlite when your main requirement is running SQL in the browser and you are willing to build the sync layer yourself.
 
 ## Comparison Table
 
@@ -241,13 +241,13 @@ For a local-first app that writes data, works offline, runs in multiple tabs, an
 | Data model | Relational (SQLite) | Relational (Postgres) | JSON documents with schema |
 | Query language | SQL | SQL (Postgres) | MongoDB-style (Mango) queries |
 | Download size | About 938.9 kB WASM (uncompressed) | Under 3 MB gzipped | No WASM needed with native browser storages |
-| Persistence | OPFS (Worker only), localStorage, memory | IndexedDB, OPFS (Worker only), memory | [localStorage](../rx-storage-localstorage.md), [IndexedDB](../rx-storage-indexeddb.md), [OPFS](../rx-storage-opfs.md), [SQLite](../rx-storage-sqlite.md), memory |
-| Reactive queries | ❌ | ✅ Live query extension | ✅ [Observable queries](../reactivity.md) |
-| Multi-tab | ⚠️ Manual, exclusive OPFS locks | ⚠️ Via multi-tab worker | ✅ Built in with [leader election](../leader-election.md) |
-| Sync | ❌ | ⚠️ Read-path sync via Electric | ✅ [Bidirectional replication](../replication.md) with many backends |
+| Persistence | OPFS (Worker only), localStorage, memory | IndexedDB, OPFS (Worker only), memory | [localStorage](https://rxdb.info/rx-storage-localstorage.html.md), [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [OPFS](https://rxdb.info/rx-storage-opfs.html.md), [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), memory |
+| Reactive queries | ❌ | ✅ Live query extension | ✅ [Observable queries](https://rxdb.info/reactivity.html.md) |
+| Multi-tab | ⚠️ Manual, exclusive OPFS locks | ⚠️ Via multi-tab worker | ✅ Built in with [leader election](https://rxdb.info/leader-election.html.md) |
+| Sync | ❌ | ⚠️ Read-path sync via Electric | ✅ [Bidirectional replication](https://rxdb.info/replication.html.md) with many backends |
 | Conflict handling | ❌ | ❌ In the core | ✅ Pluggable conflict handlers |
-| Schema migrations | Manual SQL | Manual SQL | ✅ [Migration strategies](../migration-schema.md) |
-| Encryption | ❌ In the free build | ❌ | ✅ [Field-level encryption](../encryption.md) |
+| Schema migrations | Manual SQL | Manual SQL | ✅ [Migration strategies](https://rxdb.info/migration-schema.html.md) |
+| Encryption | ❌ In the free build | ❌ | ✅ [Field-level encryption](https://rxdb.info/encryption.html.md) |
 | Runtimes | Browser, Node.js | Browser, Node.js, Bun, Deno | Browser, Node.js, Electron, React Native, Capacitor, Deno, Bun |
 | License | Public domain, Apache-2.0 wrapper | Apache-2.0 / PostgreSQL License | Apache-2.0, plus [RxDB Premium ](/premium/) plugins |
 
@@ -257,11 +257,11 @@ SQLite-Wasm and PGlite bring real SQL engines to the browser, and both do that j
 
 More resources:
 
-- [RxDB Quickstart](../quickstart.md)
-- [LocalStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md)
-- [RxDB as a sql.js Alternative](./alternatives/sql-js-alternative.md)
-- [TanStack DB with PGlite](./tanstack-db/tanstack-db-pglite.md)
-- [RxDB as an ElectricSQL Alternative](./alternatives/electricsql-alternative.md)
-- [The Local-First Future](./local-first-future.md)
+- [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
+- [LocalStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](https://rxdb.info/articles/localstorage-indexeddb-cookies-opfs-sqlite-wasm.html.md)
+- [RxDB as a sql.js Alternative](https://rxdb.info/articles/alternatives/sql-js-alternative.html.md)
+- [TanStack DB with PGlite](https://rxdb.info/articles/tanstack-db/tanstack-db-pglite.html.md)
+- [RxDB as an ElectricSQL Alternative](https://rxdb.info/articles/alternatives/electricsql-alternative.html.md)
+- [The Local-First Future](https://rxdb.info/articles/local-first-future.html.md)
 - [Offline First Database Comparison](https://github.com/pubkey/client-side-databases)
 - [RxDB on GitHub](/code/), leave a star ⭐

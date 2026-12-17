@@ -7,7 +7,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 
 
-**TanStack Query offline persistence** with `persistQueryClient` saves the dehydrated query cache to a storage like [localStorage](../localstorage.md) and restores it on the next page load. For caching server responses across reloads this is often all you need. But a cache snapshot is not a database, and when local data becomes the source of truth of your app, the snapshot model bites back. TanStack DB is the in-memory reactive client store from the same TanStack family, with live queries and optimistic mutations, and it delegates persistence and sync to the collection type you choose. The official `@tanstack/rxdb-db-collection` package puts [RxDB](https://rxdb.info/) underneath it, as described in [TanStack DB + RxDB](./rxdb-collection-for-tanstack-db.md). This page explains what `persistQueryClient` does well, where the snapshot model ends, and how to upgrade to durable offline storage with TanStack DB and RxDB.
+**TanStack Query offline persistence** with `persistQueryClient` saves the dehydrated query cache to a storage like [localStorage](https://rxdb.info/articles/localstorage.html.md) and restores it on the next page load. For caching server responses across reloads this is often all you need. But a cache snapshot is not a database, and when local data becomes the source of truth of your app, the snapshot model bites back. TanStack DB is the in-memory reactive client store from the same TanStack family, with live queries and optimistic mutations, and it delegates persistence and sync to the collection type you choose. The official `@tanstack/rxdb-db-collection` package puts [RxDB](https://rxdb.info/) underneath it, as described in [TanStack DB + RxDB](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md). This page explains what `persistQueryClient` does well, where the snapshot model ends, and how to upgrade to durable offline storage with TanStack DB and RxDB.
 
 ## What persistQueryClient Does Well
 
@@ -56,8 +56,8 @@ When your local data is a disposable copy of server data, this setup is enough. 
 
 - **It is a snapshot, not a queryable store**. You cannot query the persisted data, index it, or read a subset. Every save serializes the whole cache again, and every restore loads the whole cache into memory. With `10k` documents this write amplification happens on every change, throttled only by the `throttleTime` option (default: `1000` ms).
 - **The data is designed to expire**. A persisted cache older than `maxAge` (default: 24 hours) is silently discarded on restore. A changed `buster` string discards it too, which is the intended way to drop the cache on a new deployment. When `gcTime` is lower than `maxAge`, garbage collection removes the data even earlier. For a cache this is correct behavior. For user-created data it is data loss.
-- **The localStorage wall**. Browsers limit localStorage to [around 5 MiB per origin](../localstorage.md). When the serialized cache exceeds the quota, persisting fails, and by default there is no retry. The predefined `removeOldestQuery` retry strategy makes room by throwing away the oldest query. The docs also suggest compressing with `lz-string` through the `serialize` and `deserialize` options, which delays the wall but does not remove it.
-- **An IndexedDB persister keeps the same model**. The official docs show how to build a custom persister on IndexedDB with `idb-keyval`, which lifts the 5 MiB limit and skips string serialization. Browser quotas for IndexedDB are far higher, from [about 1 GB on iOS Safari to a share of free disk space in Chrome](../indexeddb-max-storage-limit.md). But the persister interface still stores one dehydrated client blob, so reads and writes still move the whole cache, just against a bigger storage.
+- **The localStorage wall**. Browsers limit localStorage to [around 5 MiB per origin](https://rxdb.info/articles/localstorage.html.md). When the serialized cache exceeds the quota, persisting fails, and by default there is no retry. The predefined `removeOldestQuery` retry strategy makes room by throwing away the oldest query. The docs also suggest compressing with `lz-string` through the `serialize` and `deserialize` options, which delays the wall but does not remove it.
+- **An IndexedDB persister keeps the same model**. The official docs show how to build a custom persister on IndexedDB with `idb-keyval`, which lifts the 5 MiB limit and skips string serialization. Browser quotas for IndexedDB are far higher, from [about 1 GB on iOS Safari to a share of free disk space in Chrome](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md). But the persister interface still stores one dehydrated client blob, so reads and writes still move the whole cache, just against a bigger storage.
 
 None of this is a flaw in TanStack Query. It is a server-state cache doing cache things. The trouble starts when your app writes data locally, needs it to survive for months, holds more documents than fit in one serialized blob, or needs to query it while offline. At that point you have outgrown offline persistence and need offline storage.
 
@@ -65,17 +65,17 @@ None of this is a flaw in TanStack Query. It is a server-state cache doing cache
 
 TanStack Query answers the question "what did the server say, and is it still fresh". TanStack DB answers the question "what is the current local state, and which rows match my query". These are different problems, and the two libraries are designed to work together: TanStack DB ships an official Query collection type that loads collection data through TanStack Query. There are also Electric, TrailBase, PowerSync, LocalStorage, LocalOnly, and RxDB collection types, plus TanStack's own SQLite persistence adapters and the `@tanstack/offline-transactions` package for queueing mutations offline.
 
-The RxDB collection is the right choice when local data is the source of truth, the pattern described in [local-first software](../local-first-future.md). RxDB gives the TanStack DB collection what a cache snapshot cannot give:
+The RxDB collection is the right choice when local data is the source of truth, the pattern described in [local-first software](https://rxdb.info/articles/local-first-future.html.md). RxDB gives the TanStack DB collection what a cache snapshot cannot give:
 
-1. **Durable storage** through the [RxStorage](../../rx-storage.md) interface: localStorage for small apps, IndexedDB, OPFS, or SQLite for large datasets. There is no `maxAge`, data stays until you delete it.
-2. **Realtime cross-tab behavior**: all browser tabs share one durable store, changes in one tab stream into the TanStack DB collections of all other tabs, and [leader election](../../leader-election.md) makes sure background work runs in exactly one tab.
-3. **Replication with any backend** through the [Sync Engine](../../replication.md), with retries, checkpoints, and [conflict handling](./tanstack-db-conflict-resolution.md) instead of refetch-on-focus.
+1. **Durable storage** through the [RxStorage](https://rxdb.info/rx-storage.html.md) interface: localStorage for small apps, IndexedDB, OPFS, or SQLite for large datasets. There is no `maxAge`, data stays until you delete it.
+2. **Realtime cross-tab behavior**: all browser tabs share one durable store, changes in one tab stream into the TanStack DB collections of all other tabs, and [leader election](https://rxdb.info/leader-election.html.md) makes sure background work runs in exactly one tab.
+3. **Replication with any backend** through the [Sync Engine](https://rxdb.info/replication.html.md), with retries, checkpoints, and [conflict handling](https://rxdb.info/articles/tanstack-db/tanstack-db-conflict-resolution.html.md) instead of refetch-on-focus.
 
 Your components keep the developer experience they had with TanStack Query: hooks that return live data. Only now the data comes out of a database instead of a cache.
 
 ## The Upgrade Path in Code
 
-The following example is the canonical chain from the [hub article](./rxdb-collection-for-tanstack-db.md): an RxDatabase with a durable storage, wrapped into a TanStack DB collection, queried with `useLiveQuery`. It uses the free [localStorage-based storage](../../rx-storage-localstorage.md) for a minimal setup. When your dataset grows past a few MiB, switch to [IndexedDB or OPFS](./persist-tanstack-db-indexeddb.md). Switching storages is a configuration change, not a rewrite.
+The following example is the canonical chain from the [hub article](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md): an RxDatabase with a durable storage, wrapped into a TanStack DB collection, queried with `useLiveQuery`. It uses the free [localStorage-based storage](https://rxdb.info/rx-storage-localstorage.html.md) for a minimal setup. When your dataset grows past a few MiB, switch to [IndexedDB or OPFS](https://rxdb.info/articles/tanstack-db/persist-tanstack-db-indexeddb.html.md). Switching storages is a configuration change, not a rewrite.
 
 ### Install the Packages
 
@@ -193,29 +193,29 @@ const replicationState = replicateRxCollection({
 });
 ```
 
-The general pattern, including ready-made plugins for GraphQL, CouchDB, and Supabase, is described in [How to Sync TanStack DB with Your Backend](./sync-tanstack-db.md).
+The general pattern, including ready-made plugins for GraphQL, CouchDB, and Supabase, is described in [How to Sync TanStack DB with Your Backend](https://rxdb.info/articles/tanstack-db/sync-tanstack-db.html.md).
 
 ## When persistQueryClient Is Still Enough
 
-Keep `persistQueryClient` when all of the following are true: the server is the source of truth, the persisted data is small enough for one serialized blob, losing the persisted cache costs nothing but a loading spinner, and offline usage means "show the last response", not "keep working". Many apps live comfortably inside these bounds. You can also run both patterns in one app: TanStack Query with persistence for server-owned reference data, and TanStack DB with RxDB for the documents your users create and edit offline. The full offline pattern is described in [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md).
+Keep `persistQueryClient` when all of the following are true: the server is the source of truth, the persisted data is small enough for one serialized blob, losing the persisted cache costs nothing but a loading spinner, and offline usage means "show the last response", not "keep working". Many apps live comfortably inside these bounds. You can also run both patterns in one app: TanStack Query with persistence for server-owned reference data, and TanStack DB with RxDB for the documents your users create and edit offline. The full offline pattern is described in [Building an Offline-First App with TanStack DB and RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-offline-first.html.md).
 
 ## FAQ
 
-Yes. The official docs show how to build a custom persister on IndexedDB with `idb-keyval`, which lifts the localStorage size limit. The persister still stores the whole dehydrated cache as one entry, so it does not become a queryable database. For queryable durable storage, use an **[RxStorage](../../rx-storage.md)** under TanStack DB instead.
+Yes. The official docs show how to build a custom persister on IndexedDB with `idb-keyval`, which lifts the localStorage size limit. The persister still stores the whole dehydrated cache as one entry, so it does not become a queryable database. For queryable durable storage, use an **[RxStorage](https://rxdb.info/rx-storage.html.md)** under TanStack DB instead.
 
-No. It saves a dehydrated snapshot of the query cache and restores it on startup, with a default `maxAge` of 24 hours after which the snapshot is silently discarded. A database like **[RxDB](../../rx-database.md)** stores documents durably, queries them with indexes, and replicates them with a backend.
+No. It saves a dehydrated snapshot of the query cache and restores it on startup, with a default `maxAge` of 24 hours after which the snapshot is silently discarded. A database like **[RxDB](https://rxdb.info/rx-database.html.md)** stores documents durably, queries them with indexes, and replicates them with a backend.
 
-No. TanStack Query and TanStack DB solve different problems, and TanStack DB even ships a Query collection type that loads data through TanStack Query. You can keep TanStack Query for server-owned data and back the collections that hold **[local-first](../local-first-future.md)** user data with RxDB.
+No. TanStack Query and TanStack DB solve different problems, and TanStack DB even ships a Query collection type that loads data through TanStack Query. You can keep TanStack Query for server-owned data and back the collections that hold **[local-first](https://rxdb.info/articles/local-first-future.html.md)** user data with RxDB.
 
-Yes. Browsers limit localStorage to about 5 MiB per origin, and when the serialized cache exceeds the quota, persisting fails. By default there is no retry, and the `removeOldestQuery` strategy makes room by dropping data. RxDB avoids this wall by writing single documents to storages like **[IndexedDB](../indexeddb-max-storage-limit.md)**, which allow far larger quotas.
+Yes. Browsers limit localStorage to about 5 MiB per origin, and when the serialized cache exceeds the quota, persisting fails. By default there is no retry, and the `removeOldestQuery` strategy makes room by dropping data. RxDB avoids this wall by writing single documents to storages like **[IndexedDB](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md)**, which allow far larger quotas.
 
-No. RxDB is a database, so documents stay on disk until your code deletes them. There is no `maxAge` and no cache busting. The **[Sync Engine](../../replication.md)** keeps local documents and your backend consistent instead of discarding and refetching them.
+No. RxDB is a database, so documents stay on disk until your code deletes them. There is no `maxAge` and no cache busting. The **[Sync Engine](https://rxdb.info/replication.html.md)** keeps local documents and your backend consistent instead of discarding and refetching them.
 
 ## Follow Up
 
-- Read the hub article [TanStack DB + RxDB: Durable, Offline-First Persistence & Sync](./rxdb-collection-for-tanstack-db.md).
-- Get the basics in [What Is TanStack DB? A Beginner's Guide with Persistence](./what-is-tanstack-db.md).
-- Learn how to [persist TanStack DB to IndexedDB and OPFS](./persist-tanstack-db-indexeddb.md).
-- Follow the [RxDB Quickstart](../../quickstart.md).
+- Read the hub article [TanStack DB + RxDB: Durable, Offline-First Persistence & Sync](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md).
+- Get the basics in [What Is TanStack DB? A Beginner's Guide with Persistence](https://rxdb.info/articles/tanstack-db/what-is-tanstack-db.html.md).
+- Learn how to [persist TanStack DB to IndexedDB and OPFS](https://rxdb.info/articles/tanstack-db/persist-tanstack-db-indexeddb.html.md).
+- Follow the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).
 - Check out the [RxDB GitHub repository](/code/) and leave a star ⭐.
 - Join the [RxDB Discord](/chat/) to discuss your setup.

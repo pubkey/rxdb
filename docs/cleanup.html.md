@@ -8,11 +8,11 @@ import {CleanupSweep} from '@site/src/components/animations/cleanup-sweep';
 
 # 🧹 Cleanup
 
-To make the [replication](./replication.md) work, and for other reasons, RxDB has to keep deleted documents in storage so that it can replicate their deletion state.
-This ensures that when a client is [offline](./offline-first.md), the deletion state is still known and can be replicated with the backend when the client goes online again.
+To make the [replication](https://rxdb.info/replication.html.md) work, and for other reasons, RxDB has to keep deleted documents in storage so that it can replicate their deletion state.
+This ensures that when a client is [offline](https://rxdb.info/offline-first.html.md), the deletion state is still known and can be replicated with the backend when the client goes online again.
 
 Keeping too many deleted documents in the storage can slow down queries or fill up too much disk space.
-With the cleanup plugin, RxDB will run cleanup cycles that clean up deleted documents when it can be done safely. To check how many deleted documents a cleanup could purge, open the cleanup tool of the [database viewer](./db-viewer.md).
+With the cleanup plugin, RxDB will run cleanup cycles that clean up deleted documents when it can be done safely. To check how many deleted documents a cleanup could purge, open the cleanup tool of the [database viewer](https://rxdb.info/db-viewer.html.md).
 
 ## Installation
 
@@ -22,11 +22,11 @@ import { RxDBCleanupPlugin } from 'rxdb/plugins/cleanup';
 addRxPlugin(RxDBCleanupPlugin);
 ```
 
-The cleanup plugin adds the [leader election plugin](./leader-election.md) by itself because with the default `waitForLeadership: true` the cleanup only runs on the leading instance. You do not have to add it on your own.
+The cleanup plugin adds the [leader election plugin](https://rxdb.info/leader-election.html.md) by itself because with the default `waitForLeadership: true` the cleanup only runs on the leading instance. You do not have to add it on your own.
 
 ## Create a database with cleanup options
 
-You can set a specific cleanup policy when a [RxDatabase](./rx-database.md) is created. For most use cases, the defaults should be ok.
+You can set a specific cleanup policy when a [RxDatabase](https://rxdb.info/rx-database.html.md) is created. For most use cases, the defaults should be ok.
 
 ```ts
 import { createRxDatabase } from 'rxdb';
@@ -78,7 +78,7 @@ const db = await createRxDatabase({
 
 ## Calling cleanup manually
 
-You can manually run a cleanup per collection by calling [RxCollection](./rx-collection.md).cleanup().
+You can manually run a cleanup per collection by calling [RxCollection](https://rxdb.info/rx-collection.html.md).cleanup().
 
 ```ts
 

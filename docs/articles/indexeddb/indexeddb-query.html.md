@@ -10,9 +10,9 @@ import { PERFORMANCE_DATA_BROWSER, PERFORMANCE_METRICS } from '@site/src/compone
 
 # IndexedDB Query
 
-An **IndexedDB query** is not a query in the sense you know from SQL or MongoDB. There is no query language, no `WHERE` clause, and no query planner that figures things out for you. [IndexedDB](../../rx-storage-indexeddb.md) gives you a primary key, a set of secondary indexes, and a way to walk one sorted range of one of them. Everything above that is JavaScript you write by hand.
+An **IndexedDB query** is not a query in the sense you know from SQL or MongoDB. There is no query language, no `WHERE` clause, and no query planner that figures things out for you. [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) gives you a primary key, a set of secondary indexes, and a way to walk one sorted range of one of them. Everything above that is JavaScript you write by hand.
 
-This page explains how querying works in IndexedDB, how the right index changes the runtime of a query, how to implement a filtered, sorted, and paginated query with the raw API, where that approach stops working, and how [RxDB](https://rxdb.info/) puts a complete [NoSQL query engine](../../rx-query.md) on top of the same [browser storage](../browser-storage.md).
+This page explains how querying works in IndexedDB, how the right index changes the runtime of a query, how to implement a filtered, sorted, and paginated query with the raw API, where that approach stops working, and how [RxDB](https://rxdb.info/) puts a complete [NoSQL query engine](https://rxdb.info/rx-query.html.md) on top of the same [browser storage](https://rxdb.info/articles/browser-storage.html.md).
 
 ## How Querying Works in IndexedDB
 
@@ -23,7 +23,7 @@ Every read in IndexedDB runs inside a transaction and goes through one of four o
 - **`count(range)`** returns how many records fall into a range, without reading their data.
 - **`openCursor(range, direction)`** walks the range one record at a time, so you can stop early or filter while you read.
 
-Each of them exists on the object store, where the key is the primary key, and on an index, where the key is the indexed field, and each has a key-only variant (`getKey()`, `getAllKeys()`, `openKeyCursor()`) that returns keys without the record bodies. That is the entire query surface. If the [IndexedDB tutorial](./indexeddb-tutorial.md) taught you the API, this page is about what you can and cannot express with it.
+Each of them exists on the object store, where the key is the primary key, and on an index, where the key is the indexed field, and each has a key-only variant (`getKey()`, `getAllKeys()`, `openKeyCursor()`) that returns keys without the record bodies. That is the entire query surface. If the [IndexedDB tutorial](https://rxdb.info/articles/indexeddb/indexeddb-tutorial.html.md) taught you the API, this page is about what you can and cannot express with it.
 
 ### Keys and Key Ranges
 
@@ -210,7 +210,7 @@ const range = IDBKeyRange.bound(
 store.index('priority_dueAt').getAll(range);
 ```
 
-Nothing outside the result is read. The rule that follows from this holds for most databases, and RxDB's own [performance tips](../../nosql-performance-tips.md) apply it to Mango queries:
+Nothing outside the result is read. The rule that follows from this holds for most databases, and RxDB's own [performance tips](https://rxdb.info/nosql-performance-tips.html.md) apply it to Mango queries:
 
 > Put the fields you compare with equality first, in any order among themselves, and put the one field you use for a range or for sorting last.
 
@@ -234,13 +234,13 @@ Three operations avoid deserializing record bodies, and all three are much cheap
 
 ### Read in Batches, Not Record by Record
 
-A cursor that calls `continue()` per record pays the round-trip cost between the JavaScript thread and the storage engine once per record. `getAll()` pays it once for the whole batch. RxDB's [IndexedDB benchmarks](../../slow-indexeddb.md) measured this. The fix is a batched cursor: repeated `getAll()` calls with a key range that continues from the last record of the previous batch. The premium [IndexedDB RxStorage](../../rx-storage-indexeddb.md) uses it internally. The same benchmarks found that splitting a store into ten shards makes a batched cursor over an index about **43%** faster for a quarter of the dataset.
+A cursor that calls `continue()` per record pays the round-trip cost between the JavaScript thread and the storage engine once per record. `getAll()` pays it once for the whole batch. RxDB's [IndexedDB benchmarks](https://rxdb.info/slow-indexeddb.html.md) measured this. The fix is a batched cursor: repeated `getAll()` calls with a key range that continues from the last record of the previous batch. The premium [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) uses it internally. The same benchmarks found that splitting a store into ten shards makes a batched cursor over an index about **43%** faster for a quarter of the dataset.
 
 When you know you need every record of a range, do not set a batch size at all and call `getAll(range)` once.
 
 ### Indexes Are Not Free
 
-Every index is a second copy of a field that the browser keeps in sync. So each index makes writes slower and takes disk space, which matters because the browser enforces a [storage quota](../indexeddb-max-storage-limit.md).
+Every index is a second copy of a field that the browser keeps in sync. So each index makes writes slower and takes disk space, which matters because the browser enforces a [storage quota](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md).
 
 Worse, indexes can only be created inside `onupgradeneeded`. Adding one to a shipped app means bumping the database version, and the browser re-indexes every existing record inside the upgrade transaction, while the app waits. Index design is not something you can iterate on cheaply after release.
 
@@ -296,11 +296,11 @@ Notice that the result crosses the thread boundary by structured clone, which co
 
 A **SharedWorker** goes one step further. It is created once per origin instead of once per tab, so ten open tabs share one worker, one database connection, and one cache, rather than running the same query ten times. It works in Chrome, Firefox, and Safari 16 and later ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/SharedWorker)), and WebKit shipped it, removed it, and brought it back, so a fallback to a dedicated Worker is still worth keeping.
 
-But there is no free lunch. A worker does not make a query faster, it changes what has to wait for it. RxDB's [storage benchmarks](../../rx-storage-performance.md) show the shape of the trade on the OPFS storage: time to first insert goes from `4ms` on the main thread to `27.2ms` in a worker, because the worker has to start and open the database there, while `find-by-query` stays at about `21ms` either way.
+But there is no free lunch. A worker does not make a query faster, it changes what has to wait for it. RxDB's [storage benchmarks](https://rxdb.info/rx-storage-performance.html.md) show the shape of the trade on the OPFS storage: time to first insert goes from `4ms` on the main thread to `27.2ms` in a worker, because the worker has to start and open the database there, while `find-by-query` stays at about `21ms` either way.
 
 So a worker pays off when queries are big enough to drop frames, and it costs you startup time when they are not.
 
-RxDB ships this as a storage option instead of a rewrite. The [ Worker RxStorage](../../rx-storage-worker.md) and the [ SharedWorker RxStorage](../../rx-storage-shared-worker.md) run any RxStorage in a worker process, and your query code does not change.
+RxDB ships this as a storage option instead of a rewrite. The [ Worker RxStorage](https://rxdb.info/rx-storage-worker.html.md) and the [ SharedWorker RxStorage](https://rxdb.info/rx-storage-shared-worker.html.md) run any RxStorage in a worker process, and your query code does not change.
 
 ## Code Sample: A Complex Query in Raw IndexedDB
 
@@ -412,7 +412,7 @@ The API is not incomplete by accident. IndexedDB was specified as a low-level st
 - **Compound indexes need every field.** A record missing one field of the key path is not indexed at all.
 - **No substring, no case-insensitive, no full text.** Only prefix ranges work. Anything else is a full scan or a token index you maintain yourself.
 - **No aggregation beyond `count()`.** There is no sum, no average, and no group by.
-- **No joins.** Relations across object stores are resolved by hand, as described in [IndexedDB relationships](./indexeddb-relationships.md).
+- **No joins.** Relations across object stores are resolved by hand, as described in [IndexedDB relationships](https://rxdb.info/articles/indexeddb/indexeddb-relationships.html.md).
 - **No `EXPLAIN` and no statistics.** Nothing reports which index was used or how many records were read.
 - **No reactivity.** A query returns a snapshot. When a write changes the result, nothing tells you, so keeping a UI in sync is an event bus you write and call from every write path.
 
@@ -420,7 +420,7 @@ None of this makes IndexedDB a bad storage engine. It is a solid transactional p
 
 ## How RxDB Solves This With Full NoSQL Queries
 
-RxDB (Reactive Database) is a local-first, NoSQL database for JavaScript applications. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun, and it stores its data through a pluggable [RxStorage](../../rx-storage.md) layer. In the browser that storage can be IndexedDB, through the free [Dexie.js RxStorage](../../rx-storage-dexie.md) or the faster [ premium IndexedDB RxStorage](../../rx-storage-indexeddb.md). Your data still lands in IndexedDB. What changes is everything above it.
+RxDB (Reactive Database) is a local-first, NoSQL database for JavaScript applications. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun, and it stores its data through a pluggable [RxStorage](https://rxdb.info/rx-storage.html.md) layer. In the browser that storage can be IndexedDB, through the free [Dexie.js RxStorage](https://rxdb.info/rx-storage-dexie.html.md) or the faster [ premium IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md). Your data still lands in IndexedDB. What changes is everything above it.
 
 ### 1. Mango Queries Instead of Key Ranges
 
@@ -437,11 +437,11 @@ const page = await db.todos.find({
 }).exec();
 ```
 
-Filter, sort, skip, and limit in one object. `done` stays a real boolean. [MongoDB-style (Mango) queries](../../rx-query.md) support `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$regex`, `$exists`, `$type`, `$size`, `$mod`, `$elemMatch`, `$and`, `$or`, `$nor`, and `$not`. A query is a plain JSON object, so you can build it at runtime, store it, and send it over the wire.
+Filter, sort, skip, and limit in one object. `done` stays a real boolean. [MongoDB-style (Mango) queries](https://rxdb.info/rx-query.html.md) support `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$regex`, `$exists`, `$type`, `$size`, `$mod`, `$elemMatch`, `$and`, `$or`, `$nor`, and `$not`. A query is a plain JSON object, so you can build it at runtime, store it, and send it over the wire.
 
 ### 2. Indexes Live in the Schema
 
-Indexes are declared once in the [RxSchema](../../rx-schema.md), next to the fields they cover. There is no `onupgradeneeded`, and the field type rules that IndexedDB enforces at runtime are checked when the collection is created.
+Indexes are declared once in the [RxSchema](https://rxdb.info/rx-schema.html.md), next to the fields they cover. There is no `onupgradeneeded`, and the field type rules that IndexedDB enforces at runtime are checked when the collection is created.
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -483,7 +483,7 @@ await db.addCollections({
 ```
 
 :::note
-RxDB indexes `string`, `integer`, and `number` fields, and `boolean` fields on the storages that support them. A boolean used in an index has to be listed in `required`. On a storage without boolean index support, index `priority` instead and let the query matcher handle `done`. See [Indexes](../../rx-schema.md#indexes).
+RxDB indexes `string`, `integer`, and `number` fields, and `boolean` fields on the storages that support them. A boolean used in an index has to be listed in `required`. On a storage without boolean index support, index `priority` instead and let the query matcher handle `done`. See [Indexes](https://rxdb.info/rx-schema.html.md#indexes).
 :::
 
 Schema validation also closes the other gap: a write that does not match the schema is rejected, so a malformed record never reaches the index in the first place.
@@ -504,11 +504,11 @@ const query = db.todos.find({
 });
 ```
 
-For picking that index from measurements instead of intuition, the premium [Query Optimizer](../../query-optimizer.md) runs your real queries against your real schema at build time and reports which index is fastest.
+For picking that index from measurements instead of intuition, the premium [Query Optimizer](https://rxdb.info/query-optimizer.html.md) runs your real queries against your real schema at build time and reports which index is fastest.
 
 ### 4. Query Results Are Reactive
 
-Every RxQuery has an observable. You subscribe once, and it emits a new result whenever a write changes the result set, including writes from another browser tab or from [syncing IndexedDB with a backend](./indexeddb-sync.md).
+Every RxQuery has an observable. You subscribe once, and it emits a new result whenever a write changes the result set, including writes from another browser tab or from [syncing IndexedDB with a backend](https://rxdb.info/articles/indexeddb/indexeddb-sync.html.md).
 
 ```ts
 db.todos.find({
@@ -534,11 +534,11 @@ const total = await db.todos.count({
 }).exec();
 ```
 
-Relations are resolved from the schema with [population](../../population.md), and text search beyond prefix ranges is covered by the [full-text search plugin](../../fulltext-search.md).
+Relations are resolved from the schema with [population](https://rxdb.info/population.html.md), and text search beyond prefix ranges is covered by the [full-text search plugin](https://rxdb.info/fulltext-search.html.md).
 
 ### 6. The Same Query Runs on Every Storage
 
-A Mango query is written against RxDB, not against IndexedDB. The same query runs on [OPFS](../../rx-storage-opfs.md), [SQLite](../../rx-storage-sqlite.md), [localStorage](../../rx-storage-localstorage.md), or the [memory storage](../../rx-storage-memory.md) in your unit tests. Switching storages is a configuration change, not a rewrite.
+A Mango query is written against RxDB, not against IndexedDB. The same query runs on [OPFS](https://rxdb.info/rx-storage-opfs.html.md), [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [localStorage](https://rxdb.info/rx-storage-localstorage.html.md), or the [memory storage](https://rxdb.info/rx-storage-memory.html.md) in your unit tests. Switching storages is a configuration change, not a rewrite.
 
 ## Query Performance Across Storages
 
@@ -546,7 +546,7 @@ Changing the storage moves query performance more than any index tweak, so RxDB 
 
 Two things are worth reading off it. Fetching all `3000` documents with a single query takes about **58.7ms** on the IndexedDB storage and about **21.2ms** on OPFS, so the storage sets the floor that no index can get you under. And counting stays cheap everywhere: four `count()` runs over the same `3000` documents cost about **18.5ms** on IndexedDB, against **58.7ms** for one query that fetches them. That is the same effect as the raw `index.count(range)` further up, and it is why a count query is the right tool when you only need a number.
 
-The metric definitions, the methodology, and the numbers for Node.js and server storages are on the [storage performance](../../rx-storage-performance.md) page.
+The metric definitions, the methodology, and the numbers for Node.js and server storages are on the [storage performance](https://rxdb.info/rx-storage-performance.html.md) page.
 
 ## Comparison Table
 
@@ -575,28 +575,28 @@ Yes, but only by primary key or with a full scan. Without an index the only way 
 
 Create a compound index with an array key path, for example `store.createIndex('priority_dueAt', ['priority', 'dueAt'])`, and build a range over the array keys. The field order matters: equality fields first, the range or sort field last. IndexedDB never combines two separate indexes, so any condition outside the one index you used has to be checked in JavaScript.
 
-By reading them through an index that is already sorted the way you want. The cursor direction `next` gives ascending order and `prev` gives descending order, and there is no `sort` option anywhere in the API. Any other order means loading the full result set and sorting it in memory. **[RxDB](../../rx-query.md)** takes a `sort` parameter and maps it to the index for you.
+By reading them through an index that is already sorted the way you want. The cursor direction `next` gives ascending order and `prev` gives descending order, and there is no `sort` option anywhere in the API. Any other order means loading the full result set and sorting it in memory. **[RxDB](https://rxdb.info/rx-query.html.md)** takes a `sort` parameter and maps it to the index for you.
 
 Open a cursor over the range, call `cursor.advance(skip)` once to jump over the first page, then collect records until you reach the page size and stop. `advance()` still walks the skipped index entries, so deep pages get slower. Keyset pagination, where you continue from the last key of the previous page with `cursor.continue(key)`, stays fast at any depth.
 
-Most often because it reads more records than it returns. The three usual causes are a missing index that turns the query into a full scan, a compound index whose field order forces a wide range, and a cursor that calls `continue()` per record instead of reading a batch with `getAll()`. Transaction overhead is the other half of the story, measured in [why IndexedDB is slow](../../slow-indexeddb.md).
+Most often because it reads more records than it returns. The three usual causes are a missing index that turns the query into a full scan, a compound index whose field order forces a wide range, and a cursor that calls `continue()` per record instead of reading a batch with `getAll()`. Transaction overhead is the other half of the story, measured in [why IndexedDB is slow](https://rxdb.info/slow-indexeddb.html.md).
 
 No. Valid IndexedDB keys are strings, numbers, dates, binary data, and arrays of those. A boolean is not a valid key, and a record with a boolean in an indexed field is left out of the index without an error. The common workaround is to store `0` and `1` instead.
 
-No. The only string matching an index supports is a prefix range, built as `IDBKeyRange.bound('foo', 'foo\uffff')`. Substring matching, case-insensitive matching, and full text search need a full scan or a token index that you maintain on every write. RxDB ships a [full-text search plugin](../../fulltext-search.md) for this.
+No. The only string matching an index supports is a prefix range, built as `IDBKeyRange.bound('foo', 'foo\uffff')`. Substring matching, case-insensitive matching, and full text search need a full scan or a token index that you maintain on every write. RxDB ships a [full-text search plugin](https://rxdb.info/fulltext-search.html.md) for this.
 
 Raise the version number in `indexedDB.open(name, version)` and call `createIndex()` inside `onupgradeneeded`, reaching the store through `event.target.transaction.objectStore(name)`. The browser then re-indexes every existing record inside the upgrade transaction, so the app waits while it runs. Indexes cannot be created at any other point in time.
 
-RxDB takes a [Mango query](../../rx-query.md), runs it through a query planner that turns the selector into an index range, and hands that range to the [RxStorage](../../rx-storage.md), which reads only that slice out of IndexedDB. Conditions the index cannot cover are applied by a query matcher on the results. You write the query, RxDB writes the key ranges.
+RxDB takes a [Mango query](https://rxdb.info/rx-query.html.md), runs it through a query planner that turns the selector into an index range, and hands that range to the [RxStorage](https://rxdb.info/rx-storage.html.md), which reads only that slice out of IndexedDB. Conditions the index cannot cover are applied by a query matcher on the results. You write the query, RxDB writes the key ranges.
 
 ## Follow Up
 
-- Learn the raw API first in the [IndexedDB tutorial](./indexeddb-tutorial.md)
-- Understand [why IndexedDB is slow](../../slow-indexeddb.md) and which optimizations help
-- Read the [RxQuery documentation](../../rx-query.md) for the full Mango syntax
-- Apply the [NoSQL performance tips](../../nosql-performance-tips.md) to your own queries
-- Model relations with [IndexedDB relationships](./indexeddb-relationships.md)
-- Compare the [best IndexedDB wrappers](./best-indexeddb-wrapper.md)
-- Start building with the [RxDB Quickstart](../../quickstart.md)
+- Learn the raw API first in the [IndexedDB tutorial](https://rxdb.info/articles/indexeddb/indexeddb-tutorial.html.md)
+- Understand [why IndexedDB is slow](https://rxdb.info/slow-indexeddb.html.md) and which optimizations help
+- Read the [RxQuery documentation](https://rxdb.info/rx-query.html.md) for the full Mango syntax
+- Apply the [NoSQL performance tips](https://rxdb.info/nosql-performance-tips.html.md) to your own queries
+- Model relations with [IndexedDB relationships](https://rxdb.info/articles/indexeddb/indexeddb-relationships.html.md)
+- Compare the [best IndexedDB wrappers](https://rxdb.info/articles/indexeddb/best-indexeddb-wrapper.html.md)
+- Start building with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
 - Check the code on [GitHub](/code/) and leave a star ⭐ if RxDB helps you
 - Ask questions in the [community chat](/chat/)

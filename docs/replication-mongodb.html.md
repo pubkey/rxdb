@@ -10,9 +10,9 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
 # MongoDB Replication Plugin
 
-The [MongoDB](https://www.mongodb.com/) Replication Plugin for RxDB delivers seamless, two-way synchronization between [MongoDB](./rx-storage-mongodb.md) and RxDB, enabling [real-time](./articles/realtime-database.md) updates and [offline-first](./offline-first.md) functionality for your applications. Built on **MongoDB Change Streams**, it supports both Atlas and self-hosted deployments, ensuring your data stays consistent across every device and service.
+The [MongoDB](https://www.mongodb.com/) Replication Plugin for RxDB delivers seamless, two-way synchronization between [MongoDB](https://rxdb.info/rx-storage-mongodb.html.md) and RxDB, enabling [real-time](https://rxdb.info/articles/realtime-database.html.md) updates and [offline-first](https://rxdb.info/offline-first.html.md) functionality for your applications. Built on **MongoDB Change Streams**, it supports both Atlas and self-hosted deployments, ensuring your data stays consistent across every device and service.
 
-Behind the scenes, the plugin is powered by the RxDB [Sync Engine](./replication.md), which manages the complexities of real-world data replication for you. It automatically handles [conflict detection and resolution](./transactions-conflicts-revisions.md), maintains precise checkpoints for incremental updates, and gracefully manages transitions between offline and online states. This means you don't need to manually implement retry logic, reconcile divergent changes, or worry about data loss during connectivity drops, the Sync Engine ensures consistency and reliability in every sync cycle.
+Behind the scenes, the plugin is powered by the RxDB [Sync Engine](https://rxdb.info/replication.html.md), which manages the complexities of real-world data replication for you. It automatically handles [conflict detection and resolution](https://rxdb.info/transactions-conflicts-revisions.html.md), maintains precise checkpoints for incremental updates, and gracefully manages transitions between offline and online states. This means you don't need to manually implement retry logic, reconcile divergent changes, or worry about data loss during connectivity drops, the Sync Engine ensures consistency and reliability in every sync cycle.
 
 ## Key Features
 
@@ -24,9 +24,9 @@ Behind the scenes, the plugin is powered by the RxDB [Sync Engine](./replication
 
 ## Architecture Overview
 
-The plugin operates in a three-tier architecture: Clients connect to [RxServer](./rx-server.md), which in turn connects to MongoDB. RxServer streams changes from MongoDB to connected clients and pushes client-side updates back to MongoDB.
+The plugin operates in a three-tier architecture: Clients connect to [RxServer](https://rxdb.info/rx-server.html.md), which in turn connects to MongoDB. RxServer streams changes from MongoDB to connected clients and pushes client-side updates back to MongoDB.
 
-For the client side, RxServer exposes a [replication endpoint](./rx-server.md#replication-endpoint) over WebSocket or HTTP, which your RxDB-powered applications can consume.
+For the client side, RxServer exposes a [replication endpoint](https://rxdb.info/rx-server.html.md#replication-endpoint) over WebSocket or HTTP, which your RxDB-powered applications can consume.
 
 The following diagram illustrates the flow of updates between clients, RxServer, and MongoDB in a live synchronization setup:
 
@@ -118,15 +118,24 @@ have an insert/update-only collection where
 no documents are deleted ever.
 :::
 
+When the primary key of your RxDB collection is not the `_id` field, create a unique index on it. Without the index, two clients that insert a document with the same primary key at the same time both get their write accepted and the collection contains the document twice.
+
+```ts
+await mongoDatabase.collection('my-collection').createIndex(
+    { myPrimaryKey: 1 },
+    { unique: true }
+);
+```
+
 ### Create a RxDB Database and Collection
 
 Now we create an RxDB
-[database](./rx-database.md) and a
-[collection](./rx-collection.md). In this
+[database](https://rxdb.info/rx-database.html.md) and a
+[collection](https://rxdb.info/rx-collection.html.md). In this
 example the
-[memory storage](./rx-storage-memory.md),
+[memory storage](https://rxdb.info/rx-storage-memory.html.md),
 in production you would use a
-[persistent storage](./rx-storage.md) instead.
+[persistent storage](https://rxdb.info/rx-storage.html.md) instead.
 
 ```ts
 //> server.ts
@@ -161,7 +170,7 @@ await db.addCollections({
 ### Sync the Collection with the MongoDB Server
 
 Now we can start a
-[replication](./replication.md) that does a
+[replication](https://rxdb.info/replication.html.md) that does a
 two-way replication between the RxDB
 Collection and the MongoDB Collection.
 
@@ -189,7 +198,7 @@ const replicationState = replicateMongoDB({
 The `RxMongoDBReplicationState` which is
 returned from `replicateMongoDB()` allows
 you to run all functionality of the normal
-[RxReplicationState](./rx-replication-state.md) like
+[RxReplicationState](https://rxdb.info/rx-replication-state.html.md) like
 observing errors or doing start/stop
 operations.
 :::
@@ -198,7 +207,7 @@ operations.
 
 Now that we have a RxDatabase and Collection
 that is replicated with MongoDB, we can
-spawn a [RxServer](./rx-server.md) on top
+spawn a [RxServer](https://rxdb.info/rx-server.html.md) on top
 of it. This server can then be used by
 client devices to connect.
 
@@ -281,6 +290,6 @@ const replicationState = replicateServer({
   Edge Apps with RxDB + MongoDB][1]
 
 [1]: https://www.mongodb.com/company/blog/innovation/from-local-global-scalable-edge-apps-rxdb
-- [Replication API Reference](./replication.md)
-- [RxServer Documentation](./rx-server.md)
+- [Replication API Reference](https://rxdb.info/replication.html.md)
+- [RxServer Documentation](https://rxdb.info/rx-server.html.md)
 - Join our [Discord Forum](./chat) for questions and feedback

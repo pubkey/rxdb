@@ -7,7 +7,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 
 
-**TanStack DB** is a reactive client store for JavaScript applications. It holds your data in memory as typed collections, runs live queries that update automatically when the data changes, and applies mutations optimistically with rollback on error. Persistence and sync are not part of the core: they come from the collection type you choose, and the official `@tanstack/rxdb-db-collection` package puts [RxDB](https://rxdb.info/), a [local-first](../local-first-future.md) NoSQL database, underneath as the durable layer. This page explains what TanStack DB is, how collections and live queries work, which collection types exist, and how the [RxDB collection for TanStack DB](./rxdb-collection-for-tanstack-db.md) makes your data survive a page reload.
+**TanStack DB** is a reactive client store for JavaScript applications. It holds your data in memory as typed collections, runs live queries that update automatically when the data changes, and applies mutations optimistically with rollback on error. Persistence and sync are not part of the core: they come from the collection type you choose, and the official `@tanstack/rxdb-db-collection` package puts [RxDB](https://rxdb.info/), a [local-first](https://rxdb.info/articles/local-first-future.html.md) NoSQL database, underneath as the durable layer. This page explains what TanStack DB is, how collections and live queries work, which collection types exist, and how the [RxDB collection for TanStack DB](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md) makes your data survive a page reload.
 
 ## What Is TanStack DB?
 
@@ -30,7 +30,7 @@ A collection in TanStack DB is not a table on a server. It is a client-side, in-
 - **Query collection**: loads data with TanStack Query, typically from REST API endpoints.
 - **Electric collection**: syncs data from Postgres through the ElectricSQL sync engine.
 - **TrailBase collection**: syncs with a self-hosted TrailBase backend using realtime subscriptions.
-- **RxDB collection**: mirrors an [RxDB](https://rxdb.info/) collection, which adds durable [storage](../../rx-storage.md) and [replication with any backend](../../replication.md).
+- **RxDB collection**: mirrors an [RxDB](https://rxdb.info/) collection, which adds durable [storage](https://rxdb.info/rx-storage.html.md) and [replication with any backend](https://rxdb.info/replication.html.md).
 - **PowerSync collection**: syncs through PowerSync's SQLite-based service with Postgres, MongoDB, and MySQL backends.
 - **LocalStorage collection**: stores small local-only state that persists across sessions and syncs across browser tabs.
 - **LocalOnly collection**: holds in-memory client data or UI state that needs no persistence at all.
@@ -83,11 +83,11 @@ TanStack DB keeps collection data in memory. When you reload the page, the memor
 
 TanStack ships its own options for this. The `@tanstack/db-sqlite-persistence-core` package with platform adapters for the browser (wa-sqlite), Node.js, Electron, Expo, React Native, and Capacitor persists collections to SQLite, the `@tanstack/offline-transactions` package queues mutations while offline, and the LocalStorage collection covers small local-only state. The Electric, PowerSync, and TrailBase collections persist and sync through their respective services.
 
-The RxDB collection takes a different approach: it puts a complete database under your store. Data is written durably through any [RxStorage](../../rx-storage.md) (localStorage, [IndexedDB, OPFS](./persist-tanstack-db-indexeddb.md), SQLite), replication runs through RxDB's [Sync Engine](../../replication.md) against [any backend](./sync-tanstack-db.md), and the app keeps working [offline](./tanstack-db-offline-first.md). TanStack DB stays your query and mutation layer. RxDB owns storage and sync.
+The RxDB collection takes a different approach: it puts a complete database under your store. Data is written durably through any [RxStorage](https://rxdb.info/rx-storage.html.md) (localStorage, [IndexedDB, OPFS](https://rxdb.info/articles/tanstack-db/persist-tanstack-db-indexeddb.html.md), SQLite), replication runs through RxDB's [Sync Engine](https://rxdb.info/replication.html.md) against [any backend](https://rxdb.info/articles/tanstack-db/sync-tanstack-db.html.md), and the app keeps working [offline](https://rxdb.info/articles/tanstack-db/tanstack-db-offline-first.html.md). TanStack DB stays your query and mutation layer. RxDB owns storage and sync.
 
 ## Getting Started: TanStack DB with RxDB Persistence
 
-The following example is the smallest durable TanStack DB setup. It uses the free [localStorage-based RxStorage](../../rx-storage-localstorage.md), which needs no extra configuration and is the recommended default for a quick start in the browser.
+The following example is the smallest durable TanStack DB setup. It uses the free [localStorage-based RxStorage](https://rxdb.info/rx-storage-localstorage.html.md), which needs no extra configuration and is the recommended default for a quick start in the browser.
 
 ### Install the Packages
 
@@ -180,24 +180,24 @@ todosCollection.insert({
 
 Reload the page. The todos are still there, loaded from localStorage back into the TanStack DB collection. When a write to RxDB fails, for example on a schema validation error, the optimistic state rolls back automatically.
 
-localStorage is limited to around 5 MB per domain, so it fits demos, prototypes, and small apps. When your data grows, switch to [IndexedDB or OPFS](./persist-tanstack-db-indexeddb.md), and when you need a backend, add [replication](./sync-tanstack-db.md) on the RxDB collection. Both are configuration changes, not rewrites, and the full picture is described in the [TanStack DB + RxDB](./rxdb-collection-for-tanstack-db.md) hub article.
+localStorage is limited to around 5 MB per domain, so it fits demos, prototypes, and small apps. When your data grows, switch to [IndexedDB or OPFS](https://rxdb.info/articles/tanstack-db/persist-tanstack-db-indexeddb.html.md), and when you need a backend, add [replication](https://rxdb.info/articles/tanstack-db/sync-tanstack-db.html.md) on the RxDB collection. Both are configuration changes, not rewrites, and the full picture is described in the [TanStack DB + RxDB](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md) hub article.
 
 ## FAQ
 
-No, not in the traditional sense. TanStack DB is an in-memory reactive client store with a database-like query API. It does not write to disk by itself and delegates persistence to the collection implementation. Pairing it with **[RxDB](../../rx-database.md)** through the official RxDB collection gives it an actual database underneath.
+No, not in the traditional sense. TanStack DB is an in-memory reactive client store with a database-like query API. It does not write to disk by itself and delegates persistence to the collection implementation. Pairing it with **[RxDB](https://rxdb.info/rx-database.html.md)** through the official RxDB collection gives it an actual database underneath.
 
-No, not out of the box. Collection data lives in memory and a reload clears it. TanStack ships SQLite persistence adapters and a LocalStorage collection for this, and the **[RxDB collection](./rxdb-collection-for-tanstack-db.md)** persists data through any [RxStorage](../../rx-storage.md) like localStorage, IndexedDB, OPFS, or SQLite.
+No, not out of the box. Collection data lives in memory and a reload clears it. TanStack ships SQLite persistence adapters and a LocalStorage collection for this, and the **[RxDB collection](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md)** persists data through any [RxStorage](https://rxdb.info/rx-storage.html.md) like localStorage, IndexedDB, OPFS, or SQLite.
 
-Yes, when the collection type supports it. With the RxDB collection, all reads and writes go against the [local database](../local-database.md) first, so the app keeps working without a network connection, and RxDB's [Sync Engine](../../replication.md) resumes replication from a checkpoint when the client comes back online. The **[offline-first guide](./tanstack-db-offline-first.md)** shows the complete pattern.
+Yes, when the collection type supports it. With the RxDB collection, all reads and writes go against the [local database](https://rxdb.info/articles/local-database.html.md) first, so the app keeps working without a network connection, and RxDB's [Sync Engine](https://rxdb.info/replication.html.md) resumes replication from a checkpoint when the client comes back online. The **[offline-first guide](https://rxdb.info/articles/tanstack-db/tanstack-db-offline-first.html.md)** shows the complete pattern.
 
-No. The Query collection type uses TanStack Query to fetch data from REST APIs, but other collection types do not depend on it. The **[RxDB collection](./rxdb-collection-for-tanstack-db.md)** for example only needs `rxdb`, `rxjs`, and a TanStack DB framework binding.
+No. The Query collection type uses TanStack Query to fetch data from REST APIs, but other collection types do not depend on it. The **[RxDB collection](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md)** for example only needs `rxdb`, `rxjs`, and a TanStack DB framework binding.
 
 ## Follow Up
 
-- Read the hub article [TanStack DB + RxDB: Durable, Offline-First Persistence & Sync](./rxdb-collection-for-tanstack-db.md).
-- Persist bigger datasets with [IndexedDB and OPFS](./persist-tanstack-db-indexeddb.md).
-- Connect a backend with [How to Sync TanStack DB with Your Backend](./sync-tanstack-db.md).
-- Go fully local-first with [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md).
-- Learn RxDB itself with the [RxDB Quickstart](../../quickstart.md).
+- Read the hub article [TanStack DB + RxDB: Durable, Offline-First Persistence & Sync](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md).
+- Persist bigger datasets with [IndexedDB and OPFS](https://rxdb.info/articles/tanstack-db/persist-tanstack-db-indexeddb.html.md).
+- Connect a backend with [How to Sync TanStack DB with Your Backend](https://rxdb.info/articles/tanstack-db/sync-tanstack-db.html.md).
+- Go fully local-first with [Building an Offline-First App with TanStack DB and RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-offline-first.html.md).
+- Learn RxDB itself with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).
 - Check out the [RxDB GitHub repository](/code/) and leave a star ⭐.
 - Join the [RxDB Discord](/chat/) to ask questions about your setup.

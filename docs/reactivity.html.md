@@ -9,17 +9,17 @@ import {ReactiveStream} from '@site/src/components/animations/reactive-stream';
 
 # Signals & Co. - Custom reactivity adapters instead of RxJS Observables
 
-RxDB internally uses the [rxjs library](https://rxjs.dev/) for observables and streams. All functionalities of RxDB like [query](./rx-query.md#observe) results or [document fields](./rx-document.md#observe) that expose values that change over time return a rxjs `Observable` that allows you to observe the values and update your UI accordingly depending on the changes to the database state.
+RxDB internally uses the [rxjs library](https://rxjs.dev/) for observables and streams. All functionalities of RxDB like [query](https://rxdb.info/rx-query.html.md#observe) results or [document fields](https://rxdb.info/rx-document.html.md#observe) that expose values that change over time return a rxjs `Observable` that allows you to observe the values and update your UI accordingly depending on the changes to the database state.
 
 However there are many reasons to use other reactivity libraries that use a different datatype to represent changing values. For example when you use **signals** in angular or react, the **template refs** of vue or state libraries like MobX and redux.
 
-RxDB allows you to pass a custom reactivity factory on [RxDatabase](./rx-database.md) creation so that you can easily access values wrapped with your custom datatype in a convenient way.
+RxDB allows you to pass a custom reactivity factory on [RxDatabase](https://rxdb.info/rx-database.html.md) creation so that you can easily access values wrapped with your custom datatype in a convenient way.
 
 ## Adding a reactivity factory
 
 ### Angular
 
-In angular we use [Angular Signals](https://angular.dev/guide/signals) as custom reactivity objects. The full setup with a database service is described in the guide on [using RxDB with Angular](./angular.md).
+In angular we use [Angular Signals](https://angular.dev/guide/signals) as custom reactivity objects. The full setup with a database service is described in the guide on [using RxDB with Angular](https://rxdb.info/angular.html.md).
 
 #### Import
 
@@ -137,7 +137,7 @@ export function TodosList() {
 
 ### Vue
 
-For Vue, we use the [Vue Shallow Refs](https://vuejs.org/api/reactivity-advanced) for custom reactivity. The full setup with a database plugin is described in the guide on [using RxDB with Vue](./vue.md).
+For Vue, we use the [Vue Shallow Refs](https://vuejs.org/api/reactivity-advanced) for custom reactivity. The full setup with a database plugin is described in the guide on [using RxDB with Vue](https://rxdb.info/vue.html.md).
 
 #### Import
 ```ts
@@ -179,7 +179,7 @@ const todosSignal = db.todos.find().$$;
 
 ## Accessing custom reactivity objects
 
-All observable data in RxDB is marked by the single dollar sign `$` like [RxCollection](./rx-collection.md).$ for events or `RxDocument.myField$` to get the observable for a document field. To make custom reactivity objects distinguishable, they are marked with double-dollar signs `$$` instead. Here are some example on how to get custom reactivity objects from RxDB specific instances:
+All observable data in RxDB is marked by the single dollar sign `$` like [RxCollection](https://rxdb.info/rx-collection.html.md).$ for events or `RxDocument.myField$` to get the observable for a document field. To make custom reactivity objects distinguishable, they are marked with double-dollar signs `$$` instead. Here are some example on how to get custom reactivity objects from RxDB specific instances:
 
 ```ts
 // RxDocument

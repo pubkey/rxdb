@@ -4,9 +4,9 @@
 
 # RxQuery Examples
 
-[RxDB](https://rxdb.info/) queries are written in the **Mango query syntax**, a JSON-based query language that works like MongoDB queries. You pass a Mango query to `find()`, `findOne()` or `count()` of an [RxCollection](./rx-collection.md) and get back an [RxQuery](./rx-query.md). Because a Mango query is a plain JSON object, it can be typed with TypeScript, composed by code, and optimized by the [EventReduce algorithm](https://github.com/pubkey/event-reduce). If you prefer chained methods like `.where('priority').gt(5)`, use the [query builder](./query-builder.md), which creates the same Mango queries.
+[RxDB](https://rxdb.info/) queries are written in the **Mango query syntax**, a JSON-based query language that works like MongoDB queries. You pass a Mango query to `find()`, `findOne()` or `count()` of an [RxCollection](https://rxdb.info/rx-collection.html.md) and get back an [RxQuery](https://rxdb.info/rx-query.html.md). Because a Mango query is a plain JSON object, it can be typed with TypeScript, composed by code, and optimized by the [EventReduce algorithm](https://github.com/pubkey/event-reduce). If you prefer chained methods like `.where('priority').gt(5)`, use the [query builder](https://rxdb.info/query-builder.html.md), which creates the same Mango queries.
 
-All examples on this page use the `todos` collection and the example documents from the [example schema](./rx-schema.md#example-schema).
+All examples on this page use the `todos` collection and the example documents from the [example schema](https://rxdb.info/rx-schema.html.md#example-schema).
 
 ## The Query Object
 
@@ -18,7 +18,7 @@ A Mango query is an object with these fields:
 | `sort` | An array of `{ field: 'asc' \| 'desc' }` objects. |
 | `skip` | The number of documents to skip. |
 | `limit` | The maximum number of documents to return. `limit: 0` returns zero documents. |
-| `index` | Forces the query to use a specific index. See [setting a specific index](./rx-query.md#setting-a-specific-index). |
+| `index` | Forces the query to use a specific index. See [setting a specific index](https://rxdb.info/rx-query.html.md#setting-a-specific-index). |
 
 ```ts
 const results = await myDatabase.todos.find({
@@ -165,7 +165,7 @@ const caseInsensitive = await myDatabase.todos.find({
 // > [RxDocument[todo1]]
 ```
 
-Keep in mind that regex queries cannot use an index in most cases, so they have to scan all documents. For large collections it is faster to store a lowercase copy of the field and query it with `$eq`, as shown in the [RxQuery FAQ](./rx-query.md#faq).
+Keep in mind that regex queries cannot use an index in most cases, so they have to scan all documents. For large collections it is faster to store a lowercase copy of the field and query it with `$eq`, as shown in the [RxQuery FAQ](https://rxdb.info/rx-query.html.md#faq).
 
 ## Array Fields
 
@@ -334,9 +334,9 @@ const byFirstTag = await myDatabase.todos.find({
 // > [RxDocument[todo4], RxDocument[todo2], RxDocument[todo1], RxDocument[todo3]]
 ```
 
-The bracket notation like `{ 'tags[0]': 'asc' }` is not supported, because RxDB resolves nested fields only by the dot notation. In [dev-mode](./dev-mode.md) such a sort throws [`QU20`](./errors.md#QU20).
+The bracket notation like `{ 'tags[0]': 'asc' }` is not supported, because RxDB resolves nested fields only by the dot notation. In [dev-mode](https://rxdb.info/dev-mode.html.md) such a sort throws [`QU20`](https://rxdb.info/errors.html.md#QU20).
 
-RxDB always appends the primary key as last sort field, so the result order is deterministic and never depends on the insert order. When a query has no `sort`, RxDB picks a sort order that fits the best [index](./rx-schema.md#indexes). Set `sort` explicitly when your code depends on the order. Sorting is fastest when the sort fields are part of an index.
+RxDB always appends the primary key as last sort field, so the result order is deterministic and never depends on the insert order. When a query has no `sort`, RxDB picks a sort order that fits the best [index](https://rxdb.info/rx-schema.html.md#indexes). Set `sort` explicitly when your code depends on the order. Sorting is fastest when the sort fields are part of an index.
 
 ## Pagination with Skip and Limit
 
@@ -353,7 +353,7 @@ const results = await myDatabase.todos.find({
 // > [RxDocument[todo3], RxDocument[todo4]]
 ```
 
-Same as in SQL databases, `limit: 0` returns zero documents and not all documents. A negative `limit` throws [`QU23`](./errors.md#QU23).
+Same as in SQL databases, `limit: 0` returns zero documents and not all documents. A negative `limit` throws [`QU23`](https://rxdb.info/errors.html.md#QU23).
 
 `findOne()` sets `limit: 1` by itself and returns the first document of the sorted result, or `null`:
 
@@ -366,20 +366,20 @@ const doc = await myDatabase.todos.findOne({
 // > RxDocument[todo3]
 ```
 
-`count()` queries respect `skip` and `limit` and return the number of documents that the equivalent `find()` query returns. See [count with skip and limit](./rx-query.md#count-with-skip-and-limit).
+`count()` queries respect `skip` and `limit` and return the number of documents that the equivalent `find()` query returns. See [count with skip and limit](https://rxdb.info/rx-query.html.md#count-with-skip-and-limit).
 
 ## Query Rules
 
-RxDB validates queries in [dev-mode](./dev-mode.md) to catch mistakes early:
+RxDB validates queries in [dev-mode](https://rxdb.info/dev-mode.html.md) to catch mistakes early:
 
-- **Fields must be in the schema**: Top level fields in the `selector` and in `sort` must be defined in the [schema](./rx-schema.md). Otherwise the query throws [`QU13`](./errors.md#QU13).
-- **No `undefined` values**: A query must not contain fields with the value `undefined`, because JSON serialization would drop them silently and change the meaning of the query. This throws [`QU19`](./errors.md#QU19).
-- **No `RegExp` instances**: Use a `$regex` string instead. This throws [`QU16`](./errors.md#QU16).
-- **Only JSON values**: A query must not contain values that `JSON.stringify()` drops or changes, like `NaN`, `Infinity`, `-Infinity`, `bigint`, functions, or `Date` objects. This throws [`QU22`](./errors.md#QU22).
-- **No negative limit**: The `limit` must be `0` or greater, where `limit: 0` returns zero documents. A negative `limit` throws [`QU23`](./errors.md#QU23). This check is part of the RxDB core and also runs without dev-mode.
-- **Only the known query fields**: The query object may only contain `selector`, `sort`, `skip`, `limit` and `index`. This throws [`QU11`](./errors.md#QU11).
+- **Fields must be in the schema**: Top level fields in the `selector` and in `sort` must be defined in the [schema](https://rxdb.info/rx-schema.html.md). Otherwise the query throws [`QU13`](https://rxdb.info/errors.html.md#QU13).
+- **No `undefined` values**: A query must not contain fields with the value `undefined`, because JSON serialization would drop them silently and change the meaning of the query. This throws [`QU19`](https://rxdb.info/errors.html.md#QU19).
+- **No `RegExp` instances**: Use a `$regex` string instead. This throws [`QU16`](https://rxdb.info/errors.html.md#QU16).
+- **Only JSON values**: A query must not contain values that `JSON.stringify()` drops or changes, like `NaN`, `Infinity`, `-Infinity`, `bigint`, functions, or `Date` objects. This throws [`QU22`](https://rxdb.info/errors.html.md#QU22).
+- **No negative limit**: The `limit` must be `0` or greater, where `limit: 0` returns zero documents. A negative `limit` throws [`QU23`](https://rxdb.info/errors.html.md#QU23). This check is part of the RxDB core and also runs without dev-mode.
+- **Only the known query fields**: The query object may only contain `selector`, `sort`, `skip`, `limit` and `index`. This throws [`QU11`](https://rxdb.info/errors.html.md#QU11).
 
-RxDB supports the operators `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$exists`, `$type`, `$regex` (with `$options`), `$size`, `$mod`, `$elemMatch`, `$and`, `$or`, `$nor` and `$not`. Queries always return full documents. There are no projections or aggregations, because the documents are already in the same JavaScript process as your application code. Read more in the [RxQuery FAQ](./rx-query.md#faq).
+RxDB supports the operators `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$exists`, `$type`, `$regex` (with `$options`), `$size`, `$mod`, `$elemMatch`, `$and`, `$or`, `$nor` and `$not`. Queries always return full documents. There are no projections or aggregations, because the documents are already in the same JavaScript process as your application code. Read more in the [RxQuery FAQ](https://rxdb.info/rx-query.html.md#faq).
 
 ## Adding Query Operators
 
@@ -405,7 +405,7 @@ context = Context.init({
 ```
 
 2. **Add the typing** to `MangoQueryOperators` in `src/types/rx-query.d.ts`, so that TypeScript accepts the operator in a selector.
-3. **Add a test** with `testCorrectQueries()` in `test/unit/rx-storage-query-correctness.test.ts`. These tests run against every [RxStorage](./rx-storage.md), so they also catch storages that do not use mingo for the given query.
+3. **Add a test** with `testCorrectQueries()` in `test/unit/rx-storage-query-correctness.test.ts`. These tests run against every [RxStorage](https://rxdb.info/rx-storage.html.md), so they also catch storages that do not use mingo for the given query.
 4. **Check the bundle size** with `npm run build` and `npm run test:bundle-size`. If the size increase is intended, run `npm run bundle-size:update` and commit the updated limits.
 
-The [contribution guide](./contribute.md) explains how to set up the repository and run the tests.
+The [contribution guide](https://rxdb.info/contribution.html.md) explains how to set up the repository and run the tests.

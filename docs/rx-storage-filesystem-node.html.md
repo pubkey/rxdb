@@ -9,14 +9,14 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # Filesystem Node RxStorage
 
-The Filesystem Node [RxStorage](./rx-storage.md) for RxDB is built on top of the [Node.js Filesystem API](https://nodejs.org/api/fs.html).
-It stores data in plain JSON/txt files like any "normal" database does. It is a bit faster compared to the [SQLite storage](./rx-storage-sqlite.md) and its setup is less complex.
-A database folder must only be used by one Node.js process at a time. The storage coordinates its writes with locks and events that only exist inside of a single JavaScript process, so when multiple processes write to the same folder in parallel, their writes are not coordinated and the stored files can get corrupted. If multiple processes need the same data, let one process own the database and serve the others with the [RxServer](./rx-server.md) or the [replication](./replication.md).
+The Filesystem Node [RxStorage](https://rxdb.info/rx-storage.html.md) for RxDB is built on top of the [Node.js Filesystem API](https://nodejs.org/api/fs.html).
+It stores data in plain JSON/txt files like any "normal" database does. It is a bit faster compared to the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) and its setup is less complex.
+A database folder must only be used by one Node.js process at a time. The storage coordinates its writes with locks and events that only exist inside of a single JavaScript process, so when multiple processes write to the same folder in parallel, their writes are not coordinated and the stored files can get corrupted. If multiple processes need the same data, let one process own the database and serve the others with the [RxServer](https://rxdb.info/rx-server.html.md) or the [replication](https://rxdb.info/replication.html.md).
 
 ### Pros
 
-- Easier setup compared to [SQLite](./rx-storage-sqlite.md)
-- [Fast](./rx-storage-performance.md)
+- Easier setup compared to [SQLite](https://rxdb.info/rx-storage-sqlite.html.md)
+- [Fast](https://rxdb.info/rx-storage-performance.html.md)
 
 ## Usage
 
@@ -45,4 +45,4 @@ const myRxDatabase = await createRxDatabase({
 
 ## FAQ
 
-The native `getRxStorageFilesystemNode` adapter does not compile documents into a single monolithic file (like SQLite), but instead serializes and persists document data as distinct JSON/text files directly representing the database tree on the disk. For strict single-file architectures in Node.js, you must mount the specialized **[SQLite RxStorage](./rx-storage-sqlite.md)** plugin, which wraps the entire database state into a single portable `.sqlite` file efficiently using Node's native `sqlite` bindings.
+The native `getRxStorageFilesystemNode` adapter does not compile documents into a single monolithic file (like SQLite), but instead serializes and persists document data as distinct JSON/text files directly representing the database tree on the disk. For strict single-file architectures in Node.js, you must mount the specialized **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** plugin, which wraps the entire database state into a single portable `.sqlite` file efficiently using Node's native `sqlite` bindings.

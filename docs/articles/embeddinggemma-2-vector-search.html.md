@@ -6,7 +6,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 
 
-On October 6, 2026, Google DeepMind released [**EmbeddingGemma 2**](https://blog.google/innovation-and-ai/technology/developers-tools/embeddinggemma-2/), an open embedding model under the Apache 2.0 license that turns text, code, images, video, and audio into vectors in one shared 768-dimensional space. The text part of the model has 270M parameters and runs on-device, which makes it a good fit for a [local vector database](./javascript-vector-database.md) built with [RxDB](https://rxdb.info/). This page explains what changed in EmbeddingGemma 2, how to generate the embeddings with transformers.js in the browser, and how to store and query them in an [RxCollection](../rx-collection.md) so that your [semantic search works offline](../offline-first.md).
+On October 6, 2026, Google DeepMind released [**EmbeddingGemma 2**](https://blog.google/innovation-and-ai/technology/developers-tools/embeddinggemma-2/), an open embedding model under the Apache 2.0 license that turns text, code, images, video, and audio into vectors in one shared 768-dimensional space. The text part of the model has 270M parameters and runs on-device, which makes it a good fit for a [local vector database](https://rxdb.info/articles/javascript-vector-database.html.md) built with [RxDB](https://rxdb.info/). This page explains what changed in EmbeddingGemma 2, how to generate the embeddings with transformers.js in the browser, and how to store and query them in an [RxCollection](https://rxdb.info/rx-collection.html.md) so that your [semantic search works offline](https://rxdb.info/offline-first.html.md).
 
 ## What is New in EmbeddingGemma 2
 
@@ -88,9 +88,9 @@ Keep in mind that embeddings from different models are not compatible with each 
 
 ## Storing the Embeddings in RxDB
 
-Now create an [RxDatabase](../rx-database.md) with two collections: `items` stores the documents and `vectors` stores one embedding per document. The sample uses the [Dexie.js RxStorage](../rx-storage-dexie.md) which stores data in IndexedDB. The [localStorage RxStorage](../rx-storage-localstorage.md) is not a good fit here because 10k vectors with 256 numbers each do not fit into the localStorage quota. For production apps, the  [IndexedDB RxStorage](../rx-storage-indexeddb.md) or the [OPFS RxStorage](../rx-storage-opfs.md) are faster.
+Now create an [RxDatabase](https://rxdb.info/rx-database.html.md) with two collections: `items` stores the documents and `vectors` stores one embedding per document. The sample uses the [Dexie.js RxStorage](https://rxdb.info/rx-storage-dexie.html.md) which stores data in IndexedDB. The [localStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md) is not a good fit here because 10k vectors with 256 numbers each do not fit into the localStorage quota. For production apps, the  [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) or the [OPFS RxStorage](https://rxdb.info/rx-storage-opfs.html.md) are faster.
 
-The `vectors` schema also gets five index fields `idx0` to `idx4`. They implement the "distance to samples" index from the [JavaScript vector database article](./javascript-vector-database.md): each field stores the distance of the embedding to one fixed sample vector, so that a query only has to read the embeddings that are close to the search vector.
+The `vectors` schema also gets five index fields `idx0` to `idx4`. They implement the "distance to samples" index from the [JavaScript vector database article](https://rxdb.info/articles/javascript-vector-database.html.md): each field stores the distance of the embedding to one fixed sample vector, so that a query only has to read the embeddings that are close to the search vector.
 
 ```ts
 // database.ts
@@ -144,7 +144,7 @@ await db.addCollections({
 });
 ```
 
-To keep the embeddings up to date, add an [RxPipeline](../rx-pipeline.md). The pipeline runs the handler for every written document, continues where it stopped after a page reload, and only runs in one browser tab at the same time thanks to [leader election](../leader-election.md). This means the model does not compute the same embedding twice when the user has multiple tabs open.
+To keep the embeddings up to date, add an [RxPipeline](https://rxdb.info/rx-pipeline.html.md). The pipeline runs the handler for every written document, continues where it stopped after a page reload, and only runs in one browser tab at the same time thanks to [leader election](https://rxdb.info/leader-election.html.md). This means the model does not compute the same embedding twice when the user has multiple tabs open.
 
 ```ts
 // pipeline.ts
@@ -232,7 +232,7 @@ console.dir(results);
 // > [{ id: '...', similarity: 0.71, item: RxDocument }, ...]
 ```
 
-In the [benchmarks of the vector database article](./javascript-vector-database.md#performance-benchmarks), this index range query took `88` milliseconds on 10k documents with 384-dimensional vectors, compared to `765` milliseconds for a full table scan. The [benchmark below](#embeddinggemma-2-vs-other-embedding-models-benchmark) shows that EmbeddingGemma 2 needs another `38` milliseconds to embed the search query with the `q4` weights on a 4-core CPU. If a full scan is fast enough for your dataset, you can drop the `idx` fields and just compare the query vector against all stored embeddings.
+In the [benchmarks of the vector database article](https://rxdb.info/articles/javascript-vector-database.html.md#performance-benchmarks), this index range query took `88` milliseconds on 10k documents with 384-dimensional vectors, compared to `765` milliseconds for a full table scan. The [benchmark below](#embeddinggemma-2-vs-other-embedding-models-benchmark) shows that EmbeddingGemma 2 needs another `38` milliseconds to embed the search query with the `q4` weights on a 4-core CPU. If a full scan is fast enough for your dataset, you can drop the `idx` fields and just compare the query vector against all stored embeddings.
 
 ## EmbeddingGemma 2 vs. Other Embedding Models: Benchmark
 
@@ -264,8 +264,8 @@ To check the setup, compare the result for `bge-small-en-v1.5`: it scores `0.708
 
 The results show a clear tradeoff:
 
-- **Quality**: EmbeddingGemma 2 has the best search results of all tested models. Truncated to 256 dimensions it still scores `0.836`, which is higher than every other model at its full size. Compared to `all-MiniLM-L6-v2`, the model used in the [JavaScript vector database tutorial](./javascript-vector-database.md), the nDCG@10 goes from `0.658` to `0.853`, which is **30%** better. The `q4` weights from the code above score `0.849`, almost the same as `q8`.
-- **Query time**: with the `q4` weights, embedding one search query takes `38` milliseconds, which is **13x** slower than `all-MiniLM-L6-v2`. The index range query from the [vector database article](./javascript-vector-database.md#performance-benchmarks) took `88` milliseconds (measured on a different machine), so a full search lands at roughly `130` milliseconds. Notice that `q4` was 4x faster than `q8` (`167` milliseconds) on this CPU.
+- **Quality**: EmbeddingGemma 2 has the best search results of all tested models. Truncated to 256 dimensions it still scores `0.836`, which is higher than every other model at its full size. Compared to `all-MiniLM-L6-v2`, the model used in the [JavaScript vector database tutorial](https://rxdb.info/articles/javascript-vector-database.html.md), the nDCG@10 goes from `0.658` to `0.853`, which is **30%** better. The `q4` weights from the code above score `0.849`, almost the same as `q8`.
+- **Query time**: with the `q4` weights, embedding one search query takes `38` milliseconds, which is **13x** slower than `all-MiniLM-L6-v2`. The index range query from the [vector database article](https://rxdb.info/articles/javascript-vector-database.html.md#performance-benchmarks) took `88` milliseconds (measured on a different machine), so a full search lands at roughly `130` milliseconds. Notice that `q4` was 4x faster than `q8` (`167` milliseconds) on this CPU.
 - **Indexing time**: with `2.0` documents per second (`q4`) on 4 CPU cores, embedding the 5,183 SciFact abstracts took 44 minutes (55 minutes with `q8`). `all-MiniLM-L6-v2` did the same in 3.6 minutes. Notice that SciFact abstracts are long (215 words on average). Short texts like chat messages or product names embed faster.
 - **Download**: 175 MB at `q4` (314 MB at `q8`) compared to 23 to 34 MB for the small models.
 
@@ -281,25 +281,25 @@ Running the model in the browser has costs that a server-side setup does not hav
 - **Device speed**: in the [benchmark](#embeddinggemma-2-vs-other-embedding-models-benchmark), EmbeddingGemma 2 embedded `2.0` documents per second on 4 CPU cores, so 10k documents take about 80 minutes. WebGPU is not available in every browser, and low-end phones are slower than that. Run the model in a [Web Worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers) so that the UI does not freeze.
 - **Multimodal weights**: images, video, and audio need the vision and audio encoders, which add another 109 MB and 189 MB at `q4` according to the [ONNX model page](https://huggingface.co/onnx-community/embeddinggemma-2-ONNX). For text search you do not need them.
 
-When the client is too slow, compute the embeddings on the server with the same model and the same prefixes, and sync the `vectors` collection to the clients with the [RxDB Sync Engine](../replication.md). The search itself then still runs locally and works offline. The [local-first article](./local-first-future.md) explains this tradeoff in more detail.
+When the client is too slow, compute the embeddings on the server with the same model and the same prefixes, and sync the `vectors` collection to the clients with the [RxDB Sync Engine](https://rxdb.info/replication.html.md). The search itself then still runs locally and works offline. The [local-first article](https://rxdb.info/articles/local-first-future.html.md) explains this tradeoff in more detail.
 
 ## FAQ
 
-Yes. Google lists transformers.js and WebGPU as supported runtimes, and the ONNX export `onnx-community/embeddinggemma-2-ONNX` loads with the `feature-extraction` pipeline. With `q4` quantization the text model is about 175 MB. Store the resulting vectors in **[RxDB](../rx-database.md)** to search them offline.
+Yes. Google lists transformers.js and WebGPU as supported runtimes, and the ONNX export `onnx-community/embeddinggemma-2-ONNX` loads with the `feature-extraction` pipeline. With `q4` quantization the text model is about 175 MB. Store the resulting vectors in **[RxDB](https://rxdb.info/rx-database.html.md)** to search them offline.
 
-256 dimensions are a good default. According to the model card, the MTEB English score drops from 68.46 at 768 dimensions to 67.78 at 256 dimensions, while the stored vectors are three times smaller. Always L2-normalize the vector again after truncating it. The **[RxDB vector plugin](./javascript-vector-database.md)** provides `cosineSimilarity()` and `euclideanDistance()` to compare them.
+256 dimensions are a good default. According to the model card, the MTEB English score drops from 68.46 at 768 dimensions to 67.78 at 256 dimensions, while the stored vectors are three times smaller. Always L2-normalize the vector again after truncating it. The **[RxDB vector plugin](https://rxdb.info/articles/javascript-vector-database.html.md)** provides `cosineSimilarity()` and `euclideanDistance()` to compare them.
 
 Yes, for quality. In our SciFact benchmark EmbeddingGemma 2 reached an nDCG@10 of `0.853`, compared to `0.658` for `all-MiniLM-L6-v2`. But with the `q4` weights it embeds a query in `38` ms instead of `3` ms and indexes documents 12x slower on the CPU. The **[benchmark section](#embeddinggemma-2-vs-other-embedding-models-benchmark)** compares seven models.
 
-No. For datasets with thousands to tens of thousands of documents, a client-side database with a distance-to-samples index is fast enough. **[RxDB](../rx-database.md)** stores the embeddings in IndexedDB or OPFS and keeps them up to date with the **[RxPipeline](../rx-pipeline.md)**.
+No. For datasets with thousands to tens of thousands of documents, a client-side database with a distance-to-samples index is fast enough. **[RxDB](https://rxdb.info/rx-database.html.md)** stores the embeddings in IndexedDB or OPFS and keeps them up to date with the **[RxPipeline](https://rxdb.info/rx-pipeline.html.md)**.
 
 Yes. Vectors from different models, and from the same model with different dimensions, are not comparable. Use a new pipeline identifier in RxDB so that all documents are processed again.
 
 ## Follow Up
 
-- Read the full [JavaScript vector database tutorial](./javascript-vector-database.md) for the indexing methods and benchmarks.
-- Learn how the [RxPipeline](../rx-pipeline.md) processes documents in the background.
-- Compare it with the keyword-based [fulltext search](../fulltext-search.md).
-- Start with the [RxDB Quickstart](../quickstart.md).
+- Read the full [JavaScript vector database tutorial](https://rxdb.info/articles/javascript-vector-database.html.md) for the indexing methods and benchmarks.
+- Learn how the [RxPipeline](https://rxdb.info/rx-pipeline.html.md) processes documents in the background.
+- Compare it with the keyword-based [fulltext search](https://rxdb.info/fulltext-search.html.md).
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).
 - Check out the [RxDB GitHub repository](/code/) and leave a star ⭐
 - Ask questions in the [RxDB chat](/chat/).

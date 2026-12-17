@@ -7,7 +7,7 @@ import {CenteredImage} from '@site/src/components/centered-image';
 
 # ReactJS Storage - From Basic LocalStorage to Advanced Offline Apps with RxDB
 
-A React app has three places to store data on the device of the user. `localStorage` holds small values like settings, [IndexedDB](./react-indexeddb.md) holds larger and structured data, and a database like [RxDB](/) runs on top of these and adds queries, live updates, and sync. React state alone is lost on each page reload, so anything that has to survive a reload must go into one of the three.
+A React app has three places to store data on the device of the user. `localStorage` holds small values like settings, [IndexedDB](https://rxdb.info/articles/react-indexeddb.html.md) holds larger and structured data, and a database like [RxDB](/) runs on top of these and adds queries, live updates, and sync. React state alone is lost on each page reload, so anything that has to survive a reload must go into one of the three.
 
 This guide starts with localStorage in React, shows where it stops being enough, and then moves on to IndexedDB and RxDB.
 
@@ -25,7 +25,7 @@ The size limits are from the MDN page [Storage quotas and eviction criteria](htt
 
 ## How to Store Data in localStorage in React
 
-[localStorage](./localstorage.md) is built into the browser and stores key-value pairs of strings. The shortest way to use it in React is to read the value in the initializer of `useState` and to write it in an effect.
+[localStorage](https://rxdb.info/articles/localstorage.html.md) is built into the browser and stores key-value pairs of strings. The shortest way to use it in React is to read the value in the initializer of `useState` and to write it in an effect.
 
 ```tsx
 import { useState, useEffect } from 'react';
@@ -133,13 +133,13 @@ For settings, localStorage is the right tool. When the app stores lists of items
 
 ## LocalStorage vs. IndexedDB in React
 
-[IndexedDB](../rx-storage-indexeddb.md) is the database of the browser. It stores JavaScript objects without serializing them to strings, has indexes and transactions, works in workers, and its [storage limit](./indexeddb-max-storage-limit.md) is a share of the disk and not a few megabytes.
+[IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) is the database of the browser. It stores JavaScript objects without serializing them to strings, has indexes and transactions, works in workers, and its [storage limit](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md) is a share of the disk and not a few megabytes.
 
-The cost is the API. IndexedDB is based on requests and events and not on promises, it has no query language, and it does not tell a React component when data has changed. An app that uses it directly has to write the access layer, the re-rendering, and the handling of multiple tabs itself. The article about [IndexedDB in React](./react-indexeddb.md) shows this in detail.
+The cost is the API. IndexedDB is based on requests and events and not on promises, it has no query language, and it does not tell a React component when data has changed. An app that uses it directly has to write the access layer, the re-rendering, and the handling of multiple tabs itself. The article about [IndexedDB in React](https://rxdb.info/articles/react-indexeddb.html.md) shows this in detail.
 
 ## RxDB as Storage for React
 
-[RxDB](/) is a database that runs inside of the React app. It stores [JSON documents](./json-database.md) in a [storage](../rx-storage.md) that you pick, for example localStorage, IndexedDB, or OPFS, and adds queries, live updates, and sync on top.
+[RxDB](/) is a database that runs inside of the React app. It stores [JSON documents](https://rxdb.info/articles/json-database.html.md) in a [storage](https://rxdb.info/rx-storage.html.md) that you pick, for example localStorage, IndexedDB, or OPFS, and adds queries, live updates, and sync on top.
 
 ### Creating the Database
 
@@ -179,7 +179,7 @@ export async function getDatabase() {
 
 ### Live Queries with React Hooks
 
-The [React plugin](../react.md) of RxDB has hooks for queries. The database is passed to the components with the `RxDatabaseProvider`, and `useLiveRxQuery` returns the results of a query and re-renders the component when they change.
+The [React plugin](https://rxdb.info/react.html.md) of RxDB has hooks for queries. The database is passed to the components with the `RxDatabaseProvider`, and `useLiveRxQuery` returns the results of a query and re-renders the component when they change.
 
 ```tsx
 import { useLiveRxQuery } from 'rxdb/plugins/react';
@@ -214,7 +214,7 @@ The component re-renders when a todo is written in the same component, in anothe
 
 ### Observables without the Hooks
 
-Each query also has an [RxJS](../rx-query.md) observable at `query.$`. You can subscribe to it in an effect when you do not use the React plugin.
+Each query also has an [RxJS](https://rxdb.info/rx-query.html.md) observable at `query.$`. You can subscribe to it in an effect when you do not use the React plugin.
 
 ```tsx
 import { useEffect, useState } from 'react';
@@ -240,7 +240,7 @@ function TodoList({ collection }) {
 
 ### Signals Instead of Observables
 
-RxDB can return signals in place of observables. With the [reactivity factory](../reactivity.md) for Preact Signals, each query and each document field has a `$$` property that returns a signal.
+RxDB can return signals in place of observables. With the [reactivity factory](https://rxdb.info/reactivity.html.md) for Preact Signals, each query and each document field has a `$$` property that returns a signal.
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -261,7 +261,7 @@ const todosSignal = db.todos.find().$$;
 
 ### Encrypting the Stored Data
 
-Data in localStorage and IndexedDB is stored unencrypted on the disk. The [encryption plugin](../encryption.md) of RxDB encrypts the fields that are marked as `encrypted` in the schema before they are written.
+Data in localStorage and IndexedDB is stored unencrypted on the disk. The [encryption plugin](https://rxdb.info/encryption.html.md) of RxDB encrypts the fields that are marked as `encrypted` in the schema before they are written.
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -299,7 +299,7 @@ await db.addCollections({
 
 ### Offline Sync
 
-The [Sync Engine](../replication.md) of RxDB replicates a collection with a backend. There are plugins for HTTP, [GraphQL](../replication-graphql.md), [CouchDB](../replication-couchdb.md), [Firestore](../replication-firestore.md), and more. The app reads and writes the local data, also while the device is [offline](../offline-first.md), and the changes are synced when the connection is back.
+The [Sync Engine](https://rxdb.info/replication.html.md) of RxDB replicates a collection with a backend. There are plugins for HTTP, [GraphQL](https://rxdb.info/replication-graphql.html.md), [CouchDB](https://rxdb.info/replication-couchdb.html.md), [Firestore](https://rxdb.info/replication-firestore.html.md), and more. The app reads and writes the local data, also while the device is [offline](https://rxdb.info/offline-first.html.md), and the changes are synced when the connection is back.
 
 ## Which Storage to Use in a React App
 
@@ -307,9 +307,9 @@ The [Sync Engine](../replication.md) of RxDB replicates a collection with a back
 - **State of one tab that should end with the tab:** sessionStorage, which has the same API.
 - **The session of a logged-in user:** a cookie with the `HttpOnly` flag, set by the server.
 - **Data from the server that is only cached:** a fetching library with a cache, for example TanStack Query.
-- **Application data that is queried, has to work offline, or is synced:** a [local database](./local-database.md) like RxDB on top of IndexedDB or OPFS.
+- **Application data that is queried, has to work offline, or is synced:** a [local database](https://rxdb.info/articles/local-database.html.md) like RxDB on top of IndexedDB or OPFS.
 
-A comparison of the [browser storage](./browser-storage.md) APIs with measured read and write times is in [LocalStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md).
+A comparison of the [browser storage](https://rxdb.info/articles/browser-storage.html.md) APIs with measured read and write times is in [LocalStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](https://rxdb.info/articles/localstorage-indexeddb-cookies-opfs-sqlite-wasm.html.md).
 
 ## FAQ
 
@@ -327,8 +327,8 @@ When the data is larger than a few megabytes, when it has to be searched by a fi
 
 ## Follow Up
 
-- Read the guide on [using RxDB with React](../react.md) and the article about [IndexedDB in React](./react-indexeddb.md).
-- Learn more about [localStorage](./localstorage.md) and its limits.
-- Start with the [RxDB Quickstart](../quickstart.md).
+- Read the guide on [using RxDB with React](https://rxdb.info/react.html.md) and the article about [IndexedDB in React](https://rxdb.info/articles/react-indexeddb.html.md).
+- Learn more about [localStorage](https://rxdb.info/articles/localstorage.html.md) and its limits.
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).
 - The [React example](https://github.com/pubkey/rxdb/tree/master/examples/react) in the RxDB repository shows a full app.
 - The source code is on [GitHub](/code/).

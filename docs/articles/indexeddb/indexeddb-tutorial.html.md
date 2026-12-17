@@ -7,13 +7,13 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # IndexedDB Tutorial
 
-**IndexedDB** is the standard [browser storage](../browser-storage.md) API for storing larger amounts of structured data on the client, including files and blobs. It runs in every modern browser and keeps your data on disk, so it survives page reloads and works offline. This tutorial teaches you how to use IndexedDB from scratch with the raw API, then shows where the native API falls short, and how [RxDB](https://rxdb.info/) adds the missing database layer on top of it.
+**IndexedDB** is the standard [browser storage](https://rxdb.info/articles/browser-storage.html.md) API for storing larger amounts of structured data on the client, including files and blobs. It runs in every modern browser and keeps your data on disk, so it survives page reloads and works offline. This tutorial teaches you how to use IndexedDB from scratch with the raw API, then shows where the native API falls short, and how [RxDB](https://rxdb.info/) adds the missing database layer on top of it.
 
 We start with plain IndexedDB and no libraries, so you understand what the browser gives you on its own. If you already know the API and only want the parts that hurt, jump to [The Limits of IndexedDB](#the-limits-of-indexeddb).
 
 ## What is IndexedDB?
 
-**IndexedDB** is a transactional database built into every browser. It stores JavaScript objects on disk, inside the user's browser, and lets you look them up by a primary key or by secondary indexes. It is a [low-level building block](../local-database.md), not a developer-facing database engine, so a minute on the core ideas pays off before you write any code.
+**IndexedDB** is a transactional database built into every browser. It stores JavaScript objects on disk, inside the user's browser, and lets you look them up by a primary key or by secondary indexes. It is a [low-level building block](https://rxdb.info/articles/local-database.html.md), not a developer-facing database engine, so a minute on the core ideas pays off before you write any code.
 
 ### How IndexedDB Was Invented
 
@@ -21,7 +21,7 @@ In the early days of the web, the browser could only keep small strings in cooki
 
 IndexedDB was the answer to that problem. Instead of SQL, it defines a storage engine that each browser can build on its own, and it became a W3C standard in 2015. The goals were clear:
 
-- Store more structured data than cookies or [localStorage](../../rx-storage-localstorage.md) allow.
+- Store more structured data than cookies or [localStorage](https://rxdb.info/rx-storage-localstorage.html.md) allow.
 - Keep the API **asynchronous**, so a large read or write never blocks the UI thread.
 - Make every change **transactional**, so a failed write does not leave half-written data behind.
 - Support **indexes** for fast lookups by fields other than the primary key.
@@ -128,7 +128,7 @@ request.onsuccess = () => {
 
 ### Query Records With an Index
 
-To fetch many records by a field, you go through the index you created. `IDBKeyRange.lowerBound(5)` limits the result to records where `priority` is `5` or higher. Every condition you want to express has to become a key range like this one, which is covered in [how to query IndexedDB with indexes](./indexeddb-query.md).
+To fetch many records by a field, you go through the index you created. `IDBKeyRange.lowerBound(5)` limits the result to records where `priority` is `5` or higher. Every condition you want to express has to become a key range like this one, which is covered in [how to query IndexedDB with indexes](https://rxdb.info/articles/indexeddb/indexeddb-query.html.md).
 
 ```js
 const tx = db.transaction('todos', 'readonly');
@@ -172,12 +172,12 @@ That is the whole raw API. Notice that nothing here returns a Promise, so you ca
 The tutorial above works, but as soon as your app grows past a demo, the native API starts to bite back. These are the limits you will run into.
 
 - **Callback-based API**: IndexedDB is built on events, not Promises. You cannot `await` a request, and a transaction auto-commits as soon as control returns to the event loop, so it cannot survive an `await` in the middle. Real code turns into nested `onsuccess` handlers or a pile of manual Promise wrappers.
-- **No reactivity**: The native API has no way to tell you when data changes. If you want your UI to update after a write (for example when you use [IndexedDB in React](../react-indexeddb.md)), you have to build your own event bus and call it from every place that touches the store.
-- **Limited querying**: You can only query by a key or a single-field index range. Anything like "find all not-done todos with a priority of 5 or higher, sorted by name, skip 20, limit 10" means [opening a cursor and iterating and filtering by hand](./indexeddb-query.md). There is no combined filter, sort, skip, and limit. Booleans and plain objects are also not valid IndexedDB keys, so a `done: true/false` field cannot be indexed directly.
+- **No reactivity**: The native API has no way to tell you when data changes. If you want your UI to update after a write (for example when you use [IndexedDB in React](https://rxdb.info/articles/react-indexeddb.html.md)), you have to build your own event bus and call it from every place that touches the store.
+- **Limited querying**: You can only query by a key or a single-field index range. Anything like "find all not-done todos with a priority of 5 or higher, sorted by name, skip 20, limit 10" means [opening a cursor and iterating and filtering by hand](https://rxdb.info/articles/indexeddb/indexeddb-query.html.md). There is no combined filter, sort, skip, and limit. Booleans and plain objects are also not valid IndexedDB keys, so a `done: true/false` field cannot be indexed directly.
 - **No schema or validation**: Object stores are schemaless. You can write any shape into them, which feels convenient until one wrong write puts a malformed record on disk and a later read crashes your app.
-- **Slow for many operations**: IndexedDB is not fast, and bulk reads and writes have a lot of overhead. See [Slow IndexedDB](../../slow-indexeddb.md) for the numbers and the reasons.
-- **Storage limits and eviction**: The browser controls the quota, and it can evict your data under storage pressure. Safari wipes script-writable storage after 7 days of inactivity. See [IndexedDB max storage limit](../indexeddb-max-storage-limit.md).
-- **No sync**: IndexedDB stores data in one tab, on one device, in one origin. It has no concept of syncing to another tab, another device, or a backend server. See [IndexedDB sync](./indexeddb-sync.md).
+- **Slow for many operations**: IndexedDB is not fast, and bulk reads and writes have a lot of overhead. See [Slow IndexedDB](https://rxdb.info/slow-indexeddb.html.md) for the numbers and the reasons.
+- **Storage limits and eviction**: The browser controls the quota, and it can evict your data under storage pressure. Safari wipes script-writable storage after 7 days of inactivity. See [IndexedDB max storage limit](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md).
+- **No sync**: IndexedDB stores data in one tab, on one device, in one origin. It has no concept of syncing to another tab, another device, or a backend server. See [IndexedDB sync](https://rxdb.info/articles/indexeddb/indexeddb-sync.html.md).
 
 None of this makes IndexedDB a bad storage engine. It is a good place to keep data on disk. The trouble starts when you expect it to behave like a database, because it does not. That is the gap [RxDB](https://rxdb.info/) fills.
 
@@ -185,11 +185,11 @@ None of this makes IndexedDB a bad storage engine. It is a good place to keep da
 
 RxDB (Reactive Database) is a local-first, NoSQL database for JavaScript applications. It runs on top of IndexedDB (and other storages) and gives you the database features the raw API is missing, while your data still lives in IndexedDB under the hood. Switching storages is a configuration change, not a rewrite.
 
-In the browser you have two common ways to store into IndexedDB with RxDB: the free [Dexie.js storage](../../rx-storage-dexie.md), which wraps IndexedDB and is a good default, or the [IndexedDB RxStorage](../../rx-storage-indexeddb.md) with [ premium access](/premium/), which is faster and ships a smaller build. The examples below use the Dexie storage.
+In the browser you have two common ways to store into IndexedDB with RxDB: the free [Dexie.js storage](https://rxdb.info/rx-storage-dexie.html.md), which wraps IndexedDB and is a good default, or the [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) with [ premium access](/premium/), which is faster and ships a smaller build. The examples below use the Dexie storage.
 
 ### 1. A Promise-Based API With Schemas
 
-RxDB gives you a clean async API and validates every write against a [JSON schema](../../rx-schema.md), so bad data never reaches disk. Compare this to the callback code from the tutorial above.
+RxDB gives you a clean async API and validates every write against a [JSON schema](https://rxdb.info/rx-schema.html.md), so bad data never reaches disk. Compare this to the callback code from the tutorial above.
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -249,7 +249,7 @@ observable.subscribe(openTodos => {
 
 ### 3. MongoDB-Style Queries
 
-Instead of opening a cursor and filtering by hand, you write [MongoDB-style (Mango) queries](../../rx-query.md) that combine filter, sort, skip, and limit in one object. And a boolean field like `done` is queryable, which a raw IndexedDB index cannot do.
+Instead of opening a cursor and filtering by hand, you write [MongoDB-style (Mango) queries](https://rxdb.info/rx-query.html.md) that combine filter, sort, skip, and limit in one object. And a boolean field like `done` is queryable, which a raw IndexedDB index cannot do.
 
 ```ts
 const results = await db.todos.find({
@@ -265,11 +265,11 @@ const results = await db.todos.find({
 
 ### 4. Sync Across Tabs, Devices, and Servers
 
-RxDB ships a [Sync Engine](../../replication.md) that replicates your IndexedDB data to a backend over HTTP, WebSocket, or GraphQL, with conflict handling and offline queueing built in. Writes made offline sync later, and changes flow back to every connected client in realtime. Raw IndexedDB gives you none of this. See [IndexedDB sync](./indexeddb-sync.md) for the full picture.
+RxDB ships a [Sync Engine](https://rxdb.info/replication.html.md) that replicates your IndexedDB data to a backend over HTTP, WebSocket, or GraphQL, with conflict handling and offline queueing built in. Writes made offline sync later, and changes flow back to every connected client in realtime. Raw IndexedDB gives you none of this. See [IndexedDB sync](https://rxdb.info/articles/indexeddb/indexeddb-sync.html.md) for the full picture.
 
 ### 5. Better Performance and Managed Storage
 
-RxDB uses batched cursors and other techniques to work around the slow parts of IndexedDB, and it helps you handle quota and eviction instead of letting the browser surprise you. For the details, read [Slow IndexedDB](../../slow-indexeddb.md) and [IndexedDB max storage limit](../indexeddb-max-storage-limit.md).
+RxDB uses batched cursors and other techniques to work around the slow parts of IndexedDB, and it helps you handle quota and eviction instead of letting the browser surprise you. For the details, read [Slow IndexedDB](https://rxdb.info/slow-indexeddb.html.md) and [IndexedDB max storage limit](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md).
 
 ## FAQ
 
@@ -281,20 +281,20 @@ An index is a secondary lookup path. Without it you can only find a record by it
 
 A callback is a function you pass to an API that gets called later with the result, like IndexedDB's `onsuccess`. A Promise is a value you read with `await` or `.then()`. Promises let you write straight-line code with one `try/catch`, while callbacks nest and need error handling on every step. This is a large part of why raw IndexedDB feels harder than a modern database.
 
-Yes, for structured data. [localStorage](../../rx-storage-localstorage.md) only stores strings, is synchronous, and is capped at a few megabytes. IndexedDB stores objects and blobs, works asynchronously, and holds much more data. For simple key-value flags, localStorage is fine.
+Yes, for structured data. [localStorage](https://rxdb.info/rx-storage-localstorage.html.md) only stores strings, is synchronous, and is capped at a few megabytes. IndexedDB stores objects and blobs, works asynchronously, and holds much more data. For simple key-value flags, localStorage is fine.
 
-The API predates Promises and is built around events and callbacks, so control flow is verbose and a transaction cannot survive an `await`. It also has no reactivity, no schema, and only single-field range queries. Most teams add a wrapper. See [the best IndexedDB wrapper](./best-indexeddb-wrapper.md) for a comparison.
+The API predates Promises and is built around events and callbacks, so control flow is verbose and a transaction cannot survive an `await`. It also has no reactivity, no schema, and only single-field range queries. Most teams add a wrapper. See [the best IndexedDB wrapper](https://rxdb.info/articles/indexeddb/best-indexeddb-wrapper.html.md) for a comparison.
 
-No. IndexedDB stores data in one browser, on one device, in one origin, and has no built-in sync. You have to build replication yourself or use a library like **[RxDB](https://rxdb.info/)** that ships a [Sync Engine](../../replication.md). See [IndexedDB sync](./indexeddb-sync.md).
+No. IndexedDB stores data in one browser, on one device, in one origin, and has no built-in sync. You have to build replication yourself or use a library like **[RxDB](https://rxdb.info/)** that ships a [Sync Engine](https://rxdb.info/replication.html.md). See [IndexedDB sync](https://rxdb.info/articles/indexeddb/indexeddb-sync.html.md).
 
-Yes. **[RxDB](https://rxdb.info/)** can store its data in IndexedDB through the free [Dexie.js storage](../../rx-storage-dexie.md) or the premium [IndexedDB RxStorage](../../rx-storage-indexeddb.md). You keep IndexedDB as the storage and get a real database API, reactivity, and sync on top.
+Yes. **[RxDB](https://rxdb.info/)** can store its data in IndexedDB through the free [Dexie.js storage](https://rxdb.info/rx-storage-dexie.html.md) or the premium [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md). You keep IndexedDB as the storage and get a real database API, reactivity, and sync on top.
 
 ## Follow Up
 
-- Start building with the [RxDB Quickstart](../../quickstart.md).
-- Compare wrappers in [Best IndexedDB Wrapper](./best-indexeddb-wrapper.md).
-- Read why the native API is slow in [Slow IndexedDB](../../slow-indexeddb.md).
-- Learn about replication in [IndexedDB Sync](./indexeddb-sync.md).
-- See the full picture in [IndexedDB Alternative](../indexeddb-alternative.md).
+- Start building with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).
+- Compare wrappers in [Best IndexedDB Wrapper](https://rxdb.info/articles/indexeddb/best-indexeddb-wrapper.html.md).
+- Read why the native API is slow in [Slow IndexedDB](https://rxdb.info/slow-indexeddb.html.md).
+- Learn about replication in [IndexedDB Sync](https://rxdb.info/articles/indexeddb/indexeddb-sync.html.md).
+- See the full picture in [IndexedDB Alternative](https://rxdb.info/articles/indexeddb-alternative.html.md).
 - Check the code on [GitHub](/code/) and leave a star ⭐ if RxDB helps you.
 - Ask questions in the [community chat](/chat/).

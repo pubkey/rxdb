@@ -6,7 +6,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # IndexedDB with TypeScript
 
-[IndexedDB](../../rx-storage-indexeddb.md) is the standard [browser storage](../browser-storage.md) API for structured data. It works in every modern browser and can hold large amounts of JSON and binary data. But its TypeScript story is weak. The native API returns loosely typed values, so most reads come back as `any` and you lose the type safety that made you pick TypeScript in the first place.
+[IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) is the standard [browser storage](https://rxdb.info/articles/browser-storage.html.md) API for structured data. It works in every modern browser and can hold large amounts of JSON and binary data. But its TypeScript story is weak. The native API returns loosely typed values, so most reads come back as `any` and you lose the type safety that made you pick TypeScript in the first place.
 
 This page explains where the native IndexedDB types fall short, how to add types by hand, and how libraries like [idb](https://github.com/jakearchibald/idb) and [RxDB](https://rxdb.info/) give you type-safe access, with RxDB deriving the types straight from your schema.
 
@@ -57,7 +57,7 @@ The value is still whatever IndexedDB stored. The `as Todo` cast tells the compi
 
 ## Type-Safe Wrappers
 
-Libraries close the gap in different ways. See the [best IndexedDB wrapper](./best-indexeddb-wrapper.md) comparison for the full feature picture. Here we look only at the typing.
+Libraries close the gap in different ways. See the [best IndexedDB wrapper](https://rxdb.info/articles/indexeddb/best-indexeddb-wrapper.html.md) comparison for the full feature picture. Here we look only at the typing.
 
 ### idb
 
@@ -89,7 +89,7 @@ This is a big step up. Reads are typed, store names are checked, and index names
 
 ### RxDB
 
-[RxDB](https://rxdb.info/) is a local-first database that runs on IndexedDB (or faster storages) and takes a different approach. You define a [JSON Schema](../../rx-schema.md) once, and RxDB derives the TypeScript type from it. There is a single source of truth, so the type and the runtime validation cannot drift apart.
+[RxDB](https://rxdb.info/) is a local-first database that runs on IndexedDB (or faster storages) and takes a different approach. You define a [JSON Schema](https://rxdb.info/rx-schema.html.md) once, and RxDB derives the TypeScript type from it. There is a single source of truth, so the type and the runtime validation cannot drift apart.
 
 ```ts
 import {
@@ -134,7 +134,7 @@ first.name; // string, checked
 first.get('naem'); // TypeScript error, unknown field
 ```
 
-The difference is that the type and the validation come from the same schema. With the wrappers above you write the type once and hope the stored data matches. With RxDB the schema drives both the compile-time type and the runtime [schema validation](../../schema-validation.md), so a document that does not fit is rejected on write. See the full [TypeScript tutorial](../../tutorials/typescript.md) for typing collections, ORM methods, and documents.
+The difference is that the type and the validation come from the same schema. With the wrappers above you write the type once and hope the stored data matches. With RxDB the schema drives both the compile-time type and the runtime [schema validation](https://rxdb.info/schema-validation.html.md), so a document that does not fit is rejected on write. See the full [TypeScript tutorial](https://rxdb.info/tutorials/typescript.html.md) for typing collections, ORM methods, and documents.
 
 ## How the Options Compare
 
@@ -149,18 +149,18 @@ The difference is that the type and the validation come from the same schema. Wi
 
 ## FAQ
 
-Yes, but they are weak. The DOM library types `IDBDatabase` and friends, yet reads return an `IDBRequest` whose `result` is `any`. So you get no type safety on the data itself. A wrapper like **[idb](https://github.com/jakearchibald/idb)** or **[RxDB](../../rx-schema.md)** is needed for typed reads.
+Yes, but they are weak. The DOM library types `IDBDatabase` and friends, yet reads return an `IDBRequest` whose `result` is `any`. So you get no type safety on the data itself. A wrapper like **[idb](https://github.com/jakearchibald/idb)** or **[RxDB](https://rxdb.info/rx-schema.html.md)** is needed for typed reads.
 
-Use a library that carries types through the query. RxDB types query results as `RxDocument<T>` where `T` is derived from your [schema](../../rx-schema.md), so filters and result arrays stay typed. The raw API only supports key-range lookups and returns `any`.
+Use a library that carries types through the query. RxDB types query results as `RxDocument<T>` where `T` is derived from your [schema](https://rxdb.info/rx-schema.html.md), so filters and result arrays stay typed. The raw API only supports key-range lookups and returns `any`.
 
-A typed wrapper checks your code at compile time. It does not check the data at runtime, so a record that does not match the type still loads. RxDB adds runtime [schema validation](../../schema-validation.md) from the same schema that produces the type, so invalid documents are rejected on write.
+A typed wrapper checks your code at compile time. It does not check the data at runtime, so a record that does not match the type still loads. RxDB adds runtime [schema validation](https://rxdb.info/schema-validation.html.md) from the same schema that produces the type, so invalid documents are rejected on write.
 
 Yes. RxDB derives the document type from its schema with `ExtractDocumentTypeFromTypedRxJsonSchema`. If your schema lives in a `.json` file, you can also generate types at build time with a tool like [json-schema-to-typescript](https://www.npmjs.com/package/json-schema-to-typescript).
 
 ## Follow Up
 
-- Read the full [RxDB TypeScript tutorial](../../tutorials/typescript.md)
-- Learn about the [RxDB schema](../../rx-schema.md) and [schema validation](../../schema-validation.md)
-- Compare the [best IndexedDB wrappers](./best-indexeddb-wrapper.md)
-- Start with the [RxDB Quickstart](../../quickstart.md)
+- Read the full [RxDB TypeScript tutorial](https://rxdb.info/tutorials/typescript.html.md)
+- Learn about the [RxDB schema](https://rxdb.info/rx-schema.html.md) and [schema validation](https://rxdb.info/schema-validation.html.md)
+- Compare the [best IndexedDB wrappers](https://rxdb.info/articles/indexeddb/best-indexeddb-wrapper.html.md)
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
 - Check the [RxDB code on GitHub](/code/) and leave a star ⭐

@@ -9,10 +9,10 @@ import {QuoteBlock} from '@site/src/components/quoteblock';
 # What is a realtime database?
 
 A **realtime database** is a database that pushes data changes to whoever is interested in them, instead of waiting to be asked again and again.
-I have been building [RxDB](https://rxdb.info/), a [NoSQL](./in-memory-nosql-database.md) **realtime** JavaScript database, for many years.
+I have been building [RxDB](https://rxdb.info/), a [NoSQL](https://rxdb.info/articles/in-memory-nosql-database.html.md) **realtime** JavaScript database, for many years.
 Often people get confused by the word **realtime database**, because the word **realtime** is so vaguely defined that it can mean everything and nothing at the same time.
 
-This page explains the three things developers mean when they say realtime, how [realtime replication](../replication.md) works under the hood, what "instant" means in actual numbers, and where the hosted realtime databases stop being a good deal.
+This page explains the three things developers mean when they say realtime, how [realtime replication](https://rxdb.info/replication.html.md) works under the hood, what "instant" means in actual numbers, and where the hosted realtime databases stop being a good deal.
 
 ## The Three Meanings of Realtime
 
@@ -37,7 +37,7 @@ The field splits the guarantee into three levels:
 Consider the role of real-time computing in car airbags: sensors detect the collision force, the controller processes the data, and it decides to deploy the airbags within milliseconds. A late decision is a failed one. The controlling chip has to **guarantee a certain response time**, so it has to operate in "realtime".
 
 But when people talk about **realtime databases**, especially in the web-development world, they almost never mean realtime as in realtime computing. They mean something else.
-With any programming language that runs on end user devices, it is not even possible to build a "real" realtime database. A program, like a JavaScript ([browser](./browser-database.md) or [Node.js](../nodejs-database.md)) process, can be halted by the operating system's task manager at any time and therefore it will never be able to guarantee specific response times.
+With any programming language that runs on end user devices, it is not even possible to build a "real" realtime database. A program, like a JavaScript ([browser](https://rxdb.info/articles/browser-database.html.md) or [Node.js](https://rxdb.info/nodejs-database.html.md)) process, can be halted by the operating system's task manager at any time and therefore it will never be able to guarantee specific response times.
 
 In the browser the gap is even wider than the operating system's scheduler. Chrome throttles chained timers in hidden tabs to [one check per minute after the page has been hidden for five minutes](https://developer.chrome.com/blog/timer-throttling-in-chrome-88), and a garbage collection pause or a long task on the main thread can block your code for hundreds of milliseconds. To build a realtime computing database, you would need a realtime capable operating system.
 
@@ -53,9 +53,9 @@ The word was popularized by a single product. The Firebase **Realtime Database**
 
 The core idea is the removal of polling. Take 10,000 connected clients that need to see changes within 5 seconds. With polling, each client sends a request every 5 seconds, which is **2,000 requests per second** on your backend, and almost all of those responses say "nothing changed". With a persistent connection, the server sends bytes only when a document changed, and the number of messages scales with the write rate instead of the client count.
 
-In short, when replicating data between databases, instead of polling, we use a [websocket connection](./websockets-sse-polling-webrtc-webtransport.md) to live-stream all changes between the server and the clients, and this is labeled as "realtime database". The same thing can be done with RxDB and the [RxDB Replication Plugins](../replication.md).
+In short, when replicating data between databases, instead of polling, we use a [websocket connection](https://rxdb.info/articles/websockets-sse-polling-webrtc-webtransport.html.md) to live-stream all changes between the server and the clients, and this is labeled as "realtime database". The same thing can be done with RxDB and the [RxDB Replication Plugins](https://rxdb.info/replication.html.md).
 
-The transport itself is interchangeable. WebSockets, [Server-Sent-Events, long-polling, WebRTC and WebTransport](./websockets-sse-polling-webrtc-webtransport.md) all move a change event from the server to the client. WebSockets are the default because they are bidirectional and widely supported, Server-Sent-Events are easier to run through corporate proxies because they are plain HTTP.
+The transport itself is interchangeable. WebSockets, [Server-Sent-Events, long-polling, WebRTC and WebTransport](https://rxdb.info/articles/websockets-sse-polling-webrtc-webtransport.html.md) all move a change event from the server to the client. WebSockets are the default because they are bidirectional and widely supported, Server-Sent-Events are easier to run through corporate proxies because they are plain HTTP.
 
 ### What a Change Stream Does Not Solve
 
@@ -64,17 +64,17 @@ Streaming events is the easy part. The parts that make realtime replication hard
 - **Missed events**: When a client is offline for two minutes, the events of those two minutes are gone. On reconnect the client has to find out what it missed.
 - **Ordering and duplicates**: A retried message can arrive twice, and two changes to the same document can arrive out of order.
 - **Local writes while offline**: The client keeps writing. Those writes have to be persisted locally and sent later.
-- **Conflicts**: Two clients change the same document while both are offline, and one of the two states has to win, or both have to be merged. See [transactions, conflicts and revisions](../transactions-conflicts-revisions.md).
-- **Multiple tabs**: Five open browser tabs of the same app should not open five connections. RxDB solves this with [leader election](../leader-election.md), where only one tab runs the replication.
+- **Conflicts**: Two clients change the same document while both are offline, and one of the two states has to win, or both have to be merged. See [transactions, conflicts and revisions](https://rxdb.info/transactions-conflicts-revisions.html.md).
+- **Multiple tabs**: Five open browser tabs of the same app should not open five connections. RxDB solves this with [leader election](https://rxdb.info/leader-election.html.md), where only one tab runs the replication.
 
 A change stream alone gives you none of that. This is why a realtime database is a replication protocol first and a transport second.
 
 ## How Realtime Replication Works Under the Hood
 
-The [RxDB Sync Engine](../replication.md) shows how the missing pieces fit together. It works in a git-like way with three parts:
+The [RxDB Sync Engine](https://rxdb.info/replication.html.md) shows how the missing pieces fit together. It works in a git-like way with three parts:
 
 1. **Pull with a checkpoint**: The client asks for all documents that changed after the last known checkpoint, in batches. The checkpoint is stored locally, so the client can resume after a reload or after being offline for a week.
-2. **Push with the assumed master state**: The client sends the new document state together with the state it assumes the server has. When the server has a different state, the write is a conflict and the [conflict handler](../transactions-conflicts-revisions.md#custom-conflict-handler) on the client resolves it.
+2. **Push with the assumed master state**: The client sends the new document state together with the state it assumes the server has. When the server has a different state, the write is a conflict and the [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md#custom-conflict-handler) on the client resolves it.
 3. **The event stream**: A WebSocket (or anything else) tells the client that something changed.
 
 The important detail is that the event stream is only a trigger. When a client misses events, it emits a `RESYNC` and goes back into checkpoint iteration until it has caught up, and then it switches back to event observation. This means an unreliable connection costs you latency, not data.
@@ -133,7 +133,7 @@ socket.onmessage = event => pullStream$.next(event.data);
 socket.onopen = () => pullStream$.next('RESYNC');
 ```
 
-The backend does not have to be an RxDB instance or any specific product. It can be [PostgreSQL behind an HTTP endpoint](../replication-http.md), [GraphQL](../replication-graphql.md), [CouchDB](../replication-couchdb.md), [MongoDB](../replication-mongodb.md) or [WebRTC peers](../replication-webrtc.md) without a server at all.
+The backend does not have to be an RxDB instance or any specific product. It can be [PostgreSQL behind an HTTP endpoint](https://rxdb.info/replication-http.html.md), [GraphQL](https://rxdb.info/replication-graphql.html.md), [CouchDB](https://rxdb.info/replication-couchdb.html.md), [MongoDB](https://rxdb.info/replication-mongodb.html.md) or [WebRTC peers](https://rxdb.info/replication-webrtc.html.md) without a server at all.
 
 ## Realtime as in Realtime Applications
 
@@ -162,17 +162,17 @@ myDocument.firstName$.subscribe(newName => console.log('name is: ' + newName));
 
 A realtime application has to show the result of a change within milliseconds. A data modification should be processed in under **16 milliseconds** (since 1 second divided by 60 frames equals 16.66ms) to ensure users do not perceive any lag from input to visualization. RxDB uses the [EventReduce algorithm](https://github.com/pubkey/event-reduce) to stay below that budget. Instead of re-running the query against the storage on every write, EventReduce calculates the new result set from the previous result set plus the change event, using a [binary decision tree](https://github.com/pubkey/binary-decision-diagram). This works with `limit` and `skip` queries too. But it can never assure fixed response times as a "realtime computing database" would.
 
-The 16ms budget is also the reason why the two other meanings of realtime matter here. A query that has to cross the network can never hit it. This is what the [optimistic UI](./optimistic-ui.md) pattern and the [local-first](./local-first-future.md) architecture are about: the write goes to the [local database](./local-database.md) first, the UI re-renders from local state, and the replication happens in the background.
+The 16ms budget is also the reason why the two other meanings of realtime matter here. A query that has to cross the network can never hit it. This is what the [optimistic UI](https://rxdb.info/articles/optimistic-ui.html.md) pattern and the [local-first](https://rxdb.info/articles/local-first-future.html.md) architecture are about: the write goes to the [local database](https://rxdb.info/articles/local-database.html.md) first, the UI re-renders from local state, and the replication happens in the background.
 
 ## Managed, Self-Hosted and Local-First Realtime
 
 Three architectures all call themselves realtime, and the word "server-authoritative" covers two of them that behave differently in practice.
 
-**Managed realtime backend**: a vendor runs the server and you rent access to it. The truth lives in their cloud, the query engine runs there, and you are billed per operation. The Firebase Realtime Database and Firestore work this way. Same goes for Convex, which runs your queries as TypeScript functions on its servers and has no offline mode, see the [Convex comparison](./alternatives/convex-alternative.md).
+**Managed realtime backend**: a vendor runs the server and you rent access to it. The truth lives in their cloud, the query engine runs there, and you are billed per operation. The Firebase Realtime Database and Firestore work this way. Same goes for Convex, which runs your queries as TypeScript functions on its servers and has no offline mode, see the [Convex comparison](https://rxdb.info/articles/alternatives/convex-alternative.html.md).
 
 **Self-hosted server-authoritative**: your own server, on a VPS, on bare metal, or on a Raspberry Pi in the office, holds the truth. The client keeps a cache. Nothing here is metered by a vendor, and the data stays on hardware you control.
 
-**Local-first**: the client holds a full database that is the source of truth for the UI. Reads and writes are local and synchronous from the app's point of view, and the [replication](../replication.md) moves data in the background.
+**Local-first**: the client holds a full database that is the source of truth for the UI. Reads and writes are local and synchronous from the app's point of view, and the [replication](https://rxdb.info/replication.html.md) moves data in the background.
 
 | Property | Managed realtime backend | Self-hosted server-authoritative | Local-first |
 | --- | --- | --- | --- |
@@ -186,7 +186,7 @@ Three architectures all call themselves realtime, and the word "server-authorita
 
 Notice that the metering and the lock-in belong to the first column only. They are properties of renting a backend, not of keeping the truth on a server. When you run the server yourself, "server-authoritative" costs you a machine and the latency of a round trip, and nothing else from that list.
 
-The tradeoff is real in all three directions. A local-first database has to ship data to the device, so [initial sync, storage limits and conflict handling](../downsides-of-offline-first.md) become your problem. Local-first is not free. It moves the cost from the bill to the design.
+The tradeoff is real in all three directions. A local-first database has to ship data to the device, so [initial sync, storage limits and conflict handling](https://rxdb.info/downsides-of-offline-first.html.md) become your problem. Local-first is not free. It moves the cost from the bill to the design.
 
 ### RxDB as a Cached Materialized View of Your Backend
 
@@ -195,10 +195,10 @@ The middle column is a valid target, and it is a common one. There are good reas
 RxDB still fits there. Instead of being the source of truth, the local database becomes a **cached materialized view** of the server state:
 
 - The server owns the data. Your API decides what a given user is allowed to see, and it decides the final state of every write.
-- RxDB holds the subset that this user needs, kept current by a [pull-only replication](../replicate-rx-collection.md#pull-only-replication) over your own change stream.
-- The UI reads from the local storage, so [reactive queries](../reactivity.md) stay inside the 16ms budget without touching the network.
+- RxDB holds the subset that this user needs, kept current by a [pull-only replication](https://rxdb.info/replicate-rx-collection.html.md#pull-only-replication) over your own change stream.
+- The UI reads from the local storage, so [reactive queries](https://rxdb.info/reactivity.html.md) stay inside the 16ms budget without touching the network.
 - Writes go to your API. The accepted state comes back through the same pull stream, so the client never invents a state the server did not confirm.
-- [Partial sync](../partial-sync.md) scopes the view: several replication states for several slices of data, started and stopped as the user navigates.
+- [Partial sync](https://rxdb.info/partial-sync.html.md) scopes the view: several replication states for several slices of data, started and stopped as the user navigates.
 
 ```ts
 const replicationState = await replicateRxCollection({
@@ -229,7 +229,7 @@ async function renameHero(id: string, name: string) {
 }
 ```
 
-What you keep in this setup: local queries, reactive UI updates, one connection per client instead of one per view, and multi-tab handling through [leader election](../leader-election.md). What you give up: writes while offline, and a staleness window bounded by how fast your stream delivers changes.
+What you keep in this setup: local queries, reactive UI updates, one connection per client instead of one per view, and multi-tab handling through [leader election](https://rxdb.info/leader-election.html.md). What you give up: writes while offline, and a staleness window bounded by how fast your stream delivers changes.
 
 ## Where the Hosted Realtime Databases Fall Short
 
@@ -263,7 +263,7 @@ In these cases the hosted option wins:
 - **The dataset cannot go to the device.** When a single user's working set is measured in gigabytes, or when access rules have to be enforced server-side on every read, keep the query on the server.
 - **The team is one person and the app is a prototype.** Speed to first version is a real argument.
 
-Teams that already run on Firestore do not have to choose at once. RxDB can [replicate with Firestore](../replication-firestore.md), so the client gets local queries and offline writes while the existing backend stays where it is, which makes the migration incremental instead of a rewrite.
+Teams that already run on Firestore do not have to choose at once. RxDB can [replicate with Firestore](https://rxdb.info/replication-firestore.html.md), so the client gets local queries and offline writes while the existing backend stays where it is, which makes the migration incremental instead of a rewrite.
 
 ## How to Pick a Realtime Database
 
@@ -273,35 +273,35 @@ Check these five things before you commit, in this order:
 2. **Where the query runs.** A query that runs on the device is free and fast. A query that runs in the cloud is billed and adds a round trip.
 3. **The conflict handling.** Find out what happens when two offline clients edit the same document. "Last write wins" is a decision, so make sure it is yours.
 4. **The cost model.** Calculate the bill for the read pattern of your app, not for its storage size. Realtime listeners multiply reads.
-5. **The exit.** Check what it takes to move the data somewhere else, and whether the client code survives a backend change. With RxDB, [switching storages is a configuration change, not a rewrite](../rx-storage.md), and the backend is behind a handler function you wrote.
+5. **The exit.** Check what it takes to move the data somewhere else, and whether the client code survives a backend change. With RxDB, [switching storages is a configuration change, not a rewrite](https://rxdb.info/rx-storage.html.md), and the backend is behind a handler function you wrote.
 
 ## FAQ
 
-A realtime database is a database that pushes data changes to connected clients as they happen, instead of making the clients poll for updates. In modern web development the word does not refer to realtime computing with hard millisecond guarantees, but to push-based replication over a persistent connection such as a [WebSocket](./websockets-sse-polling-webrtc-webtransport.md). Architectures like the **[RxDB Sync Engine](../replication.md)** let frontends keep a live, reactive UI state without periodic HTTP polling.
+A realtime database is a database that pushes data changes to connected clients as they happen, instead of making the clients poll for updates. In modern web development the word does not refer to realtime computing with hard millisecond guarantees, but to push-based replication over a persistent connection such as a [WebSocket](https://rxdb.info/articles/websockets-sse-polling-webrtc-webtransport.html.md). Architectures like the **[RxDB Sync Engine](https://rxdb.info/replication.html.md)** let frontends keep a live, reactive UI state without periodic HTTP polling.
 
-The client opens a persistent connection to the server, in most cases a [WebSocket](./websockets-sse-polling-webrtc-webtransport.md). When a document changes, the server sends an event over that connection, and the client updates its local state and the UI. A complete implementation also stores a checkpoint on the client, so that after a disconnect it can pull the changes it missed before it listens to live events again.
+The client opens a persistent connection to the server, in most cases a [WebSocket](https://rxdb.info/articles/websockets-sse-polling-webrtc-webtransport.html.md). When a document changes, the server sends an event over that connection, and the client updates its local state and the UI. A complete implementation also stores a checkpoint on the client, so that after a disconnect it can pull the changes it missed before it listens to live events again.
 
-It depends on where the query runs. A read against a hosted realtime database is a network round trip, unless the SDK has the data in its cache. A read against a local database like RxDB is a storage access on the device. In the [RxDB storage measurements](../rx-storage-performance.md), 50 lookups by id take 7.9 ms on IndexedDB, which is 0.16 ms per document.
+It depends on where the query runs. A read against a hosted realtime database is a network round trip, unless the SDK has the data in its cache. A read against a local database like RxDB is a storage access on the device. In the [RxDB storage measurements](https://rxdb.info/rx-storage-performance.html.md), 50 lookups by id take 7.9 ms on IndexedDB, which is 0.16 ms per document.
 
 No. Real-time computing guarantees a maximum response time and needs a real-time operating system to do it. A realtime database in the web sense guarantees nothing about response times, it only promises that changes are streamed to clients instead of being polled. Any database that runs inside a JavaScript process can be paused by the operating system's scheduler or by garbage collection, so hard guarantees are not possible there.
 
-No. Google's own documentation states "We recommend new customers start with Cloud Firestore", and the [documented limits](https://firebase.google.com/docs/database/usage/limits) of the Realtime Database are strict: 200,000 simultaneous connections and 1,000 writes/second per instance, 32 levels of nesting, and queries that can sort or filter on a property but not both. Billing at **$5/GB stored and $1/GB downloaded** rewards small, flat data and punishes client-side filtering. For [offline-first](../offline-first.md) apps, **[RxDB](https://rxdb.info)** keeps the database on the device and syncs with any backend you choose.
+No. Google's own documentation states "We recommend new customers start with Cloud Firestore", and the [documented limits](https://firebase.google.com/docs/database/usage/limits) of the Realtime Database are strict: 200,000 simultaneous connections and 1,000 writes/second per instance, 32 levels of nesting, and queries that can sort or filter on a property but not both. Billing at **$5/GB stored and $1/GB downloaded** rewards small, flat data and punishes client-side filtering. For [offline-first](https://rxdb.info/offline-first.html.md) apps, **[RxDB](https://rxdb.info)** keeps the database on the device and syncs with any backend you choose.
 
-**[RxDB](https://rxdb.info)** is a [local-first](./local-first-future.md) database that stores data in the browser through [IndexedDB, OPFS or SQLite](../rx-storage.md) and binds live query Observables directly to [React](../react.md), [Angular](../angular.md), [Vue](../vue.md) and [Svelte](../svelte.md). The DOM updates whenever local or replicated state changes, and the [replication](../replication.md) works against your own HTTP, GraphQL, CouchDB, MongoDB or WebRTC backend, so the data and the backend stay yours.
+**[RxDB](https://rxdb.info)** is a [local-first](https://rxdb.info/articles/local-first-future.html.md) database that stores data in the browser through [IndexedDB, OPFS or SQLite](https://rxdb.info/rx-storage.html.md) and binds live query Observables directly to [React](https://rxdb.info/react.html.md), [Angular](https://rxdb.info/angular.html.md), [Vue](https://rxdb.info/vue.html.md) and [Svelte](https://rxdb.info/svelte.html.md). The DOM updates whenever local or replicated state changes, and the [replication](https://rxdb.info/replication.html.md) works against your own HTTP, GraphQL, CouchDB, MongoDB or WebRTC backend, so the data and the backend stay yours.
 
-Yes. When your server has to stay the source of truth, run a [pull-only replication](../replicate-rx-collection.md#pull-only-replication) and treat the local database as a cached materialized view: reads and [reactive queries](../reactivity.md) come from local storage, writes go through your API, and the accepted state comes back on the pull stream. You keep local query speed and reactive UI updates, and you give up offline writes. **[Partial sync](../partial-sync.md)** scopes how much of the backend each client holds.
+Yes. When your server has to stay the source of truth, run a [pull-only replication](https://rxdb.info/replicate-rx-collection.html.md#pull-only-replication) and treat the local database as a cached materialized view: reads and [reactive queries](https://rxdb.info/reactivity.html.md) come from local storage, writes go through your API, and the accepted state comes back on the pull stream. You keep local query speed and reactive UI updates, and you give up offline writes. **[Partial sync](https://rxdb.info/partial-sync.html.md)** scopes how much of the backend each client holds.
 
 For the UI, the target is **16 milliseconds**, because 1 second divided by 60 frames is 16.66ms and anything slower is visible as lag. A network round trip does not fit into that budget, which is why realtime apps read from a local database and replicate in the background. For the replication itself, "realtime" in practice means the change reaches other connected devices in the low hundreds of milliseconds, bounded by the network.
 
-The client misses every event that is sent while it is disconnected, so a change stream alone loses data. A replication protocol solves this with checkpoints: the client stores the position it last synced to, and on reconnect it pulls everything that changed since then before it goes back to listening for live events. RxDB does this with a `RESYNC` cycle, and local writes made while offline are queued and pushed afterwards. Read more about [conflicts and revisions](../transactions-conflicts-revisions.md).
+The client misses every event that is sent while it is disconnected, so a change stream alone loses data. A replication protocol solves this with checkpoints: the client stores the position it last synced to, and on reconnect it pulls everything that changed since then before it goes back to listening for live events. RxDB does this with a `RESYNC` cycle, and local writes made while offline are queued and pushed afterwards. Read more about [conflicts and revisions](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
-No. WebSockets are the most common transport, but Server-Sent-Events, long-polling, [WebRTC](../replication-webrtc.md) and WebTransport all work, and the [comparison of these protocols](./websockets-sse-polling-webrtc-webtransport.md) shows the tradeoffs. In a checkpoint-based protocol the stream only has to signal that something changed, so a simpler transport costs latency instead of correctness.
+No. WebSockets are the most common transport, but Server-Sent-Events, long-polling, [WebRTC](https://rxdb.info/replication-webrtc.html.md) and WebTransport all work, and the [comparison of these protocols](https://rxdb.info/articles/websockets-sse-polling-webrtc-webtransport.html.md) shows the tradeoffs. In a checkpoint-based protocol the stream only has to signal that something changed, so a simpler transport costs latency instead of correctness.
 
 ## Follow Up
 
-- Start with the [RxDB Quickstart](../quickstart.md)
-- Read how the [RxDB realtime Sync Engine](../replication.md) works
-- Compare the [realtime transport protocols](./websockets-sse-polling-webrtc-webtransport.md)
-- Learn about the [downsides of offline-first](../downsides-of-offline-first.md) before you commit
-- Look at the [Firebase Realtime Database alternative](./firebase-realtime-database-alternative.md) and the [Firestore alternative](./firestore-alternative.md) pages
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
+- Read how the [RxDB realtime Sync Engine](https://rxdb.info/replication.html.md) works
+- Compare the [realtime transport protocols](https://rxdb.info/articles/websockets-sse-polling-webrtc-webtransport.html.md)
+- Learn about the [downsides of offline-first](https://rxdb.info/downsides-of-offline-first.html.md) before you commit
+- Look at the [Firebase Realtime Database alternative](https://rxdb.info/articles/firebase-realtime-database-alternative.html.md) and the [Firestore alternative](https://rxdb.info/articles/firestore-alternative.html.md) pages
 - Join the conversation at [RxDB Chat](/chat/), and read the code at the [RxDB GitHub repo](/code/)

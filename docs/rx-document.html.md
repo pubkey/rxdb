@@ -2,7 +2,7 @@
 
 > Master RxDB's RxDocument - Insert, find, update, remove, and more for streamlined data handling in modern apps.
 
-An RxDocument is an object which represents the data of a single JSON document stored in a [collection](./rx-collection.md). It can be compared to a single record in a relational database table. You get an `RxDocument` either as return on inserts/updates, or as result-set of [queries](./rx-query.md).
+An RxDocument is an object which represents the data of a single JSON document stored in a [collection](https://rxdb.info/rx-collection.html.md). It can be compared to a single record in a relational database table. You get an `RxDocument` either as return on inserts/updates, or as result-set of [queries](https://rxdb.info/rx-query.html.md).
 
 RxDB works on RxDocuments instead of plain JSON data to have more convenient operations on the documents. Also Documents that are fetched multiple times by different queries or operations are automatically de-duplicated by RxDB in memory.
 
@@ -36,7 +36,7 @@ await myDatabase.todos.insert({
 ```
 
 ## find
-To find documents in a collection, you have to call the collection's `.find()` function. [See RxQuery](./rx-query.md).
+To find documents in a collection, you have to call the collection's `.find()` function. [See RxQuery](https://rxdb.info/rx-query.html.md).
 ```js
 const docs = await myDatabase.todos.find().exec(); // <- find all documents
 ```
@@ -106,7 +106,7 @@ todo5.meta.source.app$.subscribe(app => console.log(app));
 // > 'mobile'
 ```
 
-With the [dev-mode plugin](./dev-mode.md), `get$()` throws the error [`DOC4`](./errors.md#DOC4) when the path cannot exist in documents of the schema, for example a typo in a declared field like `get$('assignee.nmae')`. Paths inside free-form objects are allowed because the schema does not define their keys. Without dev-mode, this check does not run.
+With the [dev-mode plugin](https://rxdb.info/dev-mode.html.md), `get$()` throws the error [`DOC4`](https://rxdb.info/errors.html.md#DOC4) when the path cannot exist in documents of the schema, for example a typo in a declared field like `get$('assignee.nmae')`. Paths inside free-form objects are allowed because the schema does not define their keys. Without dev-mode, this check does not run.
 
 ### proxy-get
 All properties of an `RxDocument` are assigned as getters so you can also directly access values instead of using the get()-function.
@@ -178,8 +178,8 @@ console.log(myDocument.getLatest().name); // 'Learn RxDB queries'
 
 ### Prevent conflicts with the incremental methods {#incrementalModify}
 
-Making a normal change to the non-latest version of an `RxDocument` will lead to a [`409 CONFLICT`](./errors.md#CONFLICT) error because RxDB
-uses [revision checks](./transactions-conflicts-revisions.md) instead of transactions.
+Making a normal change to the non-latest version of an `RxDocument` will lead to a [`409 CONFLICT`](https://rxdb.info/errors.html.md#CONFLICT) error because RxDB
+uses [revision checks](https://rxdb.info/transactions-conflicts-revisions.html.md) instead of transactions.
 
 To make a change to a document, no matter what the current state is, you can use the `incremental` methods:
 
@@ -230,7 +230,7 @@ myDocument.$
 
 ### remove()
 This removes the document from the collection. Notice that this will not purge the document from the store but set `_deleted:true` so that it will be no longer returned on queries.
-To fully purge a document, use the [cleanup plugin](./cleanup.md).
+To fully purge a document, use the [cleanup plugin](https://rxdb.info/cleanup.html.md).
 ```js
 myDocument.remove();
 ```
@@ -281,7 +281,7 @@ console.dir(json);
 */
 ```
 
-You can also set `withMetaFields: true` to get additional meta fields like the revision, [attachments](./rx-attachment.md) or the deleted flag.
+You can also set `withMetaFields: true` to get additional meta fields like the revision, [attachments](https://rxdb.info/rx-attachment.html.md) or the deleted flag.
 
 ```js
 const json = myDocument.toJSON(true);
@@ -334,22 +334,22 @@ console.log(doc.getLatest().priority); // 10
 
 **RxDB de-duplicates document instances.** When the same document is fetched multiple times without any writes in between, RxDB returns the same instance to save memory. Once a write occurs, subsequent fetches return a new instance reflecting the updated state.
 
-**Calling non-incremental write methods on an outdated instance throws a [`CONFLICT`](./errors.md#CONFLICT) error.** If you hold a reference to a document and another operation modifies that document in the meantime, calling `.patch()`, `.update()`, or `.modify()` on the outdated instance will fail with a conflict error. See [Transactions, Conflicts and Revisions](./transactions-conflicts-revisions.md) for details on how RxDB handles conflicts.
+**Calling non-incremental write methods on an outdated instance throws a [`CONFLICT`](https://rxdb.info/errors.html.md#CONFLICT) error.** If you hold a reference to a document and another operation modifies that document in the meantime, calling `.patch()`, `.update()`, or `.modify()` on the outdated instance will fail with a conflict error. See [Transactions, Conflicts and Revisions](https://rxdb.info/transactions-conflicts-revisions.html.md) for details on how RxDB handles conflicts.
 
 To avoid this, either:
 - Use the [incremental methods](#incrementalModify) (`incrementalPatch`, `incrementalModify`, `incrementalUpdate`) which always fetch the latest state before applying changes.
 - Call `getLatest()` to get the current state before writing.
 - Re-query the collection to get a fresh document.
 
-**How long to keep a reference to an `RxDocument`.** Treat an `RxDocument` like plain JSON data - it is a snapshot valid at the time of retrieval. RxDB manages query result caching internally via [event-reduce](./rx-query.md), so you do not need to cache documents yourself. For components that display document data and need live updates, subscribe to the document's `$` observable instead of holding a static reference.
+**How long to keep a reference to an `RxDocument`.** Treat an `RxDocument` like plain JSON data - it is a snapshot valid at the time of retrieval. RxDB manages query result caching internally via [event-reduce](https://rxdb.info/rx-query.html.md), so you do not need to cache documents yourself. For components that display document data and need live updates, subscribe to the document's `$` observable instead of holding a static reference.
 
 ## Advanced Operations
 
-The following operation is mostly needed together with [replication](./replication.md), where a deleted document still has to carry a last change.
+The following operation is mostly needed together with [replication](https://rxdb.info/replication.html.md), where a deleted document still has to carry a last change.
 
 ### Remove and update in a single atomic operation
 
-Sometimes you want to change a document's value and also remove it in the same operation. For example this can be useful when you use [replication](./replication.md) and want to set a `deletedAt` timestamp. Then you might have to ensure that setting this timestamp and deleting the document happens in the same atomic operation.
+Sometimes you want to change a document's value and also remove it in the same operation. For example this can be useful when you use [replication](https://rxdb.info/replication.html.md) and want to set a `deletedAt` timestamp. Then you might have to ensure that setting this timestamp and deleting the document happens in the same atomic operation.
 
 To do this the modifying operations of a document accept setting the `_deleted` field. For example:
 
@@ -378,7 +378,7 @@ Every stored document has a `_rev` field that RxDB sets on each write. You never
 The revision string has the format `<height>-<token>`, for example `3-dwtwqbarqc`:
 
 - **height**: a number that starts with `1` on insert and increases by one with every write to that document.
-- **token**: the `token` of the [RxDatabase](./rx-database.md) instance that did the write (`myDatabase.token`). It is not a hash of the document content.
+- **token**: the `token` of the [RxDatabase](https://rxdb.info/rx-database.html.md) instance that did the write (`myDatabase.token`). It is not a hash of the document content.
 
 ```ts
 const doc = await myDatabase.todos.insert({
@@ -393,6 +393,6 @@ const doc2 = await doc.incrementalPatch({ priority: 2 });
 console.log(doc2.revision); // '2-dwtwqbarqc'
 ```
 
-RxDB uses the revision for optimistic concurrency control. Every write sends the previous document state together with the new one. The storage compares the `_rev` of the previous state with the `_rev` that is currently stored. When they differ, another write happened in the meantime and the write fails with a [`409 CONFLICT`](./errors.md#CONFLICT) error. This is why non-incremental methods like `patch()` throw on an outdated `RxDocument` instance, while the incremental methods retry with the latest state. Read more in [Transactions, Conflicts and Revisions](./transactions-conflicts-revisions.md).
+RxDB uses the revision for optimistic concurrency control. Every write sends the previous document state together with the new one. The storage compares the `_rev` of the previous state with the `_rev` that is currently stored. When they differ, another write happened in the meantime and the write fails with a [`409 CONFLICT`](https://rxdb.info/errors.html.md#CONFLICT) error. This is why non-incremental methods like `patch()` throw on an outdated `RxDocument` instance, while the incremental methods retry with the latest state. Read more in [Transactions, Conflicts and Revisions](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
-The `_rev` field is local to each client. By default it is stripped before documents are sent by the [replication](./replication.md) and the [conflict handler](./transactions-conflicts-revisions.md#custom-conflict-handler) does not see it. To detect conflicts between clients, the replication compares the assumed master state with the real master state instead. If your backend needs a version field, add your own field like `updatedAt` to the schema.
+The `_rev` field is local to each client. By default it is stripped before documents are sent by the [replication](https://rxdb.info/replication.html.md) and the [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md#custom-conflict-handler) does not see it. To detect conflicts between clients, the replication compares the assumed master state with the real master state instead. If your backend needs a version field, add your own field like `updatedAt` to the schema.

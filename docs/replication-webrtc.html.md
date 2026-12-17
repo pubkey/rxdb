@@ -11,13 +11,13 @@ import {P2pReplicationMesh} from '@site/src/components/animations/p2p-replicatio
 
 # P2P WebRTC Replication with RxDB
 
-WebRTC P2P data connections are revolutionizing real-time web and mobile development by **eliminating central servers** in scenarios where clients can communicate directly. With the **RxDB** [Sync Engine](./replication.md), you can sync your [local database](./articles/local-database.md) state across multiple browsers or devices via **WebRTC P2P (Peer-to-Peer)** connections, ensuring scalable, secure, and **low-latency** data flows without traditional server bottlenecks.
+WebRTC P2P data connections are revolutionizing real-time web and mobile development by **eliminating central servers** in scenarios where clients can communicate directly. With the **RxDB** [Sync Engine](https://rxdb.info/replication.html.md), you can sync your [local database](https://rxdb.info/articles/local-database.html.md) state across multiple browsers or devices via **WebRTC P2P (Peer-to-Peer)** connections, ensuring scalable, secure, and **low-latency** data flows without traditional server bottlenecks.
 
 ## What is WebRTC?
 
-[WebRTC](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API) stands for Web [Real-Time](./articles/realtime-database.md) Communication. It is an open standard that enables browsers and native apps to exchange audio, video, or **arbitrary data** directly between peers, bypassing a central server after the initial connection is established. WebRTC uses NAT traversal techniques like [ICE](https://developer.liveswitch.io/liveswitch-server/guides/what-are-stun-turn-and-ice.html) (Interactive Connectivity Establishment) to punch through firewalls and establish direct links. This peer-to-peer nature drastically reduces latency while maintaining **high security** and **end-to-end encryption** capabilities.
+[WebRTC](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API) stands for Web [Real-Time](https://rxdb.info/articles/realtime-database.html.md) Communication. It is an open standard that enables browsers and native apps to exchange audio, video, or **arbitrary data** directly between peers, bypassing a central server after the initial connection is established. WebRTC uses NAT traversal techniques like [ICE](https://developer.liveswitch.io/liveswitch-server/guides/what-are-stun-turn-and-ice.html) (Interactive Connectivity Establishment) to punch through firewalls and establish direct links. This peer-to-peer nature drastically reduces latency while maintaining **high security** and **end-to-end encryption** capabilities.
 
-For a deeper look at comparing WebRTC with **WebSockets** and **WebTransport**, you can read our [comprehensive overview](./articles/websockets-sse-polling-webrtc-webtransport.md). While WebSockets or WebTransport often work in client-server contexts, WebRTC offers direct peer-to-peer connections ideal for fully decentralized data flows.
+For a deeper look at comparing WebRTC with **WebSockets** and **WebTransport**, you can read our [comprehensive overview](https://rxdb.info/articles/websockets-sse-polling-webrtc-webtransport.html.md). While WebSockets or WebTransport often work in client-server contexts, WebRTC offers direct peer-to-peer connections ideal for fully decentralized data flows.
 
 <center>
 
@@ -29,8 +29,8 @@ For a deeper look at comparing WebRTC with **WebSockets** and **WebTransport**, 
 
 1. **Reduced Latency** - By skipping a central server hop, data travels directly from one client to another, minimizing round-trip times and improving responsiveness.
 2. **Scalability** - New peers can join without overloading a central infrastructure. The sync overhead increases linearly with the number of connections rather than requiring a massive server cluster.
-3. **Privacy & Ownership** - Data stays within the user’s devices, avoiding risks tied to storing data on third-party servers. This design aligns well with [local-first](./articles/local-first-future.md) or "[zero-latency](./articles/zero-latency-local-first.md)" apps.
-4. **Resilience** - In some scenarios, if the central server is unreachable, P2P connections remain operational (assuming a functioning signaling path). Apps can still replicate data among local networks like when they are in the same Wifi or LAN. Notice that the peers still have to find each other through a signaling server, so this is not a full offline mesh. For [DDIL environments](./articles/ddil-database.md) without any infrastructure at all, compare the transports in the [Ditto alternative](./articles/alternatives/ditto-alternative.md) page.
+3. **Privacy & Ownership** - Data stays within the user’s devices, avoiding risks tied to storing data on third-party servers. This design aligns well with [local-first](https://rxdb.info/articles/local-first-future.html.md) or "[zero-latency](https://rxdb.info/articles/zero-latency-local-first.html.md)" apps.
+4. **Resilience** - In some scenarios, if the central server is unreachable, P2P connections remain operational (assuming a functioning signaling path). Apps can still replicate data among local networks like when they are in the same Wifi or LAN. Notice that the peers still have to find each other through a signaling server, so this is not a full offline mesh. For [DDIL environments](https://rxdb.info/articles/ddil-database.html.md) without any infrastructure at all, compare the transports in the [Ditto alternative](https://rxdb.info/articles/alternatives/ditto-alternative.html.md) page.
 5. **Cost Savings** - Reducing the reliance on a high-bandwidth server can cut hosting and bandwidth expenses, particularly in high-traffic or IoT-style use cases.
 
 ## Peer-to-Peer (P2P) WebRTC Replication with the RxDB JavaScript Database
@@ -38,8 +38,8 @@ For a deeper look at comparing WebRTC with **WebSockets** and **WebTransport**, 
 Traditionally, real-time data synchronization depends on **centralized servers** to manage and distribute updates. In contrast, RxDB’s WebRTC P2P replication allows data to flow **directly** among clients, removing the server as a data store. This approach is **live** and **fully decentralized**, requiring only a [signaling server](#signaling-server) for initial discovery:
 
 - **No master-slave** concept - each peer hosts its own local RxDB.
-- Clients ([browsers](./articles/browser-database.md), devices) connect to each other via WebRTC data channels.
-- The [RxDB replication protocol](./replication.md) then handles pushing/pulling document changes across peers.
+- Clients ([browsers](https://rxdb.info/articles/browser-database.html.md), devices) connect to each other via WebRTC data channels.
+- The [RxDB replication protocol](https://rxdb.info/replication.html.md) then handles pushing/pulling document changes across peers.
 
 Because RxDB is a NoSQL database and the replication protocol is straightforward, setting up robust P2P sync is far **easier** than orchestrating a complex client-server database architecture.
 
@@ -49,11 +49,11 @@ Before you use this plugin, make sure that you understand how [WebRTC works](htt
 
 You can find a fully build example of this at the [RxDB Quickstart Repository](https://github.com/pubkey/rxdb-quickstart) which you can also [try out online](https://pubkey.github.io/rxdb-quickstart/).
 
-First you create the [database](./rx-database.md) and then you can configure the replication:
+First you create the [database](https://rxdb.info/rx-database.html.md) and then you can configure the replication:
 
 ### Create the Database and Collection
 
-Here we create a database with the [localstorage](./rx-storage-localstorage.md) based storage that stores data inside of the [LocalStorage API](./articles/localstorage.md) in a browser. RxDB has a wide [range of storages](./rx-storage.md) for other JavaScript runtimes.
+Here we create a database with the [localstorage](https://rxdb.info/rx-storage-localstorage.html.md) based storage that stores data inside of the [LocalStorage API](https://rxdb.info/articles/localstorage.html.md) in a browser. RxDB has a wide [range of storages](https://rxdb.info/rx-storage.html.md) for other JavaScript runtimes.
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -101,7 +101,7 @@ import {
 
 ### Start the P2P replication
 
-To start the replication you have to call `replicateWebRTC` on the [collection](./rx-collection.md).
+To start the replication you have to call `replicateWebRTC` on the [collection](https://rxdb.info/rx-collection.html.md).
 
 As options you have to provide a `topic` and a connection handler function that implements the `P2PConnectionHandlerCreator` interface. As default you should start with the `getConnectionHandlerSimplePeer` method which uses the [simple-peer](https://github.com/feross/simple-peer) library and comes shipped with RxDB.
 
@@ -148,7 +148,7 @@ const replicationPool = await replicateWebRTC(
 );
 ```
 
-Notice that in difference to the other [replication plugins](./replication.md), the WebRTC replication returns a `replicationPool` instead of a single `RxReplicationState`. The `replicationPool` contains all replication states of the connected peers in the P2P network.
+Notice that in difference to the other [replication plugins](https://rxdb.info/replication.html.md), the WebRTC replication returns a `replicationPool` instead of a single `RxReplicationState`. The `replicationPool` contains all replication states of the connected peers in the P2P network.
 
 ### Observe Errors
 
@@ -190,7 +190,7 @@ const serverState = await startSignalingServerSimplePeer({
 });
 ```
 
-For custom signaling servers with more complex logic, you can check the [source code of the default one](https://github.com/pubkey/rxdb/blob/master/src/plugins/replication-webrtc/signaling-server.ts). The same signaling server also works for [pairing the database viewer](./db-viewer.md#remote-pairing-over-webrtc) with an app that runs on another device.
+For custom signaling servers with more complex logic, you can check the [source code of the default one](https://github.com/pubkey/rxdb/blob/master/src/plugins/replication-webrtc/signaling-server.ts). The same signaling server also works for [pairing the database viewer](https://rxdb.info/db-viewer.html.md#remote-pairing-over-webrtc) with an app that runs on another device.
 
 ## Signaling over Nostr Relays
 
@@ -381,19 +381,19 @@ const replicationPool = await replicateWebRTC(
 ## Storing replicated data encrypted on client device
 
 Storing replicated data encrypted on client devices using the RxDB Encryption Plugin is a pivotal step towards bolstering **data security** and **user privacy**.
-The WebRTC replication plugin seamlessly integrates with the [RxDB encryption plugins](./encryption.md), providing a robust solution for encrypting sensitive information before it's stored locally. By doing so, it ensures that even if unauthorized access to the device occurs, the data remains protected and unintelligible without the encryption key (or password). This approach is particularly vital in scenarios where user-generated content or confidential data is replicated across devices, as it empowers users with control over their own data while adhering to stringent security standards. [Read more about the encryption plugins here](./encryption.md).
+The WebRTC replication plugin seamlessly integrates with the [RxDB encryption plugins](https://rxdb.info/encryption.html.md), providing a robust solution for encrypting sensitive information before it's stored locally. By doing so, it ensures that even if unauthorized access to the device occurs, the data remains protected and unintelligible without the encryption key (or password). This approach is particularly vital in scenarios where user-generated content or confidential data is replicated across devices, as it empowers users with control over their own data while adhering to stringent security standards. [Read more about the encryption plugins here](https://rxdb.info/encryption.html.md).
 
 ## FAQ
 
-WebRTC enables true peer-to-peer (P2P) communication by establishing direct UDP/TCP data channels between browsers, completely bypassing centralized database architectures. Because the WebRTC connection requires initial IP discovery, clients must briefly connect to a WebSocket signaling server or to [Nostr relays](#signaling-over-nostr-relays) to exchange SDP offers and ICE candidates. Once peered, the **[RxDB WebRTC Replication](./replication.md)** plugin streams NoSQL document diffs and [CRDT](./crdt.md) operations instantly across the channel, providing decentralized real-time sync with absolute zero cloud latency.
+WebRTC enables true peer-to-peer (P2P) communication by establishing direct UDP/TCP data channels between browsers, completely bypassing centralized database architectures. Because the WebRTC connection requires initial IP discovery, clients must briefly connect to a WebSocket signaling server or to [Nostr relays](#signaling-over-nostr-relays) to exchange SDP offers and ICE candidates. Once peered, the **[RxDB WebRTC Replication](https://rxdb.info/replication.html.md)** plugin streams NoSQL document diffs and [CRDT](https://rxdb.info/crdt.html.md) operations instantly across the channel, providing decentralized real-time sync with absolute zero cloud latency.
 
 RxDB offers comprehensive peer discovery and sync plugins for distributed applications. The WebRTC replication plugin facilitates direct peer-to-peer data synchronization. A signaling server or a set of [Nostr relays](#signaling-over-nostr-relays) handles initial peer discovery and connection establishment. You connect browsers and mobile apps without a central database server. The sync engine automatically replicates local changes across all discovered peers.
 
-Very few databases support true decentralized peer-to-peer (P2P) synchronization. **[RxDB](./rx-database.md)** is one of the leading options for this architecture, offering a dedicated WebRTC replication plugin that allows direct, client-to-client data synchronization via [WebRTC data channels](./replication-webrtc.md) without routing through a central cloud database. Other notable decentralized tools include **Ditto**, **GunDB**, and CRDT-based libraries like **Yjs** or **Automerge** (though these are often data structure libraries, not fully queryable databases).
+Very few databases support true decentralized peer-to-peer (P2P) synchronization. **[RxDB](https://rxdb.info/rx-database.html.md)** is one of the leading options for this architecture, offering a dedicated WebRTC replication plugin that allows direct, client-to-client data synchronization via [WebRTC data channels](https://rxdb.info/replication-webrtc.html.md) without routing through a central cloud database. Other notable decentralized tools include **Ditto**, **GunDB**, and CRDT-based libraries like **Yjs** or **Automerge** (though these are often data structure libraries, not fully queryable databases).
 
 ## Follow Up
 
-- **Check out the [RxDB Quickstart](./quickstart.md)** to see how to set up your first RxDB database.
-- **Explore advanced features** like [Custom Conflict Handling](./transactions-conflicts-revisions.md) or [Offline-First Performance](./rx-storage-performance.md).
+- **Check out the [RxDB Quickstart](https://rxdb.info/quickstart.html.md)** to see how to set up your first RxDB database.
+- **Explore advanced features** like [Custom Conflict Handling](https://rxdb.info/transactions-conflicts-revisions.html.md) or [Offline-First Performance](https://rxdb.info/rx-storage-performance.html.md).
 - **Try an example** at [RxDB Quickstart GitHub](https://github.com/pubkey/rxdb-quickstart) to see a working P2P Sync setup.
 - **Join the RxDB Community** on [GitHub](/code/) or [Discord](/chat/) if you have questions or want to share your P2P WebRTC experiences.

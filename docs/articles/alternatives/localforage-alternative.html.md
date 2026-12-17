@@ -21,9 +21,9 @@ That focus is the point. localForage is a storage compatibility layer, not a dat
 
 ## What RxDB Is
 
-RxDB is a [local-first](../../articles/local-first-future.md), NoSQL database that runs inside JavaScript runtimes. It stores documents in [collections](../../rx-collection.md), validates them against a schema, runs MongoDB style [queries](../../rx-query.md) with indexes, and emits changes through RxJS observables. RxDB sits on top of a pluggable storage layer, so the same database code can run on [IndexedDB](../../rx-storage-indexeddb.md), [OPFS](../../rx-storage-opfs.md), [Dexie](../../rx-storage-dexie.md), in memory, in Node.js, in React Native, or in Electron.
+RxDB is a [local-first](https://rxdb.info/articles/local-first-future.html.md), NoSQL database that runs inside JavaScript runtimes. It stores documents in [collections](https://rxdb.info/rx-collection.html.md), validates them against a schema, runs MongoDB style [queries](https://rxdb.info/rx-query.html.md) with indexes, and emits changes through RxJS observables. RxDB sits on top of a pluggable storage layer, so the same database code can run on [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [OPFS](https://rxdb.info/rx-storage-opfs.html.md), [Dexie](https://rxdb.info/rx-storage-dexie.html.md), in memory, in Node.js, in React Native, or in Electron.
 
-On top of local storage, RxDB ships a [replication protocol](../../replication.md) that syncs collections with any backend that can speak HTTP, GraphQL, WebRTC, CouchDB, or Firestore. Reads stay local and fast, while writes flow to the server in the background.
+On top of local storage, RxDB ships a [replication protocol](https://rxdb.info/replication.html.md) that syncs collections with any backend that can speak HTTP, GraphQL, WebRTC, CouchDB, or Firestore. Reads stay local and fast, while writes flow to the server in the background.
 
 ## Where localForage Stops
 
@@ -46,12 +46,12 @@ The numbers reflect this. As of July 30, 2026, the last commit to the [localFora
 
 RxDB treats the browser like a real database environment.
 
-- **Documents and collections.** Data is stored in typed [collections](../../rx-collection.md) with a JSON schema that validates every write.
-- **Indexed queries.** Define indexes in the schema and run [MongoDB style queries](../../rx-query.md) such as `find`, `findOne`, `where`, `gt`, `in`, `sort`, `skip`, and `limit`.
-- **Reactive results.** Every query returns an [observable](../../reactivity.md) that re-emits when matching documents change, so UI components stay in sync without manual refetching.
+- **Documents and collections.** Data is stored in typed [collections](https://rxdb.info/rx-collection.html.md) with a JSON schema that validates every write.
+- **Indexed queries.** Define indexes in the schema and run [MongoDB style queries](https://rxdb.info/rx-query.html.md) such as `find`, `findOne`, `where`, `gt`, `in`, `sort`, `skip`, and `limit`.
+- **Reactive results.** Every query returns an [observable](https://rxdb.info/reactivity.html.md) that re-emits when matching documents change, so UI components stay in sync without manual refetching.
 - **Multi-tab.** Open the same app in three tabs and they share one database state, with leader election and cross-tab change propagation handled by RxDB.
-- **Replication primitives.** A [pull/push checkpoint protocol](../../replication.md) keeps local data in sync with any backend you choose, including custom REST APIs.
-- **Storage choice.** Swap [IndexedDB](../../rx-storage-indexeddb.md), [OPFS](../../rx-storage-opfs.md), [Dexie](../../rx-storage-dexie.md), memory, or a server side storage without changing application code.
+- **Replication primitives.** A [pull/push checkpoint protocol](https://rxdb.info/replication.html.md) keeps local data in sync with any backend you choose, including custom REST APIs.
+- **Storage choice.** Swap [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [OPFS](https://rxdb.info/rx-storage-opfs.html.md), [Dexie](https://rxdb.info/rx-storage-dexie.html.md), memory, or a server side storage without changing application code.
 - **Conflict handling.** Each document carries a revision, and a custom conflict handler decides how concurrent edits merge.
 
 ## Code Sample: Reading a Single Record
@@ -101,7 +101,7 @@ const todo = await db.todos.findOne('todo1').exec();
 console.log(todo?.name);
 ```
 
-The IndexedDB RxStorage is part of [RxDB Premium ](/premium/). The free [Dexie.js RxStorage](../../rx-storage-dexie.md) also stores data in IndexedDB. Swap in `getRxStorageDexie()` from `rxdb/plugins/storage-dexie` and the rest of the code stays the same.
+The IndexedDB RxStorage is part of [RxDB Premium ](/premium/). The free [Dexie.js RxStorage](https://rxdb.info/rx-storage-dexie.html.md) also stores data in IndexedDB. Swap in `getRxStorageDexie()` from `rxdb/plugins/storage-dexie` and the rest of the code stays the same.
 
 The RxDB version is longer at setup time, but the database now knows the shape of a todo, can index `done` and `dueAt`, and can stream changes to the rest of the app.
 
@@ -141,19 +141,19 @@ Insert a new todo, mark one as done, or sync a remote change in another tab, and
 localForage and RxDB both end up writing to similar browser primitives, but the way they use them differs.
 
 - localForage selects one backend per database and stores opaque blobs at string keys.
-- RxDB writes structured documents through a pluggable [storage interface](../../rx-storage-indexeddb.md). For modern browsers, the [OPFS storage](../../rx-storage-opfs.md) avoids many [IndexedDB performance issues](../../slow-indexeddb.md) by writing to the Origin Private File System. The [Dexie storage](../../rx-storage-dexie.md) is a thin layer over IndexedDB for cases where Dexie is already in use.
+- RxDB writes structured documents through a pluggable [storage interface](https://rxdb.info/rx-storage-indexeddb.html.md). For modern browsers, the [OPFS storage](https://rxdb.info/rx-storage-opfs.html.md) avoids many [IndexedDB performance issues](https://rxdb.info/slow-indexeddb.html.md) by writing to the Origin Private File System. The [Dexie storage](https://rxdb.info/rx-storage-dexie.html.md) is a thin layer over IndexedDB for cases where Dexie is already in use.
 
 Because storages are swappable, the same RxDB schemas and queries run unchanged across these backends, including in Node.js or React Native where IndexedDB is not the right fit.
 
 ## FAQ
 
-For a flat cache of API responses keyed by URL, localForage is fine and has a smaller footprint. Reach for RxDB when the cache needs queries, indexes, expiry rules expressed as fields, change subscriptions for the UI, or replication back to a server. See the [reactivity guide](../../reactivity.md) for how observable queries replace manual cache invalidation.
+For a flat cache of API responses keyed by URL, localForage is fine and has a smaller footprint. Reach for RxDB when the cache needs queries, indexes, expiry rules expressed as fields, change subscriptions for the UI, or replication back to a server. See the [reactivity guide](https://rxdb.info/reactivity.html.md) for how observable queries replace manual cache invalidation.
 
-Yes. RxDB ships a localStorage based [storage adapter](../../articles/localstorage.md) for small datasets, and IndexedDB or OPFS adapters for larger ones. Unlike raw localStorage, RxDB gives you schemas, queries, and async APIs that do not block the main thread.
+Yes. RxDB ships a localStorage based [storage adapter](https://rxdb.info/articles/localstorage.html.md) for small datasets, and IndexedDB or OPFS adapters for larger ones. Unlike raw localStorage, RxDB gives you schemas, queries, and async APIs that do not block the main thread.
 
 Yes. With `multiInstance: true`, RxDB coordinates across tabs of the same origin. Writes in one tab are visible to queries in other tabs, leader election picks one tab to run replication, and change events propagate over a BroadcastChannel.
 
-RxDB has been used with hundreds of thousands of documents per collection in IndexedDB. For larger datasets or write heavy workloads, the [OPFS storage](../../rx-storage-opfs.md) sidesteps many of the [slow IndexedDB](../../slow-indexeddb.md) bottlenecks and keeps query latency low.
+RxDB has been used with hundreds of thousands of documents per collection in IndexedDB. For larger datasets or write heavy workloads, the [OPFS storage](https://rxdb.info/rx-storage-opfs.html.md) sidesteps many of the [slow IndexedDB](https://rxdb.info/slow-indexeddb.html.md) bottlenecks and keeps query latency low.
 
 ## Comparison Table
 
@@ -170,18 +170,18 @@ RxDB has been used with hundreds of thousands of documents per collection in Ind
 | Storage backends | IndexedDB, WebSQL, localStorage | IndexedDB, OPFS, Dexie, memory, Node.js, React Native, more |
 | Encryption | Not built in | Plugin available |
 | Migrations | Manual | Schema versioning with migration strategies |
-| Offline first | Storage only | Full [offline first](../../offline-first.md) stack |
+| Offline first | Storage only | Full [offline first](https://rxdb.info/offline-first.html.md) stack |
 | Active development | Low | Active |
 
 ## When to Pick Which
 
 Choose localForage when the job is "store a few values in the browser without thinking about IndexedDB". It is small, well understood, and stays out of the way.
 
-Choose RxDB when the app needs a real client side database: typed [collections](../../rx-collection.md), indexed [queries](../../rx-query.md), [reactive results](../../reactivity.md), [multi-tab](../../rx-storage-indexeddb.md) coordination, and [replication](../../replication.md) with a backend. RxDB takes more setup at first, then pays it back as features are added on top of the same data layer.
+Choose RxDB when the app needs a real client side database: typed [collections](https://rxdb.info/rx-collection.html.md), indexed [queries](https://rxdb.info/rx-query.html.md), [reactive results](https://rxdb.info/reactivity.html.md), [multi-tab](https://rxdb.info/rx-storage-indexeddb.html.md) coordination, and [replication](https://rxdb.info/replication.html.md) with a backend. RxDB takes more setup at first, then pays it back as features are added on top of the same data layer.
 
 More resources:
 
-- [RxDB Quickstart](../../quickstart.md)
-- [RxDB Sync Engine](../../replication.md)
-- [RxDB Storage Plugins](../../rx-storage-indexeddb.md)
-- [Local First Future](../../articles/local-first-future.md)
+- [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
+- [RxDB Sync Engine](https://rxdb.info/replication.html.md)
+- [RxDB Storage Plugins](https://rxdb.info/rx-storage-indexeddb.html.md)
+- [Local First Future](https://rxdb.info/articles/local-first-future.html.md)

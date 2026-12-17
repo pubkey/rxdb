@@ -15,7 +15,7 @@ They want to store and query **relational data**.
 
 All these client databases out there have on some kind of document based, NoSQL like, storage engine. PouchDB, Firebase, AWS Datastore, RethinkDB's [Horizon](https://github.com/rethinkdb/horizon), Meteor's [Minimongo](https://github.com/mWater/minimongo), [Parse](https://parseplatform.org/), [Realm](https://realm.io/). They all do not have real relational data.
 
-They might have some kind of weak relational foreign keys like the [RxDB Population](./population.md)
+They might have some kind of weak relational foreign keys like the [RxDB Population](https://rxdb.info/population.html.md)
 or the [relational models](https://docs.amplify.aws/lib/datastore/relational/q/platform/js/) of AWS Datastore.
 But these relations are weak. The foreign keys are not enforced to be valid like in PostgreSQL, and you cannot query
 the rows with complex subqueries over different tables or collections and then make mutations based on the result.
@@ -32,11 +32,11 @@ The user clicks the edit button and expects to not have anyone else change the d
 Using a transaction to ensure nothing is changed in between, is not an option because the transaction could be open for a long
 time and other background tasks, like replication, would no longer work.
 
-So whenever a human is involved, this kind of logic has to be implemented using other strategies. Most NoSQL databases like [RxDB](./) or [CouchDB](./replication-couchdb.md) use a system based on [revision and conflicts](./transactions-conflicts-revisions.md) to handle these.
+So whenever a human is involved, this kind of logic has to be implemented using other strategies. Most NoSQL databases like [RxDB](./) or [CouchDB](https://rxdb.info/replication-couchdb.html.md) use a system based on [revision and conflicts](https://rxdb.info/transactions-conflicts-revisions.html.md) to handle these.
 
 ## Transactions do not work with offline-first
 
-When you want to build an [offline-first](./offline-first.md) application, it is assumed that the user can also read and write data, even when the device has lost the connection to the backend.
+When you want to build an [offline-first](https://rxdb.info/offline-first.html.md) application, it is assumed that the user can also read and write data, even when the device has lost the connection to the backend.
 You could use database transactions on writes to the client's database state, but enforcing a transaction boundary across other instances like clients or servers, is not possible when there is no connection.
 
 On the client you could run an update query where all `color: red` rows are changed to `color: blue`, but this would not guarantee that there will still be other `red` documents when the client goes online again and restarts the replication with the server. 
@@ -72,7 +72,7 @@ const customerDocuments = await db.customers.find({
 }).exec();
 ```
 
-So what are the differences? The SQL version would run faster on a remote database server because it would aggregate all data there and return only the customers as result set. But when you have a [local database](./articles/local-database.md), it is not really a difference. Querying the two tables by hand would have about the same performance as a JavaScript implementation of SQL that is running locally.
+So what are the differences? The SQL version would run faster on a remote database server because it would aggregate all data there and return only the customers as result set. But when you have a [local database](https://rxdb.info/articles/local-database.html.md), it is not really a difference. Querying the two tables by hand would have about the same performance as a JavaScript implementation of SQL that is running locally.
 
 The main benefit from using SQL is, that the SQL query runs inside of a **single transaction**. When a change to one of our two tables happens, while our query runs, the SQL database will ensure that the write does not affect the result of the query. This could happen with NoSQL, while you retrieve the city document, the customer table gets changed and your result is not correct for the dataset that was there when you started the querying. As a workaround, you could observe the database for changes and if a change happened in between, you have to re-run everything.
 
@@ -159,9 +159,9 @@ To use an offline first database in the frontend, you have to make it compatible
 Making software things compatible often means you have to find the **lowest common denominator**.
 When you have SQLite in the frontend and want to replicate it with the backend, the backend also has to use SQLite. You cannot even use PostgreSQL because it has a different SQL dialect and some queries might fail. But you do not want to let the frontend dictate which technologies to use in the backend just to make replication work.
 
-With NoSQL, you just have documents and writes to these documents. You can build a document based layer on top of everything by **removing** functionality. It can be built on top of SQL, but also on top of a graph database or even on top of a key-value store like [levelDB](./adapters.md#leveldown) or [FoundationDB](./rx-storage-foundationdb.md).
+With NoSQL, you just have documents and writes to these documents. You can build a document based layer on top of everything by **removing** functionality. It can be built on top of SQL, but also on top of a graph database or even on top of a key-value store like [levelDB](/adapters.html#leveldown) or [FoundationDB](https://rxdb.info/rx-storage-foundationdb.html.md).
 
-With that document layer you can build a [Sync Engine](./replication.md) that serves documents sorted by the last update time and there you have a realtime replication.
+With that document layer you can build a [Sync Engine](https://rxdb.info/replication.html.md) that serves documents sorted by the last update time and there you have a realtime replication.
 
 ## Caching query results
 
@@ -193,7 +193,7 @@ Yes, there are SQL databases out there that run on the client side or have repli
 ## Further read
 
 - Cockroach Labs: [Living Without Atomic Clocks](https://www.cockroachlabs.com/blog/living-without-atomic-clocks/)
-- [Transactions, Conflicts and Revisions in RxDB](./transactions-conflicts-revisions.md)
+- [Transactions, Conflicts and Revisions in RxDB](https://rxdb.info/transactions-conflicts-revisions.html.md)
 - [Why MongoDB, Cassandra, HBase, DynamoDB, and Riak will only let you perform transactions on a single data item](https://dbmsmusings.blogspot.com/2015/10/why-mongodb-cassandra-hbase-dynamodb_28.html)
 
 - `Make a PR to this file if you have more interesting links to that topic`

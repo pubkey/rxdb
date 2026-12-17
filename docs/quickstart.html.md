@@ -29,7 +29,7 @@ RxDB is able to run in a wide range of JavaScript runtimes like browsers, mobile
 
 #### LocalStorage
 
-Use this for the simplest browser setup and very small datasets. It has a tiny bundle size and works anywhere [localStorage](./articles/localstorage.md) is available, but is not optimized for large data or heavy writes.
+Use this for the simplest browser setup and very small datasets. It has a tiny bundle size and works anywhere [localStorage](https://rxdb.info/articles/localstorage.html.md) is available, but is not optimized for large data or heavy writes.
 
 ```ts
 import {
@@ -41,7 +41,7 @@ let storage = getRxStorageLocalstorage();
 
 #### IndexedDB 
 
-The premium [IndexedDB storage](./rx-storage-indexeddb.md) is a high-performance, browser-native storage with a smaller bundle and faster startup compared to Dexie-based IndexedDB. Recommended when you have [ premium](/premium/) access and care about performance and bundle size.
+The premium [IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md) is a high-performance, browser-native storage with a smaller bundle and faster startup compared to Dexie-based IndexedDB. Recommended when you have [ premium](/premium/) access and care about performance and bundle size.
 
 ```ts
 import {
@@ -53,7 +53,7 @@ let storage = getRxStorageIndexedDB();
 
 #### Dexie.js
 
-[Dexie.js](./rx-storage-dexie.md) is a friendly wrapper around IndexedDB and is a great default for browser apps when you don't use premium. It's reliable, works well for medium-sized datasets, and is free to use.
+[Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) is a friendly wrapper around IndexedDB and is a great default for browser apps when you don't use premium. It's reliable, works well for medium-sized datasets, and is free to use.
 
 ```ts
 import {
@@ -65,7 +65,7 @@ let storage = getRxStorageDexie();
 
 #### SQLite
 
-[SQLite](./rx-storage-sqlite.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. Use the  premium storage for production; a trial version exists for quick experimentation.
+[SQLite](https://rxdb.info/rx-storage-sqlite.html.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. Use the  premium storage for production; a trial version exists for quick experimentation.
 
 **Premium SQLite (Node.js example)**
 
@@ -101,7 +101,7 @@ sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
 
 #### Expo Filesystem 
 
-For React Native and Expo applications, the [Expo Filesystem storage](./rx-storage-filesystem-expo.md) offers superior performance compared to SQLite and Async Storage by utilizing OPFS JSI bindings.
+For React Native and Expo applications, the [Expo Filesystem storage](https://rxdb.info/rx-storage-filesystem-expo.html.md) offers superior performance compared to SQLite and Async Storage by utilizing OPFS JSI bindings.
 
 ```ts
 import {
@@ -113,7 +113,7 @@ let storage = getRxStorageExpoAsync();
 
 #### And more...
 
-There are many more storages such as [MongoDB](./rx-storage-mongodb.md), [Filesystem](./rx-storage-filesystem-node.md), [Memory](./rx-storage-memory.md), [Memory-Mapped](./rx-storage-memory-mapped.md), [FoundationDB](./rx-storage-foundationdb.md) and more. [Browse the full list of storages](/rx-storage.html).
+There are many more storages such as [MongoDB](https://rxdb.info/rx-storage-mongodb.html.md), [Filesystem](https://rxdb.info/rx-storage-filesystem-node.html.md), [Memory](https://rxdb.info/rx-storage-memory.html.md), [Memory-Mapped](https://rxdb.info/rx-storage-memory-mapped.html.md), [FoundationDB](https://rxdb.info/rx-storage-foundationdb.html.md) and more. [Browse the full list of storages](/rx-storage.html).
 
 <details>
     <summary>Which storage should I use?</summary>
@@ -128,18 +128,20 @@ In Capacitor: Use the SQLite RxStorage if you have  premium access, otherwise us
 
 ### Dev-Mode
 
-When you use RxDB in development, you should always enable the [dev-mode plugin](./dev-mode.md), which adds helpful checks and validations, and tells you if you do something wrong.
+When you use RxDB in development, you should always enable the [dev-mode plugin](https://rxdb.info/dev-mode.html.md), which adds helpful checks and validations, and tells you if you do something wrong. The plugin adds about 90 KB to an esbuild bundle and slows down the runtime, so it must not be part of the production build. Load it with a dynamic import behind a check of `process.env.NODE_ENV`, so that bundlers can leave it out of the production bundle:
 
 ```ts
 import { addRxPlugin } from 'rxdb/plugins/core';
-import { RxDBDevModePlugin } from 'rxdb/plugins/dev-mode';
 
-addRxPlugin(RxDBDevModePlugin);
+if (process.env.NODE_ENV !== 'production') {
+    const { RxDBDevModePlugin } = await import('rxdb/plugins/dev-mode');
+    addRxPlugin(RxDBDevModePlugin);
+}
 ```
 
 ### Schema Validation
 
-[Schema validation](./schema-validation.md) is required when using dev-mode and recommended (but optional) in production. Wrap your storage with the AJV schema validator to ensure all documents match your schema before being saved.
+[Schema validation](https://rxdb.info/schema-validation.html.md) is required when using dev-mode and recommended (but optional) in production. Wrap your storage with the AJV schema validator to ensure all documents match your schema before being saved.
 
 ```ts
 import { wrappedValidateAjvStorage } from 'rxdb/plugins/validate-ajv';
@@ -162,8 +164,8 @@ const myDatabase = await createRxDatabase({
 
 ### Add a Collection
 
-An RxDatabase contains [RxCollection](./rx-collection.md)s for storing and querying data. A collection is similar to an SQL table, and individual records are stored in the collection as JSON documents. An [RxDatabase](./rx-database.md) can have as many collections as you need.
-Add a collection with a [schema](./rx-schema.md) to the database:
+An RxDatabase contains [RxCollection](https://rxdb.info/rx-collection.html.md)s for storing and querying data. A collection is similar to an SQL table, and individual records are stored in the collection as JSON documents. An [RxDatabase](https://rxdb.info/rx-database.html.md) can have as many collections as you need.
+Add a collection with a [schema](https://rxdb.info/rx-schema.html.md) to the database:
 
 ```ts
 await myDatabase.addCollections({
@@ -200,7 +202,7 @@ await myDatabase.addCollections({
 
 ### Insert a Document
 
-Now that we have an RxCollection we can store some [documents](./rx-document.md) in it.
+Now that we have an RxCollection we can store some [documents](https://rxdb.info/rx-document.html.md) in it.
 
 ```ts
 const myDocument = await myDatabase.todos.insert({
@@ -213,7 +215,7 @@ const myDocument = await myDatabase.todos.insert({
 
 ### Run a Query
 
-Execute a [query](./rx-query.md) that returns all found documents once:
+Execute a [query](https://rxdb.info/rx-query.html.md) that returns all found documents once:
 
 ```ts
 const foundDocuments = await myDatabase.todos.find({
@@ -246,7 +248,7 @@ await updatedDocument.remove();
 
 ### Observe a Query
 
-Subscribe to data changes so that your UI is always up-to-date with the data stored on disk. RxDB allows you to subscribe to data changes even when the change happens in another part of your application, another browser tab, or during database [replication/synchronization](./replication.md):
+Subscribe to data changes so that your UI is always up-to-date with the data stored on disk. RxDB allows you to subscribe to data changes even when the change happens in another part of your application, another browser tab, or during database [replication/synchronization](https://rxdb.info/replication.html.md):
 
 ```ts
 const observable = myDatabase.todos.find({
@@ -274,7 +276,7 @@ myDocument.done$.subscribe(isDone => {
 
 ### Sync the Client
 
-RxDB has multiple [replication plugins](./replication.md) to replicate database state with a server.
+RxDB has multiple [replication plugins](https://rxdb.info/replication.html.md) to replicate database state with a server.
 
 #### HTTP
 
@@ -309,7 +311,7 @@ replicateRxCollection({
 
 #### GraphQL
 
-The `queryBuilder` functions create the GraphQL queries for your endpoint. The [GraphQL replication](./replication-graphql.md) page shows how to write them.
+The `queryBuilder` functions create the GraphQL queries for your endpoint. The [GraphQL replication](https://rxdb.info/replication-graphql.html.md) page shows how to write them.
 
 ```ts
 import { replicateGraphQL } from 'rxdb/plugins/replication-graphql';
@@ -325,7 +327,7 @@ replicateGraphQL({
 
 #### WebRTC (P2P)
 
-The easiest way to replicate data between your clients' devices is the [WebRTC replication plugin](./replication-webrtc.md) that replicates data between devices without a centralized server. This makes it easy to try out replication without having to host anything:
+The easiest way to replicate data between your clients' devices is the [WebRTC replication plugin](https://rxdb.info/replication-webrtc.html.md) that replicates data between devices without a centralized server. This makes it easy to try out replication without having to host anything:
 
 ```ts
 import {
@@ -362,8 +364,8 @@ Explore all [replication plugins](/replication.html), including advanced conflic
 ## Next steps
 
 You are now ready to dive deeper into RxDB. 
-- Start reading the full documentation [here](./install.md).
-- Build a complete app with its own sync server in the step by step guide [How to Build a Local-First App with Sync](./articles/how-to-build-local-first-app.md).
+- Start reading the full documentation [here](https://rxdb.info/install.html.md).
+- Build a complete app with its own sync server in the step by step guide [How to Build a Local-First App with Sync](https://rxdb.info/articles/how-to-build-local-first-app.html.md).
 - There is a full implementation of the [quickstart guide](https://github.com/pubkey/rxdb-quickstart) so you can clone that repository and play with the code.
 - For frameworks and runtimes like Angular, React Native and others, check out the list of [example implementations](https://github.com/pubkey/rxdb/tree/master/examples).
 - Also please continue reading the documentation, join the community on our [Discord chat](/chat/), and star the [GitHub repo](https://github.com/pubkey/rxdb).

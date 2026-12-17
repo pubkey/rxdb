@@ -9,7 +9,7 @@ import { PERFORMANCE_DATA_EXPO, PERFORMANCE_METRICS } from '@site/src/components
 
 # Expo Database - Local Storage Options and Offline Sync for Expo Apps
 
-So you have an Expo app that has to store data on the device. Expo comes with several storage modules, and the right **Expo database** depends on what you store and on whether the data has to sync with a backend. This page explains the built-in options with their limits, shows what runs in Expo Go, and shows how [RxDB](https://rxdb.info/) adds queries, [reactivity](../reactivity.md), and [replication](../replication.md) on top of the Expo modules. For bare React Native projects, see the [React Native database guide](../react-native-database.md).
+So you have an Expo app that has to store data on the device. Expo comes with several storage modules, and the right **Expo database** depends on what you store and on whether the data has to sync with a backend. This page explains the built-in options with their limits, shows what runs in Expo Go, and shows how [RxDB](https://rxdb.info/) adds queries, [reactivity](https://rxdb.info/reactivity.html.md), and [replication](https://rxdb.info/replication.html.md) on top of the Expo modules. For bare React Native projects, see the [React Native database guide](https://rxdb.info/react-native-database.html.md).
 
 ## The Storage Options That Expo Ships
 
@@ -50,7 +50,7 @@ Expo builds one codebase for iOS, Android, and the web, so a cross-platform data
 | **Realm** | Object store | ❌ Development build | ❌ Browsers are not on the list of supported platforms ([README](https://github.com/realm/realm-js)) | ✅ Listeners | ❌ Device Sync removed in 2025 |
 | **PowerSync** | Relational, on SQLite | ⚠️ Alpha adapter only | ✅ with the Web SDK ([docs](https://docs.powersync.com/client-sdk-references/react-native-and-expo/react-native-web-support)) | ✅ Watched queries | ✅ Hosted service for Postgres and MongoDB |
 | **Firestore** | Cloud documents | ⚠️ JS SDK only | ⚠️ Offline persistence is opt-in ([docs](https://firebase.google.com/docs/firestore/manage-data/enable-offline)) | ✅ Listeners | ✅ Firebase only |
-| **RxDB** | JSON documents | ✅ | ✅ on [IndexedDB](../rx-storage-indexeddb.md) or [localStorage](../rx-storage-localstorage.md) | ✅ Observable queries | ✅ Any backend |
+| **RxDB** | JSON documents | ✅ | ✅ on [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or [localStorage](https://rxdb.info/rx-storage-localstorage.html.md) | ✅ Observable queries | ✅ Any backend |
 
 Three rules follow from the table:
 
@@ -58,13 +58,13 @@ Three rules follow from the table:
 - For relational data that stays on the device, use `expo-sqlite`.
 - For data that has to work offline, sync with a backend, and run on iOS, Android, and the web from one codebase, use a database with sync. RxDB runs the same queries and the same replication on all three, and only the storage changes per platform.
 
-The [React Native database guide](../react-native-database.md#comparison-with-alternatives) compares the same libraries by query engine, schema, and migrations. For apps that are not built with React Native, see the [mobile database](./mobile-database.md) overview.
+The [React Native database guide](https://rxdb.info/react-native-database.html.md#comparison-with-alternatives) compares the same libraries by query engine, schema, and migrations. For apps that are not built with React Native, see the [mobile database](https://rxdb.info/articles/mobile-database.html.md) overview.
 
 ## RxDB in an Expo App
 
 The Expo documentation lists RxDB in its [local-first guide](https://docs.expo.dev/guides/local-first/): "RxDB works with Expo using the SQLite storage adapter, which wraps `expo-sqlite`. It also offers a variety of replication plugins to sync with your existing backend, whether it's HTTP, GraphQL, Supabase, or a custom one."
 
-RxDB is a [local-first](./local-first-future.md) NoSQL database. You store JSON documents, query them with [Mango queries](../rx-query.md), and each query is observable so that the UI updates when the data changes.
+RxDB is a [local-first](https://rxdb.info/articles/local-first-future.html.md) NoSQL database. You store JSON documents, query them with [Mango queries](https://rxdb.info/rx-query.html.md), and each query is observable so that the UI updates when the data changes.
 
 ### Install the Packages
 
@@ -112,7 +112,7 @@ await db.addCollections({
 
 ### Show Live Data in a Component
 
-The `useLiveRxQuery` hook re-renders the component each time the query result changes. Wrap your app in the `RxDatabaseProvider` first, like shown in the [React guide](../react.md).
+The `useLiveRxQuery` hook re-renders the component each time the query result changes. Wrap your app in the `RxDatabaseProvider` first, like shown in the [React guide](https://rxdb.info/react.html.md).
 
 ```tsx
 import { FlatList, Text } from 'react-native';
@@ -135,7 +135,7 @@ export function TodoList() {
 
 ### Sync with Your Backend
 
-Start a replication and RxDB pulls the changes of the server and pushes the local writes, also after the device was offline. This example uses the [Supabase plugin](../replication-supabase.md). There are also plugins for [Firestore](../replication-firestore.md), [MongoDB](../replication-mongodb.md), [GraphQL](../replication-graphql.md), and [custom HTTP backends](../replication-http.md).
+Start a replication and RxDB pulls the changes of the server and pushes the local writes, also after the device was offline. This example uses the [Supabase plugin](https://rxdb.info/replication-supabase.html.md). There are also plugins for [Firestore](https://rxdb.info/replication-firestore.html.md), [MongoDB](https://rxdb.info/replication-mongodb.html.md), [GraphQL](https://rxdb.info/replication-graphql.html.md), and [custom HTTP backends](https://rxdb.info/replication-http.html.md).
 
 ```ts
 import { replicateSupabase } from 'rxdb/plugins/replication-supabase';
@@ -152,14 +152,16 @@ const replicationState = replicateSupabase({
 
 ## Storages for Production
 
-The trial storage is made for evaluation. It is limited to `500` non-deleted documents and runs queries in memory. For a production Expo app there are two storages in the [Premium Plugins](/premium/):
+The page [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) lists what is free and what is premium on Expo and the other runtimes.
 
-- **[SQLite RxStorage](../rx-storage-sqlite.md)**: Runs on `expo-sqlite`, uses SQLite indexes, and translates queries to SQL. You only change the import from `rxdb/plugins/storage-sqlite` to `rxdb-premium/plugins/storage-sqlite`.
-- **[Expo Filesystem RxStorage](../rx-storage-filesystem-expo.md)**: Stores the documents in plain files through `expo-file-system` and runs the query engine in JavaScript. It requires Expo SDK 54 or newer.
+The trial storage is made for evaluation. It is limited to `500` non-deleted documents and `500` operations per collection instance and runs queries in memory. For a production Expo app there are two storages in the [Premium Plugins](/premium/):
+
+- **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)**: Runs on `expo-sqlite`, uses SQLite indexes, and translates queries to SQL. You only change the import from `rxdb/plugins/storage-sqlite` to `rxdb-premium/plugins/storage-sqlite`.
+- **[Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md)**: Stores the documents in plain files through `expo-file-system` and runs the query engine in JavaScript. It requires Expo SDK 54 or newer.
 
 The following chart shows both storages in the RxDB storage performance test with `3,000` documents and 4 collections (lower is better). The Expo Filesystem storage inserted `500` documents in **13.8 ms**, the SQLite storage on `expo-sqlite` needed **116.8 ms**.
 
-On Expo for web, the same RxDB code runs with a [browser storage](./browser-storage.md) like [LocalStorage](../rx-storage-localstorage.md) or [IndexedDB](../rx-storage-indexeddb.md). Only the `storage` option changes.
+On Expo for web, the same RxDB code runs with a [browser storage](https://rxdb.info/articles/browser-storage.html.md) like [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) or [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md). Only the `storage` option changes.
 
 ## When expo-sqlite Alone Is Enough
 
@@ -171,25 +173,25 @@ RxDB is the better fit when the app has to work offline, sync with a backend, an
 
 ## FAQ
 
-It depends on the data. For data that stays on the device, `expo-sqlite` is the standard choice and it is included in Expo Go. For settings, a key-value store is enough. When the app has to work offline and sync with a backend, **[RxDB](https://rxdb.info/)** adds observable queries and [replication](../replication.md) on top of `expo-sqlite` or the Expo file system.
+It depends on the data. For data that stays on the device, `expo-sqlite` is the standard choice and it is included in Expo Go. For settings, a key-value store is enough. When the app has to work offline and sync with a backend, **[RxDB](https://rxdb.info/)** adds observable queries and [replication](https://rxdb.info/replication.html.md) on top of `expo-sqlite` or the Expo file system.
 
-A cross-platform database has to run on iOS, Android, and the web with one codebase. `expo-sqlite` and Async Storage run on all three but do not sync. Realm does not list the browser as a supported platform. **[RxDB](https://rxdb.info/)** runs on `expo-sqlite` or the Expo file system on mobile and on IndexedDB in the browser, with the same queries and the same [replication](../replication.md) on each platform. The [comparison table](#expo-database-comparison) lists the options.
+A cross-platform database has to run on iOS, Android, and the web with one codebase. `expo-sqlite` and Async Storage run on all three but do not sync. Realm does not list the browser as a supported platform. **[RxDB](https://rxdb.info/)** runs on `expo-sqlite` or the Expo file system on mobile and on IndexedDB in the browser, with the same queries and the same [replication](https://rxdb.info/replication.html.md) on each platform. The [comparison table](#expo-database-comparison) lists the options.
 
 Yes. With the `expo-sqlite` adapter, RxDB only uses a native module that is already part of Expo Go, so you do not need a development build.
 
-No. `expo-sqlite` is a [local database](./local-database.md). The libSQL sync was removed in Expo SDK 58 ([changelog](https://github.com/expo/expo/blob/main/packages/expo-sqlite/CHANGELOG.md)). To sync the data, you add a sync layer on top, for example the RxDB [Sync Engine](../replication.md).
+No. `expo-sqlite` is a [local database](https://rxdb.info/articles/local-database.html.md). The libSQL sync was removed in Expo SDK 58 ([changelog](https://github.com/expo/expo/blob/main/packages/expo-sqlite/CHANGELOG.md)). To sync the data, you add a sync layer on top, for example the RxDB [Sync Engine](https://rxdb.info/replication.html.md).
 
 No, when you store more than settings. Async Storage is a key-value store without queries or indexes, and on Android its total size "is capped at 6 MB by default" ([known limits](https://react-native-async-storage.github.io/2.0/advanced/Limits/)).
 
-With plain `expo-sqlite` you can use SQLCipher, which is not available in Expo Go. With RxDB you can encrypt single fields of your documents with the [encryption plugin](../encryption.md). The [React Native encryption guide](./react-native-encryption.md) shows the setup.
+With plain `expo-sqlite` you can use SQLCipher, which is not available in Expo Go. With RxDB you can encrypt single fields of your documents with the [encryption plugin](https://rxdb.info/encryption.html.md). The [React Native encryption guide](https://rxdb.info/articles/react-native-encryption.html.md) shows the setup.
 
 ## Follow Up
 
-- [React Native Database Guide](../react-native-database.md)
-- [React Native Storage: SecureStore, AsyncStorage, MMKV, SQLite, and RxDB](./react-native-storage.md)
-- [How to Build an Offline-First React Native App with Sync](./offline-first-react-native-app.md)
-- [Expo Filesystem RxStorage](../rx-storage-filesystem-expo.md)
-- [SQLite RxStorage](../rx-storage-sqlite.md)
-- [RxDB Quickstart](../quickstart.md)
+- [React Native Database Guide](https://rxdb.info/react-native-database.html.md)
+- [React Native Storage: SecureStore, AsyncStorage, MMKV, SQLite, and RxDB](https://rxdb.info/articles/react-native-storage.html.md)
+- [How to Build an Offline-First React Native App with Sync](https://rxdb.info/articles/offline-first-react-native-app.html.md)
+- [Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md)
+- [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)
+- [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
 - [React Native Example Project](https://github.com/pubkey/rxdb/tree/master/examples/react-native)
 - [RxDB GitHub Repository](/code/) (leave a star ⭐)

@@ -25,7 +25,7 @@ RxDB supports the following hooks:
 
 ### Why is there no validate-hook?
 In contrast to mongoose, the validation of the document data is not part of the middleware.
-The [schema validation](./schema-validation.md) is a wrapper around the [RxStorage](./rx-storage.md) and validates the whole document on every write of an [RxDocument](./rx-document.md), after the `preInsert` and `preSave` hooks have run.
+The [schema validation](https://rxdb.info/schema-validation.html.md) is a wrapper around the [RxStorage](https://rxdb.info/rx-storage.html.md) and validates the whole document on every write of an [RxDocument](https://rxdb.info/rx-document.html.md), after the `preInsert` and `preSave` hooks have run.
 Therefore it is not useful to have validate-hooks when a document is written to the database.
 
 ## Use Cases
@@ -51,9 +51,9 @@ An insert-hook receives the data-object of the new document.
 - RxCollection.insert is called
 - preInsert series-hooks
 - preInsert parallel-hooks
-- [schema validation](./schema-validation.md) runs
+- [schema validation](https://rxdb.info/schema-validation.html.md) runs
 - new document is written to database
-- event is emitted to [RxDatabase](./rx-database.md) and [RxCollection](./rx-collection.md)
+- event is emitted to [RxDatabase](https://rxdb.info/rx-database.html.md) and [RxCollection](https://rxdb.info/rx-collection.html.md)
 - postInsert series-hooks
 - postInsert parallel-hooks
 
@@ -103,7 +103,7 @@ myCollection.postInsert(function(plainData, rxDocument){
 
 ### Save
 A save-hook receives the document which is saved.
-The save-hooks run when an existing document is changed with `patch()`, `modify()`, `update()`, `incrementalPatch()`, `incrementalModify()`, or `incrementalUpdate()`, when an upsert writes to a document that already exists, and when an [attachment](./rx-attachment.md) is added or removed.
+The save-hooks run when an existing document is changed with `patch()`, `modify()`, `update()`, `incrementalPatch()`, `incrementalModify()`, or `incrementalUpdate()`, when an upsert writes to a document that already exists, and when an [attachment](https://rxdb.info/rx-attachment.html.md) is added or removed.
 
 #### lifecycle
 - RxDocument.patch or another method that changes an existing document is called

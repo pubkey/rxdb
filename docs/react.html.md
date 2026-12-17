@@ -10,7 +10,7 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
 RxDB provides first-class support for both React and React Native via a dedicated React integration. This integration makes it possible to use RxDB inside functional components using React Context and hooks, without manually subscribing to observables or managing cleanup logic.
 
-The same APIs work in **React** for the web and in [React Native](./react-native-database.md). The only difference between platforms is the [storage](./rx-storage.md) and environment setup. The React integration itself behaves identically in both.
+The same APIs work in **React** for the web and in [React Native](https://rxdb.info/react-native-database.html.md). The only difference between platforms is the [storage](https://rxdb.info/rx-storage.html.md) and environment setup. The React integration itself behaves identically in both.
 
 ## General concept
 
@@ -30,7 +30,7 @@ npm install rxdb react react-dom
 
 ### Database creation
 
-Database creation is not part of the React integration itself. RxDB is created in the same way as in non-React applications, including storage selection, plugins, [replication](./replication.md), hooks, and [schema](./rx-schema.md) definitions.
+Database creation is not part of the React integration itself. RxDB is created in the same way as in non-React applications, including storage selection, plugins, [replication](https://rxdb.info/replication.html.md), hooks, and [schema](https://rxdb.info/rx-schema.html.md) definitions.
 
 This separation is intentional. React components should never be responsible for creating or configuring the database. They should only consume it.
 
@@ -66,7 +66,7 @@ export async function getDatabase() {
 
 ### Providing the database
 
-To use RxDB in a React or React Native application, the database instance must be provided via a context. This is done using [RxDatabaseProvider](./rx-database.md).
+To use RxDB in a React or React Native application, the database instance must be provided via a context. This is done using [RxDatabaseProvider](https://rxdb.info/rx-database.html.md).
 
 The database itself is created outside of React, usually in a separate module. The provider is only responsible for making the database available to components once it has been initialized.
 
@@ -240,7 +240,7 @@ The only platform-specific part of a React Native setup is database creation, wh
 
 ## Signals
 
-In addition to the React hooks shown on this page, RxDB also supports alternative reactivity models such as [signals](./reactivity.md). RxDB's core reactivity system can be configured to expose reactive values using different primitives instead of RxJS observables, which makes it possible to integrate RxDB with signal-based approaches in React or other frameworks. This is how the integrations for [Angular](./angular.md) and [Vue](./vue.md) work, while [Svelte](./svelte.md) uses the observables directly as stores. This is an advanced capability and is independent of the React integration described here. For more details about how RxDB's reactivity system works and how custom reactivity can be configured, see the [Reactivity documentation](./reactivity.md).
+In addition to the React hooks shown on this page, RxDB also supports alternative reactivity models such as [signals](https://rxdb.info/reactivity.html.md). RxDB's core reactivity system can be configured to expose reactive values using different primitives instead of RxJS observables, which makes it possible to integrate RxDB with signal-based approaches in React or other frameworks. This is how the integrations for [Angular](https://rxdb.info/angular.html.md) and [Vue](https://rxdb.info/vue.html.md) work, while [Svelte](https://rxdb.info/svelte.html.md) uses the observables directly as stores. This is an advanced capability and is independent of the React integration described here. For more details about how RxDB's reactivity system works and how custom reactivity can be configured, see the [Reactivity documentation](https://rxdb.info/reactivity.html.md).
 
 ## Follow Up
 

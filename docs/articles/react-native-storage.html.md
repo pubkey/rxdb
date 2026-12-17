@@ -16,7 +16,7 @@ To store data in a React Native app, you pick a storage library, because React N
 | **AsyncStorage** | Key-value | Async | ❌ | ❌ | Settings and flags |
 | **MMKV** | Key-value | Sync | ⚠️ Optional | ❌ | Settings that are read often |
 | **SQLite** | Relational | Async | ⚠️ With SQLCipher | ✅ SQL | Relational data on one device |
-| **RxDB** | JSON documents | Async, observable | ⚠️ Per field, with a [plugin](../encryption.md) | ✅ [Mango queries](../rx-query.md) | App data that is observed and synced |
+| **RxDB** | JSON documents | Async, observable | ⚠️ Per field, with a [plugin](https://rxdb.info/encryption.html.md) | ✅ [Mango queries](https://rxdb.info/rx-query.html.md) | App data that is observed and synced |
 
 ## Secure Storage for Tokens
 
@@ -33,7 +33,7 @@ It is made for small values. The Expo docs warn that "large payloads can be reje
 
 ## AsyncStorage
 
-[AsyncStorage](https://react-native-async-storage.github.io/async-storage/) is the storage that most React Native tutorials start with. It stores strings under string keys, so objects have to be serialized to JSON.
+[AsyncStorage](https://react-native-async-storage.github.io/latest/) is the storage that most React Native tutorials start with. It stores strings under string keys, so objects have to be serialized to JSON.
 
 ```ts
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -96,7 +96,7 @@ SQLite gives you queries, indexes, and transactions. What it does not give you:
 
 ## RxDB: Storage with Queries, Live Updates, and Sync
 
-[RxDB](https://rxdb.info/) is a [local database](./local-database.md) for JavaScript apps. In React Native it stores JSON documents in SQLite or in the file system and adds the parts that the options above leave to you: a schema, [observable queries](../rx-query.md), and a [replication](../replication.md) with your backend.
+[RxDB](https://rxdb.info/) is a [local database](https://rxdb.info/articles/local-database.html.md) for JavaScript apps. In React Native it stores JSON documents in SQLite or in the file system and adds the parts that the options above leave to you: a schema, [observable queries](https://rxdb.info/rx-query.html.md), and a [replication](https://rxdb.info/replication.html.md) with your backend.
 
 ```ts
 import { createRxDatabase } from 'rxdb';
@@ -155,7 +155,7 @@ function TodoList() {
 }
 ```
 
-The trial storage in this sample is part of the open source RxDB core. It is limited to `500` non-deleted documents and is made for evaluation. Production apps use the [SQLite storage](../rx-storage-sqlite.md) or the [Expo Filesystem storage](../rx-storage-filesystem-expo.md) from [RxDB Premium ](/premium/). The [React Native database](../react-native-database.md) page has the setup for both, and the guide on [how to build an offline-first React Native app](./offline-first-react-native-app.md) adds the sync.
+The trial storage in this sample is part of the open source RxDB core. It is limited to `500` non-deleted documents and `500` operations per collection instance and is made for evaluation. Production apps use the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) or the [Expo Filesystem storage](https://rxdb.info/rx-storage-filesystem-expo.html.md) from [RxDB Premium ](/premium/). The [React Native database](https://rxdb.info/react-native-database.html.md) page has the setup for both, and the guide on [how to build an offline-first React Native app](https://rxdb.info/articles/offline-first-react-native-app.html.md) adds the sync.
 
 ## Which Storage to Use
 
@@ -171,7 +171,7 @@ Many apps combine them: the token in SecureStore, the settings in MMKV, and the 
 
 - **You only store settings.** A key-value store is enough.
 - **You want to write SQL with joins.** Use SQLite directly.
-- **You need a fully free production storage.** The free trial storage is limited to `500` documents.
+- **You need a fully free production storage.** The free trial storage is limited to `500` documents and `500` operations per collection instance.
 
 ## FAQ
 
@@ -183,13 +183,13 @@ No. AsyncStorage is not encrypted. Do not store tokens or passwords in it. Use `
 
 On Android its "total storage size is capped at 6 MB by default" ([known limits](https://react-native-async-storage.github.io/2.0/advanced/Limits/)). It is made for small values like settings.
 
-No. React Native does not run in a browser, so `localStorage` and IndexedDB do not exist. AsyncStorage is the closest replacement for `localStorage`. The [browser storage](./browser-storage.md) page covers the web side.
+No. React Native does not run in a browser, so `localStorage` and IndexedDB do not exist. AsyncStorage is the closest replacement for `localStorage`. The [browser storage](https://rxdb.info/articles/browser-storage.html.md) page covers the web side.
 
 Yes. AsyncStorage, MMKV, and SQLite store their data in the data directory of the app, which is kept on an update and removed when the app is uninstalled. On iOS, values in the keychain can stay after an uninstall, which the [Expo docs](https://docs.expo.dev/versions/latest/sdk/securestore/) describe as not guaranteed.
 
 ## Follow Up
 
-- Compare the databases in the [React Native database](../react-native-database.md) guide.
-- Expo projects: see the [Expo database](./expo-database.md) guide.
-- Add sync with the guide on [how to build an offline-first React Native app](./offline-first-react-native-app.md).
-- Encrypt fields with the [React Native encryption](./react-native-encryption.md) guide.
+- Compare the databases in the [React Native database](https://rxdb.info/react-native-database.html.md) guide.
+- Expo projects: see the [Expo database](https://rxdb.info/articles/expo-database.html.md) guide.
+- Add sync with the guide on [how to build an offline-first React Native app](https://rxdb.info/articles/offline-first-react-native-app.html.md).
+- Encrypt fields with the [React Native encryption](https://rxdb.info/articles/react-native-encryption.html.md) guide.

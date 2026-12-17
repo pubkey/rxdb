@@ -18,16 +18,16 @@ To implement ACID transactions on a **single server**, the database has to keep 
 
 As soon as you have to split your database on **multiple servers**, transaction handling becomes way more difficult. The servers have to communicate with each other to find a consensus about which transaction can run and which has to wait. Network connections might break, or one server might complete its part of the transaction and then be required to roll back its changes because of an error on another server. 
 
-But with RxDB you have **multiple clients** that can go randomly online or offline. The users can have different devices and the clock of these devices can go off by any time. To support ACID transactions here, RxDB would have to make the whole world stand still for all clients, while one client is doing a write operation. And even that can only work when all clients are online. Implementing that might be possible, but at the cost of an unpredictable amount of performance loss and not being able to support [offline-first](./offline-first.md).
+But with RxDB you have **multiple clients** that can go randomly online or offline. The users can have different devices and the clock of these devices can go off by any time. To support ACID transactions here, RxDB would have to make the whole world stand still for all clients, while one client is doing a write operation. And even that can only work when all clients are online. Implementing that might be possible, but at the cost of an unpredictable amount of performance loss and not being able to support [offline-first](https://rxdb.info/offline-first.html.md).
 
-> A single write operation to a document is the only atomic thing you can do in [RxDatabase](./rx-database.md).
+> A single write operation to a document is the only atomic thing you can do in [RxDatabase](https://rxdb.info/rx-database.html.md).
 
 The benefits of not having to support transactions:
 
 - Clients can read and write data without blocking each other.
-- Clients can write data while being **offline** and then replicate with a server when they are **online** again, called [offline-first](./offline-first.md).
+- Clients can write data while being **offline** and then replicate with a server when they are **online** again, called [offline-first](https://rxdb.info/offline-first.html.md).
 - Creating a compatible backend for the replication is easy so that RxDB can replicate with any existing infrastructure.
-- Optimizations like [Sharding](./rx-storage-sharding.md) can be used.
+- Optimizations like [Sharding](https://rxdb.info/rx-storage-sharding.html.md) can be used.
 
 ## Revisions
 
@@ -39,7 +39,7 @@ Each document is stored together with its revision string, that looks like `1-9d
 - The revision height, a number that starts with `1` and is increased with each write to that document.
 - The database instance token.
 
-An operation to the RxDB data layer does not only contain the new document data, but also the previous document data with its revision string. If the previous revision matches the revision that is currently stored in the database, the write operation can succeed. If the previous revision is **different** than the revision that is currently stored in the database, the operation will throw a [`409 CONFLICT`](./errors.md#CONFLICT) error.
+An operation to the RxDB data layer does not only contain the new document data, but also the previous document data with its revision string. If the previous revision matches the revision that is currently stored in the database, the write operation can succeed. If the previous revision is **different** than the revision that is currently stored in the database, the operation will throw a [`409 CONFLICT`](https://rxdb.info/errors.html.md#CONFLICT) error.
 
 ## Conflicts
 
@@ -49,15 +49,15 @@ There are two types of conflicts in RxDB, the **local conflict** and the **repli
 
 A local conflict can happen when a write operation assumes a different previous document state, than what is currently stored in the database. This can happen when multiple parts of your application do simultaneous writes to the same document. This can happen on a single browser tab, or when multiple tabs write at once or when a write appears while the document gets replicated from a remote server replication.
 
-When a local conflict appears, RxDB will throw a [`409 CONFLICT`](./errors.md#CONFLICT) error. The calling code must then handle the error properly, depending on the application logic.
+When a local conflict appears, RxDB will throw a [`409 CONFLICT`](https://rxdb.info/errors.html.md#CONFLICT) error. The calling code must then handle the error properly, depending on the application logic.
 
-Instead of handling local conflicts, in most cases it is easier to ensure that they cannot happen, by using `incremental` database operations like [incrementalModify()](./rx-document.md), [incrementalPatch()](./rx-document.md) or [incrementalUpsert()](./rx-collection.md). These write operations have a built-in way to handle conflicts by re-applying the mutation functions to the conflicting document state.
+Instead of handling local conflicts, in most cases it is easier to ensure that they cannot happen, by using `incremental` database operations like [incrementalModify()](https://rxdb.info/rx-document.html.md), [incrementalPatch()](https://rxdb.info/rx-document.html.md) or [incrementalUpsert()](https://rxdb.info/rx-collection.html.md). These write operations have a built-in way to handle conflicts by re-applying the mutation functions to the conflicting document state.
 
 ## Replication conflicts
 
 A replication conflict appears when multiple clients write to the same documents at once and these documents are then replicated to the backend server. 
 
-When you replicate with the [GraphQL replication](./replication-graphql.md) and the [replication primitives](./replication.md), RxDB assumes that conflicts are **detected** and **resolved** at the client side.
+When you replicate with the [GraphQL replication](https://rxdb.info/replication-graphql.html.md) and the [replication primitives](https://rxdb.info/replication.html.md), RxDB assumes that conflicts are **detected** and **resolved** at the client side.
 
 When a document is sent to the backend and the backend detected a conflict (by comparing revisions or other properties), the backend will respond with the actual document state so that the client can compare this with the local document state and create a new, resolved document state that is then pushed to the server again.
 
@@ -66,14 +66,14 @@ When multiple clients (or the server) modify the same document at the same time 
 ![RxDB replication conflict](./files/replication-conflict.svg)
 
 In the case above, the client would tell the master to move the document state from `B1` to `C2` by calling `pushHandler()`. But because the actual master state is `C1` and not `B1`, the master would reject the write by sending back the actual master state `C1`. 
-**RxDB resolves all conflicts on the client** so it would call the conflict handler of the [RxCollection](./rx-collection.md) and create a new document state `D` that can then be written to the master.
+**RxDB resolves all conflicts on the client** so it would call the conflict handler of the [RxCollection](https://rxdb.info/rx-collection.html.md) and create a new document state `D` that can then be written to the master.
 
 ![RxDB replication conflict resolved on the client](./files/replication-conflict-resolved.svg)
 
 The default conflict handler will always drop the fork state and use the master state. This ensures that clients that are offline for a very long time, do not accidentally overwrite other people's changes when they go online again.
 You can specify a custom conflict handler by setting the property `conflictHandler` when calling `addCollection()`, like shown in the next section.
 
-Each conflict that the remote reports in the response of the push handler is also emitted on the [`conflict$` observable of the RxReplicationState](./rx-replication-state.md#observable), together with the resolved document state.
+Each conflict that the remote reports in the response of the push handler is also emitted on the [`conflict$` observable of the RxReplicationState](https://rxdb.info/rx-replication-state.html.md#observable), together with the resolved document state.
 
 ## Custom conflict handler
 

@@ -9,13 +9,13 @@ import {ReactiveQuery} from '@site/src/components/animations/reactive-query';
 
 
 
-To find documents inside of an [RxCollection](./rx-collection.md), RxDB uses the RxQuery interface that handles all query operations: it serves as the main interface for fetching documents, relies on a MongoDB-like [Mango Query Syntax](./rx-query-examples.md), and provides three types of queries: [find()](#find), [findOne()](#findOne) and [count()](#count). By caching and de-duplicating results, RxQuery ensures efficient in-memory handling, and when queries are observed or re-run, the [EventReduce algorithm](https://github.com/pubkey/event-reduce) speeds up updates for a fast real-time experience and queries that run more than once.
+To find documents inside of an [RxCollection](https://rxdb.info/rx-collection.html.md), RxDB uses the RxQuery interface that handles all query operations: it serves as the main interface for fetching documents, relies on a MongoDB-like [Mango Query Syntax](https://rxdb.info/rx-query-examples.html.md), and provides three types of queries: [find()](#find), [findOne()](#findOne) and [count()](#count). By caching and de-duplicating results, RxQuery ensures efficient in-memory handling, and when queries are observed or re-run, the [EventReduce algorithm](https://github.com/pubkey/event-reduce) speeds up updates for a fast real-time experience and queries that run more than once.
 
 What makes RxDB different from most other databases is that every query is reactive.
 
 ## Run and Observe a Query
 
-Create a query with `find()` and a [Mango selector](./rx-query-examples.md). `exec()` returns the matching documents once. The `$` observable emits the current result and emits again whenever a write changes the result, also when the write happens in another browser tab or comes from [replication](./replication.md).
+Create a query with `find()` and a [Mango selector](https://rxdb.info/rx-query-examples.html.md). `exec()` returns the matching documents once. The `$` observable emits the current result and emits again whenever a write changes the result, also when the write happens in another browser tab or comes from [replication](https://rxdb.info/replication.html.md).
 
 ```ts
 const query = myDatabase.todos.find({
@@ -85,10 +85,10 @@ await myDatabase.todos.insert({/* ... */}); // insert one
 querySub.unsubscribe()
 ```
 
-When the [RxCollection](./rx-collection.md) or the [RxDatabase](./rx-database.md) of the query gets closed or removed, the observable completes and emits no more results or errors.
+When the [RxCollection](https://rxdb.info/rx-collection.html.md) or the [RxDatabase](https://rxdb.info/rx-database.html.md) of the query gets closed or removed, the observable completes and emits no more results or errors.
 
 ## findOne() {#findOne}
-A findOne-query has only a single [RxDocument](./rx-document.md) or `null` as result-set.
+A findOne-query has only a single [RxDocument](https://rxdb.info/rx-document.html.md) or `null` as result-set.
 
 ```js
 // find the todo with the name 'Buy groceries'
@@ -118,7 +118,7 @@ const doc = await query.exec();
 const query = myDatabase.todos.findOne('todo1');
 ```
 ## update()
-Runs an [update](./rx-document.md#update) on every RxDocument of the query-result.
+Runs an [update](https://rxdb.info/rx-document.html.md#update) on every RxDocument of the query-result.
 
 ```js
 
@@ -142,7 +142,7 @@ await query.update({
 
 ## patch() / incrementalPatch()
 
-Runs the [RxDocument.patch()](./rx-document.md#patch) function on every RxDocument of the query result.
+Runs the [RxDocument.patch()](https://rxdb.info/rx-document.html.md#patch) function on every RxDocument of the query result.
 
 ```js
 const query = myDatabase.todos.find({
@@ -159,7 +159,7 @@ await query.patch({
 
 ## modify() / incrementalModify()
 
-Runs the [RxDocument.modify()](./rx-document.md#modify) function on every RxDocument of the query result.
+Runs the [RxDocument.modify()](https://rxdb.info/rx-document.html.md#modify) function on every RxDocument of the query result.
 
 ```js
 const query = myDatabase.todos.find({
@@ -232,9 +232,9 @@ myDatabase.todos.find({
 
 ## Query Examples
 
-The `selector` of a query is written in the [Mango query syntax](./rx-query-examples.md). That page shows every supported operator with examples, including nested fields, array fields, regex queries, sorting, and pagination.
+The `selector` of a query is written in the [Mango query syntax](https://rxdb.info/rx-query-examples.html.md). That page shows every supported operator with examples, including nested fields, array fields, regex queries, sorting, and pagination.
 
-RxDB stores and sends queries as JSON, so a query can only contain values that are valid JSON. `NaN`, `Infinity`, `-Infinity`, and `RegExp` objects are not allowed in the `selector`, `sort`, `skip`, `limit`, or `index` of a query. In [dev-mode](./dev-mode.md) such a query throws [`QU22`](./errors.md#QU22), or [`QU16`](./errors.md#QU16) for a `RegExp` object.
+RxDB stores and sends queries as JSON, so a query can only contain values that are valid JSON. `NaN`, `Infinity`, `-Infinity`, and `RegExp` objects are not allowed in the `selector`, `sort`, `skip`, `limit`, or `index` of a query. In [dev-mode](https://rxdb.info/dev-mode.html.md) such a query throws [`QU22`](https://rxdb.info/errors.html.md#QU22), or [`QU16`](https://rxdb.info/errors.html.md#QU16) for a `RegExp` object.
 
 ```ts
 const results = await myDatabase.todos.find({
@@ -247,7 +247,7 @@ const results = await myDatabase.todos.find({
 // > [RxDocument[todo3], RxDocument[todo1]]
 ```
 
-To use chained query methods instead, add the [query builder plugin](./query-builder.md). Its page shows all chained methods with examples, including nested fields, array fields, logical operators, sorting, and pagination.
+To use chained query methods instead, add the [query builder plugin](https://rxdb.info/query-builder.html.md). Its page shows all chained methods with examples, including nested fields, array fields, logical operators, sorting, and pagination.
 
 ```ts
 // add the query builder plugin
@@ -264,13 +264,13 @@ const result = await query.exec();
 For several performance optimizations, like the [EventReduce algorithm](https://github.com/pubkey/event-reduce), RxDB expects all queries to return a deterministic sort order that does not depend on the insert order of the documents. To ensure a deterministic ordering, RxDB will always append the primary key as last sort parameter to all queries and to all indexes.
 This works in contrast to most other databases where a query without sorting would return the documents in the order in which they had been inserted to the database.
 
-A query without `sort` is NOT sorted by the primary key. RxDB sorts it by the fields of the [index](./rx-schema.md#indexes) that fits the selector best, so that the query can run over that index. When no index fits the selector, the first index of the schema is used, and the primary key only when the schema has no indexes. Set `sort` explicitly when your code depends on the order of the results.
+A query without `sort` is NOT sorted by the primary key. RxDB sorts it by the fields of the [index](https://rxdb.info/rx-schema.html.md#indexes) that fits the selector best, so that the query can run over that index. When no index fits the selector, the first index of the schema is used, and the primary key only when the schema has no indexes. Set `sort` explicitly when your code depends on the order of the results.
 :::
 
 ## Count
 
 When you only need the amount of documents that match a query, but you do not need the document data itself, you can use a count query for **better performance**.
-The performance difference compared to a normal query differs depending on which [RxStorage](./rx-storage.md) implementation is used.
+The performance difference compared to a normal query differs depending on which [RxStorage](https://rxdb.info/rx-storage.html.md) implementation is used.
 
 ```ts
 const query = myDatabase.todos.count({
@@ -320,7 +320,7 @@ await myDatabase.todos
 await myDatabase.todos.count({ limit: 0 }).exec(); // > 0
 ```
 
-The result of a count query is a number, so there are no documents that can be changed or removed. In [dev-mode](./dev-mode.md), calling `remove()`, `patch()`, `modify()`, `update()`, or one of their incremental variants on a count query throws [`QU21`](./errors.md#QU21). Use `find()` with the same selector instead.
+The result of a count query is a number, so there are no documents that can be changed or removed. In [dev-mode](https://rxdb.info/dev-mode.html.md), calling `remove()`, `patch()`, `modify()`, `update()`, or one of their incremental variants on a count query throws [`QU21`](https://rxdb.info/errors.html.md#QU21). Use `find()` with the same selector instead.
 
 :::note
 Count queries have a better performance than normal queries because they do not have to fetch the full document data out of the storage. Therefore it is **not** possible to run a `count()` query with a selector that requires fetching and comparing the document data. So if your query selector **does not** fully match an index of the schema, it is not allowed to run it. These queries would have no performance benefit compared to normal queries but have the tradeoff of not using the fetched document data for caching.
@@ -426,7 +426,7 @@ The following options help with performance tuning in special cases: a query pla
 
 ### Setting a specific index
 
-By default, the query will be sent to the RxStorage, where a query planner will determine which one of the available indexes must be used. This is the step you would otherwise write by hand, as shown in [IndexedDB query](./articles/indexeddb/indexeddb-query.md).
+By default, the query will be sent to the RxStorage, where a query planner will determine which one of the available indexes must be used. This is the step you would otherwise write by hand, as shown in [IndexedDB query](https://rxdb.info/articles/indexeddb/indexeddb-query.html.md).
 But the query planner cannot know everything and sometimes will not pick the most optimal index.
 To improve query performance, you can specify which index must be used, when running the query.
 
@@ -462,7 +462,7 @@ This is only recommended if the RxStorage is running remotely like in a WebWorke
 
 ### Query the Storage Directly
 
-`exec()` returns `RxDocument` instances. RxDB creates and caches these instances, which costs time and memory when a query returns many documents that you only read once, for example for an export or a bulk computation. In that case you can skip the `RxDocument` layer and run the query against the [RxStorage](./rx-storage.md) instance of the collection with `collection.storageInstance.query()`.
+`exec()` returns `RxDocument` instances. RxDB creates and caches these instances, which costs time and memory when a query returns many documents that you only read once, for example for an export or a bulk computation. In that case you can skip the `RxDocument` layer and run the query against the [RxStorage](https://rxdb.info/rx-storage.html.md) instance of the collection with `collection.storageInstance.query()`.
 
 `storageInstance.query()` needs a prepared query. Get it from a normal `RxQuery` with `getPreparedQuery()`. This normalizes the query, adds the `_deleted: false` condition so deleted documents are excluded, and calculates the query plan, the same way `exec()` does.
 
@@ -512,10 +512,10 @@ const result = await myDatabase.todos.storageInstance.query(preparedQuery);
 
 Keep in mind what you lose when you query the storage directly:
 
-- The results are plain `RxDocumentData` objects with the internal fields `_deleted`, `_attachments`, `_meta` and `_rev`. They have no [RxDocument](./rx-document.md) methods, no ORM methods and no getters for [population](./population.md).
+- The results are plain `RxDocumentData` objects with the internal fields `_deleted`, `_attachments`, `_meta` and `_rev`. They have no [RxDocument](https://rxdb.info/rx-document.html.md) methods, no ORM methods and no getters for [population](https://rxdb.info/population.html.md).
 - The results are not reactive and not cached. There is no `$` observable and every call runs the query on the storage again.
 - The document cache of the collection is not used. Normally RxDB keeps one `RxDocument` instance per document revision and returns that same instance from every query. The storage returns new objects on every call instead, so when you run several raw queries, or mix them with normal queries, the same document can end up in memory multiple times.
-- [Middleware](./middleware.md) hooks like `postCreate` do not run. Storage wrappers like [encryption](./encryption.md), [key compression](./key-compression.md) and schema validation still apply, because `collection.storageInstance` is the wrapped storage instance.
+- [Middleware](https://rxdb.info/middleware.html.md) hooks like `postCreate` do not run. Storage wrappers like [encryption](https://rxdb.info/encryption.html.md), [key compression](https://rxdb.info/key-compression.html.md) and schema validation still apply, because `collection.storageInstance` is the wrapped storage instance.
 
 ### liveQueryUpdateThrottleTime
 
@@ -544,7 +544,7 @@ await myDatabase.addCollections({
 
 ## FAQ
 
-  A query with `limit: 0` returns zero documents, same as `LIMIT 0` in SQL databases. The limit is often calculated from variables in your own code, and when that calculation ends at `0`, fetching zero documents is the expected result instead of all documents of the collection. To get all documents, leave out the `limit`. A negative `limit` throws the error [`QU23`](./errors.md#QU23), also when [dev-mode](./dev-mode.md) is not used.
+  A query with `limit: 0` returns zero documents, same as `LIMIT 0` in SQL databases. The limit is often calculated from variables in your own code, and when that calculation ends at `0`, fetching zero documents is the expected result instead of all documents of the collection. To get all documents, leave out the `limit`. A negative `limit` throws the error [`QU23`](https://rxdb.info/errors.html.md#QU23), also when [dev-mode](https://rxdb.info/dev-mode.html.md) is not used.
 
   Like most other NoSQL databases, RxDB uses the JSON-based [Mango query syntax](https://github.com/cloudant/mango), similar to MongoDB. Mango queries work better with TypeScript than SQL strings, and they are composable, so you can transform them in code without joining strings. They can also be run fast with only a minimal query planner that picks the best index and operations. And NoSQL queries can be optimized with the [EventReduce](https://github.com/pubkey/event-reduce) algorithm, which improves the performance of observed and cached queries.
 
@@ -554,7 +554,7 @@ await myDatabase.addCollections({
 
   RxDB is a client-side database and does not provide built-in cross-collection queries or transactions. Instead, you can execute multiple queries in your JavaScript code and combine their results as needed. Because everything runs in the same environment, this approach offers the same performance you would get if cross-collection queries were built in - without the added complexity.
 
-  RxDB relies on various storage engines as its backend, and these storage engines generally do not support case-insensitive search natively, like [IndexedDB](./rx-storage-indexeddb.md) or [FoundationDB](./rx-storage-foundationdb.md). This limitation arises from the design of these engines, which prioritize efficiency and flexibility for specific types of queries rather than universal features like case-insensitivity. Although RxDB does not offer built-in support for case-insensitive search, there are two common workarounds:
+  RxDB relies on various storage engines as its backend, and these storage engines generally do not support case-insensitive search natively, like [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or [FoundationDB](https://rxdb.info/rx-storage-foundationdb.html.md). This limitation arises from the design of these engines, which prioritize efficiency and flexibility for specific types of queries rather than universal features like case-insensitivity. Although RxDB does not offer built-in support for case-insensitive search, there are two common workarounds:
   - **Store Data in a Meta-Field for Lowercase Search**: To enable case-insensitive search, you can store an additional field in your documents where the relevant text data is preprocessed and saved in lowercase.
 ```ts
 const document = {

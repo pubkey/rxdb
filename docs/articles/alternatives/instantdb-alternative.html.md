@@ -13,7 +13,7 @@ import {ComparisonTable} from '@site/src/components/comparison-table';
 In August 2026 the Instant team joined OpenAI. New Instant Cloud signups are closed, all Instant Cloud apps shut down on August 31, 2027, and backups stay available until August 31, 2028 ([announcement](https://www.instantdb.com/essays/instant_team_joins_openai)).
 :::
 
-[RxDB](https://rxdb.info/) (Reactive Database) is a [local-first](../local-first-future.md), NoSQL database for JavaScript applications that stores data on the device and replicates with any backend you run. This page explains what the Instant Cloud shutdown means for existing apps, where InstantDB falls short as a local database, and how to move an InstantDB app to RxDB with your own [Sync Engine](../../replication.md) backend.
+[RxDB](https://rxdb.info/) (Reactive Database) is a [local-first](https://rxdb.info/articles/local-first-future.html.md), NoSQL database for JavaScript applications that stores data on the device and replicates with any backend you run. This page explains what the Instant Cloud shutdown means for existing apps, where InstantDB falls short as a local database, and how to move an InstantDB app to RxDB with your own [Sync Engine](https://rxdb.info/replication.html.md) backend.
 
 ## A Short History of InstantDB
 
@@ -42,11 +42,11 @@ If you have to touch the backend anyway, the migration is also the moment to mov
 
 RxDB (Reactive Database) is a local-first, NoSQL database for JavaScript applications. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun. It is built around three ideas:
 
-- **Local-first storage**: every read and write hits a local engine first. The app keeps working when the network is gone. See [offline-first](../../offline-first.md).
-- **Reactive queries**: any [RxQuery](../../rx-query.md) returns an observable that emits again when matching data changes, locally or from a remote push. See [reactivity](../../reactivity.md).
-- **Pluggable replication**: the [Sync Engine](../../replication.md) talks to any HTTP endpoint, GraphQL server, CouchDB, Firestore, Supabase, or peer over WebRTC. The protocol is documented, so you can implement it on any backend with [HTTP replication](../../replication-http.md).
+- **Local-first storage**: every read and write hits a local engine first. The app keeps working when the network is gone. See [offline-first](https://rxdb.info/offline-first.html.md).
+- **Reactive queries**: any [RxQuery](https://rxdb.info/rx-query.html.md) returns an observable that emits again when matching data changes, locally or from a remote push. See [reactivity](https://rxdb.info/reactivity.html.md).
+- **Pluggable replication**: the [Sync Engine](https://rxdb.info/replication.html.md) talks to any HTTP endpoint, GraphQL server, CouchDB, Firestore, Supabase, or peer over WebRTC. The protocol is documented, so you can implement it on any backend with [HTTP replication](https://rxdb.info/replication-http.html.md).
 
-Storage is also pluggable. The same collection can run on [IndexedDB](../../rx-storage-indexeddb.md), [OPFS](../../rx-storage-opfs.md), [SQLite](../../rx-storage-sqlite.md), in-memory, or [localStorage](../../rx-storage-localstorage.md) without changing application code.
+Storage is also pluggable. The same collection can run on [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [OPFS](https://rxdb.info/rx-storage-opfs.html.md), [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), in-memory, or [localStorage](https://rxdb.info/rx-storage-localstorage.html.md) without changing application code.
 
 ## Where InstantDB Falls Short
 
@@ -58,19 +58,19 @@ Instant clients only talk to an Instant server. Your data model, permissions, an
 
 ### 2. Datalog Has a Learning Curve
 
-InstantDB queries use a Datalog-style syntax. The model is expressive once it clicks, but new contributors have to learn it before they can ship a feature. RxDB uses [MongoDB-style (Mango) queries](../../rx-query.md) that are familiar to anyone who has used MongoDB or PouchDB.
+InstantDB queries use a Datalog-style syntax. The model is expressive once it clicks, but new contributors have to learn it before they can ship a feature. RxDB uses [MongoDB-style (Mango) queries](https://rxdb.info/rx-query.html.md) that are familiar to anyone who has used MongoDB or PouchDB.
 
 ### 3. The Local Layer Is a Cache
 
-InstantDB stores the results of subscribed queries on the client so the UI stays responsive during network drops. It is not a full local database. You cannot run arbitrary queries over data that was never subscribed. RxDB stores every document of every replicated collection on the device and lets you query any field at any time, which makes it an [offline database](../offline-database.md) and not just a cache.
+InstantDB stores the results of subscribed queries on the client so the UI stays responsive during network drops. It is not a full local database. You cannot run arbitrary queries over data that was never subscribed. RxDB stores every document of every replicated collection on the device and lets you query any field at any time, which makes it an [offline database](https://rxdb.info/articles/offline-database.html.md) and not just a cache.
 
 ### 4. Few Storage Options
 
-The InstantDB client picks its own persistence layer. RxDB exposes an [RxStorage](../../rx-storage.md) interface with storages for IndexedDB, OPFS, SQLite, memory, localStorage, Dexie, and more. You can switch storages per platform. Switching storages is a configuration change, not a rewrite.
+The InstantDB client picks its own persistence layer. RxDB exposes an [RxStorage](https://rxdb.info/rx-storage.html.md) interface with storages for IndexedDB, OPFS, SQLite, memory, localStorage, Dexie, and more. You can switch storages per platform. Switching storages is a configuration change, not a rewrite.
 
 ### 5. Limited Conflict Resolution Knobs
 
-InstantDB resolves write conflicts internally. You get optimistic updates and rollback, but the resolution policy is mostly fixed. RxDB lets you write a [custom conflict handler](../../transactions-conflicts-revisions.md) per collection, or use [CRDTs](../../crdt.md) when you need automatic merging.
+InstantDB resolves write conflicts internally. You get optimistic updates and rollback, but the resolution policy is mostly fixed. RxDB lets you write a [custom conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md) per collection, or use [CRDTs](https://rxdb.info/crdt.html.md) when you need automatic merging.
 
 As of December 10, 2026, [InstantDB](https://github.com/instantdb/instant) has 10,584 GitHub stars while [RxDB](https://github.com/pubkey/rxdb) has 23,449.
 
@@ -80,10 +80,10 @@ As of December 10, 2026, [InstantDB](https://github.com/instantdb/instant) has 1
 
 RxDB does not ship with a mandatory cloud. A collection connects to whatever you already run:
 
-- A REST API over [HTTP replication](../../replication-http.md).
-- A [GraphQL](../../replication-graphql.md) endpoint with subscriptions.
-- [CouchDB](../../replication-couchdb.md), [Firestore](../../replication-firestore.md), or [Supabase](../../replication-supabase.md) with the official replication plugins.
-- [WebRTC](../../replication-webrtc.md) peers for direct device-to-device sync.
+- A REST API over [HTTP replication](https://rxdb.info/replication-http.html.md).
+- A [GraphQL](https://rxdb.info/replication-graphql.html.md) endpoint with subscriptions.
+- [CouchDB](https://rxdb.info/replication-couchdb.html.md), [Firestore](https://rxdb.info/replication-firestore.html.md), or [Supabase](https://rxdb.info/replication-supabase.html.md) with the official replication plugins.
+- [WebRTC](https://rxdb.info/replication-webrtc.html.md) peers for direct device-to-device sync.
 
 The sync protocol is a pull plus push plus event stream contract. Anything that can implement those three calls can be an RxDB backend. No vendor can shut it down for you.
 
@@ -93,11 +93,11 @@ The RxDB core is Apache 2.0. The project has been maintained since 2016 and is f
 
 ### Observable Queries Out of the Box
 
-Every query is an RxJS observable. UI frameworks subscribe once and re-render when data changes. See [reactivity](../../reactivity.md) and [optimistic UI](../optimistic-ui.md).
+Every query is an RxJS observable. UI frameworks subscribe once and re-render when data changes. See [reactivity](https://rxdb.info/reactivity.html.md) and [optimistic UI](https://rxdb.info/articles/optimistic-ui.html.md).
 
 ### Multi-Tab
 
-The same code runs in every browser tab. The [multi-tab](../../rx-collection.md) support makes sure two tabs see the same state, and replication runs only once through [leader election](../../leader-election.md).
+The same code runs in every browser tab. The [multi-tab](https://rxdb.info/rx-collection.html.md) support makes sure two tabs see the same state, and replication runs only once through [leader election](https://rxdb.info/leader-election.html.md).
 
 ## Code Sample: Rewriting an InstantDB Query in RxDB
 
@@ -112,7 +112,7 @@ const { data } = db.useQuery({
 });
 ```
 
-The same query in RxDB uses the [Mango query format](../../rx-query.md) and returns an observable:
+The same query in RxDB uses the [Mango query format](https://rxdb.info/rx-query.html.md) and returns an observable:
 
 ```ts
 // RxDB
@@ -166,15 +166,15 @@ export function TodoList() {
 }
 ```
 
-The local insert resolves immediately. The replication pushes the write to the server when the network is available, and any conflict goes through the configured conflict handler. See [optimistic UI](../optimistic-ui.md) for the full pattern.
+The local insert resolves immediately. The replication pushes the write to the server when the network is available, and any conflict goes through the configured conflict handler. See [optimistic UI](https://rxdb.info/articles/optimistic-ui.html.md) for the full pattern.
 
 ## Moving an InstantDB App to RxDB
 
 Instant Cloud offers on-demand backups, and the data model of an InstantDB app is a set of namespaces with attributes and links. In the following, these steps move such an app to RxDB:
 
-1. **Map each namespace to an RxDB collection** and write a [JSON schema](../../rx-schema.md) for it. Links between namespaces become id fields or arrays of ids, which RxDB can resolve with [population](../../population.md).
+1. **Map each namespace to an RxDB collection** and write a [JSON schema](https://rxdb.info/rx-schema.html.md) for it. Links between namespaces become id fields or arrays of ids, which RxDB can resolve with [population](https://rxdb.info/population.html.md).
 2. **Load your data into your own backend database.** Use the Instant admin SDK or a backup to export the entities, and write them to the database that will be the source of truth, for example Postgres or MongoDB. Add an `updatedAt` field and keep deleted entities as tombstones with a `_deleted` flag.
-3. **Add pull, push, and stream endpoints** to your backend as described in the [HTTP replication docs](../../replication-http.md). Move your Instant permission rules into these endpoints, so each user only pulls and pushes the documents they are allowed to see.
+3. **Add pull, push, and stream endpoints** to your backend as described in the [HTTP replication docs](https://rxdb.info/replication-http.html.md). Move your Instant permission rules into these endpoints, so each user only pulls and pushes the documents they are allowed to see.
 4. **Replace `useQuery` and `transact` calls** with RxDB queries and writes as shown above.
 5. **Ship the new client release** before August 31, 2027. Clients that open the new version start a fresh initial replication from your backend.
 
@@ -186,15 +186,15 @@ If your app is small, your team is happy with InstaQL, and you are fine operatin
 
 ## FAQ
 
-On August 31, 2027, all Instant Cloud apps shut down. New signups are already closed, and backups stay available until August 31, 2028. Moving to **[RxDB](../../rx-database.md)** with your own backend removes the dependency on any hosted sync service.
+On August 31, 2027, all Instant Cloud apps shut down. New signups are already closed, and backups stay available until August 31, 2028. Moving to **[RxDB](https://rxdb.info/rx-database.html.md)** with your own backend removes the dependency on any hosted sync service.
 
-Yes. Instant is open source under Apache 2.0 and publishes a self-hosting guide. Migrating from Instant Cloud to a self-hosted server requires some downtime, and you have to operate the Clojure server and its Postgres database yourself. With the **[RxDB Sync Engine](../../replication.md)**, the sync endpoints live inside the backend you already run.
+Yes. Instant is open source under Apache 2.0 and publishes a self-hosting guide. Migrating from Instant Cloud to a self-hosted server requires some downtime, and you have to operate the Clojure server and its Postgres database yourself. With the **[RxDB Sync Engine](https://rxdb.info/replication.html.md)**, the sync endpoints live inside the backend you already run.
 
-That depends on your backend. If you want a full local database that syncs with a backend you own, **[RxDB](../../rx-database.md)** fits because it replicates with any HTTP, GraphQL, CouchDB, Firestore, or Supabase backend. If you want to keep Postgres and a hosted sync service, look at the [PowerSync comparison](./powersync-alternative.md).
+That depends on your backend. If you want a full local database that syncs with a backend you own, **[RxDB](https://rxdb.info/rx-database.html.md)** fits because it replicates with any HTTP, GraphQL, CouchDB, Firestore, or Supabase backend. If you want to keep Postgres and a hosted sync service, look at the [PowerSync comparison](https://rxdb.info/articles/alternatives/powersync-alternative.html.md).
 
-No. RxDB queries use a JSON Mango syntax similar to MongoDB. The format is documented in **[RxQuery](../../rx-query.md)** and supports selectors, sorting, indexes, and limits without a separate query language.
+No. RxDB queries use a JSON Mango syntax similar to MongoDB. The format is documented in **[RxQuery](https://rxdb.info/rx-query.html.md)** and supports selectors, sorting, indexes, and limits without a separate query language.
 
-Every write goes to the local storage first and resolves immediately. Observable queries emit the new state, so the UI updates without waiting for the server. The **[Sync Engine](../../replication.md)** pushes the change in the background, and conflicts go through the collection's [conflict handler](../../transactions-conflicts-revisions.md).
+Every write goes to the local storage first and resolves immediately. Observable queries emit the new state, so the UI updates without waiting for the server. The **[Sync Engine](https://rxdb.info/replication.html.md)** pushes the change in the background, and conflicts go through the collection's [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
 ## Comparison Table
 
@@ -207,20 +207,20 @@ Every write goes to the local storage first and resolves immediately. Observable
 | Local layer | Query cache | Full local database |
 | Storages | Built in, fixed | IndexedDB, OPFS, SQLite, memory, localStorage, Dexie, and more |
 | Offline writes | Yes, queued | Yes, persisted to local storage |
-| Conflict resolution | Built in, limited knobs | Custom handler per collection or [CRDT](../../crdt.md) |
+| Conflict resolution | Built in, limited knobs | Custom handler per collection or [CRDT](https://rxdb.info/crdt.html.md) |
 | Reactivity | Subscriptions on queries | RxJS observables on every query |
 | P2P sync | No | Yes, via the WebRTC plugin |
 
 ## Follow Up
 
-If you have to move off Instant Cloud anyway, move to a stack where nobody else decides when your sync backend goes away. Start with the [Quickstart](../../quickstart.md), then read the [Sync Engine](../../replication.md) docs to see how a collection connects to your existing API. The [ElectricSQL comparison](./electricsql-alternative.md) and the [Turso comparison](./turso-alternative.md) cover two more hosted sync services that changed course in 2026.
+If you have to move off Instant Cloud anyway, move to a stack where nobody else decides when your sync backend goes away. Start with the [Quickstart](https://rxdb.info/quickstart.html.md), then read the [Sync Engine](https://rxdb.info/replication.html.md) docs to see how a collection connects to your existing API. The [ElectricSQL comparison](https://rxdb.info/articles/alternatives/electricsql-alternative.html.md) and the [Turso comparison](https://rxdb.info/articles/alternatives/turso-alternative.html.md) cover two more hosted sync services that changed course in 2026.
 
 More resources:
 
-- [RxDB Sync Engine](../../replication.md)
-- [HTTP Replication](../../replication-http.md)
-- [Custom Conflict Resolution](../../transactions-conflicts-revisions.md)
-- [Local-First Future](../local-first-future.md)
-- [Optimistic UI Patterns](../optimistic-ui.md)
-- [Realtime Database](../realtime-database.md)
+- [RxDB Sync Engine](https://rxdb.info/replication.html.md)
+- [HTTP Replication](https://rxdb.info/replication-http.html.md)
+- [Custom Conflict Resolution](https://rxdb.info/transactions-conflicts-revisions.html.md)
+- [Local-First Future](https://rxdb.info/articles/local-first-future.html.md)
+- [Optimistic UI Patterns](https://rxdb.info/articles/optimistic-ui.html.md)
+- [Realtime Database](https://rxdb.info/articles/realtime-database.html.md)
 - [RxDB on GitHub](/code/), leave a star ⭐

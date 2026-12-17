@@ -11,7 +11,7 @@ import {ShardingSplit} from '@site/src/components/animations/sharding-split';
 
 
 With the sharding plugin, you can improve the write and query times of **some** `RxStorage` implementations.
-For example on [slow IndexedDB](./slow-indexeddb.md), a performance gain of **30-50% on reads**, and **25% on writes** can be achieved by using multiple IndexedDB Stores instead of putting all documents into the same store.
+For example on [slow IndexedDB](https://rxdb.info/slow-indexeddb.html.md), a performance gain of **30-50% on reads**, and **25% on writes** can be achieved by using multiple IndexedDB Stores instead of putting all documents into the same store.
 
 The sharding plugin works as a wrapper around any other `RxStorage`. The sharding plugin will automatically create multiple shards per storage instance and it will merge and split read and write calls to it.
 
@@ -87,4 +87,4 @@ const database = await createRxDatabase({
 
 ## Performance
 
-The Sharding [RxStorage](./rx-storage.md) wrapper can improve performance, especially when using an underlying storage that has bottlenecks with large single stores like IndexedDB. Below is a comparison.
+The Sharding [RxStorage](https://rxdb.info/rx-storage.html.md) wrapper can improve performance, especially when using an underlying storage that has bottlenecks with large single stores like IndexedDB. Below is a comparison.

@@ -44,8 +44,8 @@ This example schema describes a `todos` collection with the following settings:
 - `priority` is an integer between `0` and `10`. Number fields in an index must have `minimum`, `maximum`, and `multipleOf`.
 - `tags` is an array of strings with `default: []`.
 - `assignee` is an optional nested object with a required `name`.
-- `subtasks` is an array of ids of other todos. The `ref: 'todos'` keyword makes it possible to load these documents with [population](./population.md).
-- `note` is an optional string. It can be [encrypted](./encryption.md) by adding it to the `encrypted` array.
+- `subtasks` is an array of ids of other todos. The `ref: 'todos'` keyword makes it possible to load these documents with [population](https://rxdb.info/population.html.md).
+- `note` is an optional string. It can be [encrypted](https://rxdb.info/encryption.html.md) by adding it to the `encrypted` array.
 - The `indexes` speed up sorting by `dueAt` and queries on `done` and `priority`.
 
 ```js
@@ -258,7 +258,7 @@ console.log(doc.done, doc.tags);
 ```
 
 ## final
-By setting a field to `final`, you make sure it cannot be modified later. A final field does not have to be required. When a final field is not set on insert, setting it later counts as a change of a final field, which the [dev-mode](./dev-mode.md) plugin rejects with [`DOC9`](./errors.md#DOC9).
+By setting a field to `final`, you make sure it cannot be modified later. A final field does not have to be required. When a final field is not set on insert, setting it later counts as a change of a final field, which the [dev-mode](https://rxdb.info/dev-mode.html.md) plugin rejects with [`DOC9`](https://rxdb.info/errors.html.md#DOC9).
 Final fields cannot be observed because they will not change.
 
 Advantages:
@@ -289,7 +289,7 @@ const todoSchemaWithFinalName = {
 ```
 
 ## attachments
-To use attachments in the collection, you have to add the `attachments`-attribute to the schema. [See RxAttachment](./rx-attachment.md).
+To use attachments in the collection, you have to add the `attachments`-attribute to the schema. [See RxAttachment](https://rxdb.info/rx-attachment.html.md).
 
 ## Advanced Schema Options
 
@@ -358,7 +358,7 @@ const myRxDocument = await myRxCollection.findOne(id).exec();
 
 ### internalIndexes
 
-When you use RxDB on the server-side, you might want to use internalIndexes to speed up internal queries. [Read more](./rx-server.md#server-only-indexes)
+When you use RxDB on the server-side, you might want to use internalIndexes to speed up internal queries. [Read more](https://rxdb.info/rx-server.html.md#server-only-indexes)
 
 ### Non allowed properties
 
@@ -477,11 +477,11 @@ Also the following class properties of `RxDocument` cannot be used as top level 
 
     RxDB automatically sets `additionalProperties: false` at the top level of a schema to ensure that all top-level fields are known in advance. This design choice offers several benefits:
 
-- Prevents collisions with [RxDocument](./rx-document.md) class properties:
+- Prevents collisions with [RxDocument](https://rxdb.info/rx-document.html.md) class properties:
 RxDB documents have built-in class methods (e.g., .toJSON, .patch) at the top level. By forbidding unknown top-level properties, we avoid accidental naming collisions with these built-in methods.
 
 - Avoids conflicts with user-defined ORM functions:
-Developers can add custom [ORM methods](./orm.md) to RxDocuments. If top-level properties were unbounded, a property name could accidentally conflict with a method name, leading to unexpected behavior.
+Developers can add custom [ORM methods](https://rxdb.info/orm.html.md) to RxDocuments. If top-level properties were unbounded, a property name could accidentally conflict with a method name, leading to unexpected behavior.
 
 - Improves TypeScript typings:
 If RxDB didn't know about all top-level fields, the document type would effectively become `any`. That means a simple typo like `myDocument.toJOSN()` would only be caught at runtime, not at build time. By disallowing unknown properties, TypeScript can provide strict typing and catch errors sooner.
@@ -507,7 +507,7 @@ To change the schema in **production**-mode, do the following steps:
 
 In **development**-mode, the schema-change can be simplified by **one of these** strategies:
 
--   Set [resetCollectionOnSchemaChange](./rx-database.md#resetcollectiononschemachange) to `true` when creating the database so that the stored data of a collection is deleted when its schema has changed
+-   Set [resetCollectionOnSchemaChange](https://rxdb.info/rx-database.html.md#resetcollectiononschemachange) to `true` when creating the database so that the stored data of a collection is deleted when its schema has changed
 -   Use the memory-storage so your db resets on restart and your schema is not saved permanently
--   Call `removeRxDatabase('mydatabasename', RxStorage);` before creating a new [RxDatabase](./rx-database.md)-instance
+-   Call `removeRxDatabase('mydatabasename', RxStorage);` before creating a new [RxDatabase](https://rxdb.info/rx-database.html.md)-instance
 -   Add a timestamp as suffix to the database-name to create a new one each run like `name: 'mydatabase' + new Date().getTime()`

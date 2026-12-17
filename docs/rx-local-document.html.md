@@ -7,16 +7,16 @@
 Local documents are a special class of documents which are used to store local metadata.
 They come in handy when you want to store settings or additional data next to your documents.
 
-- Local Documents can exist on a [RxDatabase](./rx-database.md) or [RxCollection](./rx-collection.md).
+- Local Documents can exist on a [RxDatabase](https://rxdb.info/rx-database.html.md) or [RxCollection](https://rxdb.info/rx-collection.html.md).
 - Local Document do not have to match the collections schema.
 - Local Documents do not get replicated.
 - Local Documents will not be found on queries.
-- Local Documents can not have [attachments](./rx-attachment.md).
-- Local Documents will not get handled by the [migration-schema](./migration-schema.md).
+- Local Documents can not have [attachments](https://rxdb.info/rx-attachment.html.md).
+- Local Documents will not get handled by the [migration-schema](https://rxdb.info/migration-schema.html.md).
 - The id of a local document has the `maxLength` of `128` characters.
 
 :::note
-While local documents can be very useful, in many cases the [RxState](./rx-state.md) API is more convenient.
+While local documents can be very useful, in many cases the [RxState](https://rxdb.info/rx-state.html.md) API is more convenient.
 :::
 
 ## Add the local documents plugin
@@ -110,7 +110,7 @@ const subscription = myCollection.getLocal$('foobar').subscribe(documentOrNull =
 
 ## RxLocalDocument
 
-A `RxLocalDocument` behaves like a normal [RxDocument](./rx-document.md).
+A `RxLocalDocument` behaves like a normal [RxDocument](https://rxdb.info/rx-document.html.md).
 To change the data, you have to use `incrementalPatch()` or `incrementalModify()`. Both only work on the data of the local document and they return the updated `RxLocalDocument`.
 
 ```javascript

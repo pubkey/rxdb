@@ -99,7 +99,7 @@ await myDatabase.addCollections({
 });
 ```
 
-The IndexedDB RxStorage is part of [RxDB Premium ](/premium/). The free [Dexie.js RxStorage](../../rx-storage-dexie.md) also stores data in IndexedDB. Swap in `getRxStorageDexie()` from `rxdb/plugins/storage-dexie` and the rest of the code stays the same.
+The IndexedDB RxStorage is part of [RxDB Premium ](/premium/). The free [Dexie.js RxStorage](https://rxdb.info/rx-storage-dexie.html.md) also stores data in IndexedDB. Swap in `getRxStorageDexie()` from `rxdb/plugins/storage-dexie` and the rest of the code stays the same.
 
 When this database is created, data is stored in IndexedDB on the user's device. If the user closes the browser and reopens the app with no internet connection, the app can read all locally stored data immediately. No server round-trip is required to render the interface.
 
@@ -193,14 +193,14 @@ This means if your backend uses PostgreSQL, MySQL, or a custom API, you will nee
 
 RxDB is backend-agnostic. The replication protocol is based on a simple pull/push interface that you implement yourself or with one of the provided plugins:
 
-- [CouchDB replication](../../replication-couchdb.md) for syncing with CouchDB or compatible servers
-- [GraphQL replication](../../replication-graphql.md) for syncing via GraphQL endpoints
-- [HTTP replication](../../replication-http.md) for custom REST APIs
-- [WebSocket replication](../../replication-websocket.md) for server-push patterns
-- [Firestore replication](../../replication-firestore.md) for Google Firestore backends
-- [WebRTC replication](../../replication-webrtc.md) for peer-to-peer sync without a central server
+- [CouchDB replication](https://rxdb.info/replication-couchdb.html.md) for syncing with CouchDB or compatible servers
+- [GraphQL replication](https://rxdb.info/replication-graphql.html.md) for syncing via GraphQL endpoints
+- [HTTP replication](https://rxdb.info/replication-http.html.md) for custom REST APIs
+- [WebSocket replication](https://rxdb.info/replication-websocket.html.md) for server-push patterns
+- [Firestore replication](https://rxdb.info/replication-firestore.html.md) for Google Firestore backends
+- [WebRTC replication](https://rxdb.info/replication-webrtc.html.md) for peer-to-peer sync without a central server
 
-You can also implement a [custom replication handler](../../replication.md) that communicates with any protocol your existing backend speaks. If you have a legacy PostgreSQL database with a REST API, RxDB can sync with it without requiring any changes to your backend schema.
+You can also implement a [custom replication handler](https://rxdb.info/replication.html.md) that communicates with any protocol your existing backend speaks. If you have a legacy PostgreSQL database with a REST API, RxDB can sync with it without requiring any changes to your backend schema.
 
 ---
 
@@ -212,12 +212,12 @@ RxDB has a modular storage system. You choose the storage engine that fits your 
 
 | Environment | Recommended Storage |
 |---|---|
-| Browser (general) | [IndexedDB](../../rx-storage-indexeddb.md)  |
-| Browser (high performance) | [OPFS](../../rx-storage-opfs.md)  |
-| React Native | [SQLite](../../rx-storage-sqlite.md)  |
-| Node.js / Electron | [Filesystem / SQLite](../../rx-storage-sqlite.md)  |
-| Memory (testing) | [Memory](../../rx-storage-memory.md) |
-| Multi-tab browser apps | [SharedWorker](../../rx-storage-shared-worker.md)  |
+| Browser (general) | [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md)  |
+| Browser (high performance) | [OPFS](https://rxdb.info/rx-storage-opfs.html.md)  |
+| React Native | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md)  |
+| Node.js / Electron | [Filesystem / SQLite](https://rxdb.info/rx-storage-sqlite.html.md)  |
+| Memory (testing) | [Memory](https://rxdb.info/rx-storage-memory.html.md) |
+| Multi-tab browser apps | [SharedWorker](https://rxdb.info/rx-storage-shared-worker.html.md)  |
 
 The storages marked with  are part of [RxDB Premium](/premium/).
 
@@ -277,7 +277,7 @@ These observables integrate naturally with React hooks (`rxdb-hooks`), Angular's
 
 In Meteor, the server is the authority. If a client-side Minimongo write conflicts with a server write, the server state wins and the client rolls back. Meteor does not provide mechanisms for merging concurrent changes or for handling conflicts that arise when users have been working offline for extended periods.
 
-RxDB includes a configurable [conflict resolution system](../../transactions-conflicts-revisions.md). Every document has an associated revision, and when two versions of the same document arrive from different sources, RxDB calls your conflict handler to decide the outcome:
+RxDB includes a configurable [conflict resolution system](https://rxdb.info/transactions-conflicts-revisions.html.md). Every document has an associated revision, and when two versions of the same document arrive from different sources, RxDB calls your conflict handler to decide the outcome:
 
 ```ts
 await myDatabase.addCollections({
@@ -301,7 +301,7 @@ await myDatabase.addCollections({
 
 You can implement any merge strategy, from simple last-write-wins to full three-way merges or even CRDT-based approaches. This is essential for applications where users might be offline for hours or days and need their changes reconciled safely when they reconnect.
 
-RxDB also supports [CRDTs (Conflict-free Replicated Data Types)](../../crdt.md) natively, which provide automatic, deterministic conflict resolution for common data structures like counters and sets without requiring custom logic.
+RxDB also supports [CRDTs (Conflict-free Replicated Data Types)](https://rxdb.info/crdt.html.md) natively, which provide automatic, deterministic conflict resolution for common data structures like counters and sets without requiring custom logic.
 
 ---
 
@@ -309,7 +309,7 @@ RxDB also supports [CRDTs (Conflict-free Replicated Data Types)](../../crdt.md) 
 
 Meteor apps run one WebSocket connection per browser tab, with each tab having its own Minimongo instance. There is no built-in coordination between multiple tabs of the same app.
 
-RxDB includes built-in [multi-tab support](../../rx-storage-shared-worker.md) . When using the SharedWorker storage, all open tabs share a single database instance running in a shared worker. Changes made in one tab are immediately visible in all other open tabs without additional configuration:
+RxDB includes built-in [multi-tab support](https://rxdb.info/rx-storage-shared-worker.html.md) . When using the SharedWorker storage, all open tabs share a single database instance running in a shared worker. Changes made in one tab are immediately visible in all other open tabs without additional configuration:
 
 ```ts
 import { getRxStorageSharedWorker } from 'rxdb-premium/plugins/storage-worker';
@@ -331,7 +331,7 @@ All tabs observe the same data stream, so a change in tab A appears immediately 
 
 Meteor's Minimongo is an in-memory database. In-memory operations are fast, but the entire dataset must fit in RAM, and the data is lost on page reload. For large datasets (tens of thousands of documents), the memory overhead and startup cost of re-fetching everything from the server become significant.
 
-RxDB stores data persistently and indexes it for fast lookups. Queries operate on locally indexed data rather than scanning in-memory arrays. With the [OPFS storage](../../rx-storage-opfs.md) (Origin Private File System), RxDB achieves particularly high read and write throughput in modern browsers without needing WebAssembly.
+RxDB stores data persistently and indexes it for fast lookups. Queries operate on locally indexed data rather than scanning in-memory arrays. With the [OPFS storage](https://rxdb.info/rx-storage-opfs.html.md) (Origin Private File System), RxDB achieves particularly high read and write throughput in modern browsers without needing WebAssembly.
 
 RxDB also includes [event-reduce](https://github.com/pubkey/event-reduce) optimization, which reduces the number of re-queries by computing the new query result from the change event directly, without re-running the full query against the storage engine.
 
@@ -341,7 +341,7 @@ RxDB also includes [event-reduce](https://github.com/pubkey/event-reduce) optimi
 
 Meteor is primarily a web and Node.js framework. There is a Cordova integration for wrapping Meteor apps as mobile apps, but it is a wrapper rather than a native approach. React Native is not officially supported.
 
-RxDB runs in React Native natively using the [SQLite storage plugin](../../rx-storage-sqlite.md) or the memory storage. The same database code runs on iOS and Android without any wrappers. This means you can share business logic, replication code, and schema definitions between your web and mobile apps.
+RxDB runs in React Native natively using the [SQLite storage plugin](https://rxdb.info/rx-storage-sqlite.html.md) or the memory storage. The same database code runs on iOS and Android without any wrappers. This means you can share business logic, replication code, and schema definitions between your web and mobile apps.
 
 ---
 
@@ -417,7 +417,7 @@ myDatabase.todos.find({ sort: [{ dueAt: 'asc' }] }).$.subscribe(todos => {
 });
 ```
 
-From here, you can add [replication](../../replication.md) to sync with any backend, connect a frontend framework, and deploy to web, desktop, or mobile using the same codebase.
+From here, you can add [replication](https://rxdb.info/replication.html.md) to sync with any backend, connect a frontend framework, and deploy to web, desktop, or mobile using the same codebase.
 
 ---
 
@@ -434,6 +434,6 @@ The migration can be done incrementally if you wrap RxDB behind the same service
 
 No. RxDB works entirely offline with no server. You create a local database, insert and query documents, and use subscriptions to react to changes. Adding replication is optional and requires you to provide pull and push handlers that connect to a server of your choice. Many applications start with a local-only setup and add replication later.
 
-When the user reconnects, RxDB runs a full replication cycle. It pulls all documents changed on the server since the last successful checkpoint, and pushes all local changes that were written while offline. If a document was changed on both sides, RxDB calls your [conflict handler](../../transactions-conflicts-revisions.md) to resolve the discrepancy. This cycle works correctly whether the user was offline for five minutes or five weeks.
+When the user reconnects, RxDB runs a full replication cycle. It pulls all documents changed on the server since the last successful checkpoint, and pushes all local changes that were written while offline. If a document was changed on both sides, RxDB calls your [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md) to resolve the discrepancy. This cycle works correctly whether the user was offline for five minutes or five weeks.
 
 Yes. RxDB uses indexed storage engines rather than in-memory arrays, which means query performance does not degrade linearly with collection size. The OPFS storage backend, in particular, is designed for high read and write throughput. For very large datasets, you can define compound indexes on the fields you query most frequently to keep lookups fast.

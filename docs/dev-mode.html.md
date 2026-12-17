@@ -12,11 +12,11 @@ using RxDB in development mode.
 
 - Adds readable error messages.
 - Ensures that `readonly` JavaScript objects are not accidentally mutated.
-  - RxDB does not clone the data that you write, so the stored document shares its nested objects with your input. The dev-mode plugin deep-freezes these nested objects of each document that was written, after a write like [insert()](./rx-collection.md#insert), [bulkInsert()](./rx-collection.md#bulkinsert), [upsert()](./rx-collection.md#upsert), or [importJSON()](./rx-collection.md#importjson). When you mutate them afterwards, JavaScript throws a `TypeError` in strict mode instead of silently changing the stored document.
-- Adds validation check for validity of schemas, queries, [ORM](./orm.md) methods and document fields.
-  - Notice that the `dev-mode` plugin does not perform schema checks against the data see [schema validation](./schema-validation.md) for that.
+  - RxDB does not clone the data that you write, so the stored document shares its nested objects with your input. The dev-mode plugin deep-freezes these nested objects of each document that was written, after a write like [insert()](https://rxdb.info/rx-collection.html.md#insert), [bulkInsert()](https://rxdb.info/rx-collection.html.md#bulkinsert), [upsert()](https://rxdb.info/rx-collection.html.md#upsert), or [importJSON()](https://rxdb.info/rx-collection.html.md#importjson). When you mutate them afterwards, JavaScript throws a `TypeError` in strict mode instead of silently changing the stored document.
+- Adds validation check for validity of schemas, queries, [ORM](https://rxdb.info/orm.html.md) methods and document fields.
+  - Notice that the `dev-mode` plugin does not perform schema checks against the data see [schema validation](https://rxdb.info/schema-validation.html.md) for that.
 
-To also look at the stored data itself during development, mount the [database viewer](./db-viewer.md) which renders a full devtool over the running database.
+To also look at the stored data itself during development, mount the [database viewer](https://rxdb.info/db-viewer.html.md) which renders a full devtool over the running database.
 
 :::warning
 The dev-mode plugin will increase your build size and decrease the performance. It must **always** be used in development. You should **never** use it in production.
@@ -47,7 +47,7 @@ async function createDb() {
 }
 ```
 
-## Usage with [Angular](./articles/angular-database.md)
+## Usage with [Angular](https://rxdb.info/articles/angular-database.html.md)
 
 ```ts
 import { isDevMode } from '@angular/core';
@@ -107,9 +107,9 @@ disableWarnings();
 
 ## Reset a collection when its schema changes
 
-When you change the schema of a collection without increasing its `version`, RxDB throws the error [`DB6`](./errors.md#DB6) because the stored documents might not match the new schema. During development this gets in the way, for example when you switch between git branches that use different schemas.
+When you change the schema of a collection without increasing its `version`, RxDB throws the error [`DB6`](https://rxdb.info/errors.html.md#DB6) because the stored documents might not match the new schema. During development this gets in the way, for example when you switch between git branches that use different schemas.
 
-To fix this, set [resetCollectionOnSchemaChange](./rx-database.md#resetcollectiononschemachange) to `true` when you create the [RxDatabase](./rx-database.md). The dev-mode then deletes the stored state of a collection whose schema has changed and creates the collection empty with the new schema.
+To fix this, set [resetCollectionOnSchemaChange](https://rxdb.info/rx-database.html.md#resetcollectiononschemachange) to `true` when you create the [RxDatabase](https://rxdb.info/rx-database.html.md). The dev-mode then deletes the stored state of a collection whose schema has changed and creates the collection empty with the new schema.
 
 ## Disable the tracking iframe
 

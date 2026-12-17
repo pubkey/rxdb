@@ -8,17 +8,17 @@ import {VectorDatabase} from '@site/src/components/animations/vector-database';
 
 # Local Vector Database with RxDB and transformers.js in JavaScript
 
-The [local-first](../offline-first.md) revolution is here, changing the way we build apps! Imagine a world where your app's data lives right on the user's device, always available, even when there's no internet. That's the magic of local-first apps. Not only do they bring faster performance and limitless scalability, but they also empower users to work offline without missing a beat. And leading the charge in this space are [local database](./local-database.md) solutions, like [RxDB](https://rxdb.info/).
+The [local-first](https://rxdb.info/offline-first.html.md) revolution is here, changing the way we build apps! Imagine a world where your app's data lives right on the user's device, always available, even when there's no internet. That's the magic of local-first apps. Not only do they bring faster performance and limitless scalability, but they also empower users to work offline without missing a beat. And leading the charge in this space are [local database](https://rxdb.info/articles/local-database.html.md) solutions, like [RxDB](https://rxdb.info/).
 
-But here's where things get even more exciting: when building [local-first](./local-first-future.md) apps, traditional databases often fall short. They're great at searching for exact matches, like `numbers` or `strings`, but what if you want to search by **meaning**, like sifting through emails to find a specific topic? Sure, you could use **RegExp**, but to truly unlock the power of semantic search and similarity-based queries, you need something more cutting-edge. Something that really understands the content of the data.
+But here's where things get even more exciting: when building [local-first](https://rxdb.info/articles/local-first-future.html.md) apps, traditional databases often fall short. They're great at searching for exact matches, like `numbers` or `strings`, but what if you want to search by **meaning**, like sifting through emails to find a specific topic? Sure, you could use **RegExp**, but to truly unlock the power of semantic search and similarity-based queries, you need something more cutting-edge. Something that really understands the content of the data.
 
 Enter **vector databases**, the game-changers for searching data by meaning! They have unlocked these new possibilities for storing and querying data, especially in tasks requiring **semantic search** and **similarity-based** queries. With the help of a **machine learning model**, data is transformed into a vector representation that can be stored, queried and compared in a database.
 
-But unfortunately, most vector databases are designed for server-side use, typically running in large cloud clusters, not to run on a users device. To fix that, in this article, we will combine **RxDB** and **transformers.js** to create a local vector database running in the **browser** with **JavaScript**. It stores data in **[IndexedDB](../rx-storage-indexeddb.md)**, and uses a machine learning model with **WebAssembly** locally, without the need for external servers.
+But unfortunately, most vector databases are designed for server-side use, typically running in large cloud clusters, not to run on a users device. To fix that, in this article, we will combine **RxDB** and **transformers.js** to create a local vector database running in the **browser** with **JavaScript**. It stores data in **[IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md)**, and uses a machine learning model with **WebAssembly** locally, without the need for external servers.
 
 - [transformers.js](https://github.com/xenova/transformers.js) is a powerful framework that allows machine learning models to run directly within JavaScript using WebAssembly or WebGPU.
 
-- [RxDB](https://rxdb.info/) is a [NoSQL](./in-memory-nosql-database.md), local-first database with a flexible storage layer that can run on any JavaScript runtime, including browsers and mobile environments. (You are reading this article on the RxDB docs).
+- [RxDB](https://rxdb.info/) is a [NoSQL](https://rxdb.info/articles/in-memory-nosql-database.html.md), local-first database with a flexible storage layer that can run on any JavaScript runtime, including browsers and mobile environments. (You are reading this article on the RxDB docs).
 
 A local vector database offers several key benefits:
 
@@ -81,7 +81,7 @@ Vector embeddings from different machine learning models or versions are not com
 
 ## Storing the Embeddings in RxDB
 
-To store the embeddings, first we have to create our [RxDB Database](../rx-database.md) with the [localstorage storage](../rx-storage-localstorage.md) that stores data in the browsers [localstorage](./localstorage.md). For more advanced projects, you can use any other [RxStorage](../rx-storage.md).
+To store the embeddings, first we have to create our [RxDB Database](https://rxdb.info/rx-database.html.md) with the [localstorage storage](https://rxdb.info/rx-storage-localstorage.html.md) that stores data in the browsers [localstorage](https://rxdb.info/articles/localstorage.html.md). For more advanced projects, you can use any other [RxStorage](https://rxdb.info/rx-storage.html.md).
 
 ```ts
 import { createRxDatabase, addRxPlugin } from 'rxdb';
@@ -132,7 +132,7 @@ const insertResult = await itemsCollection.bulkInsert(
 ```
 
 Also we need a `vector` collection that stores our embeddings.
-RxDB, as a NoSQL database, allows for the storage of flexible data structures, such as embeddings, within documents. To achieve this, we need to define a [schema](../rx-schema.md) that specifies how the embeddings will be stored alongside each document. The schema includes fields for an `id` and the `embedding` array itself.
+RxDB, as a NoSQL database, allows for the storage of flexible data structures, such as embeddings, within documents. To achieve this, we need to define a [schema](https://rxdb.info/rx-schema.html.md) that specifies how the embeddings will be stored alongside each document. The schema includes fields for an `id` and the `embedding` array itself.
 
 ```ts
 await db.addCollections({
@@ -162,7 +162,7 @@ const vectorCollection = db.vector;
 
 When storing documents in the database, we need to ensure that the embeddings for these documents are generated and stored automatically. This requires a handler that runs during every document write, calling the machine learning model to generate the embeddings and storing them in a separate vector collection.
 
-Since our app runs in a browser, it's essential to avoid duplicate work when **multiple browser tabs** are open and ensure efficient use of resources. Furthermore, we want the app to resume processing documents from where it left off if it's closed or interrupted. To achieve this, RxDB provides a [pipeline plugin](../rx-pipeline.md), which allows us to set up a workflow that processes items and stores their embeddings. In our example, a pipeline takes batches of 10 documents, generates embeddings, and stores them in a separate vector collection.
+Since our app runs in a browser, it's essential to avoid duplicate work when **multiple browser tabs** are open and ensure efficient use of resources. Furthermore, we want the app to resume processing documents from where it left off if it's closed or interrupted. To achieve this, RxDB provides a [pipeline plugin](https://rxdb.info/rx-pipeline.html.md), which allows us to set up a workflow that processes items and stores their embeddings. In our example, a pipeline takes batches of 10 documents, generates embeddings, and stores them in a separate vector collection.
 
 ```ts
 const pipeline = await itemsCollection.addPipeline({
@@ -312,11 +312,11 @@ Various methods exist for indexing these vectors to improve query efficiency and
 - [Hierarchical Navigable Small Worlds (HNSW)](https://www.youtube.com/watch?v=77QH0Y2PYKg): HNSW builds a hierarchical graph for fast approximate nearest neighbor search. It uses multiple layers where higher layers represent fewer, more connected nodes, improving search efficiency in large datasets​.
 - **Distance to samples**: While testing different indexing strategies, [I](https://github.com/pubkey) found out that using the distance to a sample set of items is a good way to index embeddings. You pick like 5 random items of your data and get the embeddings for them out of the model. These are your 5 index vectors. For each embedding stored in the vector database, we calculate the distance to our 5 index vectors and store that `number` as an index value. This seems to work good because similar things have similar distances to other things. For example the words "shoe" and "socks" have a similar distance to "boat" and therefore should have roughly the same index value.
 
-When building **local-first** applications, performance is often a challenge, especially in JavaScript. With **IndexedDB**, certain operations, like many sequential `get by id` calls, [are slow](../slow-indexeddb.md), while bulk operations, such as `get by index range`, are fast. Therefore, it's essential to use an indexing method that allows embeddings to be stored in a sortable way, like **Locality Sensitive Hashing** or **Distance to Samples**. In this article, we'll use **Distance to Samples**, because for [me](https://github.com/pubkey) it provides the best default behavior for the sample dataset.
+When building **local-first** applications, performance is often a challenge, especially in JavaScript. With **IndexedDB**, certain operations, like many sequential `get by id` calls, [are slow](https://rxdb.info/slow-indexeddb.html.md), while bulk operations, such as `get by index range`, are fast. Therefore, it's essential to use an indexing method that allows embeddings to be stored in a sortable way, like **Locality Sensitive Hashing** or **Distance to Samples**. In this article, we'll use **Distance to Samples**, because for [me](https://github.com/pubkey) it provides the best default behavior for the sample dataset.
 
 ### Storing indexed embeddings in RxDB
 
-The optimal way to store index values alongside embeddings in RxDB is to place them within the same [RxCollection](../rx-collection.md). To ensure that the index values are both sortable and precise, we convert them into strings with a fixed length of `10` characters. This standardization helps in managing values with many decimals and ensures proper sorting in the database.
+The optimal way to store index values alongside embeddings in RxDB is to place them within the same [RxCollection](https://rxdb.info/rx-collection.html.md). To ensure that the index values are both sortable and precise, we convert them into strings with a fixed length of `10` characters. This standardization helps in managing values with many decimals and ensures proper sorting in the database.
 
 Here's is our schema example schema where each document contains an embedding and corresponding index fields:
 
@@ -366,7 +366,7 @@ const schema = {
 }
 ```
 
-To populate these index fields, we modify the [RxPipeline](../rx-pipeline.md) handler accordingly to the **Distance to samples** method. We calculate the distance between the document's embedding and our set of `5` index vectors. The calculated distances are converted to `string` and stored in the appropriate index fields:
+To populate these index fields, we modify the [RxPipeline](https://rxdb.info/rx-pipeline.html.md) handler accordingly to the **Distance to samples** method. We calculate the distance between the document's embedding and our set of `5` index vectors. The calculated distances are converted to `string` and stored in the appropriate index fields:
 
 ```ts
 import { euclideanDistance } from 'rxdb/plugins/vector';
@@ -509,7 +509,7 @@ And that's it for the implementation. We now have a local first vector database 
 
 ## Performance benchmarks
 
-In server-side databases, performance can be improved by scaling hardware or adding more servers. However, [local-first](../offline-first.md) apps face the unique challenge that the hardware is determined by the end user, making performance unpredictable. Some users may have **high-end gaming PCs**, while others might be using **outdated smartphones in power-saving mode**. Therefore, when building a local-first app that processes more than a few documents, performance becomes a critical factor and should be thoroughly tested upfront.
+In server-side databases, performance can be improved by scaling hardware or adding more servers. However, [local-first](https://rxdb.info/offline-first.html.md) apps face the unique challenge that the hardware is determined by the end user, making performance unpredictable. Some users may have **high-end gaming PCs**, while others might be using **outdated smartphones in power-saving mode**. Therefore, when building a local-first app that processes more than a few documents, performance becomes a critical factor and should be thoroughly tested upfront.
 
 Let's run performance benchmarks on my **high-end gaming PC** to give you a sense of how long different operations take and what's achievable.
 
@@ -545,26 +545,26 @@ From these benchmarks, it's evident that models with larger vector outputs **tak
 
 There are multiple other techniques to improve the performance of your local vector database:
 
-- **Shorten embeddings**: The storing and retrieval of embeddings can be improved by "shortening" the embedding. To do that, you just strip away numbers from your vector. For example `[0.56, 0.12, -0.34, 0.78, -0.90]` becomes `[0.56, 0.12]`. That's it, you now have a smaller embedding that is faster to read out of the storage and calculating distances is faster because it has to process less numbers. The downside is that you lose precision in your search results. Models trained with Matryoshka representation learning, like [EmbeddingGemma 2](./embeddinggemma-2-vector-search.md), are built for this and lose little quality when shortened. Sometimes shortening the embeddings makes more sense as a pre-query step where you first compare the shortened vectors and later fetch the "real" vectors for the 10 most matching documents to improve their sort order.
+- **Shorten embeddings**: The storing and retrieval of embeddings can be improved by "shortening" the embedding. To do that, you just strip away numbers from your vector. For example `[0.56, 0.12, -0.34, 0.78, -0.90]` becomes `[0.56, 0.12]`. That's it, you now have a smaller embedding that is faster to read out of the storage and calculating distances is faster because it has to process less numbers. The downside is that you lose precision in your search results. Models trained with Matryoshka representation learning, like [EmbeddingGemma 2](https://rxdb.info/articles/embeddinggemma-2-vector-search.html.md), are built for this and lose little quality when shortened. Sometimes shortening the embeddings makes more sense as a pre-query step where you first compare the shortened vectors and later fetch the "real" vectors for the 10 most matching documents to improve their sort order.
 
 - **Optimize the variables in our Setup**: In this examples we picked our variables in a non-optimal way. You can get huge performance improvements by setting different values:
     - We picked 5 indexes for the embeddings. Using less indexes improves your query performance with the cost of less good results.
     - For queries that search by fetching a specific embedding distance we used the `indexDistance` value of `0.003`. Using a lower value means we read less document from the storage. This is faster but reduces the precision of the results which means we will get a less optimal result compared to a full table scan.
     - For queries that search by fetching a given amount of documents per index side, we set the value `docsPerIndexSide` to `100`. Increasing this value means you fetch more data from the storage but also get a better precision in the search results. Decreasing it can improve query performance with worse precision.
 
-- **Use faster models**: There are many ways to improve performance of machine learning models. If your embedding calculation is too slow, try other models. **Smaller** mostly means **faster**. The model `Xenova/all-MiniLM-L6-v2` which is used in this tutorial is about [1 year old](https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/main). There exist better, more modern models to use, for example [EmbeddingGemma 2 with Matryoshka embeddings](./embeddinggemma-2-vector-search.md) which can be truncated to 256 dimensions. Huggingface makes these convenient to use. You only have to switch out the model name with any other model from [that site](https://huggingface.co/models?pipeline_tag=feature-extraction&library=transformers.js).
+- **Use faster models**: There are many ways to improve performance of machine learning models. If your embedding calculation is too slow, try other models. **Smaller** mostly means **faster**. The model `Xenova/all-MiniLM-L6-v2` which is used in this tutorial is about [1 year old](https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/main). There exist better, more modern models to use, for example [EmbeddingGemma 2 with Matryoshka embeddings](https://rxdb.info/articles/embeddinggemma-2-vector-search.html.md) which can be truncated to 256 dimensions. Huggingface makes these convenient to use. You only have to switch out the model name with any other model from [that site](https://huggingface.co/models?pipeline_tag=feature-extraction&library=transformers.js).
 
 - **Narrow down the search space**: By utilizing other "normal" filter operators to your query, you can narrow down the search space and optimize performance. For example in an email search you could additionally use a operator that limits the results to all emails that are not older than one year.
 
 - **Dimensionality Reduction** with an [autoencoder](https://www.youtube.com/watch?v=D16rii8Azuw): An autoencoder encodes vector data with minimal loss which can improve the performance by having to store and compare less numbers in an embedding.
 
-- **Different RxDB Plugins**: RxDB has different storages and plugins that can improve the performance like the [IndexedDB RxStorage](../rx-storage-indexeddb.md), the [OPFS RxStorage](../rx-storage-opfs.md), the [sharding](../rx-storage-sharding.md) plugin and the [Worker](../rx-storage-worker.md) and [SharedWorker](../rx-storage-shared-worker.md) storages.
+- **Different RxDB Plugins**: RxDB has different storages and plugins that can improve the performance like the [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md), the [OPFS RxStorage](https://rxdb.info/rx-storage-opfs.html.md), the [sharding](https://rxdb.info/rx-storage-sharding.html.md) plugin and the [Worker](https://rxdb.info/rx-storage-worker.html.md) and [SharedWorker](https://rxdb.info/rx-storage-shared-worker.html.md) storages.
 
 ## Migrating Data on Model/Index Changes
 
-When you change the index parameter or even update the whole model which was used to create the embeddings, you have to migrate the data that is already stored on your users devices. RxDB offers the [Schema Migration Plugin](../migration-schema.md) for that.
+When you change the index parameter or even update the whole model which was used to create the embeddings, you have to migrate the data that is already stored on your users devices. RxDB offers the [Schema Migration Plugin](https://rxdb.info/migration-schema.html.md) for that.
 
-When the app is reloaded and the updated source code is started, RxDB detects changes in your [schema version](../rx-schema.md#version) and runs the [migration strategy](../migration-schema.md#providing-strategies) accordingly. So to update the stored data, increase the schema version and define a handler:
+When the app is reloaded and the updated source code is started, RxDB detects changes in your [schema version](https://rxdb.info/rx-schema.html.md#version) and runs the [migration strategy](https://rxdb.info/migration-schema.html.md#providing-strategies) accordingly. So to update the stored data, increase the schema version and define a handler:
 
 ```ts
 const schemaV1 = {
@@ -617,12 +617,12 @@ Yes. A vector database can run inside the application when the embeddings are st
 
 Yes, when the embedding model and the vectors are both on the device. With transformers.js the model is downloaded once and then cached by the browser. After that, creating embeddings and searching them work without a network connection.
 
-Use a database that runs in the test process. RxDB with the [memory storage](../rx-storage-memory.md) starts without a container or a service, and the test creates a fresh database on each run. The embedding model can run in Node.js with transformers.js as well.
+Use a database that runs in the test process. RxDB with the [memory storage](https://rxdb.info/rx-storage-memory.html.md) starts without a container or a service, and the test creates a fresh database on each run. The embedding model can run in Node.js with transformers.js as well.
 
 The [benchmarks](#performance-benchmarks) in this article were measured on a dataset of about 10,000 embeddings. With an index, a query only reads a part of the vectors instead of all of them. For millions of vectors, a server-side vector database is the better fit.
 
 ## Follow Up
 - Shared/Like my [announcement tweet](https://x.com/rxdbjs/status/1833429569434427494)
 - Read the source code that belongs to this article [at github](https://github.com/pubkey/javascript-vector-database)
-- Learn how to use RxDB with the [RxDB Quickstart](../quickstart.md)
+- Learn how to use RxDB with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
 - Check out the [RxDB github repo](https://github.com/pubkey/rxdb) and leave a star ⭐

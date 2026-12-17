@@ -20,11 +20,11 @@ In a traditional architecture, each user action triggers requests to a server fo
 
 ## RxDB: Your Key to Zero-Latency Local First Apps
 
-**RxDB** is a JavaScript-based [NoSQL](./in-memory-nosql-database.md) database designed for offline-first and real-time replication scenarios. It supports a range of environments - browsers (IndexedDB or OPFS), mobile ([Ionic](./ionic-storage.md), [React Native](../react-native-database.md)), [Electron](../electron-database.md), Node.js - and is built around:
+**RxDB** is a JavaScript-based [NoSQL](https://rxdb.info/articles/in-memory-nosql-database.html.md) database designed for offline-first and real-time replication scenarios. It supports a range of environments - browsers (IndexedDB or OPFS), mobile ([Ionic](https://rxdb.info/articles/ionic-storage.html.md), [React Native](https://rxdb.info/react-native-database.html.md)), [Electron](https://rxdb.info/electron-database.html.md), Node.js - and is built around:
 
 - **Reactive Queries** that trigger UI updates upon data changes
 - **Schema-based NoSQL Documents** for flexible but robust data models
-- [Advanced Sync Engine](../replication.md): to synchronize with diverse backends
+- [Advanced Sync Engine](https://rxdb.info/replication.html.md): to synchronize with diverse backends
 - **Encryption** for secure data at rest
 - **Compression** to reduce local and network overhead
 
@@ -36,7 +36,7 @@ RxDB's replication logic revolves around pulling down remote changes and pushing
 - **Conflict Handling** (see below) ensures data merges gracefully when multiple clients edit the same document offline.
 
 #### Multiple Replication Plugins and Approaches
-RxDB's flexible replication system lets you connect to different backends or even peer-to-peer networks. There are official plugins for [CouchDB](../replication-couchdb.md), [Firestore](../replication-firestore.md), [GraphQL](../replication-graphql.md), [WebRTC](../replication-webrtc.md), and more. Many developers create a **custom HTTP replication** to work with their existing REST-based backend, ensuring a painless integration that doesn't require adopting an entirely new server infrastructure.
+RxDB's flexible replication system lets you connect to different backends or even peer-to-peer networks. There are official plugins for [CouchDB](https://rxdb.info/replication-couchdb.html.md), [Firestore](https://rxdb.info/replication-firestore.html.md), [GraphQL](https://rxdb.info/replication-graphql.html.md), [WebRTC](https://rxdb.info/replication-webrtc.html.md), and more. Many developers create a **custom HTTP replication** to work with their existing REST-based backend, ensuring a painless integration that doesn't require adopting an entirely new server infrastructure.
 
 #### Example Setup of a local database
 
@@ -116,9 +116,9 @@ This replication seamlessly merges server-side and client-side changes. Your app
 
 ### Optimistic UI on Local Data Changes
 
-A local first approach, especially with RxDB, naturally supports an [optimistic UI](./optimistic-ui.md) pattern. Because writes occur on the client, you can instantly reflect changes in the interface as soon as the user performs an action - no need to wait for server confirmation. For example, when a user updates a todo document to `done: true`, the UI can re-render immediately with that new state. This even works across multiple browser tabs.
+A local first approach, especially with RxDB, naturally supports an [optimistic UI](https://rxdb.info/articles/optimistic-ui.html.md) pattern. Because writes occur on the client, you can instantly reflect changes in the interface as soon as the user performs an action - no need to wait for server confirmation. For example, when a user updates a todo document to `done: true`, the UI can re-render immediately with that new state. This even works across multiple browser tabs.
 
-If a server conflict arises later during replication, RxDB's [conflict handling](../transactions-conflicts-revisions.md) logic determines which changes to keep, and the UI can be updated accordingly. This is far more efficient than blocking the user or displaying a spinner while the backend processes the request.
+If a server conflict arises later during replication, RxDB's [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md) logic determines which changes to keep, and the UI can be updated accordingly. This is far more efficient than blocking the user or displaying a spinner while the backend processes the request.
 
 ### Conflict Handling
 
@@ -126,12 +126,12 @@ In local first models, conflicts emerge if multiple devices or clients edit the 
 
 ### Schema Migrations
 
-Over time, apps evolve - new fields, changed field types, or altered indexes. RxDB allows incremental schema migrations so you can upgrade a user's local data from one schema version to another. You might, for instance, rename a property or transform data formats. Once you define your migration strategy, RxDB automatically applies it upon app initialization, ensuring the [local database](./local-database.md)'s structure aligns with your latest codebase.
+Over time, apps evolve - new fields, changed field types, or altered indexes. RxDB allows incremental schema migrations so you can upgrade a user's local data from one schema version to another. You might, for instance, rename a property or transform data formats. Once you define your migration strategy, RxDB automatically applies it upon app initialization, ensuring the [local database](https://rxdb.info/articles/local-database.html.md)'s structure aligns with your latest codebase.
 
 ## Advanced Features
 
 ### Setup Encryption
-When storing data locally, you may handle user-sensitive information like PII (Personal Identifiable Information) or financial details. RxDB supports on-device [encryption](../encryption.md) to protect fields. For example, you can define:
+When storing data locally, you may handle user-sensitive information like PII (Personal Identifiable Information) or financial details. RxDB supports on-device [encryption](https://rxdb.info/encryption.html.md) to protect fields. For example, you can define:
 
 ```ts
 import {
@@ -171,7 +171,7 @@ Then mark fields as `encrypted` in the schema. This ensures data is unreadable o
 
 ### Setup Compression
 
-Local data can expand quickly, especially for large documents or repeated key names. RxDB's [key compression](../key-compression.md) feature replaces verbose field names with shorter tokens, decreasing storage usage and speeding up replication. You enable it by adding keyCompression: true to your collection schema:
+Local data can expand quickly, especially for large documents or repeated key names. RxDB's [key compression](https://rxdb.info/key-compression.html.md) feature replaces verbose field names with shorter tokens, decreasing storage usage and speeding up replication. You enable it by adding keyCompression: true to your collection schema:
 
 ```ts
 await db.addCollections({
@@ -197,40 +197,40 @@ await db.addCollections({
 
 RxDB's storage layer is swappable, so you can pick the optimal adapter for each environment. Some common choices include:
 
-- [IndexedDB](../rx-storage-indexeddb.md) in modern browsers (default).
-- [OPFS](../rx-storage-opfs.md) (Origin Private File System) in browsers that support it for potentially better performance.
-- [SQLite](../rx-storage-sqlite.md) for mobile or desktop environments via the premium plugin, offering native-like speed on Android, iOS, or Electron.
-- [In-Memory](../rx-storage-memory.md) for tests or ephemeral data.
+- [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) in modern browsers (default).
+- [OPFS](https://rxdb.info/rx-storage-opfs.html.md) (Origin Private File System) in browsers that support it for potentially better performance.
+- [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) for mobile or desktop environments via the premium plugin, offering native-like speed on Android, iOS, or Electron.
+- [In-Memory](https://rxdb.info/rx-storage-memory.html.md) for tests or ephemeral data.
 
-By choosing a suitable storage layer, you can adapt your zero-latency local first design to any runtime - web, [mobile](./mobile-database.md), or server-like contexts in [Node.js](../nodejs-database.md).
+By choosing a suitable storage layer, you can adapt your zero-latency local first design to any runtime - web, [mobile](https://rxdb.info/articles/mobile-database.html.md), or server-like contexts in [Node.js](https://rxdb.info/nodejs-database.html.md).
 
 ## Performance Considerations
 
-Performant local data operations are crucial for a zero-latency experience. According to the RxDB [storage performance overview](../rx-storage-performance.md), differences in underlying storages can significantly impact throughput and latency. For instance, IndexedDB typically performs well across modern browsers, [OPFS](../rx-storage-opfs.md) offers improved throughput in supporting browsers, and [SQLite storage](../rx-storage-sqlite.md) (a premium plugin) often delivers near-native speed for mobile or desktop.
+Performant local data operations are crucial for a zero-latency experience. According to the RxDB [storage performance overview](https://rxdb.info/rx-storage-performance.html.md), differences in underlying storages can significantly impact throughput and latency. For instance, IndexedDB typically performs well across modern browsers, [OPFS](https://rxdb.info/rx-storage-opfs.html.md) offers improved throughput in supporting browsers, and [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) (a premium plugin) often delivers near-native speed for mobile or desktop.
 
 ### Offloading Work from the Main Thread
 
-In a browser environment, you can move database operations into a Web Worker using the [Worker RxStorage plugin](../rx-storage-worker.md). This approach lets you keep heavy data processing off the main thread, ensuring the UI remains smooth and responsive. Complex queries or large write operations no longer cause stuttering in the user interface.
+In a browser environment, you can move database operations into a Web Worker using the [Worker RxStorage plugin](https://rxdb.info/rx-storage-worker.html.md). This approach lets you keep heavy data processing off the main thread, ensuring the UI remains smooth and responsive. Complex queries or large write operations no longer cause stuttering in the user interface.
 
 ### Sharding or Memory-Mapped Storages
 
-For large datasets or high concurrency, advanced techniques like [sharding](../rx-storage-sharding.md) collections across multiple storages or leveraging a [memory-mapped](../rx-storage-memory-mapped.md) variant can further boost performance. By splitting data into smaller subsets or streaming it only as needed, you can scale to handle complex usage scenarios without compromising on the zero-latency user experience.
+For large datasets or high concurrency, advanced techniques like [sharding](https://rxdb.info/rx-storage-sharding.html.md) collections across multiple storages or leveraging a [memory-mapped](https://rxdb.info/rx-storage-memory-mapped.html.md) variant can further boost performance. By splitting data into smaller subsets or streaming it only as needed, you can scale to handle complex usage scenarios without compromising on the zero-latency user experience.
 
 ## FAQ
 
 Reads and writes go to a database on the device, so the UI does not wait for a network request. The result is visible within the time of a local storage operation. The sync with the server runs in the background and does not block the user.
 
-An [optimistic UI](./optimistic-ui.md) shows the expected result of a request before the server has answered and rolls it back when the request fails. In a local-first app the local database is the source of truth for the UI. A write is stored locally, and the replication sends it to the server later, also after a restart of the app.
+An [optimistic UI](https://rxdb.info/articles/optimistic-ui.html.md) shows the expected result of a request before the server has answered and rolls it back when the request fails. In a local-first app the local database is the source of truth for the UI. A write is stored locally, and the replication sends it to the server later, also after a restart of the app.
 
-Yes, for sync, backups, and sharing data between users and devices. The server no longer answers each read of the UI. It receives changes and sends changes of other clients through the [replication](../replication.md).
+Yes, for sync, backups, and sharing data between users and devices. The server no longer answers each read of the UI. It receives changes and sends changes of other clients through the [replication](https://rxdb.info/replication.html.md).
 
-The server detects that a write is based on an outdated document state and the client runs a conflict handler. The default handler of RxDB keeps the server state. A custom handler can merge the two versions. See [conflict handling](../transactions-conflicts-revisions.md).
+The server detects that a write is based on an outdated document state and the client runs a conflict handler. The default handler of RxDB keeps the server state. A custom handler can merge the two versions. See [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
 ## Follow Up
 
-- Dive into the [RxDB Quickstart](../quickstart.md) to set up your own local first database.
-- Explore [Replication Plugins](../replication.md) for syncing with platforms like [CouchDB](../replication-couchdb.md), [Firestore](./firestore-alternative.md), or [GraphQL](../replication-graphql.md).
-- Check out Advanced [Conflict Handling](../transactions-conflicts-revisions.md) and [Performance Tuning](../rx-storage-performance.md) for big data sets or complex multi-user interactions.
+- Dive into the [RxDB Quickstart](https://rxdb.info/quickstart.html.md) to set up your own local first database.
+- Explore [Replication Plugins](https://rxdb.info/replication.html.md) for syncing with platforms like [CouchDB](https://rxdb.info/replication-couchdb.html.md), [Firestore](https://rxdb.info/articles/firestore-alternative.html.md), or [GraphQL](https://rxdb.info/replication-graphql.html.md).
+- Check out Advanced [Conflict Handling](https://rxdb.info/transactions-conflicts-revisions.html.md) and [Performance Tuning](https://rxdb.info/rx-storage-performance.html.md) for big data sets or complex multi-user interactions.
 - Join the RxDB Community on [GitHub](/code/) and [Discord](/chat/) to share insights, file issues, and learn from other developers building zero-latency solutions.
 - 
-By integrating RxDB into your stack, you achieve millisecond interactions, full [offline capabilities](../offline-first.md), secure data at rest, and minimal overhead for large or distributed teams. This zero-latency local first architecture is the future of modern software - delivering a fluid, always-available user experience without overcomplicating the developer workflow.
+By integrating RxDB into your stack, you achieve millisecond interactions, full [offline capabilities](https://rxdb.info/offline-first.html.md), secure data at rest, and minimal overhead for large or distributed teams. This zero-latency local first architecture is the future of modern software - delivering a fluid, always-available user experience without overcomplicating the developer workflow.

@@ -7,11 +7,11 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 
 
-**TanStack DB + Supabase** is a natural pairing: TanStack DB is an in-memory reactive client store with live queries and optimistic mutations, and Supabase provides hosted Postgres with realtime change streams. But TanStack DB delegates persistence and sync to the collection implementation, and Supabase apps typically load data through `supabase-js` queries and realtime channels, which need a network connection. [RxDB](https://rxdb.info/) closes that gap: the official `@tanstack/rxdb-db-collection` package described in the [TanStack DB + RxDB guide](./rxdb-collection-for-tanstack-db.md) puts a durable [local database](../local-database.md) under TanStack DB, and the RxDB [Supabase Replication Plugin](../../replication-supabase.md) keeps that local data in sync with your Postgres tables. This page explains why plain Supabase setups stop working offline, how the RxDB layer fixes that, and walks through a complete runnable setup.
+**TanStack DB + Supabase** is a natural pairing: TanStack DB is an in-memory reactive client store with live queries and optimistic mutations, and Supabase provides hosted Postgres with realtime change streams. But TanStack DB delegates persistence and sync to the collection implementation, and Supabase apps typically load data through `supabase-js` queries and realtime channels, which need a network connection. [RxDB](https://rxdb.info/) closes that gap: the official `@tanstack/rxdb-db-collection` package described in the [TanStack DB + RxDB guide](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md) puts a durable [local database](https://rxdb.info/articles/local-database.html.md) under TanStack DB, and the RxDB [Supabase Replication Plugin](https://rxdb.info/replication-supabase.html.md) keeps that local data in sync with your Postgres tables. This page explains why plain Supabase setups stop working offline, how the RxDB layer fixes that, and walks through a complete runnable setup.
 
 ## Why Supabase Apps Stop Working Offline
 
-There is no Supabase-published TanStack DB collection package on npm. So a Supabase app that adopts TanStack DB usually fills its collections from `supabase-js`: fetch rows with a PostgREST query, put them into a collection, and subscribe to a realtime channel for updates. This works well on a stable connection.
+Supabase publishes [`@supabase-labs/tanstack-db`](https://supabase.com/docs/reference/tanstack_db), a 0.x release that was announced in alpha in the [July 2026 developer update](https://supabase.com/changelog/47796-developer-update-july-2026). It syncs TanStack DB collections with Postgres over PostgREST and Supabase Realtime, and its reference page describes fetching on the client and realtime sync but no local persistence layer. Without it, a Supabase app that adopts TanStack DB fills its collections from `supabase-js`: fetch rows with a PostgREST query, put them into a collection, and subscribe to a realtime channel for updates. Both ways work well on a stable connection.
 
 The trouble starts when the connection drops. The initial fetch fails on a cold start, writes cannot reach Postgres, and the realtime channel goes silent. TanStack DB itself keeps its collection data in memory, so a page reload in a subway tunnel leaves the user with an empty screen. Without a network there is no data.
 
@@ -22,14 +22,14 @@ TanStack ships its own building blocks for parts of this problem, like the SQLit
 With RxDB underneath, the data flow forms three layers:
 
 - **Supabase Postgres** stays the server-side source of truth, protected by Row Level Security.
-- **RxDB** holds a durable local copy of the rows in [IndexedDB](../../rx-storage-indexeddb.md), [localStorage](../../rx-storage-localstorage.md), or any other [RxStorage](../../rx-storage.md), and replicates it with Supabase through the [Supabase Replication Plugin](../../replication-supabase.md).
+- **RxDB** holds a durable local copy of the rows in [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [localStorage](https://rxdb.info/rx-storage-localstorage.html.md), or any other [RxStorage](https://rxdb.info/rx-storage.html.md), and replicates it with Supabase through the [Supabase Replication Plugin](https://rxdb.info/replication-supabase.html.md).
 - **TanStack DB** mirrors the RxDB collection in memory and runs live queries and optimistic mutations against it.
 
-The Supabase plugin is powered by the RxDB [Sync Engine](../../replication.md). It **pulls** documents over PostgREST using a checkpoint of `(modified, id)`, **pushes** local inserts and updates with optimistic concurrency guards, and **streams** new changes through Supabase Realtime so live replication stays up to date. Every read and write in your app goes against the local database first. The network is only involved in the background replication, which is why the app keeps working [offline](../../offline-first.md).
+The Supabase plugin is powered by the RxDB [Sync Engine](https://rxdb.info/replication.html.md). It **pulls** documents over PostgREST using a checkpoint of `(modified, id)`, **pushes** local inserts and updates with optimistic concurrency guards, and **streams** new changes through Supabase Realtime so live replication stays up to date. Every read and write in your app goes against the local database first. The network is only involved in the background replication, which is why the app keeps working [offline](https://rxdb.info/offline-first.html.md).
 
 ## Preparing the Supabase Table
 
-The replication has requirements on the Postgres table, taken from the [plugin documentation](../../replication-supabase.md):
+The replication has requirements on the Postgres table, taken from the [plugin documentation](https://rxdb.info/replication-supabase.html.md):
 
 - The primary key must have the type `text`, because primary keys are always strings in RxDB.
 - A modified field must store the last modification timestamp of a row (default name: `_modified`).
@@ -198,32 +198,32 @@ todosCollection.insert({ id: 'todo-1', name: 'buy milk', done: false });
 
 When another user updates a row in Postgres, Supabase Realtime notifies the plugin over its WebSocket channel, the plugin pulls the changed rows over PostgREST, and RxDB persists them locally. From there, RxDB's change feed streams the update into the TanStack DB collection, and every `useLiveQuery` that matches the document re-renders. Your components never talk to Supabase directly. They only see the local collection.
 
-The same path handles changes from other browser tabs and from direct RxDB code. When the app runs in multiple tabs, RxDB's [leader election](../../leader-election.md) makes sure the Supabase replication runs in exactly one tab while all tabs receive the changes, see [Multi-Tab Sync for TanStack DB](./tanstack-db-multi-tab.md).
+The same path handles changes from other browser tabs and from direct RxDB code. When the app runs in multiple tabs, RxDB's [leader election](https://rxdb.info/leader-election.html.md) makes sure the Supabase replication runs in exactly one tab while all tabs receive the changes, see [Multi-Tab Sync for TanStack DB](https://rxdb.info/articles/tanstack-db/tanstack-db-multi-tab.html.md).
 
 ## Offline Writes and Conflicts
 
-While offline, mutations on the TanStack DB collection are persisted to the local RxDB storage and survive reloads. When the client comes back online, the [Sync Engine](../../replication.md) resumes from its last checkpoint: it pushes the pending local writes to Supabase and pulls everything it missed.
+While offline, mutations on the TanStack DB collection are persisted to the local RxDB storage and survive reloads. When the client comes back online, the [Sync Engine](https://rxdb.info/replication.html.md) resumes from its last checkpoint: it pushes the pending local writes to Supabase and pulls everything it missed.
 
-It can happen that the same row was changed on the server in the meantime. The push then fails the optimistic concurrency guard and RxDB resolves the conflict on the client. The default conflict handler drops the local state and keeps the server state, so that a client that was offline for a long time does not overwrite other people's changes. You can set a custom `conflictHandler` on the collection to merge both states instead. The patterns are described in [Conflict Resolution in TanStack DB with RxDB](./tanstack-db-conflict-resolution.md) and in the [conflicts documentation](../../transactions-conflicts-revisions.md).
+It can happen that the same row was changed on the server in the meantime. The push then fails the optimistic concurrency guard and RxDB resolves the conflict on the client. The default conflict handler drops the local state and keeps the server state, so that a client that was offline for a long time does not overwrite other people's changes. You can set a custom `conflictHandler` on the collection to merge both states instead. The patterns are described in [Conflict Resolution in TanStack DB with RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-conflict-resolution.html.md) and in the [conflicts documentation](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
 ## FAQ
 
-No. As of July 2026 there is no Supabase-published TanStack DB collection package on npm. Supabase apps load TanStack DB collections through `supabase-js` by hand, or they put **[RxDB](../../rx-database.md)** underneath with the `@tanstack/rxdb-db-collection` package and let the [Supabase Replication Plugin](../../replication-supabase.md) handle the Postgres sync.
+Yes, as an early release. Supabase publishes `@supabase-labs/tanstack-db` on npm (version `0.0.1` on June 15, 2026 and `0.1.0` on September 25, 2026, MIT license), and its [reference page](https://supabase.com/docs/reference/tanstack_db) calls it a 0.x release. It syncs collections with Postgres over PostgREST and Realtime. For a local copy of the data that survives reloads and offline writes, you can put **[RxDB](https://rxdb.info/rx-database.html.md)** underneath with the `@tanstack/rxdb-db-collection` package and let the [Supabase Replication Plugin](https://rxdb.info/replication-supabase.html.md) handle the Postgres sync.
 
-Yes, with RxDB in between. TanStack DB reads from the local **[RxDB](../../rx-database.md)** database instead of the network, so queries and writes keep working without a connection. The [Sync Engine](../../replication.md) pushes pending writes to Supabase when the client is online again. See [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md) for the full pattern.
+Yes, with RxDB in between. TanStack DB reads from the local **[RxDB](https://rxdb.info/rx-database.html.md)** database instead of the network, so queries and writes keep working without a connection. The [Sync Engine](https://rxdb.info/replication.html.md) pushes pending writes to Supabase when the client is online again. See [Building an Offline-First App with TanStack DB and RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-offline-first.html.md) for the full pattern.
 
-Yes. The **[Supabase Replication Plugin](../../replication-supabase.md)** subscribes to Supabase Realtime channels and pulls changed rows over PostgREST. RxDB persists them locally and its change feed streams every update into the TanStack DB collection, so live queries re-render automatically.
+Yes. The **[Supabase Replication Plugin](https://rxdb.info/replication-supabase.html.md)** subscribes to Supabase Realtime channels and pulls changed rows over PostgREST. RxDB persists them locally and its change feed streams every update into the TanStack DB collection, so live queries re-render automatically.
 
-Yes, slightly. The table needs a `text` primary key, a timestamp column for the last modification (default `_modified`), a boolean column that marks rows as deleted (default `_deleted`), and realtime must be enabled for the table. The **[plugin documentation](../../replication-supabase.md)** contains the full SQL setup.
+Yes, slightly. The table needs a `text` primary key, a timestamp column for the last modification (default `_modified`), a boolean column that marks rows as deleted (default `_deleted`), and realtime must be enabled for the table. The **[plugin documentation](https://rxdb.info/replication-supabase.html.md)** contains the full SQL setup.
 
-No. RxDB resolves all conflicts on the client: a rejected push triggers the collection's conflict handler, which by default keeps the server state. Custom merge strategies are described in **[Conflict Resolution in TanStack DB with RxDB](./tanstack-db-conflict-resolution.md)**.
+No. RxDB resolves all conflicts on the client: a rejected push triggers the collection's conflict handler, which by default keeps the server state. Custom merge strategies are described in **[Conflict Resolution in TanStack DB with RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-conflict-resolution.html.md)**.
 
 ## Follow Up
 
-- Read the full [TanStack DB + RxDB integration guide](./rxdb-collection-for-tanstack-db.md).
-- Learn all options of the [Supabase Replication Plugin](../../replication-supabase.md).
-- See the general pattern in [How to Sync TanStack DB with Your Backend](./sync-tanstack-db.md).
-- Go deeper with [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md).
-- Start with the [RxDB Quickstart](../../quickstart.md).
+- Read the full [TanStack DB + RxDB integration guide](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md).
+- Learn all options of the [Supabase Replication Plugin](https://rxdb.info/replication-supabase.html.md).
+- See the general pattern in [How to Sync TanStack DB with Your Backend](https://rxdb.info/articles/tanstack-db/sync-tanstack-db.html.md).
+- Go deeper with [Building an Offline-First App with TanStack DB and RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-offline-first.html.md).
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).
 - Check out the [RxDB GitHub repository](/code/) and leave a star ⭐.
 - Join the [RxDB Discord](/chat/) to discuss your setup.

@@ -8,7 +8,7 @@ import {DocsAnimation} from '@site/src/components/docs-animation';
 
 
 
-Partial sync is a replication pattern where a client only synchronizes a **subset** of the server's data instead of the full dataset. The subset is defined by a **scope**, for example a geographic region, a project, a tenant, a permission group, or a chunk of a game world. RxDB does not have a single "partial sync" switch; the pattern is built on top of the standard [RxDB Sync Engine](./replication.md) by running **multiple replication states** in parallel, each one filtered to a different scope, and starting or stopping them as the user's context changes.
+Partial sync is a replication pattern where a client only synchronizes a **subset** of the server's data instead of the full dataset. The subset is defined by a **scope**, for example a geographic region, a project, a tenant, a permission group, or a chunk of a game world. RxDB does not have a single "partial sync" switch; the pattern is built on top of the standard [RxDB Sync Engine](https://rxdb.info/replication.html.md) by running **multiple replication states** in parallel, each one filtered to a different scope, and starting or stopping them as the user's context changes.
 
 This page explains what partial sync is, when to use it, and how to implement it correctly with RxDB.
 
@@ -52,13 +52,13 @@ Compared to a full sync of all work orders, this keeps the device's storage tiny
 
 ## Core Idea: One Collection, Many Replication States
 
-Partial sync in RxDB is built on three properties of the [Sync Engine](./replication.md):
+Partial sync in RxDB is built on three properties of the [Sync Engine](https://rxdb.info/replication.html.md):
 
 1. `replicateRxCollection()` returns an independent `RxReplicationState` that can be started and cancelled at any time.
 2. Each replication is identified by a unique `replicationIdentifier`. RxDB stores a separate checkpoint per identifier, so two replications never share progress and never overwrite each other's metadata.
 3. The `pull.handler` is just a function. It can call any URL with any query parameters, so filtering the data by scope is done on the server using parameters that the client passes in.
 
-The pattern is: keep **one** [RxCollection](./rx-collection.md) on the client (for example `db.voxels`) and attach **multiple** replication states to it. Each replication uses a different `replicationIdentifier` (for example `voxels-chunk-123`) and a pull/push handler that talks to a scoped server endpoint (for example `/api/voxels?chunkId=123`). When the user enters a new scope, you start a new replication. When they leave, you cancel the old one.
+The pattern is: keep **one** [RxCollection](https://rxdb.info/rx-collection.html.md) on the client (for example `db.voxels`) and attach **multiple** replication states to it. Each replication uses a different `replicationIdentifier` (for example `voxels-chunk-123`) and a pull/push handler that talks to a scoped server endpoint (for example `/api/voxels?chunkId=123`). When the user enters a new scope, you start a new replication. When they leave, you cancel the old one.
 
 ```
                         RxCollection: db.voxels
@@ -169,13 +169,13 @@ A typical push endpoint:
 
 This is the same contract as for a normal full RxDB replication, just with an extra scope filter applied to the query.
 
-For real time updates, add a `pull.stream$` that emits whenever the server has new writes in the scope. See [Replication](./replication.md) for the full handler contract.
+For real time updates, add a `pull.stream$` that emits whenever the server has new writes in the scope. See [Replication](https://rxdb.info/replication.html.md) for the full handler contract.
 
 ## Resumable Sync per Scope
 
 Because each replication has its own `replicationIdentifier`, RxDB stores a separate checkpoint for every scope in its internal replication metadata. When the user leaves `chunk-123` and comes back later, the new replication state for `chunk-123` reuses the existing checkpoint and only fetches documents that changed since the last sync. The client never re-downloads the whole chunk after the first time.
 
-This is the same "git-like" diff sync that the standard [Sync Engine](./replication.md) uses, applied independently per scope.
+This is the same "git-like" diff sync that the standard [Sync Engine](https://rxdb.info/replication.html.md) uses, applied independently per scope.
 
 ## Tagging Documents with the Scope they came from
 
@@ -194,7 +194,7 @@ Cancelling a replication state stops the sync, but it does **not** remove the do
 
 1. **Remove the documents from the local collection on scope exit.** After `stopChunkReplication(chunkId)`, run a local query that finds all documents tagged with that `chunkId` and remove them. Use `RxCollection.find({ selector: { chunkId } }).remove()` for a bulk delete. Be aware that this also pushes deletes back to the server through any replication that still considers those documents in scope, so make sure the push modifiers filter correctly.
 
-2. **Let the [cleanup plugin](./cleanup.md) reclaim space over time.** Deleted documents are kept around for a configurable `minimumDeletedTime` so deletions can still replicate, then the plugin physically removes them. Set `awaitReplicationsInSync: true` to make sure cleanup only runs when all active replication states are caught up.
+2. **Let the [cleanup plugin](https://rxdb.info/cleanup.html.md) reclaim space over time.** Deleted documents are kept around for a configurable `minimumDeletedTime` so deletions can still replicate, then the plugin physically removes them. Set `awaitReplicationsInSync: true` to make sure cleanup only runs when all active replication states are caught up.
 
 For purely local "evict from cache" semantics (drop the data without telling the server), use `RxCollection.bulkRemove()` and combine it with a push modifier that returns `null` for those rows, so the local delete is not propagated as a server delete.
 
@@ -228,7 +228,7 @@ The voxel example is just a convenient way to picture the pattern. The same shap
 - **Region or branch scoped enterprise apps:** one replication per region. Useful when the same database powers many geographically distinct sites.
 - **Time windowed sync:** one replication for "last 30 days" and a separate one started on demand for older data.
 
-In all of these, the building blocks are the same: a stable `replicationIdentifier` per scope, a scoped pull/push handler, a tag on every pulled document, and a clear rule for when a scope is started and stopped. With those four pieces, RxDB gives you the offline-first, conflict-aware, resumable replication of the standard [Sync Engine](./replication.md), applied to exactly the slice of data the user actually needs.
+In all of these, the building blocks are the same: a stable `replicationIdentifier` per scope, a scoped pull/push handler, a tag on every pulled document, and a clear rule for when a scope is started and stopped. With those four pieces, RxDB gives you the offline-first, conflict-aware, resumable replication of the standard [Sync Engine](https://rxdb.info/replication.html.md), applied to exactly the slice of data the user actually needs.
 
 ## FAQ
 
@@ -240,9 +240,9 @@ No. You typically use one endpoint with a scope parameter, for example `/api/syn
 
 The document is stored once in the local collection because the primary key is shared. Without care, both replications would try to push local changes for that document. Use a `push.modifier` that returns `null` for documents that do not belong to the current scope, so exactly one replication is responsible for pushing each document. For pulls, RxDB de-duplicates by primary key, so receiving the same document from two scopes is safe.
 
-No. As long as you reuse the same `replicationIdentifier`, RxDB resumes from the last stored checkpoint and only fetches documents that changed since then. This is the same diff sync that the standard [Sync Engine](./replication.md) uses, applied per scope.
+No. As long as you reuse the same `replicationIdentifier`, RxDB resumes from the last stored checkpoint and only fetches documents that changed since then. This is the same diff sync that the standard [Sync Engine](https://rxdb.info/replication.html.md) uses, applied per scope.
 
-The server should reject the next pull or push for that scope. On the client, cancel the replication and remove the locally cached documents that belong to it. The [cleanup plugin](./cleanup.md) can handle the physical removal of soft-deleted rows over time.
+The server should reject the next pull or push for that scope. On the client, cancel the replication and remove the locally cached documents that belong to it. The [cleanup plugin](https://rxdb.info/cleanup.html.md) can handle the physical removal of soft-deleted rows over time.
 
 Yes, and it should. Each replication's `pull.stream$` must only emit events for its scope, otherwise every client receives events for every scope. Implementations include one WebSocket per scope, a shared WebSocket with server-side subscriptions per scope, or Server-Sent Events with a scope query parameter.
 

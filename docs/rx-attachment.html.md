@@ -14,8 +14,8 @@ Using attachments instead of adding the data to the normal document, ensures tha
 
 - You can store string, binary files, images and whatever you want side by side with your documents.
 - Deleted documents automatically lose all their attachments data.
-- Not all [replication](./replication.md) plugins support the replication of attachments.
-- Attachments can be stored [encrypted](./encryption.md).
+- Not all [replication](https://rxdb.info/replication.html.md) plugins support the replication of attachments.
+- Attachments can be stored [encrypted](https://rxdb.info/encryption.html.md).
 
 Internally, attachment data is stored as `Blob` objects. Blob is the canonical internal type because it is immutable, carries MIME type metadata via `Blob.type`, provides synchronous size via `Blob.size`, and is [structured-cloneable](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm) (works with Worker/Electron `postMessage` and IndexedDB). Conversion to `ArrayBuffer` only happens at system boundaries that require it: encryption (Web Crypto), compression (CompressionStream), digest hashing, and WebSocket serialization.
 
@@ -130,7 +130,7 @@ const attachments = myDocument.allAttachments();
 
 ## allAttachments$
 
-Gets an Observable which emits a stream of all attachments from the document. Re-emits each time an attachment gets added, replaced, or removed from the [RxDocument](./rx-document.md). Writes that only change other fields of the document do not emit.
+Gets an Observable which emits a stream of all attachments from the document. Re-emits each time an attachment gets added, replaced, or removed from the [RxDocument](https://rxdb.info/rx-document.html.md). Writes that only change other fields of the document do not emit.
 
 ```javascript
 const all = [];
@@ -249,7 +249,7 @@ This option works with `upsert()`, `bulkUpsert()`, and `incrementalUpsert()`.
 ## Attachment compression {#attachment-compression}
 
 Storing many attachments can be a problem when the disk space of the device is exceeded.
-Therefore it can make sense to compress the attachments before storing them in the [RxStorage](./rx-storage.md).
+Therefore it can make sense to compress the attachments before storing them in the [RxStorage](https://rxdb.info/rx-storage.html.md).
 With the `attachments-compression` plugin you can compress the attachments data on write and decompress it on reads.
 This happens internally and will not change how you use the API. The compression is run with the [Compression Streams API](https://developer.mozilla.org/en-US/docs/Web/API/Compression_Streams_API) which is only supported on [newer browsers](https://caniuse.com/?search=compressionstream).
 

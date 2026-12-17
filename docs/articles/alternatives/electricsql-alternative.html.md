@@ -13,11 +13,11 @@ import {ComparisonTable} from '@site/src/components/comparison-table';
 In August 2026 the Electric team joined Databricks and announced that Electric Cloud is winding down ([announcement](https://electric.ax/blog/2026/08/11/electric-joining-databricks)). By September 28, 2026, Electric Cloud was shut down ([PR #4812](https://github.com/electric-sql/electric/pull/4812)). The open source sync service can still be self-hosted.
 :::
 
-[RxDB](https://rxdb.info/) is a [local-first](../local-first-future.md) NoSQL database for JavaScript that has been in production since 2016. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun. It ships a full bidirectional [replication protocol](../../replication.md), [reactive queries](../../reactivity.md), and pluggable storages including SQLite, IndexedDB, OPFS, and in-memory. This page explains what ElectricSQL offers today, where it falls short, and how RxDB fills the same role with a backend you control.
+[RxDB](https://rxdb.info/) is a [local-first](https://rxdb.info/articles/local-first-future.html.md) NoSQL database for JavaScript that has been in production since 2016. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun. It ships a full bidirectional [replication protocol](https://rxdb.info/replication.html.md), [reactive queries](https://rxdb.info/reactivity.html.md), and pluggable storages including SQLite, IndexedDB, OPFS, and in-memory. This page explains what ElectricSQL offers today, where it falls short, and how RxDB fills the same role with a backend you control.
 
 ## A Short History of ElectricSQL
 
-The first version of ElectricSQL embedded SQLite in each client and replicated rows between Postgres and those SQLite databases in both directions ([SQLite sync](../sqlite-sync.md) compares the tools that do this today), with CRDT-based merge logic. In 2024 the team rewrote Electric with a much narrower scope: a sync service written in Elixir that sits in front of Postgres and streams "shapes", which are filtered subsets of a table, to clients as JSON over HTTP. The write path was intentionally left to the application.
+The first version of ElectricSQL embedded SQLite in each client and replicated rows between Postgres and those SQLite databases in both directions ([SQLite sync](https://rxdb.info/articles/sqlite-sync.html.md) compares the tools that do this today), with CRDT-based merge logic. In 2024 the team rewrote Electric with a much narrower scope: a sync service written in Elixir that sits in front of Postgres and streams "shapes", which are filtered subsets of a table, to clients as JSON over HTTP. The write path was intentionally left to the application.
 
 ### A Brief Timeline
 
@@ -28,9 +28,9 @@ The first version of ElectricSQL embedded SQLite in each client and replicated r
 
 ## What is RxDB?
 
-RxDB (Reactive Database) is a local-first, NoSQL database for JavaScript applications. Documents are validated against a JSON schema, queries use MongoDB-style (Mango) syntax, and every query can be observed as an [RxJS observable](../../reactivity.md).
+RxDB (Reactive Database) is a local-first, NoSQL database for JavaScript applications. Documents are validated against a JSON schema, queries use MongoDB-style (Mango) syntax, and every query can be observed as an [RxJS observable](https://rxdb.info/reactivity.html.md).
 
-The storage layer is pluggable. You can use [IndexedDB](../../rx-storage-indexeddb.md), [OPFS](../../rx-storage-opfs.md), an in-memory store, or a [SQLite-backed storage](../../rx-storage-sqlite.md) when you want a SQL engine under the hood. The replication layer is also pluggable. RxDB ships handlers for [generic HTTP/REST](../../replication-http.md), GraphQL, CouchDB, WebRTC, Firestore, [Supabase](../../replication-supabase.md), NATS, and others. Because the [replication protocol](../../replication.md) is documented and minimal, you can implement it on top of any backend, including a Postgres database fronted by a small HTTP service.
+The storage layer is pluggable. You can use [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [OPFS](https://rxdb.info/rx-storage-opfs.html.md), an in-memory store, or a [SQLite-backed storage](https://rxdb.info/rx-storage-sqlite.html.md) when you want a SQL engine under the hood. The replication layer is also pluggable. RxDB ships handlers for [generic HTTP/REST](https://rxdb.info/replication-http.html.md), GraphQL, CouchDB, WebRTC, Firestore, [Supabase](https://rxdb.info/replication-supabase.html.md), NATS, and others. Because the [replication protocol](https://rxdb.info/replication.html.md) is documented and minimal, you can implement it on top of any backend, including a Postgres database fronted by a small HTTP service.
 
 ## Where ElectricSQL Falls Short
 
@@ -66,23 +66,23 @@ RxDB has been published since 2016 and is used in production across web, desktop
 
 ### 2. Full Read and Write Replication
 
-The [RxDB replication protocol](../../replication.md) handles pull, push, and live updates. Writes made on the client flow back to the server through the push handler, with conflict detection based on document revisions. This works out of the box.
+The [RxDB replication protocol](https://rxdb.info/replication.html.md) handles pull, push, and live updates. Writes made on the client flow back to the server through the push handler, with conflict detection based on document revisions. This works out of the box.
 
 ### 3. Multiple Storage Engines
 
-You pick the storage that fits the runtime. IndexedDB and OPFS for browsers, [SQLite](../../rx-storage-sqlite.md) for Node.js, Electron, React Native, and Capacitor, and in-memory for tests. The collection and query API stay the same across all of them.
+You pick the storage that fits the runtime. IndexedDB and OPFS for browsers, [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) for Node.js, Electron, React Native, and Capacitor, and in-memory for tests. The collection and query API stay the same across all of them.
 
 ### 4. MongoDB-Style Queries
 
-RxDB queries use the [Mango query syntax](../../rx-query.md). You can filter, sort, limit, and skip without writing SQL, and the query planner picks indexes you defined in the schema.
+RxDB queries use the [Mango query syntax](https://rxdb.info/rx-query.html.md). You can filter, sort, limit, and skip without writing SQL, and the query planner picks indexes you defined in the schema.
 
 ### 5. Observable Queries
 
-Every query is an observable. Subscribe to it once and the subscription emits new results whenever matching data changes, locally or via replication. UI bindings for React, Vue, Svelte, Angular, and Solid are documented in the [reactivity guide](../../reactivity.md).
+Every query is an observable. Subscribe to it once and the subscription emits new results whenever matching data changes, locally or via replication. UI bindings for React, Vue, Svelte, Angular, and Solid are documented in the [reactivity guide](https://rxdb.info/reactivity.html.md).
 
 ### 6. Bring Your Own Backend
 
-RxDB does not require a specific backend. You can sync against Postgres through a REST or HTTP service, against MongoDB, against a GraphQL gateway, against CouchDB, or against peer clients over WebRTC. The [HTTP replication guide](../../replication-http.md) shows the standard pattern.
+RxDB does not require a specific backend. You can sync against Postgres through a REST or HTTP service, against MongoDB, against a GraphQL gateway, against CouchDB, or against peer clients over WebRTC. The [HTTP replication guide](https://rxdb.info/replication-http.html.md) shows the standard pattern.
 
 ## Code Sample: Defining a Collection
 
@@ -127,7 +127,7 @@ const subscription = db.todos
   });
 ```
 
-See the [RxCollection guide](../../rx-collection.md) for the full collection API.
+See the [RxCollection guide](https://rxdb.info/rx-collection.html.md) for the full collection API.
 
 ## Code Sample: HTTP Replication Against a Postgres Backend
 
@@ -170,7 +170,7 @@ const replicationState = replicateRxCollection({
 replicationState.error$.subscribe(err => console.error('sync error', err));
 ```
 
-The pull handler returns documents newer than the checkpoint and a new checkpoint for the next batch. The push handler sends local writes to the server and returns any conflicting server documents. The full contract is described in the [HTTP replication docs](../../replication-http.md).
+The pull handler returns documents newer than the checkpoint and a new checkpoint for the next batch. The push handler sends local writes to the server and returns any conflicting server documents. The full contract is described in the [HTTP replication docs](https://rxdb.info/replication-http.html.md).
 
 ## Use Postgres as the Source of Truth
 
@@ -181,25 +181,25 @@ The standard pattern for replacing ElectricSQL with RxDB looks like this.
 3. Expose two HTTP endpoints per synced table, one for pull and one for push.
 4. The pull endpoint accepts a checkpoint with `updated_at` and `id`, and returns rows ordered by `updated_at, id` with a new checkpoint.
 5. The push endpoint accepts a batch of change rows, applies them inside a transaction, and returns rows that lost a conflict so the client can reconcile.
-6. Add an event stream, server-sent events or a WebSocket, that emits a notification when any row in a table changes. The RxDB replication uses that signal to trigger a new pull. This is the live channel described in the [realtime database article](../../articles/realtime-database.md).
+6. Add an event stream, server-sent events or a WebSocket, that emits a notification when any row in a table changes. The RxDB replication uses that signal to trigger a new pull. This is the live channel described in the [realtime database article](https://rxdb.info/articles/realtime-database.html.md).
 
 This setup mirrors what ElectricSQL provides on the read side, adds the write path that Electric leaves to the application, and runs on whatever language your team already uses. There is no Elixir service to operate and no hosted sync service that can be shut down.
 
 ## When ElectricSQL Still Makes Sense
 
-If you only need read-path sync from Postgres, for example to stream live data into dashboards, and you already handle writes through an existing API, Electric does that job well. It is open source, and the [Electric 1.0 release](https://electric-sql.com/blog/2025/03/17/electricsql-1.0-released) stabilized its APIs. Same goes for [PGlite](https://pglite.dev/): if you want a full Postgres in the browser, it is the best-known option. Compare it with other browser databases in [RxDB vs SQLite WASM vs PGlite](../rxdb-vs-sqlite-wasm-vs-pglite.md).
+If you only need read-path sync from Postgres, for example to stream live data into dashboards, and you already handle writes through an existing API, Electric does that job well. It is open source, and the [Electric 1.0 release](https://electric-sql.com/blog/2025/03/17/electricsql-1.0-released) stabilized its APIs. Same goes for [PGlite](https://pglite.dev/): if you want a full Postgres in the browser, it is the best-known option. Compare it with other browser databases in [RxDB vs SQLite WASM vs PGlite](https://rxdb.info/articles/rxdb-vs-sqlite-wasm-vs-pglite.html.md).
 
 ## FAQ
 
-Yes. Electric announced on August 11, 2026 that Electric Cloud is winding down after the team joined Databricks, and by September 28, 2026 the Electric repository described it as shut down. Cloud users have to self-host the Electric sync service or move to another stack such as **[RxDB](../../rx-database.md)** with your own backend.
+Yes. Electric announced on August 11, 2026 that Electric Cloud is winding down after the team joined Databricks, and by September 28, 2026 the Electric repository described it as shut down. Cloud users have to self-host the Electric sync service or move to another stack such as **[RxDB](https://rxdb.info/rx-database.html.md)** with your own backend.
 
 Yes. Electric states that everything it previously open sourced stays open source, including the Postgres sync service, PGlite, and TanStack DB. You can run the sync service yourself, but you have to operate it next to your Postgres database.
 
-No, not by itself. Electric does read-path sync only, and writes go through your own API. With the **[RxDB Sync Engine](../../replication.md)**, writes are stored locally and pushed to the server by the push handler, with conflict handling built in.
+No, not by itself. Electric does read-path sync only, and writes go through your own API. With the **[RxDB Sync Engine](https://rxdb.info/replication.html.md)**, writes are stored locally and pushed to the server by the push handler, with conflict handling built in.
 
-Yes. Expose a small pull and push HTTP API in front of Postgres and use the **[HTTP replication plugin](../../replication-http.md)**. The server can be Node.js, Go, Rust, Python, or anything else that speaks HTTP and SQL. If your Postgres runs on Supabase, the [Supabase replication plugin](../../replication-supabase.md) does this without a custom server.
+Yes. Expose a small pull and push HTTP API in front of Postgres and use the **[HTTP replication plugin](https://rxdb.info/replication-http.html.md)**. The server can be Node.js, Go, Rust, Python, or anything else that speaks HTTP and SQL. If your Postgres runs on Supabase, the [Supabase replication plugin](https://rxdb.info/replication-supabase.html.md) does this without a custom server.
 
-RxDB supports partial replication. The pull handler can filter on the server side based on user, tenant, region, or any other dimension. You can also run multiple replications per collection with different filters, which gives the same outcome as subscribing to several shapes. See **[partial sync](../../replication.md)**.
+RxDB supports partial replication. The pull handler can filter on the server side based on user, tenant, region, or any other dimension. You can also run multiple replications per collection with different filters, which gives the same outcome as subscribing to several shapes. See **[partial sync](https://rxdb.info/replication.html.md)**.
 
 ## Comparison Table
 
@@ -219,14 +219,14 @@ RxDB supports partial replication. The pull handler can filter on the server sid
 
 ## Next Steps
 
-If you ran on Electric Cloud and have to move anyway, RxDB covers reads, writes, local queries, and live updates with a backend you control. The [InstantDB comparison](./instantdb-alternative.md) and the [Turso comparison](./turso-alternative.md) cover two more hosted sync services that changed course in 2026, and the [PowerSync comparison](./powersync-alternative.md) covers another Postgres sync engine. Start with the [RxDB replication guide](../../replication.md), wire up an [HTTP replication](../../replication-http.md) against your Postgres backend, and bind your UI to [observable queries](../../reactivity.md).
+If you ran on Electric Cloud and have to move anyway, RxDB covers reads, writes, local queries, and live updates with a backend you control. The [InstantDB comparison](https://rxdb.info/articles/alternatives/instantdb-alternative.html.md) and the [Turso comparison](https://rxdb.info/articles/alternatives/turso-alternative.html.md) cover two more hosted sync services that changed course in 2026, and the [PowerSync comparison](https://rxdb.info/articles/alternatives/powersync-alternative.html.md) covers another Postgres sync engine. Start with the [RxDB replication guide](https://rxdb.info/replication.html.md), wire up an [HTTP replication](https://rxdb.info/replication-http.html.md) against your Postgres backend, and bind your UI to [observable queries](https://rxdb.info/reactivity.html.md).
 
 More resources:
 
-- [RxDB Sync Engine](../../replication.md)
-- [HTTP Replication](../../replication-http.md)
-- [RxQuery](../../rx-query.md)
-- [Reactivity](../../reactivity.md)
-- [SQLite RxStorage](../../rx-storage-sqlite.md)
-- [Local-First Future](../../articles/local-first-future.md)
-- [Realtime Database](../../articles/realtime-database.md)
+- [RxDB Sync Engine](https://rxdb.info/replication.html.md)
+- [HTTP Replication](https://rxdb.info/replication-http.html.md)
+- [RxQuery](https://rxdb.info/rx-query.html.md)
+- [Reactivity](https://rxdb.info/reactivity.html.md)
+- [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)
+- [Local-First Future](https://rxdb.info/articles/local-first-future.html.md)
+- [Realtime Database](https://rxdb.info/articles/realtime-database.html.md)

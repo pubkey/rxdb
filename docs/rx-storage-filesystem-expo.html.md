@@ -13,7 +13,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # Expo Filesystem RxStorage
 
-The Expo Filesystem [RxStorage](./rx-storage.md) for RxDB is built on top of the [expo-file-system](https://docs.expo.dev/versions/latest/sdk/filesystem/) library, bringing blazing-fast direct filesystem capabilities to React Native and Expo applications.
+The Expo Filesystem [RxStorage](https://rxdb.info/rx-storage.html.md) for RxDB is built on top of the [expo-file-system](https://docs.expo.dev/versions/latest/sdk/filesystem/) library, bringing blazing-fast direct filesystem capabilities to React Native and Expo applications.
 It stores data in plain files and achieves vastly superior performance compared to traditional React Native storage solutions like Async Storage or SQLite.
 
 ### Pros
@@ -93,7 +93,7 @@ In contrast, the **Expo Filesystem RxStorage** skips the relational SQL database
 
 Because of this streamlined, direct-to-filesystem approach, operations like inserting large batches of documents or executing complex queries are handled with minimal overhead. This makes it one of the absolute fastest local storage engines available for React Native.
 
-Here is a performance comparison of the **Expo Filesystem RxStorage** compared to the **[SQLite RxStorage](./rx-storage-sqlite.md)** (using `expo-sqlite`), tested with RxDB's internal performance testing suite (3000 documents, 4 collections):
+Here is a performance comparison of the **Expo Filesystem RxStorage** compared to the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** (using `expo-sqlite`), tested with RxDB's internal performance testing suite (3000 documents, 4 collections):
 
 ## Using with Plain React Native (Bare Workflow)
 
@@ -134,4 +134,4 @@ You can optimize queries by using proper indexing to prevent full database scans
 
 You should use a storage engine that supports fast bulk writes. The Expo Filesystem RxStorage manages large batches of documents by serializing them dynamically using highly optimized UTF-8 decoding, writing the entire batch directly to the filesystem in one continuous operation rather than parsing individual SQL insert statements.
 
-Use an [offline-first](./offline-first.md) database like RxDB to maintain a persistent local replica of your data on the device filesystem. Read operations resolve instantly from the local cache, while background [replication](./replication.md) synchronizes data modifications with your remote server asynchronously.
+Use an [offline-first](https://rxdb.info/offline-first.html.md) database like RxDB to maintain a persistent local replica of your data on the device filesystem. Read operations resolve instantly from the local cache, while background [replication](https://rxdb.info/replication.html.md) synchronizes data modifications with your remote server asynchronously.

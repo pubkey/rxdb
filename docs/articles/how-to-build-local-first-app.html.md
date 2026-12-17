@@ -1,6 +1,6 @@
 # How to Build a Local-First App with Sync - A Step by Step Guide
 
-> Build a local-first app in six steps. Store data in a local database, render the UI from live queries, add three HTTP endpoints, and sync between devices with conflict handling.
+> Build a local-first app in six steps. Store data in a local database, render the UI from live queries, add the sync endpoints, and sync between devices with conflict handling.
 
 import {Steps} from '@site/src/components/steps';
 import {Faq, FaqItem} from '@site/src/components/faq';
@@ -9,7 +9,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 To build a local-first app, you store the data in a database on the device of the user, render the UI from that local database, and run a sync with your backend in the background. The app reads and writes locally, so it responds without a network request and keeps working offline. This guide builds a to-do app with that architecture in six steps, with [RxDB](https://rxdb.info/) as the local database and a small Node.js server as the backend. The code on this page was run against RxDB in a browser test on December 10, 2026, with two clients that sync through the server.
 
-For the idea behind the architecture and its tradeoffs, read [Why Local-First Software Is the Future and its Limitations](./local-first-future.md). This page is the practical part.
+For the idea behind the architecture and its tradeoffs, read [Why Local-First Software Is the Future and its Limitations](https://rxdb.info/articles/local-first-future.html.md). This page is the practical part.
 
 ## What a Local-First App Consists Of
 
@@ -17,9 +17,9 @@ A local-first app has four parts. Each step of this guide adds one of them.
 
 | Part | What it does | In this guide |
 |:--- |:--- |:--- |
-| **Local database** | Stores the data on the device and answers queries without the network | RxDB on [localStorage](../rx-storage-localstorage.md) |
+| **Local database** | Stores the data on the device and answers queries without the network | RxDB on [localStorage](https://rxdb.info/rx-storage-localstorage.html.md) |
 | **Reactive UI** | Renders from the local database and updates when the data changes | Observable queries |
-| **Sync endpoints** | Let clients pull changes from the server and push their own | Three HTTP routes |
+| **Sync endpoints** | Let clients pull changes from the server and push their own | Two HTTP routes, plus an optional stream route |
 | **Conflict handling** | Decides what happens when two devices changed the same data while offline | The conflict handler of RxDB |
 
 The term comes from the essay ["Local-first software: You own your data, in spite of the cloud"](https://www.inkandswitch.com/essay/local-first/) by Ink & Switch, published in 2019.
@@ -63,7 +63,7 @@ await db.addCollections({
 });
 ```
 
-This example uses the localStorage storage because it is free and needs no setup. For larger datasets in the browser, use the [IndexedDB](../rx-storage-indexeddb.md) or [OPFS](../rx-storage-opfs.md) storage. In [React Native](../react-native-database.md), [Expo](./expo-database.md), [Capacitor](../capacitor-database.md), [Electron](../electron-database.md), and [Tauri](../tauri-database.md), use the [SQLite storage](../rx-storage-sqlite.md). Only the `storage` option changes.
+This example uses the localStorage storage because it is free and needs no setup. For larger datasets in the browser, use the [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or [OPFS](https://rxdb.info/rx-storage-opfs.html.md) storage. In [React Native](https://rxdb.info/react-native-database.html.md), [Expo](https://rxdb.info/articles/expo-database.html.md), [Capacitor](https://rxdb.info/capacitor-database.html.md), [Electron](https://rxdb.info/electron-database.html.md), and [Tauri](https://rxdb.info/tauri-database.html.md), use the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md). Only the `storage` option changes.
 
 ### Read and Write Locally
 
@@ -99,17 +99,17 @@ db.todos.find({
 });
 ```
 
-In React you use the `useLiveRxQuery` hook of the [React integration](../react.md) instead of the subscription. For Angular, Vue, and other frameworks, RxDB can return [signals](../reactivity.md).
+In React you use the `useLiveRxQuery` hook of the [React integration](https://rxdb.info/react.html.md) instead of the subscription. For Angular, Vue, and other frameworks, RxDB can return [signals](https://rxdb.info/reactivity.html.md).
 
-This is also the reason why a local-first app has an [optimistic UI](./optimistic-ui.md) without extra code. A write changes the local database, the query emits, and the screen shows the new state before the server has seen the change.
+This is also the reason why a local-first app has an [optimistic UI](https://rxdb.info/articles/optimistic-ui.html.md) without extra code. A write changes the local database, the query emits, and the screen shows the new state before the server has seen the change.
 
 ### Add the Sync Endpoints to Your Server
 
-The [replication protocol](../replication.md) of RxDB needs three endpoints. They can be added to any backend, in any language. This example uses Express and keeps the data in a `Map`, so that the whole server fits on one screen.
+The [replication protocol](https://rxdb.info/replication.html.md) of RxDB needs two endpoints, one to pull and one to push changes. A third endpoint that streams changes is optional and adds realtime updates. They can be added to any backend, in any language. This example implements all three with Express and keeps the data in a `Map`, so that the whole server fits on one screen.
 
 - `GET /api/todos/pull` returns the documents that changed after a checkpoint.
 - `POST /api/todos/push` accepts changed documents from a client and returns the ones that had a conflict.
-- `GET /api/todos/pull-stream` is a [Server-Sent Events](./websockets-sse-polling-webrtc-webtransport.md#what-are-server-sent-events) stream that tells connected clients about new changes.
+- `GET /api/todos/pull-stream` is a [Server-Sent Events](https://rxdb.info/articles/websockets-sse-polling-webrtc-webtransport.html.md#what-are-server-sent-events) stream that tells connected clients about new changes.
 
 ```ts
 import express from 'express';
@@ -182,7 +182,7 @@ Two details make this server correct:
 
 ### Start the Replication on the Client
 
-On the client, `replicateRxCollection()` connects the collection with the three endpoints.
+On the client, `replicateRxCollection()` connects the collection with the endpoints.
 
 ```ts
 import { replicateRxCollection } from 'rxdb/plugins/replication';
@@ -230,7 +230,7 @@ From now on the replication runs in the background. It pushes each local write t
 
 A conflict happens when two devices change the same document before they have synced. In the test of this guide, one client renamed a to-do while it was offline and another client renamed the same to-do while online. After the offline client came back, both clients showed the name of the online client.
 
-This is the default of RxDB: when the push endpoint returns a conflict, the state of the server wins and the local change is dropped. You can replace that behavior with a [custom conflict handler](../transactions-conflicts-revisions.md#custom-conflict-handler) that merges both states, for example by keeping the `done` flag of one side and the `name` of the other. For data where many users edit the same document at the same time, RxDB also has a [CRDT plugin](../crdt.md).
+This is the default of RxDB: when the push endpoint returns a conflict, the state of the server wins and the local change is dropped. You can replace that behavior with a [custom conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md#custom-conflict-handler) that merges both states, for example by keeping the `done` flag of one side and the `name` of the other. For data where many users edit the same document at the same time, RxDB also has a [CRDT plugin](https://rxdb.info/crdt.html.md).
 
 ## Test the Offline Behavior
 
@@ -240,41 +240,41 @@ A local-first app has to be tested in the states that a normal web app never rea
 2. **Reconnect.** Go online again. The to-do has to arrive on a second device without a reload.
 3. **Conflict.** Change the same to-do on two devices while one of them is offline. After the reconnect, both have to show the same state.
 4. **New device.** Open the app in a fresh browser profile. It has to pull the full state from the server.
-5. **Two tabs.** Open the app in two tabs of the same browser. A change in one tab has to show up in the other one. RxDB shares the data [between tabs](../rx-database.md#multiinstance) and runs the replication in only one of them.
+5. **Two tabs.** Open the app in two tabs of the same browser. A change in one tab has to show up in the other one. RxDB shares the data [between tabs](https://rxdb.info/rx-database.html.md#multiinstance) and runs the replication in only one of them.
 
 ## What to Add for Production
 
 - **Authentication.** Send a token in the `headers` of the `fetch()` calls and check it in each endpoint. The server must only return and accept the documents of that user.
 - **A real database on the server.** Store the documents and the sequence number in your database. The sequence must be assigned in the same transaction as the write.
-- **Partial sync.** A client should not pull the data of all users. Run one replication per user, team, or project, as described in [partial sync](../partial-sync.md).
-- **Schema migration.** Each installed client has its own database. When the schema changes, the [migration](../migration-schema.md) runs on the device.
+- **Partial sync.** A client should not pull the data of all users. Run one replication per user, team, or project, as described in [partial sync](https://rxdb.info/partial-sync.html.md).
+- **Schema migration.** Each installed client has its own database. When the schema changes, the [migration](https://rxdb.info/migration-schema.html.md) runs on the device.
 - **Validation on the server.** A client can send anything. Validate pushed documents on the server with the same JSON schema.
 
-When you do not want to write the endpoints yourself, there are replication plugins for existing backends, for example [Supabase](../replication-supabase.md), [Firestore](../replication-firestore.md), [GraphQL](../replication-graphql.md), [CouchDB](../replication-couchdb.md), and [WebRTC](../replication-webrtc.md) for peer-to-peer sync without a central server. The [RxDB Server](../rx-server.md) provides the endpoints for a Node.js backend.
+When you do not want to write the endpoints yourself, there are replication plugins for existing backends, for example [Supabase](https://rxdb.info/replication-supabase.html.md), [Firestore](https://rxdb.info/replication-firestore.html.md), [GraphQL](https://rxdb.info/replication-graphql.html.md), [CouchDB](https://rxdb.info/replication-couchdb.html.md), and [WebRTC](https://rxdb.info/replication-webrtc.html.md) for peer-to-peer sync without a central server. The [RxDB Server](https://rxdb.info/rx-server.html.md) provides the endpoints for a Node.js backend.
 
 ## When Not to Build Local-First
 
-Local-first is not the right architecture for each app. The data of one user has to fit on the device, which the browser limits with a [storage quota](./indexeddb-max-storage-limit.md). Data that must be checked by the server before it counts, like a payment or a stock level, should not be written optimistically. The article on the [downsides of offline-first](../downsides-of-offline-first.md) lists more cases.
+Local-first is not the right architecture for each app. The data of one user has to fit on the device, which the browser limits with a [storage quota](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md). Data that must be checked by the server before it counts, like a payment or a stock level, should not be written optimistically. The article on the [downsides of offline-first](https://rxdb.info/downsides-of-offline-first.html.md) lists more cases.
 
 ## FAQ
 
-Store the data in a local database on the device, render the UI from live queries on that database, and add a background sync with your backend. The sync needs an endpoint to pull changes, an endpoint to push changes, and a rule for conflicts. With **[RxDB](https://rxdb.info/)** the local database, the live queries, and the sync protocol are included, and you write the three endpoints on your server.
+Store the data in a local database on the device, render the UI from live queries on that database, and add a background sync with your backend. The sync needs an endpoint to pull changes, an endpoint to push changes, and a rule for conflicts. With **[RxDB](https://rxdb.info/)** the local database, the live queries, and the sync protocol are included, and you write the pull and push endpoints on your server.
 
-Any backend that can store documents and answer three requests: return the changes after a checkpoint, accept changed documents, and notify clients about new changes. The backend does not have to be written in JavaScript. RxDB also has plugins for [Supabase](../replication-supabase.md), [Firestore](../replication-firestore.md), [GraphQL](../replication-graphql.md), and [CouchDB](../replication-couchdb.md).
+Any backend that can store documents and answer two requests, return the changes after a checkpoint and accept changed documents. Optionally it notifies clients about new changes with a stream. The backend does not have to be written in JavaScript. RxDB also has plugins for [Supabase](https://rxdb.info/replication-supabase.html.md), [Firestore](https://rxdb.info/replication-firestore.html.md), [GraphQL](https://rxdb.info/replication-graphql.html.md), and [CouchDB](https://rxdb.info/replication-couchdb.html.md).
 
-The server detects a conflict when a client pushes a change that is based on an outdated state. The app then decides which state wins or how both are merged. The default of RxDB keeps the state of the server. A [custom conflict handler](../transactions-conflicts-revisions.md#custom-conflict-handler) can merge fields, and [CRDTs](../crdt.md) merge concurrent changes without a decision by the server.
+The server detects a conflict when a client pushes a change that is based on an outdated state. The app then decides which state wins or how both are merged. The default of RxDB keeps the state of the server. A [custom conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md#custom-conflict-handler) can merge fields, and [CRDTs](https://rxdb.info/crdt.html.md) merge concurrent changes without a decision by the server.
 
 No. CRDTs are one way to merge concurrent changes. Most apps work with a simpler rule, like "the server state wins" or a merge function per document type. CRDTs fit when many users edit the same document at the same time, like in a text editor.
 
-Yes. In the browser the local database stores its data in IndexedDB, OPFS, or localStorage. The browser limits the size with a quota and can evict the data of a site, so a web app should request [persistent storage](./indexeddb-max-storage-limit.md) and keep the server as a backup through the sync.
+Yes. In the browser the local database stores its data in IndexedDB, OPFS, or localStorage. The browser limits the size with a quota and can evict the data of a site, so a web app should request [persistent storage](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md) and keep the server as a backup through the sync.
 
-That depends on the backend. The client side is one call to `replicateRxCollection()` per collection. On the server you need the three endpoints from this guide and a sequence number or another checkpoint on each table that is synced.
+That depends on the backend. The client side is one call to `replicateRxCollection()` per collection. On the server you need the endpoints from this guide and a sequence number or another checkpoint on each table that is synced.
 
 ## Follow Up
 
-- Read the full protocol in the [HTTP replication tutorial](../replication-http.md).
-- Build the same app for mobile: [How to Build an Offline-First React Native App](./offline-first-react-native-app.md).
-- Learn the basics of RxDB in the [Quickstart](../quickstart.md).
+- Read the full protocol in the [HTTP replication tutorial](https://rxdb.info/replication-http.html.md).
+- Build the same app for mobile: [How to Build an Offline-First React Native App](https://rxdb.info/articles/offline-first-react-native-app.html.md).
+- Learn the basics of RxDB in the [Quickstart](https://rxdb.info/quickstart.html.md).
 - Run the [quickstart project](https://github.com/pubkey/rxdb-quickstart), a to-do app with peer-to-peer sync.
-- Read about the idea and its limits in [Why Local-First Software Is the Future and its Limitations](./local-first-future.md).
+- Read about the idea and its limits in [Why Local-First Software Is the Future and its Limitations](https://rxdb.info/articles/local-first-future.html.md).
 - Check out the [RxDB GitHub repository](/code/) and leave a star ⭐.

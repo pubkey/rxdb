@@ -30,7 +30,7 @@ Storing the whole state of an app in one JSON file works for a config file or a 
 | Crash during a write | The whole file can be broken | The write is atomic |
 | Memory | The whole file is in memory | Only what the query returns |
 
-The same is true for a JSON string in [localStorage](./localstorage.md). Each change stringifies and writes the full dataset again.
+The same is true for a JSON string in [localStorage](https://rxdb.info/articles/localstorage.html.md). Each change stringifies and writes the full dataset again.
 
 ## JSON Documents vs. SQL Tables {#why-json-based-databases-are-typically-nosql}
 
@@ -44,7 +44,7 @@ The same is true for a JSON string in [localStorage](./localstorage.md). Each ch
 | Constraints | Mostly in the application | Foreign keys, unique, check |
 | Fits | Data that is read and written as one object | Many relations and aggregations |
 
-JSON-based databases are mostly NoSQL because of the first row. A document already is the nested structure that the application code works with. A user with an address and a list of orders is one document, where a relational schema needs three tables and two joins to build the same object. Frontend frameworks like [React](./react-database.md), [Vue](./vue-database.md), or [Angular](./angular-database.md) keep their state as nested objects, so a document maps to the state without a conversion step.
+JSON-based databases are mostly NoSQL because of the first row. A document already is the nested structure that the application code works with. A user with an address and a list of orders is one document, where a relational schema needs three tables and two joins to build the same object. Frontend frameworks like [React](https://rxdb.info/articles/react-database.html.md), [Vue](https://rxdb.info/articles/vue-database.html.md), or [Angular](https://rxdb.info/articles/angular-database.html.md) keep their state as nested objects, so a document maps to the state without a conversion step.
 
 The flexibility has a price. When each document can have different fields, the checks move into the application code. Most document databases therefore add an optional schema, and using it is recommended.
 
@@ -58,7 +58,7 @@ Neither model is better in general. Prefer a relational schema when one of these
 4. **Existing systems.** When the rest of the company already runs on a relational schema, a second data model adds work.
 5. **Transactions over many records.** Relational engines have mature multi-statement transactions.
 
-Prefer JSON documents when the data is read and written as whole objects, when the structure changes often, or when the data has to be [synced to clients](../replication.md) and used [offline](../offline-first.md).
+Prefer JSON documents when the data is read and written as whole objects, when the structure changes often, or when the data has to be [synced to clients](https://rxdb.info/replication.html.md) and used [offline](https://rxdb.info/offline-first.html.md).
 
 ## How Databases Store JSON {#storing-json-in-traditional-sql-databases}
 
@@ -68,7 +68,7 @@ Prefer JSON documents when the data is read and written as whole objects, when t
 | [PostgreSQL](https://www.postgresql.org/docs/current/datatype-json.html) | Relational, server | `json` (exact copy of the text) or `jsonb` (decomposed binary format) | not stated on the linked page |
 | [MySQL](https://dev.mysql.com/doc/refman/8.4/en/json.html) | Relational, server | Native `JSON` type in an internal binary format | Value of `max_allowed_packet` |
 | [SQLite](https://www.sqlite.org/json1.html) | Relational, embedded | Ordinary text, or a JSONB blob since version 3.45.0 | not stated on the linked page |
-| [RxDB](/) | Document store, client | JSON documents in a browser or device storage | Depends on the [storage](../rx-storage.md) |
+| [RxDB](/) | Document store, client | JSON documents in a browser or device storage | Depends on the [storage](https://rxdb.info/rx-storage.html.md) |
 
 The sources are the linked documentation pages, checked on December 10, 2026.
 
@@ -115,11 +115,11 @@ VALUES ('{"brand": "BrandX", "features": ["Touchscreen", "SSD"]}');
 SELECT id FROM products WHERE details->>'brand' = 'BrandX';
 ```
 
-RxDB uses this approach in its [SQLite storage](../rx-storage-sqlite.md) , where each document is stored as JSON in a SQLite table.
+RxDB uses this approach in its [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) , where each document is stored as JSON in a SQLite table.
 
 ## RxDB: A JSON Database for JavaScript Apps {#rxdb-a-json-focused-database-for-javascript-apps}
 
-The databases above run on a server, or they are embedded with an SQL interface. [RxDB](/) is a JSON document database that runs inside of the JavaScript app itself: in the browser, in [React Native](../react-native-database.md), in [Electron](../electron-database.md), and in [Node.js](../nodejs-database.md). The app reads and writes local JSON documents, and the [Sync Engine](../replication.md) replicates them with a backend.
+The databases above run on a server, or they are embedded with an SQL interface. [RxDB](/) is a JSON document database that runs inside of the JavaScript app itself: in the browser, in [React Native](https://rxdb.info/react-native-database.html.md), in [Electron](https://rxdb.info/electron-database.html.md), and in [Node.js](https://rxdb.info/nodejs-database.html.md). The app reads and writes local JSON documents, and the [Sync Engine](https://rxdb.info/replication.html.md) replicates them with a backend.
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -161,12 +161,12 @@ db.products.find({ selector: { brand: 'BrandX' } }).$.subscribe(products => {
 
 What RxDB adds on top of storing JSON:
 
-- **JSON Schema.** Each collection has a [schema](../rx-schema.md) in the [JSON Schema](https://json-schema.org/) standard. It defines the fields, the types, and the indexes. RxDB uses it to [validate](../schema-validation.md) writes and to infer the TypeScript types of the documents.
-- **JSON queries.** A [query](../rx-query.md) is a JSON object in the Mango syntax that MongoDB and CouchDB use, not an SQL string.
+- **JSON Schema.** Each collection has a [schema](https://rxdb.info/rx-schema.html.md) in the [JSON Schema](https://json-schema.org/) standard. It defines the fields, the types, and the indexes. RxDB uses it to [validate](https://rxdb.info/schema-validation.html.md) writes and to infer the TypeScript types of the documents.
+- **JSON queries.** A [query](https://rxdb.info/rx-query.html.md) is a JSON object in the Mango syntax that MongoDB and CouchDB use, not an SQL string.
 - **Reactive results.** A query can be subscribed to. The result is emitted again when a matching document changes, from a local write or from the replication.
 
 - **Sync.** The replication plugins push and pull the documents to a backend. Writes made offline are stored locally and synced when the connection is back.
-- **Key compression.** JSON repeats the field names in each document. The [key-compression plugin](../key-compression.md) replaces them with short keys before the document is stored and restores them on read:
+- **Key compression.** JSON repeats the field names in each document. The [key-compression plugin](https://rxdb.info/key-compression.html.md) replaces them with short keys before the document is stored and restores them on read:
 
 ```ts
 // what your code reads and writes
@@ -210,8 +210,8 @@ It depends on where the data lives. On a server, a document store like MongoDB f
 
 ## Follow Up
 
-- Read the related article about [RxDB as a JSON database](./json-database.md).
-- Compare the storage options in the browser in [localStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](./localstorage-indexeddb-cookies-opfs-sqlite-wasm.md).
-- Learn how the [RxDB schema](../rx-schema.md) and [queries](../rx-query.md) work.
-- Start with the [RxDB Quickstart](../quickstart.md).
+- Read the related article about [RxDB as a JSON database](https://rxdb.info/articles/json-database.html.md).
+- Compare the storage options in the browser in [localStorage vs. IndexedDB vs. Cookies vs. OPFS vs. WASM-SQLite](https://rxdb.info/articles/localstorage-indexeddb-cookies-opfs-sqlite-wasm.html.md).
+- Learn how the [RxDB schema](https://rxdb.info/rx-schema.html.md) and [queries](https://rxdb.info/rx-query.html.md) work.
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).
 - The source code and the [examples](https://github.com/pubkey/rxdb/tree/master/examples) are on [GitHub](/code/).

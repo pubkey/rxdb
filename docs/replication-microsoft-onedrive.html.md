@@ -8,16 +8,16 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
 # Replication with Microsoft OneDrive
 
-The `replication-microsoft-onedrive` plugin allows you to replicate your client-side [RxDB](./) database to a folder in the user's Microsoft OneDrive. This enables cross-device [sync](./replication.md) for single users without requiring any backend server.
+The `replication-microsoft-onedrive` plugin allows you to replicate your client-side [RxDB](./) database to a folder in the user's Microsoft OneDrive. This enables cross-device [sync](https://rxdb.info/replication.html.md) for single users without requiring any backend server.
 
 ## Overview
 
 The replication uses the Microsoft Graph API.
 
-- **[Offline-First](./offline-first.md):** Users can work offline. Changes are synced when they go online.
+- **[Offline-First](https://rxdb.info/offline-first.html.md):** Users can work offline. Changes are synced when they go online.
 - **No Backend Required:** You don't need to host your own database server.
 - **Cross-Device:** Users can access their data from multiple devices by signing into the same Microsoft account.
-- **Realtime Sync:** Uses [WebRTC](./replication-webrtc.md) for peer-to-peer signaling to achieve near real-time updates. Uses the same onedrive folder instead of a signaling-server.
+- **Realtime Sync:** Uses [WebRTC](https://rxdb.info/replication-webrtc.html.md) for peer-to-peer signaling to achieve near real-time updates. Uses the same onedrive folder instead of a signaling-server.
 
 ## Usage
 
@@ -77,7 +77,7 @@ To achieve real-time updates, this plugin uses **WebRTC** to signal changes betw
 
 Each device deletes the signal files that are older than one day when it starts the signaling, so the `signaling` folder does not grow forever.
 
-The signaling and the WebRTC connections are closed on [`pause()`](./rx-replication-state.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
+The signaling and the WebRTC connections are closed on [`pause()`](https://rxdb.info/rx-replication-state.html.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
 
 ### Polyfill for Node.js
 
@@ -110,7 +110,7 @@ const replicationState = await replicateMicrosoftOneDrive({
 
 ### pull & push
 
-Standard RxDB [replication options](./replicate-rx-collection.md#options) for batch size, modifiers, etc.
+Standard RxDB [replication options](https://rxdb.info/replicate-rx-collection.html.md#options) for batch size, modifiers, etc.
 
 ## Technical Details
 
@@ -123,7 +123,7 @@ Standard RxDB [replication options](./replicate-rx-collection.md#options) for ba
 - The replication relies on the `lastModifiedDateTime` of files in Microsoft OneDrive.
 
 ### Conflict Resolution
-- Conflicts are handled using the standard RxDB [conflict handling](./transactions-conflicts-revisions.md#replication-conflicts) strategies.
+- Conflicts are handled using the standard RxDB [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md#replication-conflicts) strategies.
 - The plugin assumes a master-slave replication pattern where the client (RxDB) merges changes.
 - If the `transaction.json` file is locked by another device, the write retries until the lock is released or times out.
 

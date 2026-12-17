@@ -15,7 +15,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 ## RxDB Appwrite Replication
 
-This replication plugin allows you to synchronize documents between RxDB and an Appwrite server. It supports both push and pull replication, live updates via Appwrite's real-time subscriptions, [offline-capability](./offline-first.md) and [conflict resolution](./transactions-conflicts-revisions.md).
+This replication plugin allows you to synchronize documents between RxDB and an Appwrite server. It supports both push and pull replication, live updates via Appwrite's real-time subscriptions, [offline-capability](https://rxdb.info/offline-first.html.md) and [conflict resolution](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
 <center>
 
@@ -24,19 +24,19 @@ This replication plugin allows you to synchronize documents between RxDB and an 
 ### Why you should use RxDB with Appwrite?
 
 **Appwrite** is a secure, open-source backend server that simplifies backend tasks like user authentication, storage, database management, and real-time APIs.  
-**[RxDatabase](./rx-database.md)** is a reactive database for the frontend that offers offline-first capabilities and rich client-side data handling.
+**[RxDatabase](https://rxdb.info/rx-database.html.md)** is a reactive database for the frontend that offers offline-first capabilities and rich client-side data handling.
 
 Combining the two provides several benefits:
 
-1. [Offline-First](./offline-first.md): RxDB keeps all data locally, so your application remains fully functional even when the network is unavailable. When connectivity returns, the RxDB ↔ Appwrite replication automatically resolves and synchronizes changes.
+1. [Offline-First](https://rxdb.info/offline-first.html.md): RxDB keeps all data locally, so your application remains fully functional even when the network is unavailable. When connectivity returns, the RxDB ↔ Appwrite replication automatically resolves and synchronizes changes.
 
 2. **Real-Time Sync**: With Appwrite’s real-time subscriptions and RxDB’s live replication, you can build collaborative features that update across all clients instantaneously.
 
-3. [Conflict Handling](./transactions-conflicts-revisions.md): RxDB offers flexible conflict resolution strategies, making it simpler to handle concurrent edits across multiple users or devices.
+3. [Conflict Handling](https://rxdb.info/transactions-conflicts-revisions.html.md): RxDB offers flexible conflict resolution strategies, making it simpler to handle concurrent edits across multiple users or devices.
 
 4. **Scalable & Secure**: Appwrite is built to handle production loads with granular access controls, while RxDB easily scales across various storage backends on the client side.
 
-5. **Simplicity & Modularity**: RxDB’s plugin-based architecture, combined with Appwrite’s Cloud offering makes it one of the easiest way to build local-first [realtime apps](./articles/realtime-database.md) that scale.
+5. **Simplicity & Modularity**: RxDB’s plugin-based architecture, combined with Appwrite’s Cloud offering makes it one of the easiest way to build local-first [realtime apps](https://rxdb.info/articles/realtime-database.html.md) that scale.
 
 ### Preparing the Appwrite Server
 
@@ -98,7 +98,7 @@ After creating an Appwrite project you have to create an Appwrite Database and a
 
 #### Add your documents attributes
 
-In the appwrite collection, create all attributes of your documents. You have to define all the fields that your document in your [RxDB schema](./rx-schema.md) knows about. For the `todos` schema used below, these are `name` (string), `done` (boolean), and `priority` (integer). The `id` of the RxDB document is stored as the Appwrite document id. Notice that Appwrite does not allow for nested attributes. So when you use RxDB with Appwrite, you should also not have nested attributes in your RxDB schema.
+In the appwrite collection, create all attributes of your documents. You have to define all the fields that your document in your [RxDB schema](https://rxdb.info/rx-schema.html.md) knows about. For the `todos` schema used below, these are `name` (string), `done` (boolean), and `priority` (integer). The `id` of the RxDB document is stored as the Appwrite document id. Notice that Appwrite does not allow for nested attributes. So when you use RxDB with Appwrite, you should also not have nested attributes in your RxDB schema.
 
 #### Add a `deleted` attribute
 
@@ -224,24 +224,24 @@ const replicationState = replicateAppwrite({
 
 #### Do other things with the replication state
 
-The `RxAppwriteReplicationState` which is returned from `replicateAppwrite()` allows you to run all functionality of the normal [RxReplicationState](./rx-replication-state.md).
+The `RxAppwriteReplicationState` which is returned from `replicateAppwrite()` allows you to run all functionality of the normal [RxReplicationState](https://rxdb.info/rx-replication-state.html.md).
 
   ![Appwrite Sync](./files/icons/appwrite.svg)
 
 ### FAQ
 
-Yes, Appwrite supports creating multiple top-level databases within a single project, which cleanly partition collections. However, Appwrite is a rigid NoSQL document store that does *not* support nested subcollections (unlike Firebase). When utilizing the **[RxDB Appwrite Replication](./replication.md)** plugin, your local RxDB schema must mirror this flat topology precisely, keeping all documents completely devoid of complex nested relationships.
+Yes, Appwrite supports creating multiple top-level databases within a single project, which cleanly partition collections. However, Appwrite is a rigid NoSQL document store that does *not* support nested subcollections (unlike Firebase). When utilizing the **[RxDB Appwrite Replication](https://rxdb.info/replication.html.md)** plugin, your local RxDB schema must mirror this flat topology precisely, keeping all documents completely devoid of complex nested relationships.
 
-Appwrite uses MariaDB (a highly performant MySQL fork) as its core backing database driver. To offer developers a flat NoSQL experience, Appwrite abstracts the MariaDB relational complexity behind a unified Document API. This architectural mapping allows **[RxDB](./rx-database.md)** to replicate data effortlessly into Appwrite via standard REST endpoints without ever dealing with strict SQL table mappings or migrations.
+Appwrite uses MariaDB (a highly performant MySQL fork) as its core backing database driver. To offer developers a flat NoSQL experience, Appwrite abstracts the MariaDB relational complexity behind a unified Document API. This architectural mapping allows **[RxDB](https://rxdb.info/rx-database.html.md)** to replicate data effortlessly into Appwrite via standard REST endpoints without ever dealing with strict SQL table mappings or migrations.
 
-Appwrite natively provides robust WebSocket subscriptions allowing clients to receive real-time document events while the network is active. However, Appwrite does *not* feature a built-in offline-first caching or background-sync engine. To achieve true offline capabilities, you must mount the **[RxDB Appwrite Replication](./replication.md)** plugin on the client. RxDB handles all local caching, queues offline writes securely, and automatically pushes local mutations to Appwrite when connectivity returns.
+Appwrite natively provides robust WebSocket subscriptions allowing clients to receive real-time document events while the network is active. However, Appwrite does *not* feature a built-in offline-first caching or background-sync engine. To achieve true offline capabilities, you must mount the **[RxDB Appwrite Replication](https://rxdb.info/replication.html.md)** plugin on the client. RxDB handles all local caching, queues offline writes securely, and automatically pushes local mutations to Appwrite when connectivity returns.
 
 ### Limitations of the Appwrite Replication Plugin
 
 - Appwrite primary keys only allow for the characters `a-z`, `A-Z`, `0-9`, and underscore `_` (They cannot start with a leading underscore). Also the primary key has a max length of 36 characters.
 - The Appwrite replication **only works on browsers**. This is because the Appwrite SDK does not support subscriptions in Node.js.
 - Appwrite does not allow for bulk write operations so on push one HTTP request will be made per document. Reads run in bulk so this is mostly not a problem.
-- Appwrite does not allow for transactions or "update-if" calls which can lead to overwriting documents instead of properly handling [conflicts](./transactions-conflicts-revisions.md#conflicts) when multiple clients edit the same document in parallel. This is not a problem for inserts because "insert-if-not" calls are made.
+- Appwrite does not allow for transactions or "update-if" calls which can lead to overwriting documents instead of properly handling [conflicts](https://rxdb.info/transactions-conflicts-revisions.html.md#conflicts) when multiple clients edit the same document in parallel. This is not a problem for inserts because "insert-if-not" calls are made.
 - Nested attributes in Appwrite collections are only possible via experimental relationship attributes, and compatibility with RxDB is not tested. Users opting to use these experimental relationship attributes with RxDB do so at their own risk.
 
 ---
@@ -252,23 +252,23 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
 ## Replication with CouchDB
 
-A plugin to replicate between a [RxCollection](./rx-collection.md) and a CouchDB server.
+A plugin to replicate between a [RxCollection](https://rxdb.info/rx-collection.html.md) and a CouchDB server.
 
-This plugin uses the RxDB [Sync Engine](./replication.md) to replicate with a CouchDB endpoint. This plugin **does NOT** use the official [CouchDB replication protocol](https://docs.couchdb.org/en/stable/replication/protocol.html) because the CouchDB protocol was optimized for server-to-server replication and is not suitable for fast client side applications, mostly because it has to run many HTTP-requests (at least one per document) and also it has to store the whole revision tree of the documents at the client. This makes initial replication and querying very slow.
+This plugin uses the RxDB [Sync Engine](https://rxdb.info/replication.html.md) to replicate with a CouchDB endpoint. This plugin **does NOT** use the official [CouchDB replication protocol](https://docs.couchdb.org/en/stable/replication/protocol.html) because the CouchDB protocol was optimized for server-to-server replication and is not suitable for fast client side applications, mostly because it has to run many HTTP-requests (at least one per document) and also it has to store the whole revision tree of the documents at the client. This makes initial replication and querying very slow.
 
 Because the way RxDB handles revisions and documents is very similar to CouchDB, using the RxDB replication with a CouchDB endpoint is pretty straightforward.
 
 ### Pros
 
 - Faster initial replication.
-- Works with any [RxStorage](./rx-storage.md), not just [PouchDB](./rx-storage-pouchdb.md).
-- Easier [conflict handling](./transactions-conflicts-revisions.md) because conflicts are handled during replication and not afterwards.
+- Works with any [RxStorage](https://rxdb.info/rx-storage.html.md), not just [PouchDB](https://rxdb.info/rx-storage-pouchdb.html.md).
+- Easier [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md) because conflicts are handled during replication and not afterwards.
 - Does not have to store all document revisions on the client, only stores the newest version.
 
 ### Cons
 
-- Does not support the replication of [attachments](./rx-attachment.md).
-- Like all CouchDB replication plugins, this one is also limited to replicating 6 collections in parallel. [Read this for workarounds](./replication-couchdb.md#limitations)
+- Does not support the replication of [attachments](https://rxdb.info/rx-attachment.html.md).
+- Like all CouchDB replication plugins, this one is also limited to replicating 6 collections in parallel. [Read this for workarounds](https://rxdb.info/replication-couchdb.html.md#limitations)
 
 ### Usage
 
@@ -334,11 +334,11 @@ const replicationState = replicateCouchDB(
 );
 ```
 
-When you call `replicateCouchDB()` it returns a `RxCouchDBReplicationState` which can be used to subscribe to events, for debugging or other functions. It extends the [RxReplicationState](./rx-replication-state.md) so any other method that can be used there can also be used on the CouchDB replication state.
+When you call `replicateCouchDB()` it returns a `RxCouchDBReplicationState` which can be used to subscribe to events, for debugging or other functions. It extends the [RxReplicationState](https://rxdb.info/rx-replication-state.html.md) so any other method that can be used there can also be used on the CouchDB replication state.
 
 ### Conflict handling
 
-When conflicts appear during replication, the `conflictHandler` of the `RxCollection` is used, equal to the other replication plugins. Read more about conflict handling [here](./transactions-conflicts-revisions.md#replication-conflicts).
+When conflicts appear during replication, the `conflictHandler` of the `RxCollection` is used, equal to the other replication plugins. Read more about conflict handling [here](https://rxdb.info/transactions-conflicts-revisions.html.md#replication-conflicts).
 
 ### Auth example
 
@@ -444,7 +444,7 @@ server {
 
 CouchDB reserves document ids that start with an underscore (`_`) for its own documents like `_design/...` and `_local/...`. When you push a document whose primary key starts with `_`, CouchDB rejects the whole `_bulk_docs` request with HTTP `400` and `{"error":"illegal_docid","reason":"Only reserved document ids may start with underscore."}`. The other documents of that batch are not written either.
 
-The replication emits this as an [`RC_COUCHDB_3`](./errors.md#RC_COUCHDB_3) error on `replicationState.error$`. The error parameters contain the `status`, the request `url` and the CouchDB error `body`. To fix it, use primary keys that do not start with an underscore, for example by adding a prefix to your ids before you insert them.
+The replication emits this as an [`RC_COUCHDB_3`](https://rxdb.info/errors.html.md#RC_COUCHDB_3) error on `replicationState.error$`. The error parameters contain the `status`, the request `url` and the CouchDB error `body`. To fix it, use primary keys that do not start with an underscore, for example by adding a prefix to your ids before you insert them.
 
 #### Database missing
 
@@ -490,14 +490,14 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 ## Replication with Firestore from Firebase
 
 With the `replication-firestore` plugin you can do a two-way realtime replication
-between your client side [RxDB](./) Database and a [Cloud Firestore](https://firebase.google.com/docs/firestore) database that is hosted on the Firebase platform. It will use the [RxDB Sync Engine](./replication.md) to manage the replication streams, error- and [conflict handling](./transactions-conflicts-revisions.md).
+between your client side [RxDB](./) Database and a [Cloud Firestore](https://firebase.google.com/docs/firestore) database that is hosted on the Firebase platform. It will use the [RxDB Sync Engine](https://rxdb.info/replication.html.md) to manage the replication streams, error- and [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
 Replicating your Firestore state to RxDB can bring multiple benefits compared to using the Firestore directly:
 - It can reduce your cloud fees because your queries run against the local state of the documents without touching a server and writes can be batched up locally and send to the backend in bulks. This is mostly the case for read heavy applications.
-- You can run complex [NoSQL queries](./why-nosql.md) on your documents because you are not bound to the [Firestore Query](https://firebase.google.com/docs/firestore/query-data/queries) handling. You can also use local indexes, [compression](./key-compression.md) and [encryption](./encryption.md) and do things like [fulltext search](./fulltext-search.md), fully locally.
-- Your application can be truly [Offline-First](./offline-first.md) because your data is stored in a client side database. In contrast Firestore by itself only provides options to support [offline also](https://cloud.google.com/firestore/docs/manage-data/enable-offline) which more works like a cache and requires the user to be online at application start to run authentication.
-- It reduces the vendor lock in because you can switch out the backend server afterwards without having to rebuild big parts of the application. RxDB supports replication plugins with multiple technologies and it is even easy to set up with your [custom backend](./replication.md).
-- You can use sophisticated [conflict resolution strategies](./transactions-conflicts-revisions.md#replication-conflicts) so you are not bound to the Firestore [last-write-wins](https://stackoverflow.com/a/47781502/3443137) strategy which is not suitable for many applications.
+- You can run complex [NoSQL queries](https://rxdb.info/why-nosql.html.md) on your documents because you are not bound to the [Firestore Query](https://firebase.google.com/docs/firestore/query-data/queries) handling. You can also use local indexes, [compression](https://rxdb.info/key-compression.html.md) and [encryption](https://rxdb.info/encryption.html.md) and do things like [fulltext search](https://rxdb.info/fulltext-search.html.md), fully locally.
+- Your application can be truly [Offline-First](https://rxdb.info/offline-first.html.md) because your data is stored in a client side database. In contrast Firestore by itself only provides options to support [offline also](https://cloud.google.com/firestore/docs/manage-data/enable-offline) which more works like a cache and requires the user to be online at application start to run authentication.
+- It reduces the vendor lock in because you can switch out the backend server afterwards without having to rebuild big parts of the application. RxDB supports replication plugins with multiple technologies and it is even easy to set up with your [custom backend](https://rxdb.info/replication.html.md).
+- You can use sophisticated [conflict resolution strategies](https://rxdb.info/transactions-conflicts-revisions.html.md#replication-conflicts) so you are not bound to the Firestore [last-write-wins](https://stackoverflow.com/a/47781502/3443137) strategy which is not suitable for many applications.
 - The initial load time of your application can be decreased because it will do an incremental replication on restarts.
 
 ### Usage
@@ -529,7 +529,7 @@ const firestoreCollection = collection(firestoreDatabase, 'my-collection-name');
 
 #### Start the Replication
 
-Start the replication by calling `replicateFirestore()` on your [RxCollection](./rx-collection.md).
+Start the replication by calling `replicateFirestore()` on your [RxCollection](https://rxdb.info/rx-collection.html.md).
 
 ```ts
 const replicationState = replicateFirestore({
@@ -571,15 +571,15 @@ const replicationState = replicateFirestore({
 });
 ```
 
-To observe and cancel the replication, you can use any other methods from the [RxReplicationState](./rx-replication-state.md) like `error$`, `cancel()` and `awaitInitialReplication()`.
+To observe and cancel the replication, you can use any other methods from the [RxReplicationState](https://rxdb.info/rx-replication-state.html.md) like `error$`, `cancel()` and `awaitInitialReplication()`.
 
 ### Handling deletes
 
-RxDB requires you to never [fully delete documents](./replication.md#data-layout-on-the-server). This is needed to be able to replicate the deletion state of a document to other instances. The firestore replication will set a boolean `_deleted` field to all documents to indicate the deletion state. You can change this by setting a different `deletedField` in the sync options.
+RxDB requires you to never [fully delete documents](https://rxdb.info/replication.html.md#data-layout-on-the-server). This is needed to be able to replicate the deletion state of a document to other instances. The firestore replication will set a boolean `_deleted` field to all documents to indicate the deletion state. You can change this by setting a different `deletedField` in the sync options.
 
 ### Do not set `enableIndexedDbPersistence()`
 
-Firestore has the `enableIndexedDbPersistence()` feature which caches document states locally to [IndexedDB](./rx-storage-indexeddb.md). This is not needed when you replicate your Firestore with RxDB because RxDB itself will store the data locally already.
+Firestore has the `enableIndexedDbPersistence()` feature which caches document states locally to [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md). This is not needed when you replicate your Firestore with RxDB because RxDB itself will store the data locally already.
 
 ### Using the replication with an already existing Firestore Database State
 
@@ -644,16 +644,16 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 ## Replication with Google Drive
 
-The `replication-google-drive` plugin allows you to replicate your client-side [RxDB](./) database to a folder in the user's Google Drive. This enables cross-device [sync](./replication.md) for single users without requiring any backend server.
+The `replication-google-drive` plugin allows you to replicate your client-side [RxDB](./) database to a folder in the user's Google Drive. This enables cross-device [sync](https://rxdb.info/replication.html.md) for single users without requiring any backend server.
 
 ### Overview
 
 The replication uses the Google Drive API v3 and v2.
 
-- **[Offline-First](./offline-first.md):** Users can work offline. Changes are synced when they go online.
+- **[Offline-First](https://rxdb.info/offline-first.html.md):** Users can work offline. Changes are synced when they go online.
 - **No Backend Required:** You don't need to host your own database server.
 - **Cross-Device:** Users can access their data from multiple devices by signing into the same Google account.
-- **Realtime Sync:** Uses [WebRTC](./replication-webrtc.md) for peer-to-peer signaling to achieve near real-time updates. Uses the same google-drive folder instead of a signaling-server.
+- **Realtime Sync:** Uses [WebRTC](https://rxdb.info/replication-webrtc.html.md) for peer-to-peer signaling to achieve near real-time updates. Uses the same google-drive folder instead of a signaling-server.
 
 ### Usage
 
@@ -712,7 +712,7 @@ To achieve real-time updates, this plugin uses **WebRTC** to signal changes betw
 
 Each device deletes the signal files that are older than one day when it starts the signaling, so the `signaling` folder does not grow forever.
 
-The signaling and the WebRTC connections are closed on [`pause()`](./rx-replication-state.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
+The signaling and the WebRTC connections are closed on [`pause()`](https://rxdb.info/rx-replication-state.html.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
 
 #### Polyfill for Node.js
 
@@ -774,7 +774,7 @@ When using `appDataFolder`:
 
 #### attachments
 
-Controls whether binary [attachment](./rx-attachment.md) data is replicated along with documents.
+Controls whether binary [attachment](https://rxdb.info/rx-attachment.html.md) data is replicated along with documents.
 
 - **Default**: enabled automatically when the collection schema has `attachments: {}` defined.
 - Set `attachments: false` to disable attachment replication (only document fields are synced).
@@ -792,7 +792,7 @@ When attachment replication is enabled, attachment binary data is encoded as bas
 
 #### pull & push
 
-Standard RxDB [replication options](./replicate-rx-collection.md#options) for batch size, modifiers, etc.
+Standard RxDB [replication options](https://rxdb.info/replicate-rx-collection.html.md#options) for batch size, modifiers, etc.
 
 ### Technical Details
 
@@ -805,7 +805,7 @@ Standard RxDB [replication options](./replicate-rx-collection.md#options) for ba
 - The replication relies on the `modifiedTime` of files in Google Drive.
 
 #### Conflict Resolution
-- Conflicts are handled using the standard RxDB [conflict handling](./transactions-conflicts-revisions.md#replication-conflicts) strategies.
+- Conflicts are handled using the standard RxDB [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md#replication-conflicts) strategies.
 - The plugin assumes a master-slave replication pattern where the client (RxDB) merges changes.
 - If the `transaction` file is locked by another device, the write retries until the lock is released or times out.
 
@@ -846,9 +846,9 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
 ## Replication with GraphQL
 
-The GraphQL replication provides handlers for GraphQL to run [replication](./replication.md) with GraphQL as the transport layer.
+The GraphQL replication provides handlers for GraphQL to run [replication](https://rxdb.info/replication.html.md) with GraphQL as the transport layer.
 
-The GraphQL replication is mostly used when you already have a backend that exposes a GraphQL API that can be adjusted to serve as a replication endpoint. If you do not already have a GraphQL endpoint, using the [HTTP replication](./replication-http.md) is an easier solution.
+The GraphQL replication is mostly used when you already have a backend that exposes a GraphQL API that can be adjusted to serve as a replication endpoint. If you do not already have a GraphQL endpoint, using the [HTTP replication](https://rxdb.info/replication-http.html.md) is an easier solution.
 
 :::note
 To play around, check out the full example of the RxDB [GraphQL replication with server and client](https://github.com/pubkey/rxdb/tree/master/examples/graphql)
@@ -856,7 +856,7 @@ To play around, check out the full example of the RxDB [GraphQL replication with
 
 ### Usage
 
-Before you use the GraphQL replication, make sure you've learned how the [RxDB replication](./replication.md) works.
+Before you use the GraphQL replication, make sure you've learned how the [RxDB replication](https://rxdb.info/replication.html.md) works.
 
 #### Creating a compatible GraphQL Server
 
@@ -1155,7 +1155,7 @@ const pullStreamQueryBuilder = (headers) => {
 };
 ```
 
-With the `pullStreamQueryBuilder` you can then start a realtime replication. The websocket subscription of the pull stream is closed when you call [`pause()`](./rx-replication-state.md#pause) or `cancel()`, and `start()` after a pause opens a new one.
+With the `pullStreamQueryBuilder` you can then start a realtime replication. The websocket subscription of the pull stream is closed when you call [`pause()`](https://rxdb.info/rx-replication-state.html.md#pause) or `cancel()`, and `start()` after a pause opens a new one.
 
 ```js
 const replicationState = replicateGraphQL(
@@ -1331,13 +1331,13 @@ const replicationState: RxGraphQLReplicationState<RxDocType> = replicateGraphQL(
 
 ##### Helper Functions
 
-RxDB provides the helper functions `graphQLSchemaFromRxSchema()`, `pullQueryBuilderFromRxSchema()`, `pullStreamBuilderFromRxSchema()` and `pushQueryBuilderFromRxSchema()` that can be used to generate handlers and schemas from the [RxJsonSchema](./rx-schema.md). To learn how to use them, please inspect the [GraphQL Example](https://github.com/pubkey/rxdb/tree/master/examples/graphql).
+RxDB provides the helper functions `graphQLSchemaFromRxSchema()`, `pullQueryBuilderFromRxSchema()`, `pullStreamBuilderFromRxSchema()` and `pushQueryBuilderFromRxSchema()` that can be used to generate handlers and schemas from the [RxJsonSchema](https://rxdb.info/rx-schema.html.md). To learn how to use them, please inspect the [GraphQL Example](https://github.com/pubkey/rxdb/tree/master/examples/graphql).
 
-`graphQLSchemaFromRxSchema()` can only generate GraphQL types for fields with a fully described structure. When a field is an object without `properties` or an array without `items`, the [dev-mode plugin](./dev-mode.md) makes it throw a [`GQL5`](./errors.md#GQL5) error that contains the `collection` and the `field` path. Without dev-mode this check does not run and the error of the `get-graphql-from-jsonschema` dependency is thrown instead. The `GQL5` error is also thrown for a field without `type` (for example a field that only has `enum`), a field with `type: 'null'`, and a `type` list that combines `object` or `array` with another type. To fix this, define the `properties`, `items`, or `type` of that field, or add the top-level field to `ignoreInputKeys` and `ignoreOutputKeys`. A `type` list with `null` like `['string', 'null']` is supported and becomes a nullable GraphQL field, which means the field is not marked as required with `!`.
+`graphQLSchemaFromRxSchema()` can only generate GraphQL types for fields with a fully described structure. When a field is an object without `properties` or an array without `items`, the [dev-mode plugin](https://rxdb.info/dev-mode.html.md) makes it throw a [`GQL5`](https://rxdb.info/errors.html.md#GQL5) error that contains the `collection` and the `field` path. Without dev-mode this check does not run and the error of the `get-graphql-from-jsonschema` dependency is thrown instead. The `GQL5` error is also thrown for a field without `type` (for example a field that only has `enum`), a field with `type: 'null'`, and a `type` list that combines `object` or `array` with another type. To fix this, define the `properties`, `items`, or `type` of that field, or add the top-level field to `ignoreInputKeys` and `ignoreOutputKeys`. A `type` list with `null` like `['string', 'null']` is supported and becomes a nullable GraphQL field, which means the field is not marked as required with `!`.
 
 #### RxGraphQLReplicationState
 
-When you call `replicateGraphQL()` it returns a `RxGraphQLReplicationState` which can be used to subscribe to events, for debugging or other functions. It extends the [RxReplicationState](./rx-replication-state.md) with some GraphQL specific methods.
+When you call `replicateGraphQL()` it returns a `RxGraphQLReplicationState` which can be used to subscribe to events, for debugging or other functions. It extends the [RxReplicationState](https://rxdb.info/rx-replication-state.html.md) with some GraphQL specific methods.
 
 ##### .setHeaders()
 
@@ -1387,24 +1387,24 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
 ## HTTP Replication from a custom server to RxDB clients
 
-While RxDB has a range of backend-specific replication plugins (like [GraphQL](./replication-graphql.md) or [Firestore](./replication-firestore.md)), the replication is built in a way to make it very easy to replicate data from a custom server to RxDB clients. 
+While RxDB has a range of backend-specific replication plugins (like [GraphQL](https://rxdb.info/replication-graphql.html.md) or [Firestore](https://rxdb.info/replication-firestore.html.md)), the replication is built in a way to make it very easy to replicate data from a custom server to RxDB clients. 
 
   ![HTTP replication](./files/icons/with-gradient/replication.svg)
 
 Using **HTTP** as a transport protocol makes it simple to create a compatible backend on top of your existing infrastructure. For events that must be sent from the server to the client, we can use [Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events).
 
-In this tutorial we will implement a HTTP replication between an RxDB client and a [MongoDB](./rx-storage-mongodb.md) express server. You can adapt this for any other backend database technology like PostgreSQL or even a non-Node.js server like go or java.
+In this tutorial we will implement a HTTP replication between an RxDB client and a [MongoDB](https://rxdb.info/rx-storage-mongodb.html.md) express server. You can adapt this for any other backend database technology like PostgreSQL or even a non-Node.js server like go or java.
 
 To create a compatible server for replication, we will start a server and implement the correct HTTP routes and replication handlers. We need a push-handler, a pull-handler and for the ongoing changes `pull.stream` we use **Server-Sent Events**.
 
-For a complete todo app that is built on such endpoints, with offline writes and conflict handling, read the guide [How to Build a Local-First App with Sync](./articles/how-to-build-local-first-app.md).
+For a complete todo app that is built on such endpoints, with offline writes and conflict handling, read the guide [How to Build a Local-First App with Sync](https://rxdb.info/articles/how-to-build-local-first-app.html.md).
 
 ### Setup
 
 #### Start the Replication on the RxDB Client
 
-RxDB does not have a specific HTTP-replication plugin because the [replication primitives plugin](./replication.md) is simple enough to start a HTTP replication on top of it.
-We import the `replicateRxCollection` function and start the replication from there for a single [RxCollection](./rx-collection.md).
+RxDB does not have a specific HTTP-replication plugin because the [replication primitives plugin](https://rxdb.info/replication.html.md) is simple enough to start a HTTP replication on top of it.
+We import the `replicateRxCollection` function and start the replication from there for a single [RxCollection](https://rxdb.info/rx-collection.html.md).
 
 ```ts
 // > client.ts
@@ -1518,7 +1518,7 @@ const replicationState = await replicateRxCollection({
 
 To send client side writes to the server, we have to implement the `push.handler`. It gets an array of change rows as input and has to return only the conflicting documents that have not been written to the server. Each change row contains a `newDocumentState` and an optional `assumedMasterState`.
 
-For [conflict detection](./transactions-conflicts-revisions.md), on the server we first have to detect if the `assumedMasterState` is correct for each row. If yes, we have to write the new document state to the database, otherwise we have to return the "real" master state in the conflict array.
+For [conflict detection](https://rxdb.info/transactions-conflicts-revisions.html.md), on the server we first have to detect if the `assumedMasterState` is correct for each row. If yes, we have to write the new document state to the database, otherwise we have to return the "real" master state in the conflict array.
 
 The server also creates an `event` that is emitted to the `pullStream$` which is later used in the [pull.stream$](#implement-the-pullstream-endpoint).
 
@@ -1617,9 +1617,9 @@ const replicationState = await replicateRxCollection({
 
 #### Implement the pullStream$ Endpoint
 
-While the normal pull handler is used when the replication is in [iteration mode](./replication.md#checkpoint-iteration), we also need a stream of ongoing changes when the replication is in [event observation mode](./replication.md#event-observation). This brings the realtime replication to RxDB where changes on the server or on a client will directly get propagated to the other instances.
+While the normal pull handler is used when the replication is in [iteration mode](https://rxdb.info/replication.html.md#checkpoint-iteration), we also need a stream of ongoing changes when the replication is in [event observation mode](https://rxdb.info/replication.html.md#event-observation). This brings the realtime replication to RxDB where changes on the server or on a client will directly get propagated to the other instances.
 
-On the server we have to implement the `pullStream` route and emit the events. We use the `pullStream$` observable from [above](#implement-the-push-endpoint) to fetch all ongoing events and respond them to the client. Here we use Server-Sent-Events (SSE) which is the most commonly used way to stream data from the server to the client. Other method also exist like [WebSockets or Long-Polling](./articles/websockets-sse-polling-webrtc-webtransport.md).
+On the server we have to implement the `pullStream` route and emit the events. We use the `pullStream$` observable from [above](#implement-the-push-endpoint) to fetch all ongoing events and respond them to the client. Here we use Server-Sent-Events (SSE) which is the most commonly used way to stream data from the server to the client. Other method also exist like [WebSockets or Long-Polling](https://rxdb.info/articles/websockets-sse-polling-webrtc-webtransport.html.md).
 
 ```ts
 // > server.ts
@@ -1674,7 +1674,7 @@ const replicationState = await replicateRxCollection({
 #### pullStream$ RESYNC flag
 
 In case the client loses the connection, the EventSource will automatically reconnect but there might have been some changes that have been missed out in the meantime. The replication has to be informed that it might have missed events by emitting a `RESYNC` flag from the `pull.stream$`.
-The replication will then catch up by switching to the [iteration mode](./replication.md#checkpoint-iteration) until it is in sync with the server again.
+The replication will then catch up by switching to the [iteration mode](https://rxdb.info/replication.html.md#checkpoint-iteration) until it is in sync with the server again.
 
 ```ts
 // > client.ts
@@ -1706,7 +1706,7 @@ const replicationState = await replicateRxCollection({
 
 #### Close the pullStream$ connection on pause
 
-A [paused](./rx-replication-state.md#pause) replication does not need the events of the `pull.stream$`. But the replication does not know the connection that is behind your observable, so the `EventSource` stays open when you call `pause()` or `cancel()`. Close the connection at the place where you pause or cancel the replication, and open a new one before you call `start()` again.
+A [paused](https://rxdb.info/rx-replication-state.html.md#pause) replication does not need the events of the `pull.stream$`. But the replication does not know the connection that is behind your observable, so the `EventSource` stays open when you call `pause()` or `cancel()`. Close the connection at the place where you pause or cancel the replication, and open a new one before you call `start()` again.
 
 ```ts
 // > client.ts
@@ -1741,7 +1741,7 @@ eventSource.close();
 await replicationState.cancel();
 ```
 
-When a replication is started after a pause, it runs one resync cycle by itself, which fetches the changes that happened on the server during the pause with the [checkpoint iteration](./replication.md#checkpoint-iteration). But the new connection is not open at that moment. A write that happens on the server after the pull of that resync cycle and before the connection is open is in neither of them, and the next event of the stream moves the checkpoint past it. Therefore the example emits the `RESYNC` flag in `onopen`, each time a connection is open, also after an automatic reconnect.
+When a replication is started after a pause, it runs one resync cycle by itself, which fetches the changes that happened on the server during the pause with the [checkpoint iteration](https://rxdb.info/replication.html.md#checkpoint-iteration). But the new connection is not open at that moment. A write that happens on the server after the pull of that resync cycle and before the connection is open is in neither of them, and the next event of the stream moves the checkpoint past it. Therefore the example emits the `RESYNC` flag in `onopen`, each time a connection is open, also after an automatic reconnect.
 
 ### Missing implementation details
 
@@ -1761,16 +1761,16 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
 ## Replication with Microsoft OneDrive
 
-The `replication-microsoft-onedrive` plugin allows you to replicate your client-side [RxDB](./) database to a folder in the user's Microsoft OneDrive. This enables cross-device [sync](./replication.md) for single users without requiring any backend server.
+The `replication-microsoft-onedrive` plugin allows you to replicate your client-side [RxDB](./) database to a folder in the user's Microsoft OneDrive. This enables cross-device [sync](https://rxdb.info/replication.html.md) for single users without requiring any backend server.
 
 ### Overview
 
 The replication uses the Microsoft Graph API.
 
-- **[Offline-First](./offline-first.md):** Users can work offline. Changes are synced when they go online.
+- **[Offline-First](https://rxdb.info/offline-first.html.md):** Users can work offline. Changes are synced when they go online.
 - **No Backend Required:** You don't need to host your own database server.
 - **Cross-Device:** Users can access their data from multiple devices by signing into the same Microsoft account.
-- **Realtime Sync:** Uses [WebRTC](./replication-webrtc.md) for peer-to-peer signaling to achieve near real-time updates. Uses the same onedrive folder instead of a signaling-server.
+- **Realtime Sync:** Uses [WebRTC](https://rxdb.info/replication-webrtc.html.md) for peer-to-peer signaling to achieve near real-time updates. Uses the same onedrive folder instead of a signaling-server.
 
 ### Usage
 
@@ -1830,7 +1830,7 @@ To achieve real-time updates, this plugin uses **WebRTC** to signal changes betw
 
 Each device deletes the signal files that are older than one day when it starts the signaling, so the `signaling` folder does not grow forever.
 
-The signaling and the WebRTC connections are closed on [`pause()`](./rx-replication-state.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
+The signaling and the WebRTC connections are closed on [`pause()`](https://rxdb.info/rx-replication-state.html.md#pause) and on `cancel()`. When `start()` is called after a pause, the device announces itself again and builds new connections to the other devices.
 
 #### Polyfill for Node.js
 
@@ -1863,7 +1863,7 @@ const replicationState = await replicateMicrosoftOneDrive({
 
 #### pull & push
 
-Standard RxDB [replication options](./replicate-rx-collection.md#options) for batch size, modifiers, etc.
+Standard RxDB [replication options](https://rxdb.info/replicate-rx-collection.html.md#options) for batch size, modifiers, etc.
 
 ### Technical Details
 
@@ -1876,7 +1876,7 @@ Standard RxDB [replication options](./replicate-rx-collection.md#options) for ba
 - The replication relies on the `lastModifiedDateTime` of files in Microsoft OneDrive.
 
 #### Conflict Resolution
-- Conflicts are handled using the standard RxDB [conflict handling](./transactions-conflicts-revisions.md#replication-conflicts) strategies.
+- Conflicts are handled using the standard RxDB [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md#replication-conflicts) strategies.
 - The plugin assumes a master-slave replication pattern where the client (RxDB) merges changes.
 - If the `transaction.json` file is locked by another device, the write retries until the lock is released or times out.
 
@@ -1902,9 +1902,9 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
 ## MongoDB Replication Plugin
 
-The [MongoDB](https://www.mongodb.com/) Replication Plugin for RxDB delivers seamless, two-way synchronization between [MongoDB](./rx-storage-mongodb.md) and RxDB, enabling [real-time](./articles/realtime-database.md) updates and [offline-first](./offline-first.md) functionality for your applications. Built on **MongoDB Change Streams**, it supports both Atlas and self-hosted deployments, ensuring your data stays consistent across every device and service.
+The [MongoDB](https://www.mongodb.com/) Replication Plugin for RxDB delivers seamless, two-way synchronization between [MongoDB](https://rxdb.info/rx-storage-mongodb.html.md) and RxDB, enabling [real-time](https://rxdb.info/articles/realtime-database.html.md) updates and [offline-first](https://rxdb.info/offline-first.html.md) functionality for your applications. Built on **MongoDB Change Streams**, it supports both Atlas and self-hosted deployments, ensuring your data stays consistent across every device and service.
 
-Behind the scenes, the plugin is powered by the RxDB [Sync Engine](./replication.md), which manages the complexities of real-world data replication for you. It automatically handles [conflict detection and resolution](./transactions-conflicts-revisions.md), maintains precise checkpoints for incremental updates, and gracefully manages transitions between offline and online states. This means you don't need to manually implement retry logic, reconcile divergent changes, or worry about data loss during connectivity drops, the Sync Engine ensures consistency and reliability in every sync cycle.
+Behind the scenes, the plugin is powered by the RxDB [Sync Engine](https://rxdb.info/replication.html.md), which manages the complexities of real-world data replication for you. It automatically handles [conflict detection and resolution](https://rxdb.info/transactions-conflicts-revisions.html.md), maintains precise checkpoints for incremental updates, and gracefully manages transitions between offline and online states. This means you don't need to manually implement retry logic, reconcile divergent changes, or worry about data loss during connectivity drops, the Sync Engine ensures consistency and reliability in every sync cycle.
 
 ### Key Features
 
@@ -1916,9 +1916,9 @@ Behind the scenes, the plugin is powered by the RxDB [Sync Engine](./replication
 
 ### Architecture Overview
 
-The plugin operates in a three-tier architecture: Clients connect to [RxServer](./rx-server.md), which in turn connects to MongoDB. RxServer streams changes from MongoDB to connected clients and pushes client-side updates back to MongoDB.
+The plugin operates in a three-tier architecture: Clients connect to [RxServer](https://rxdb.info/rx-server.html.md), which in turn connects to MongoDB. RxServer streams changes from MongoDB to connected clients and pushes client-side updates back to MongoDB.
 
-For the client side, RxServer exposes a [replication endpoint](./rx-server.md#replication-endpoint) over WebSocket or HTTP, which your RxDB-powered applications can consume.
+For the client side, RxServer exposes a [replication endpoint](https://rxdb.info/rx-server.html.md#replication-endpoint) over WebSocket or HTTP, which your RxDB-powered applications can consume.
 
 The following diagram illustrates the flow of updates between clients, RxServer, and MongoDB in a live synchronization setup:
 
@@ -2010,15 +2010,24 @@ have an insert/update-only collection where
 no documents are deleted ever.
 :::
 
+When the primary key of your RxDB collection is not the `_id` field, create a unique index on it. Without the index, two clients that insert a document with the same primary key at the same time both get their write accepted and the collection contains the document twice.
+
+```ts
+await mongoDatabase.collection('my-collection').createIndex(
+    { myPrimaryKey: 1 },
+    { unique: true }
+);
+```
+
 #### Create a RxDB Database and Collection
 
 Now we create an RxDB
-[database](./rx-database.md) and a
-[collection](./rx-collection.md). In this
+[database](https://rxdb.info/rx-database.html.md) and a
+[collection](https://rxdb.info/rx-collection.html.md). In this
 example the
-[memory storage](./rx-storage-memory.md),
+[memory storage](https://rxdb.info/rx-storage-memory.html.md),
 in production you would use a
-[persistent storage](./rx-storage.md) instead.
+[persistent storage](https://rxdb.info/rx-storage.html.md) instead.
 
 ```ts
 //> server.ts
@@ -2053,7 +2062,7 @@ await db.addCollections({
 #### Sync the Collection with the MongoDB Server
 
 Now we can start a
-[replication](./replication.md) that does a
+[replication](https://rxdb.info/replication.html.md) that does a
 two-way replication between the RxDB
 Collection and the MongoDB Collection.
 
@@ -2081,7 +2090,7 @@ const replicationState = replicateMongoDB({
 The `RxMongoDBReplicationState` which is
 returned from `replicateMongoDB()` allows
 you to run all functionality of the normal
-[RxReplicationState](./rx-replication-state.md) like
+[RxReplicationState](https://rxdb.info/rx-replication-state.html.md) like
 observing errors or doing start/stop
 operations.
 :::
@@ -2090,7 +2099,7 @@ operations.
 
 Now that we have a RxDatabase and Collection
 that is replicated with MongoDB, we can
-spawn a [RxServer](./rx-server.md) on top
+spawn a [RxServer](https://rxdb.info/rx-server.html.md) on top
 of it. This server can then be used by
 client devices to connect.
 
@@ -2173,8 +2182,8 @@ const replicationState = replicateServer({
   Edge Apps with RxDB + MongoDB][1]
 
 [1]: https://www.mongodb.com/company/blog/innovation/from-local-global-scalable-edge-apps-rxdb
-- [Replication API Reference](./replication.md)
-- [RxServer Documentation](./rx-server.md)
+- [Replication API Reference](https://rxdb.info/replication.html.md)
+- [RxServer Documentation](https://rxdb.info/rx-server.html.md)
 - Join our [Discord Forum](./chat) for questions and feedback
 
 ---
@@ -2188,7 +2197,7 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
 With this RxDB plugin you can run a two-way realtime replication with a [NATS](https://nats.io/) server.
 
-The replication itself uses the [RxDB Sync Engine](./replication.md) which handles conflicts, errors and retries.
+The replication itself uses the [RxDB Sync Engine](https://rxdb.info/replication.html.md) which handles conflicts, errors and retries.
 On the client side the official [NATS npm package](https://www.npmjs.com/package/nats) is used to connect to the NATS server.
 
 NATS is a messaging system that by itself does not have a validation or granulary access control build in.
@@ -2221,7 +2230,7 @@ To start the replication, import the
 plugin and call it with the collection
 that must be replicated.
 The replication runs
-*per [RxCollection](./rx-collection.md)*,
+*per [RxCollection](https://rxdb.info/rx-collection.html.md)*,
 you can replicate multiple RxCollections by
 starting a new replication for each of them.
 
@@ -2259,7 +2268,7 @@ const replicationState = replicateNats({
 ### Handling deletes
 
 RxDB requires you to never
-[fully delete documents](./replication.md#data-layout-on-the-server).
+[fully delete documents](https://rxdb.info/replication.html.md#data-layout-on-the-server).
 This is needed to be able to replicate the
 deletion state of a document to other
 instances. The NATS replication will set a
@@ -2274,7 +2283,7 @@ in the sync options.
 
 ## The RxDB Plugin `replication-p2p` has been renamed to `replication-webrtc`
 
-The new documentation page has been moved to [here](./replication-webrtc.md)
+The new documentation page has been moved to [here](https://rxdb.info/replication-webrtc.html.md)
 
 <meta http-equiv="refresh" content="0; url=https://rxdb.info/replication-webrtc.html" />
 
@@ -2286,7 +2295,7 @@ import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
 
 
 
-The *Server Replication Plugin* connects to the [replication](./replication.md) endpoint of an [RxDB Server Replication Endpoint](./rx-server.md#replication-endpoint) and replicates data between the client and the server.
+The *Server Replication Plugin* connects to the [replication](https://rxdb.info/replication.html.md) endpoint of an [RxDB Server Replication Endpoint](https://rxdb.info/rx-server.html.md#replication-endpoint) and replicates data between the client and the server.
 
 ### Usage
 
@@ -2374,9 +2383,9 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 ## Supabase Replication Plugin
 
-The **Supabase Replication Plugin** for RxDB delivers seamless, two-way synchronization between your RxDB collections and a Supabase (Postgres) table. It uses **PostgREST** for pull/push and **Supabase Realtime** (logical replication) to stream live updates, so your data stays consistent across devices with first-class [local-first](./articles/local-first-future.md), offline-ready support.
+The **Supabase Replication Plugin** for RxDB delivers seamless, two-way synchronization between your RxDB collections and a Supabase (Postgres) table. It uses **PostgREST** for pull/push and **Supabase Realtime** (logical replication) to stream live updates, so your data stays consistent across devices with first-class [local-first](https://rxdb.info/articles/local-first-future.html.md), offline-ready support.
 
-Under the hood, the plugin is powered by the RxDB [Sync Engine](./replication.md). It handles checkpointed incremental pulls, robust retry logic, and [conflict detection/resolution](./transactions-conflicts-revisions.md) for you. You focus on features, and RxDB takes care of sync.
+Under the hood, the plugin is powered by the RxDB [Sync Engine](https://rxdb.info/replication.html.md). It handles checkpointed incremental pulls, robust retry logic, and [conflict detection/resolution](https://rxdb.info/transactions-conflicts-revisions.html.md) for you. You focus on features, and RxDB takes care of sync.
 
 <center>
 
@@ -2385,10 +2394,10 @@ Under the hood, the plugin is powered by the RxDB [Sync Engine](./replication.md
 ### Key Features of the RxDB-Supabase Plugin
 
 - **Cloud Only Backend**: No self-hosted server required. Client devices directly sync with the Supabase Servers.
-- **Two-way replication** between Supabase tables and RxDB [collections](./rx-collection.md)
+- **Two-way replication** between Supabase tables and RxDB [collections](https://rxdb.info/rx-collection.html.md)
 - **Offline-first** with resumable, incremental sync
 - **Live updates** via Supabase Realtime channels
-- **Conflict resolution** handled by the [RxDB Sync Engine](./replication.md)
+- **Conflict resolution** handled by the [RxDB Sync Engine](https://rxdb.info/replication.html.md)
 - **Works in browsers and Node.js** with `@supabase/supabase-js`
 
 ### Architecture Overview
@@ -2444,7 +2453,7 @@ alter publication supabase_realtime add table "public"."todos";
 
 #### Create an RxDB Database & Collection
 
-Create a normal RxDB database, then add a collection whose **schema mirrors your Supabase table**. The **primary key must match** (same column name and type), and fields should be **top-level simple types** (string/number/boolean). You don’t need to model server internals: the plugin maps the server’s \_deleted flag to doc.\_deleted automatically, and \_modified is optional in your schema (the plugin strips it on push and will include it on pull only if you define it). For browsers use a persistent storage like Localstorage or IndexedDB. For tests you can use the [in-memory storage](./rx-storage-memory.md).
+Create a normal RxDB database, then add a collection whose **schema mirrors your Supabase table**. The **primary key must match** (same column name and type), and fields should be **top-level simple types** (string/number/boolean). You don’t need to model server internals: the plugin maps the server’s \_deleted flag to doc.\_deleted automatically, and \_modified is optional in your schema (the plugin strips it on push and will include it on pull only if you define it). For browsers use a persistent storage like Localstorage or IndexedDB. For tests you can use the [in-memory storage](https://rxdb.info/rx-storage-memory.html.md).
 
 ```ts
 // client
@@ -2586,24 +2595,24 @@ const replication = replicateSupabase({
 
 #### Do other things with the replication state
 
-The `RxSupabaseReplicationState` which is returned from `replicateSupabase()` allows you to run all functionality of the normal [RxReplicationState](./rx-replication-state.md).
+The `RxSupabaseReplicationState` which is returned from `replicateSupabase()` allows you to run all functionality of the normal [RxReplicationState](https://rxdb.info/rx-replication-state.html.md).
 
 ### FAQ
 
 Supabase and RxDB offer the best of both worlds for Node.js and TypeScript applications. Supabase provides a powerful PostgreSQL backend. You can use PostgreSQL as a document database by storing JSON data. RxDB provides a reactive local document store. You achieve real-time synchronization between the local document store and the Supabase backend. You benefit from strong TypeScript typing on the client and robust SQL querying on the server.
 
-You connect an anonymous key to a Supabase project by initializing the official `@supabase/supabase-js` client utilizing your project's `SUPABASE_URL` and `SUPABASE_ANON_KEY`. In frontend applications interacting with the **[RxDB Supabase Replication](./replication.md)** plugin, you must inject the `anon` key, while simultaneously configuring strict Row Level Security (RLS) policies within your Supabase PostgreSQL backend to prevent unauthorized data manipulation.
+You connect an anonymous key to a Supabase project by initializing the official `@supabase/supabase-js` client utilizing your project's `SUPABASE_URL` and `SUPABASE_ANON_KEY`. In frontend applications interacting with the **[RxDB Supabase Replication](https://rxdb.info/replication.html.md)** plugin, you must inject the `anon` key, while simultaneously configuring strict Row Level Security (RLS) policies within your Supabase PostgreSQL backend to prevent unauthorized data manipulation.
 
-Natively, the Supabase JavaScript client does not support advanced [offline-first](./offline-first.md) synchronization pipelines or complex Conflict-free Replicated Data Type (CRDT) architectures. To implement full offline sync capable of continuous background disconnected writes, you must attach the **[RxDB](./rx-database.md)** Supabase Replication Plugin. RxDB acts as the offline-first local CRDT-like cache, deferring all local mutations into a unified outbound queue until the Supabase TCP connection is restored.
+Natively, the Supabase JavaScript client does not support advanced [offline-first](https://rxdb.info/offline-first.html.md) synchronization pipelines or complex Conflict-free Replicated Data Type (CRDT) architectures. To implement full offline sync capable of continuous background disconnected writes, you must attach the **[RxDB](https://rxdb.info/rx-database.html.md)** Supabase Replication Plugin. RxDB acts as the offline-first local CRDT-like cache, deferring all local mutations into a unified outbound queue until the Supabase TCP connection is restored.
 
-Yes, Row Level Security (RLS) is strictly mandatory whenever you expose a Supabase database directly to the frontend. Without RLS, the anonymous `anon` key used by the **[RxDB](./rx-database.md)** client grants full read and write access to your entire PostgreSQL cluster. You must configure RLS policies that enforce `auth.uid() = user_id` checks to guarantee clients only replicate and mutate their own specific documents.
+Yes, Row Level Security (RLS) is strictly mandatory whenever you expose a Supabase database directly to the frontend. Without RLS, the anonymous `anon` key used by the **[RxDB](https://rxdb.info/rx-database.html.md)** client grants full read and write access to your entire PostgreSQL cluster. You must configure RLS policies that enforce `auth.uid() = user_id` checks to guarantee clients only replicate and mutate their own specific documents.
 
-Supabase Realtime acts as an Elixir-based WebSocket broadcasting server that taps directly into PostgreSQL's logical replication stream. When a row changes on the database, the Realtime server parses the WAL (Write-Ahead Log) and pushes the event down to subscribed clients. The **[RxDB Supabase Replication](./replication.md)** plugin leverages this WebSocket channel strictly for live change detection, triggering rapid localized pulls over PostgREST to guarantee no data is dropped during connection turbulence.
+Supabase Realtime acts as an Elixir-based WebSocket broadcasting server that taps directly into PostgreSQL's logical replication stream. When a row changes on the database, the Realtime server parses the WAL (Write-Ahead Log) and pushes the event down to subscribed clients. The **[RxDB Supabase Replication](https://rxdb.info/replication.html.md)** plugin leverages this WebSocket channel strictly for live change detection, triggering rapid localized pulls over PostgREST to guarantee no data is dropped during connection turbulence.
 
 ### Follow Up
 
-- **Replication API Reference:** Learn the core concepts and lifecycle hooks - [Replication](./replication.md)
-- **Offline-First Guide:** Caching, retries, and conflict strategies - [Local-First](./articles/local-first-future.md)
+- **Replication API Reference:** Learn the core concepts and lifecycle hooks - [Replication](https://rxdb.info/replication.html.md)
+- **Offline-First Guide:** Caching, retries, and conflict strategies - [Local-First](https://rxdb.info/articles/local-first-future.html.md)
 - **Supabase Crash Course:** Build a React Native app with RxDB - [Webinar Video](https://www.youtube.com/watch?v=F051fX1z6lE)
 - Row Level Security (RLS) - https://supabase.com/docs/guides/auth/row-level-security
 - Realtime - https://supabase.com/docs/guides/realtime
@@ -2623,13 +2632,13 @@ import {P2pReplicationMesh} from '@site/src/components/animations/p2p-replicatio
 
 ## P2P WebRTC Replication with RxDB
 
-WebRTC P2P data connections are revolutionizing real-time web and mobile development by **eliminating central servers** in scenarios where clients can communicate directly. With the **RxDB** [Sync Engine](./replication.md), you can sync your [local database](./articles/local-database.md) state across multiple browsers or devices via **WebRTC P2P (Peer-to-Peer)** connections, ensuring scalable, secure, and **low-latency** data flows without traditional server bottlenecks.
+WebRTC P2P data connections are revolutionizing real-time web and mobile development by **eliminating central servers** in scenarios where clients can communicate directly. With the **RxDB** [Sync Engine](https://rxdb.info/replication.html.md), you can sync your [local database](https://rxdb.info/articles/local-database.html.md) state across multiple browsers or devices via **WebRTC P2P (Peer-to-Peer)** connections, ensuring scalable, secure, and **low-latency** data flows without traditional server bottlenecks.
 
 ### What is WebRTC?
 
-[WebRTC](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API) stands for Web [Real-Time](./articles/realtime-database.md) Communication. It is an open standard that enables browsers and native apps to exchange audio, video, or **arbitrary data** directly between peers, bypassing a central server after the initial connection is established. WebRTC uses NAT traversal techniques like [ICE](https://developer.liveswitch.io/liveswitch-server/guides/what-are-stun-turn-and-ice.html) (Interactive Connectivity Establishment) to punch through firewalls and establish direct links. This peer-to-peer nature drastically reduces latency while maintaining **high security** and **end-to-end encryption** capabilities.
+[WebRTC](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API) stands for Web [Real-Time](https://rxdb.info/articles/realtime-database.html.md) Communication. It is an open standard that enables browsers and native apps to exchange audio, video, or **arbitrary data** directly between peers, bypassing a central server after the initial connection is established. WebRTC uses NAT traversal techniques like [ICE](https://developer.liveswitch.io/liveswitch-server/guides/what-are-stun-turn-and-ice.html) (Interactive Connectivity Establishment) to punch through firewalls and establish direct links. This peer-to-peer nature drastically reduces latency while maintaining **high security** and **end-to-end encryption** capabilities.
 
-For a deeper look at comparing WebRTC with **WebSockets** and **WebTransport**, you can read our [comprehensive overview](./articles/websockets-sse-polling-webrtc-webtransport.md). While WebSockets or WebTransport often work in client-server contexts, WebRTC offers direct peer-to-peer connections ideal for fully decentralized data flows.
+For a deeper look at comparing WebRTC with **WebSockets** and **WebTransport**, you can read our [comprehensive overview](https://rxdb.info/articles/websockets-sse-polling-webrtc-webtransport.html.md). While WebSockets or WebTransport often work in client-server contexts, WebRTC offers direct peer-to-peer connections ideal for fully decentralized data flows.
 
 <center>
 
@@ -2641,8 +2650,8 @@ For a deeper look at comparing WebRTC with **WebSockets** and **WebTransport**, 
 
 1. **Reduced Latency** - By skipping a central server hop, data travels directly from one client to another, minimizing round-trip times and improving responsiveness.
 2. **Scalability** - New peers can join without overloading a central infrastructure. The sync overhead increases linearly with the number of connections rather than requiring a massive server cluster.
-3. **Privacy & Ownership** - Data stays within the user’s devices, avoiding risks tied to storing data on third-party servers. This design aligns well with [local-first](./articles/local-first-future.md) or "[zero-latency](./articles/zero-latency-local-first.md)" apps.
-4. **Resilience** - In some scenarios, if the central server is unreachable, P2P connections remain operational (assuming a functioning signaling path). Apps can still replicate data among local networks like when they are in the same Wifi or LAN. Notice that the peers still have to find each other through a signaling server, so this is not a full offline mesh. For [DDIL environments](./articles/ddil-database.md) without any infrastructure at all, compare the transports in the [Ditto alternative](./articles/alternatives/ditto-alternative.md) page.
+3. **Privacy & Ownership** - Data stays within the user’s devices, avoiding risks tied to storing data on third-party servers. This design aligns well with [local-first](https://rxdb.info/articles/local-first-future.html.md) or "[zero-latency](https://rxdb.info/articles/zero-latency-local-first.html.md)" apps.
+4. **Resilience** - In some scenarios, if the central server is unreachable, P2P connections remain operational (assuming a functioning signaling path). Apps can still replicate data among local networks like when they are in the same Wifi or LAN. Notice that the peers still have to find each other through a signaling server, so this is not a full offline mesh. For [DDIL environments](https://rxdb.info/articles/ddil-database.html.md) without any infrastructure at all, compare the transports in the [Ditto alternative](https://rxdb.info/articles/alternatives/ditto-alternative.html.md) page.
 5. **Cost Savings** - Reducing the reliance on a high-bandwidth server can cut hosting and bandwidth expenses, particularly in high-traffic or IoT-style use cases.
 
 ### Peer-to-Peer (P2P) WebRTC Replication with the RxDB JavaScript Database
@@ -2650,8 +2659,8 @@ For a deeper look at comparing WebRTC with **WebSockets** and **WebTransport**, 
 Traditionally, real-time data synchronization depends on **centralized servers** to manage and distribute updates. In contrast, RxDB’s WebRTC P2P replication allows data to flow **directly** among clients, removing the server as a data store. This approach is **live** and **fully decentralized**, requiring only a [signaling server](#signaling-server) for initial discovery:
 
 - **No master-slave** concept - each peer hosts its own local RxDB.
-- Clients ([browsers](./articles/browser-database.md), devices) connect to each other via WebRTC data channels.
-- The [RxDB replication protocol](./replication.md) then handles pushing/pulling document changes across peers.
+- Clients ([browsers](https://rxdb.info/articles/browser-database.html.md), devices) connect to each other via WebRTC data channels.
+- The [RxDB replication protocol](https://rxdb.info/replication.html.md) then handles pushing/pulling document changes across peers.
 
 Because RxDB is a NoSQL database and the replication protocol is straightforward, setting up robust P2P sync is far **easier** than orchestrating a complex client-server database architecture.
 
@@ -2661,11 +2670,11 @@ Before you use this plugin, make sure that you understand how [WebRTC works](htt
 
 You can find a fully build example of this at the [RxDB Quickstart Repository](https://github.com/pubkey/rxdb-quickstart) which you can also [try out online](https://pubkey.github.io/rxdb-quickstart/).
 
-First you create the [database](./rx-database.md) and then you can configure the replication:
+First you create the [database](https://rxdb.info/rx-database.html.md) and then you can configure the replication:
 
 #### Create the Database and Collection
 
-Here we create a database with the [localstorage](./rx-storage-localstorage.md) based storage that stores data inside of the [LocalStorage API](./articles/localstorage.md) in a browser. RxDB has a wide [range of storages](./rx-storage.md) for other JavaScript runtimes.
+Here we create a database with the [localstorage](https://rxdb.info/rx-storage-localstorage.html.md) based storage that stores data inside of the [LocalStorage API](https://rxdb.info/articles/localstorage.html.md) in a browser. RxDB has a wide [range of storages](https://rxdb.info/rx-storage.html.md) for other JavaScript runtimes.
 
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
@@ -2713,7 +2722,7 @@ import {
 
 #### Start the P2P replication
 
-To start the replication you have to call `replicateWebRTC` on the [collection](./rx-collection.md).
+To start the replication you have to call `replicateWebRTC` on the [collection](https://rxdb.info/rx-collection.html.md).
 
 As options you have to provide a `topic` and a connection handler function that implements the `P2PConnectionHandlerCreator` interface. As default you should start with the `getConnectionHandlerSimplePeer` method which uses the [simple-peer](https://github.com/feross/simple-peer) library and comes shipped with RxDB.
 
@@ -2760,7 +2769,7 @@ const replicationPool = await replicateWebRTC(
 );
 ```
 
-Notice that in difference to the other [replication plugins](./replication.md), the WebRTC replication returns a `replicationPool` instead of a single `RxReplicationState`. The `replicationPool` contains all replication states of the connected peers in the P2P network.
+Notice that in difference to the other [replication plugins](https://rxdb.info/replication.html.md), the WebRTC replication returns a `replicationPool` instead of a single `RxReplicationState`. The `replicationPool` contains all replication states of the connected peers in the P2P network.
 
 #### Observe Errors
 
@@ -2802,7 +2811,7 @@ const serverState = await startSignalingServerSimplePeer({
 });
 ```
 
-For custom signaling servers with more complex logic, you can check the [source code of the default one](https://github.com/pubkey/rxdb/blob/master/src/plugins/replication-webrtc/signaling-server.ts). The same signaling server also works for [pairing the database viewer](./db-viewer.md#remote-pairing-over-webrtc) with an app that runs on another device.
+For custom signaling servers with more complex logic, you can check the [source code of the default one](https://github.com/pubkey/rxdb/blob/master/src/plugins/replication-webrtc/signaling-server.ts). The same signaling server also works for [pairing the database viewer](https://rxdb.info/db-viewer.html.md#remote-pairing-over-webrtc) with an app that runs on another device.
 
 ### Signaling over Nostr Relays
 
@@ -2993,20 +3002,20 @@ const replicationPool = await replicateWebRTC(
 ### Storing replicated data encrypted on client device
 
 Storing replicated data encrypted on client devices using the RxDB Encryption Plugin is a pivotal step towards bolstering **data security** and **user privacy**.
-The WebRTC replication plugin seamlessly integrates with the [RxDB encryption plugins](./encryption.md), providing a robust solution for encrypting sensitive information before it's stored locally. By doing so, it ensures that even if unauthorized access to the device occurs, the data remains protected and unintelligible without the encryption key (or password). This approach is particularly vital in scenarios where user-generated content or confidential data is replicated across devices, as it empowers users with control over their own data while adhering to stringent security standards. [Read more about the encryption plugins here](./encryption.md).
+The WebRTC replication plugin seamlessly integrates with the [RxDB encryption plugins](https://rxdb.info/encryption.html.md), providing a robust solution for encrypting sensitive information before it's stored locally. By doing so, it ensures that even if unauthorized access to the device occurs, the data remains protected and unintelligible without the encryption key (or password). This approach is particularly vital in scenarios where user-generated content or confidential data is replicated across devices, as it empowers users with control over their own data while adhering to stringent security standards. [Read more about the encryption plugins here](https://rxdb.info/encryption.html.md).
 
 ### FAQ
 
-WebRTC enables true peer-to-peer (P2P) communication by establishing direct UDP/TCP data channels between browsers, completely bypassing centralized database architectures. Because the WebRTC connection requires initial IP discovery, clients must briefly connect to a WebSocket signaling server or to [Nostr relays](#signaling-over-nostr-relays) to exchange SDP offers and ICE candidates. Once peered, the **[RxDB WebRTC Replication](./replication.md)** plugin streams NoSQL document diffs and [CRDT](./crdt.md) operations instantly across the channel, providing decentralized real-time sync with absolute zero cloud latency.
+WebRTC enables true peer-to-peer (P2P) communication by establishing direct UDP/TCP data channels between browsers, completely bypassing centralized database architectures. Because the WebRTC connection requires initial IP discovery, clients must briefly connect to a WebSocket signaling server or to [Nostr relays](#signaling-over-nostr-relays) to exchange SDP offers and ICE candidates. Once peered, the **[RxDB WebRTC Replication](https://rxdb.info/replication.html.md)** plugin streams NoSQL document diffs and [CRDT](https://rxdb.info/crdt.html.md) operations instantly across the channel, providing decentralized real-time sync with absolute zero cloud latency.
 
 RxDB offers comprehensive peer discovery and sync plugins for distributed applications. The WebRTC replication plugin facilitates direct peer-to-peer data synchronization. A signaling server or a set of [Nostr relays](#signaling-over-nostr-relays) handles initial peer discovery and connection establishment. You connect browsers and mobile apps without a central database server. The sync engine automatically replicates local changes across all discovered peers.
 
-Very few databases support true decentralized peer-to-peer (P2P) synchronization. **[RxDB](./rx-database.md)** is one of the leading options for this architecture, offering a dedicated WebRTC replication plugin that allows direct, client-to-client data synchronization via [WebRTC data channels](./replication-webrtc.md) without routing through a central cloud database. Other notable decentralized tools include **Ditto**, **GunDB**, and CRDT-based libraries like **Yjs** or **Automerge** (though these are often data structure libraries, not fully queryable databases).
+Very few databases support true decentralized peer-to-peer (P2P) synchronization. **[RxDB](https://rxdb.info/rx-database.html.md)** is one of the leading options for this architecture, offering a dedicated WebRTC replication plugin that allows direct, client-to-client data synchronization via [WebRTC data channels](https://rxdb.info/replication-webrtc.html.md) without routing through a central cloud database. Other notable decentralized tools include **Ditto**, **GunDB**, and CRDT-based libraries like **Yjs** or **Automerge** (though these are often data structure libraries, not fully queryable databases).
 
 ### Follow Up
 
-- **Check out the [RxDB Quickstart](./quickstart.md)** to see how to set up your first RxDB database.
-- **Explore advanced features** like [Custom Conflict Handling](./transactions-conflicts-revisions.md) or [Offline-First Performance](./rx-storage-performance.md).
+- **Check out the [RxDB Quickstart](https://rxdb.info/quickstart.html.md)** to see how to set up your first RxDB database.
+- **Explore advanced features** like [Custom Conflict Handling](https://rxdb.info/transactions-conflicts-revisions.html.md) or [Offline-First Performance](https://rxdb.info/rx-storage-performance.html.md).
 - **Try an example** at [RxDB Quickstart GitHub](https://github.com/pubkey/rxdb-quickstart) to see a working P2P Sync setup.
 - **Join the RxDB Community** on [GitHub](/code/) or [Discord](/chat/) if you have questions or want to share your P2P WebRTC experiences.
 
@@ -3071,7 +3080,7 @@ const replicationState = await replicateWithWebsocketServer({
 await replicationState.cancel();
 ```
 
-`replicateWithWebsocketServer()` does not wait for the connection. It resolves with the [RxReplicationState](./rx-replication-state.md) also when the server is not reachable, so you can subscribe to `replicationState.error$` or call `cancel()` while the client is offline. The client connects in the background, retries until the server is reachable, and then starts to replicate. The connection errors of the failed attempts are emitted on `replicationState.error$`. Keep in mind that `awaitInitialReplication()` and `awaitInSync()` stay pending until the server is reachable.
+`replicateWithWebsocketServer()` does not wait for the connection. It resolves with the [RxReplicationState](https://rxdb.info/rx-replication-state.html.md) also when the server is not reachable, so you can subscribe to `replicationState.error$` or call `cancel()` while the client is offline. The client connects in the background, retries until the server is reachable, and then starts to replicate. The connection errors of the failed attempts are emitted on `replicationState.error$`. Keep in mind that `awaitInitialReplication()` and `awaitInSync()` stay pending until the server is reachable.
 
 ### Customize
 
@@ -3080,21 +3089,21 @@ This is especially important to improve performance by opting in of some optiona
 
 ### FAQ
 
-The WebSocket protocol operates over a persistent, full-duplex TCP connection, fundamentally differing from standard HTTP's stateless, unidirectional request-response model. While traditional HTTP requires the client to initiate every exchange and constantly re-send heavy headers, WebSockets remain open indefinitely, allowing the server to push real-time data events down to the client with mere bytes of overhead, which is vital for high-throughput database [Replication](./replication.md).
+The WebSocket protocol operates over a persistent, full-duplex TCP connection, fundamentally differing from standard HTTP's stateless, unidirectional request-response model. While traditional HTTP requires the client to initiate every exchange and constantly re-send heavy headers, WebSockets remain open indefinitely, allowing the server to push real-time data events down to the client with mere bytes of overhead, which is vital for high-throughput database [Replication](https://rxdb.info/replication.html.md).
 
-WebSockets should be used when your application demands heavy, bidirectional communication such as live chat, multiplayer gaming, or synchronous database multi-master replication. You should opt for [Server-Sent Events (SSE)](./articles/websockets-sse-polling-webrtc-webtransport.md) if your communication is strictly unidirectional (server-to-client) like delivering live sports scores or stock tickers, as SSE works natively over traditional HTTP/1.1 connections without encountering common corporate firewall and proxy blocks.
+WebSockets should be used when your application demands heavy, bidirectional communication such as live chat, multiplayer gaming, or synchronous database multi-master replication. You should opt for [Server-Sent Events (SSE)](https://rxdb.info/articles/websockets-sse-polling-webrtc-webtransport.html.md) if your communication is strictly unidirectional (server-to-client) like delivering live sports scores or stock tickers, as SSE works natively over traditional HTTP/1.1 connections without encountering common corporate firewall and proxy blocks.
 
-OpenAI and ChatGPT rely heavily on [Server-Sent Events (SSE)](./articles/websockets-sse-polling-webrtc-webtransport.md) rather than WebSockets to stream their generative text responses. Because LLM generation is inherently a unidirectional operation (the server generating and streaming tokens down to the client after an initial prompt), SSE is the perfect fit. It drastically reduces server overhead by utilizing standard HTTP/1.1 connections and avoids the bidirectional complexities, strict statefulness, and proxy-blocking issues commonly associated with persistent WebSocket streams.
+OpenAI and ChatGPT rely heavily on [Server-Sent Events (SSE)](https://rxdb.info/articles/websockets-sse-polling-webrtc-webtransport.html.md) rather than WebSockets to stream their generative text responses. Because LLM generation is inherently a unidirectional operation (the server generating and streaming tokens down to the client after an initial prompt), SSE is the perfect fit. It drastically reduces server overhead by utilizing standard HTTP/1.1 connections and avoids the bidirectional complexities, strict statefulness, and proxy-blocking issues commonly associated with persistent WebSocket streams.
 
 Traditional polling requests data at fixed intervals regardless of state changes, wasting bandwidth and battery. Long polling holds the HTTP connection open until the server has new data or a timeout occurs, simulating a push. Unlike WebSockets, which establish a single, continuous, bidirectional TCP stream, both polling methods are strictly unidirectional and incur the overhead of re-establishing TCP handshakes and heavy HTTP headers for every discrete data event.
 
 Scaling WebSockets requires load balancers that support persistent TCP connections and protocol upgrades (like HAProxy, NGINX, or AWS ALB). Because WebSockets are heavily stateful, you must configure sticky sessions (Session Affinity) to ensure a client's continuous stream routes to the exact same backend node. For distributing real-time replication events globally across multiple horizontal backend nodes, integrating a secondary Pub/Sub mechanism (like Redis Pub/Sub) is highly recommended.
 
-No, Service Worker `fetch` events do not intercept WebSocket connections. The `fetch` event handler in a Service Worker is strictly designed to intercept standard HTTP/HTTPS requests. If you require offline caching or Request interception for your real-time data stream, you must intercept the initial REST calls or implement a custom sync queue inside the Service Worker, which is an architectural pattern databases like **[RxDB](./rx-database.md)** handle inherently on the client side without relying on Service Workers for WS persistence.
+No, Service Worker `fetch` events do not intercept WebSocket connections. The `fetch` event handler in a Service Worker is strictly designed to intercept standard HTTP/HTTPS requests. If you require offline caching or Request interception for your real-time data stream, you must intercept the initial REST calls or implement a custom sync queue inside the Service Worker, which is an architectural pattern databases like **[RxDB](https://rxdb.info/rx-database.html.md)** handle inherently on the client side without relying on Service Workers for WS persistence.
 
 WebSockets are significantly faster (lower latency) because they eliminate the HTTP request/response header overhead for every message, pushing data instantly down an open TCP pipe. However, they are more "expensive" on the server side in terms of memory utilization; each open WebSocket connection consumes a dedicated file descriptor and RAM on the server indefinitely, making massive horizontal scaling more complex and costly compared to completely stateless HTTP polling endpoints.
 
-According to the HTTP/1.1 specification (RFC 2616), browsers traditionally limit clients to a maximum of 6 concurrent connections per domain. This limit is rigidly shared across all open tabs. If a user opens 7 tabs connecting to the same WebSocket or SSE endpoint, the 7th tab will stall indefinitely. To bypass this, sophisticated real-time architectures (like **[RxDB](./rx-database.md)**) utilize [Leader Election](./leader-election.md) via the BroadcastChannel API to designate a single tab to maintain the active Socket connection, sharing the data pipeline across all other passive tabs locally.
+According to the HTTP/1.1 specification (RFC 2616), browsers traditionally limit clients to a maximum of 6 concurrent connections per domain. This limit is rigidly shared across all open tabs. If a user opens 7 tabs connecting to the same WebSocket or SSE endpoint, the 7th tab will stall indefinitely. To bypass this, sophisticated real-time architectures (like **[RxDB](https://rxdb.info/rx-database.html.md)**) utilize [Leader Election](https://rxdb.info/leader-election.html.md) via the BroadcastChannel API to designate a single tab to maintain the active Socket connection, sharing the data pipeline across all other passive tabs locally.
 
 ---
 
@@ -3110,26 +3119,26 @@ import {ReplicationPushPull} from '@site/src/components/animations/replication-p
 The **RxDB Sync Engine** is the replication protocol of [RxDB](https://rxdb.info/). It syncs the database state in **realtime** between the clients and the server: writes on the client are pushed to the backend, and changes from the backend are pulled to the client.
 
 The backend server does not have to be an RxDB instance; you can build a replication with **any infrastructure**.
-For example you can replicate with a [custom GraphQL endpoint](./replication-graphql.md) or an [HTTP server](./replication-http.md) on top of a PostgreSQL or MongoDB database.
+For example you can replicate with a [custom GraphQL endpoint](https://rxdb.info/replication-graphql.html.md) or an [HTTP server](https://rxdb.info/replication-http.html.md) on top of a PostgreSQL or MongoDB database.
 
-The replication is made to support the [Local-First](./articles/local-first-future.md) paradigm, so that when the client goes [offline](./offline-first.md), the RxDB [database](./rx-database.md) can still read and write [locally](./articles/local-database.md) and will continue the replication when the client goes online again.
+The replication is made to support the [Local-First](https://rxdb.info/articles/local-first-future.html.md) paradigm, so that when the client goes [offline](https://rxdb.info/offline-first.html.md), the RxDB [database](https://rxdb.info/rx-database.html.md) can still read and write [locally](https://rxdb.info/articles/local-database.html.md) and will continue the replication when the client goes online again.
 
-This page explains how the Sync Engine works. The options to start a replication are documented on the [replicateRxCollection()](./replicate-rx-collection.md) page, and the methods and observables of a running replication are on the [RxReplicationState](./rx-replication-state.md) page.
+This page explains how the Sync Engine works. The options to start a replication are documented on the [replicateRxCollection()](https://rxdb.info/replicate-rx-collection.html.md) page, and the methods and observables of a running replication are on the [RxReplicationState](https://rxdb.info/rx-replication-state.html.md) page.
 
 ### Design Decisions of the Sync Engine
 
 In contrast to other (server-side) database replication protocols, the RxDB Sync Engine was designed with these goals in mind:
 
-- **Easy to Understand**: The sync engine works in a simple "git-like" way that is easy to understand for an average developer. You only have to understand how three simple endpoints work.
-- **Complex Parts are in RxDB, not in the Backend**: The complex parts of the Sync Engine, like [conflict handling](./transactions-conflicts-revisions.md#replication-conflicts) or offline-online switches, are implemented inside of RxDB itself. This makes creating a compatible backend very easy.
+- **Easy to Understand**: The sync engine works in a simple "git-like" way that is easy to understand for an average developer. You only have to understand how two simple endpoints work, one to pull and one to push changes. A third endpoint that streams changes is optional and adds realtime updates.
+- **Complex Parts are in RxDB, not in the Backend**: The complex parts of the Sync Engine, like [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md#replication-conflicts) or offline-online switches, are implemented inside of RxDB itself. This makes creating a compatible backend very easy.
 - **Compatible with any Backend**: Because the complex parts are in RxDB, the backend can be "dumb" which makes the protocol compatible to almost every backend. No matter if you use PostgreSQL, MongoDB or anything else.
-- **Performance is optimized for Client Devices and Browsers**: By grouping updates and fetches into batches, it is faster to transfer and easier to compress. Client devices and browsers can also process this data faster, for example running `JSON.parse()` on a chunk of data is faster than calling it once per row. Same goes for how client side storage like [IndexedDB](./rx-storage-indexeddb.md) or [OPFS](./rx-storage-opfs.md) works where writing data in bulks is faster.
-- **Offline-First Support**: By incorporating conflict handling at the client side, the protocol fully supports [offline-first apps](./offline-first.md). Users can continue making changes while offline, and those updates will sync seamlessly once a connection is reestablished - all without risking data loss or having undefined behavior.
+- **Performance is optimized for Client Devices and Browsers**: By grouping updates and fetches into batches, it is faster to transfer and easier to compress. Client devices and browsers can also process this data faster, for example running `JSON.parse()` on a chunk of data is faster than calling it once per row. Same goes for how client side storage like [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or [OPFS](https://rxdb.info/rx-storage-opfs.html.md) works where writing data in bulks is faster.
+- **Offline-First Support**: By incorporating conflict handling at the client side, the protocol fully supports [offline-first apps](https://rxdb.info/offline-first.html.md). Users can continue making changes while offline, and those updates will sync seamlessly once a connection is reestablished - all without risking data loss or having undefined behavior.
 - **Multi-Tab Support**: When RxDB is used in a browser and multiple tabs of the same application are opened, only exactly one runs the replication at any given time. This reduces client- and backend resources.
 
 ### The Sync Engine on the document level
 
-On the [RxDocument](./rx-document.md) level, the replication works like git, where the fork/client contains all new writes and must be merged with the master/server before it can push its new state to the master/server.
+On the [RxDocument](https://rxdb.info/rx-document.html.md) level, the replication works like git, where the fork/client contains all new writes and must be merged with the master/server before it can push its new state to the master/server.
 
 ![RxDB replication on the document level](./files/replication-document-level.svg)
 
@@ -3203,15 +3212,15 @@ const docData = {
 
 Then your data is always sortable by `updatedAt`. This ensures that when RxDB fetches 'new' changes via `pullHandler()`, it can send the latest `updatedAt+id` checkpoint to the remote endpoint and then receive all newer documents.
 
-By default, the field is `_deleted`. If your remote endpoint uses a different field to mark deleted documents, you can set the [`deletedField`](./replicate-rx-collection.md#options) in the replication options which will automatically map the field on all pull and push requests.
+By default, the field is `_deleted`. If your remote endpoint uses a different field to mark deleted documents, you can set the [`deletedField`](https://rxdb.info/replicate-rx-collection.html.md#options) in the replication options which will automatically map the field on all pull and push requests.
 
 ### Conflict handling
 
 When multiple clients (or the server) modify the same document at the same time (or when they are offline), it can happen that a conflict arises during the replication. The master then rejects the write of the client and sends back its actual document state.
 
-**RxDB resolves all conflicts on the client.** It calls the conflict handler of the [RxCollection](./rx-collection.md) and writes the resolved document state to the master again. By default the master state wins, so that clients that were offline for a long time do not overwrite the changes of other people.
+**RxDB resolves all conflicts on the client.** It calls the conflict handler of the [RxCollection](https://rxdb.info/rx-collection.html.md) and writes the resolved document state to the master again. By default the master state wins, so that clients that were offline for a long time do not overwrite the changes of other people.
 
-How replication conflicts appear, how the default conflict handler works, and how to write a custom one is explained in [replication conflicts](./transactions-conflicts-revisions.md#replication-conflicts).
+How replication conflicts appear, how the default conflict handler works, and how to write a custom one is explained in [replication conflicts](https://rxdb.info/transactions-conflicts-revisions.html.md#replication-conflicts).
 
 ### Start a Replication
 
@@ -3248,16 +3257,16 @@ const replicationState = replicateRxCollection({
 });
 ```
 
-All options like `live`, `retryTime`, `deletedField`, batch sizes, modifiers and the realtime `pull.stream$` are documented on the [replicateRxCollection()](./replicate-rx-collection.md) page.
-The returned [RxReplicationState](./rx-replication-state.md) lets you observe errors, await the initial sync and cancel or pause the replication.
+All options like `live`, `retryTime`, `deletedField`, batch sizes, modifiers and the realtime `pull.stream$` are documented on the [replicateRxCollection()](https://rxdb.info/replicate-rx-collection.html.md) page.
+The returned [RxReplicationState](https://rxdb.info/rx-replication-state.html.md) lets you observe errors, await the initial sync and cancel or pause the replication.
 
-Instead of writing the handlers yourself, you can also use one of the replication plugins that already implement them, like the [HTTP replication](./replication-http.md), the [GraphQL replication](./replication-graphql.md), or the [WebSocket replication](./replication-websocket.md).
+Instead of writing the handlers yourself, you can also use one of the replication plugins that already implement them, like the [HTTP replication](https://rxdb.info/replication-http.html.md), the [GraphQL replication](https://rxdb.info/replication-graphql.html.md), or the [WebSocket replication](https://rxdb.info/replication-websocket.html.md).
 
 ### Multi Tab support
 
 For better performance, the replication runs only in one instance when RxDB is used in multiple browser tabs or Node.js processes.
 By setting `waitForLeadership: false` you can enforce that each tab runs its own replication cycles.
-In a multi instance setting, so when at database creation `multiInstance: false` was not set, RxDB uses the [leader election plugin](./leader-election.md) to decide which browser tab runs the replication. `replicateRxCollection()` adds that plugin by itself, so you do not have to import it.
+In a multi instance setting, so when at database creation `multiInstance: false` was not set, RxDB uses the [leader election plugin](https://rxdb.info/leader-election.html.md) to decide which browser tab runs the replication. `replicateRxCollection()` adds that plugin by itself, so you do not have to import it.
 
 ### Security
 
@@ -3265,4 +3274,4 @@ Be aware that client side clocks can never be trusted. When you have a client-ba
 
 ### Partial Sync with RxDB
 
-RxDB supports partial sync patterns where you dynamically manage multiple replication states for different data scopes. This keeps local storage lean and reduces network overhead. Learn more on the dedicated [Partial Sync](./partial-sync.md) page.
+RxDB supports partial sync patterns where you dynamically manage multiple replication states for different data scopes. This keeps local storage lean and reduces network overhead. Learn more on the dedicated [Partial Sync](https://rxdb.info/partial-sync.html.md) page.

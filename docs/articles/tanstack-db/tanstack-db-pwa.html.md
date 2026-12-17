@@ -7,11 +7,11 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 
 
-Building an **offline PWA with TanStack DB** means solving a problem that TanStack DB alone does not cover: TanStack DB is an in-memory reactive client store with live queries and optimistic mutations, and persistence comes from the collection implementation you choose. [RxDB](https://rxdb.info/) is a [local-first](../local-first-future.md) NoSQL database with durable [browser storage](../browser-storage.md) and a [Sync Engine](../../replication.md), and the official `@tanstack/rxdb-db-collection` package puts it underneath TanStack DB, as described in the [TanStack DB + RxDB](./rxdb-collection-for-tanstack-db.md) overview. This page explains what a PWA needs to work offline, how RxDB keeps your TanStack DB data alive across reloads and home-screen restarts, and how replication, multiple tabs, and browser storage limits behave in an installed app.
+Building an **offline PWA with TanStack DB** means solving a problem that TanStack DB alone does not cover: TanStack DB is an in-memory reactive client store with live queries and optimistic mutations, and persistence comes from the collection implementation you choose. [RxDB](https://rxdb.info/) is a [local-first](https://rxdb.info/articles/local-first-future.html.md) NoSQL database with durable [browser storage](https://rxdb.info/articles/browser-storage.html.md) and a [Sync Engine](https://rxdb.info/replication.html.md), and the official `@tanstack/rxdb-db-collection` package puts it underneath TanStack DB, as described in the [TanStack DB + RxDB](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md) overview. This page explains what a PWA needs to work offline, how RxDB keeps your TanStack DB data alive across reloads and home-screen restarts, and how replication, multiple tabs, and browser storage limits behave in an installed app.
 
 ## What a PWA Needs to Work Offline
 
-A [Progressive Web App](../progressive-web-app-database.md) that opens without a network connection needs two separate things:
+A [Progressive Web App](https://rxdb.info/articles/progressive-web-app-database.html.md) that opens without a network connection needs two separate things:
 
 - **Cached assets**: The HTML, JavaScript, CSS, and icons must load from the device. This is the job of a service worker with the Cache API, configured through your build tool or a library like Workbox. It is out of RxDB's scope and not covered here.
 - **Durable data**: The documents your UI shows must survive the app being closed and reopened, and writes made offline must reach the backend later. This is the part this article covers.
@@ -22,35 +22,35 @@ Many teams ship the service worker and stop there. The app shell then loads offl
 
 TanStack DB keeps collection data in memory by design. When the user closes the installed PWA, or the OS kills it to free resources, the memory is gone. With the [RxDB collection](https://tanstack.com/db/latest/docs/collections/rxdb-collection), every document is written to a real database on disk, and on the next start the TanStack DB collection loads its state from that database before your live queries run. No network request is needed. This is what makes the app usable from the home screen with no connection at all.
 
-RxDB abstracts the storage layer behind the [RxStorage](../../rx-storage.md) interface, so you can pick the browser storage that fits your app:
+RxDB abstracts the storage layer behind the [RxStorage](https://rxdb.info/rx-storage.html.md) interface, so you can pick the browser storage that fits your app:
 
-- **[localStorage-based storage](../../rx-storage-localstorage.md)**: Free and part of the RxDB core. Zero configuration, good for demos, prototypes, and small datasets. The example below uses it.
-- **[IndexedDB RxStorage](../../rx-storage-indexeddb.md)** (part of [RxDB Premium ](/premium/)): The recommended choice for professional PWAs. It stores data asynchronously and handles larger datasets.
-- **[OPFS RxStorage](../../rx-storage-opfs.md)** (part of [RxDB Premium ](/premium/)): Built on the Origin Private File System, a browser API for file access inside a sandboxed, origin-specific filesystem. It runs inside a WebWorker and reads up to 4x faster than IndexedDB in the [RxDB storage benchmarks](../../rx-storage-performance.md).
+- **[localStorage-based storage](https://rxdb.info/rx-storage-localstorage.html.md)**: Free and part of the RxDB core. Zero configuration, good for demos, prototypes, and small datasets. The example below uses it.
+- **[IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md)** (part of [RxDB Premium ](/premium/)): The recommended choice for professional PWAs. It stores data asynchronously and handles larger datasets.
+- **[OPFS RxStorage](https://rxdb.info/rx-storage-opfs.html.md)** (part of [RxDB Premium ](/premium/)): Built on the Origin Private File System, a browser API for file access inside a sandboxed, origin-specific filesystem. It runs inside a WebWorker and reads up to 4x faster than IndexedDB in the [RxDB storage benchmarks](https://rxdb.info/rx-storage-performance.html.md).
 
 Switching storages is a configuration change, not a rewrite. You can start with localStorage today and move to IndexedDB or OPFS when your data grows.
 
-TanStack DB also ships its own persistence option, the `@tanstack/db-sqlite-persistence-core` package with a browser adapter based on wa-sqlite. When surviving a reload is your only requirement, that can be enough. The RxDB collection is the better fit when you also want replication with your own backend, multi-tab coordination, and [encryption](./tanstack-db-encryption.md) from the same package.
+TanStack DB also ships its own persistence option, the `@tanstack/db-sqlite-persistence-core` package with a browser adapter based on wa-sqlite. When surviving a reload is your only requirement, that can be enough. The RxDB collection is the better fit when you also want replication with your own backend, multi-tab coordination, and [encryption](https://rxdb.info/articles/tanstack-db/tanstack-db-encryption.html.md) from the same package.
 
 ## Replication That Resumes When the Network Returns
 
-An installed PWA lives through constant connectivity changes: airplane mode, elevators, and flaky mobile networks. RxDB's [Sync Engine](../../replication.md) is built for this. All writes go to the [local database](../local-database.md) first, and replication runs in the background. When a push or pull fails, RxDB retries after the configured `retryTime`, and it skips the waiting time when it detects an offline-to-online switch via `navigator.onLine`. Because the replication stores a checkpoint under its `replicationIdentifier`, it resumes where it stopped, on reconnect and on app restart. Offline writes are pushed, missed server changes are pulled, and the results stream into your TanStack DB collections automatically.
+An installed PWA lives through constant connectivity changes: airplane mode, elevators, and flaky mobile networks. RxDB's [Sync Engine](https://rxdb.info/replication.html.md) is built for this. All writes go to the [local database](https://rxdb.info/articles/local-database.html.md) first, and replication runs in the background. When a push or pull fails, RxDB retries after the configured `retryTime`, and it skips the waiting time when it detects an offline-to-online switch via `navigator.onLine`. Because the replication stores a checkpoint under its `replicationIdentifier`, it resumes where it stopped, on reconnect and on app restart. Offline writes are pushed, missed server changes are pulled, and the results stream into your TanStack DB collections automatically.
 
-The general pattern is described in [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md), and [How to Sync TanStack DB with Your Backend](./sync-tanstack-db.md) shows the backend endpoints in detail.
+The general pattern is described in [Building an Offline-First App with TanStack DB and RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-offline-first.html.md), and [How to Sync TanStack DB with Your Backend](https://rxdb.info/articles/tanstack-db/sync-tanstack-db.html.md) shows the backend endpoints in detail.
 
 ## Multiple Tabs of the Same PWA
 
-A PWA can run installed from the home screen and in normal browser tabs at the same time, against the same origin and the same storage. RxDB shares one durable store across all these instances, and with [leader election](../../leader-election.md) exactly one of them runs the replication. This prevents duplicate connections to your backend. Changes made in one tab or window stream into the TanStack DB collections of all others through RxDB's change feed. By default, `replicateRxCollection()` waits for leadership (`waitForLeadership: true`), and when the leading instance is closed, another one takes over. See [Multi-Tab Sync for TanStack DB with RxDB](./tanstack-db-multi-tab.md) for the full behavior.
+A PWA can run installed from the home screen and in normal browser tabs at the same time, against the same origin and the same storage. RxDB shares one durable store across all these instances, and with [leader election](https://rxdb.info/leader-election.html.md) exactly one of them runs the replication. This prevents duplicate connections to your backend. Changes made in one tab or window stream into the TanStack DB collections of all others through RxDB's change feed. By default, `replicateRxCollection()` waits for leadership (`waitForLeadership: true`), and when the leading instance is closed, another one takes over. See [Multi-Tab Sync for TanStack DB with RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-multi-tab.html.md) for the full behavior.
 
 ## Browser Storage Limits in a PWA
 
-Browsers cap how much data an origin can store, and the caps differ a lot. According to the [IndexedDB max storage limit guide](../indexeddb-max-storage-limit.md), Chromium-based browsers allow up to about 80% of free disk space, Firefox sits around 2 GB on desktop, and Safari on iOS often caps an origin near 1 GB. The localStorage API is much smaller, [around 5 MB per domain](../localstorage.md#understanding-the-limitations-of-local-storage), which is why the free localStorage-based storage fits small datasets only. Keep in mind that Safari is known to evict data of sites that have not been used for a while.
+Browsers cap how much data an origin can store, and the caps differ a lot. According to the [IndexedDB max storage limit guide](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md), Chromium-based browsers allow up to about 80% of free disk space, Firefox sits around 2 GB on desktop, and Safari on iOS often caps an origin near 1 GB. The localStorage API is much smaller, [around 5 MB per domain](https://rxdb.info/articles/localstorage.html.md#understanding-the-limitations-of-local-storage), which is why the free localStorage-based storage fits small datasets only. Keep in mind that Safari is known to evict data of sites that have not been used for a while.
 
-For an installed PWA you should do two things. Call `navigator.storage.persist()` to request persistent storage so the browser does not clear your data under disk pressure, and handle `QuotaExceededError` when a write fails because the quota is reached. The [limits guide](../indexeddb-max-storage-limit.md) shows how to test both cases.
+For an installed PWA you should do two things. Call `navigator.storage.persist()` to request persistent storage so the browser does not clear your data under disk pressure, and handle `QuotaExceededError` when a write fails because the quota is reached. The [limits guide](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md) shows how to test both cases.
 
 ## Example: Offline Todo Collection for a PWA
 
-The following example is the data layer of an offline PWA. It uses the free [localStorage-based storage](../../rx-storage-localstorage.md). Swapping in IndexedDB or OPFS changes only the `storage` field. The basics of the integration are explained in the [TanStack DB + RxDB overview](./rxdb-collection-for-tanstack-db.md).
+The following example is the data layer of an offline PWA. It uses the free [localStorage-based storage](https://rxdb.info/rx-storage-localstorage.html.md). Swapping in IndexedDB or OPFS changes only the `storage` field. The basics of the integration are explained in the [TanStack DB + RxDB overview](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md).
 
 ### Install the Packages
 
@@ -178,22 +178,22 @@ When the device reconnects, the replication resumes from its checkpoint, pushes 
 
 ## FAQ
 
-Yes, when the collection implementation persists data. TanStack DB itself keeps collections in memory, so a reload or app restart clears them. With the **[RxDB collection](./rxdb-collection-for-tanstack-db.md)** the data is stored durably in the browser and loads back on every start, with or without a network connection.
+Yes, when the collection implementation persists data. TanStack DB itself keeps collections in memory, so a reload or app restart clears them. With the **[RxDB collection](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md)** the data is stored durably in the browser and loads back on every start, with or without a network connection.
 
-For professional apps, IndexedDB or OPFS. The free **[localStorage-based storage](../../rx-storage-localstorage.md)** is the simplest start but is limited to around 5 MB. The [IndexedDB](../../rx-storage-indexeddb.md) and [OPFS](../../rx-storage-opfs.md) storages from [RxDB Premium ](/premium/) handle larger datasets and perform better.
+For professional apps, IndexedDB or OPFS. The free **[localStorage-based storage](https://rxdb.info/rx-storage-localstorage.html.md)** is the simplest start but is limited to around 5 MB. The [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) and [OPFS](https://rxdb.info/rx-storage-opfs.html.md) storages from [RxDB Premium ](/premium/) handle larger datasets and perform better.
 
-Yes. RxDB makes your data available offline, but the app shell itself, HTML, JavaScript, and CSS, must be cached by a service worker so the **[PWA](../progressive-web-app-database.md)** can load without a network. The two work independently and cover different halves of the offline experience.
+Yes. RxDB makes your data available offline, but the app shell itself, HTML, JavaScript, and CSS, must be cached by a service worker so the **[PWA](https://rxdb.info/articles/progressive-web-app-database.html.md)** can load without a network. The two work independently and cover different halves of the offline experience.
 
-All tabs share the same RxDB storage, and **[leader election](../../leader-election.md)** makes sure that only one tab runs the replication. Changes from any tab stream into the TanStack DB collections of all other tabs. See the [multi-tab guide](./tanstack-db-multi-tab.md) for details.
+All tabs share the same RxDB storage, and **[leader election](https://rxdb.info/leader-election.html.md)** makes sure that only one tab runs the replication. Changes from any tab stream into the TanStack DB collections of all other tabs. See the [multi-tab guide](https://rxdb.info/articles/tanstack-db/tanstack-db-multi-tab.html.md) for details.
 
-Yes, under disk pressure or after long inactivity, and Safari is the most aggressive here. Request persistent storage with `navigator.storage.persist()` and treat the backend as the **[source of truth](../../replication.md)** so the client can re-sync when local data was evicted. The [storage limit guide](../indexeddb-max-storage-limit.md) covers quotas per browser.
+Yes, under disk pressure or after long inactivity, and Safari is the most aggressive here. Request persistent storage with `navigator.storage.persist()` and treat the backend as the **[source of truth](https://rxdb.info/replication.html.md)** so the client can re-sync when local data was evicted. The [storage limit guide](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md) covers quotas per browser.
 
 ## Follow Up
 
-- Read the [TanStack DB + RxDB overview](./rxdb-collection-for-tanstack-db.md) for how the integration works in detail.
-- Learn the offline patterns in [Building an Offline-First App with TanStack DB and RxDB](./tanstack-db-offline-first.md).
-- Set up backend sync with [How to Sync TanStack DB with Your Backend](./sync-tanstack-db.md).
-- See why RxDB fits PWAs in [RxDB as a Database for Progressive Web Apps](../progressive-web-app-database.md).
-- Start with the [RxDB Quickstart](../../quickstart.md).
+- Read the [TanStack DB + RxDB overview](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md) for how the integration works in detail.
+- Learn the offline patterns in [Building an Offline-First App with TanStack DB and RxDB](https://rxdb.info/articles/tanstack-db/tanstack-db-offline-first.html.md).
+- Set up backend sync with [How to Sync TanStack DB with Your Backend](https://rxdb.info/articles/tanstack-db/sync-tanstack-db.html.md).
+- See why RxDB fits PWAs in [RxDB as a Database for Progressive Web Apps](https://rxdb.info/articles/progressive-web-app-database.html.md).
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).
 - Check out the [RxDB GitHub repository](/code/) and leave a star ⭐.
 - Join the [RxDB Discord](/chat/) to discuss your setup.

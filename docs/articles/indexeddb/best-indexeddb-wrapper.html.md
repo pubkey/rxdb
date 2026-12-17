@@ -8,7 +8,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # Best IndexedDB Wrapper
 
-[IndexedDB](../../rx-storage-indexeddb.md) is the standard [browser storage](../browser-storage.md) API for structured data. Every modern browser ships it, it can store megabytes to gigabytes of JSON and binary data, and it works offline. But the native API is low-level and verbose. It relies on event callbacks, forces you to open a transaction for every read and write, and gives you nothing to query with beyond simple key ranges.
+[IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) is the standard [browser storage](https://rxdb.info/articles/browser-storage.html.md) API for structured data. Every modern browser ships it, it can store megabytes to gigabytes of JSON and binary data, and it works offline. But the native API is low-level and verbose. It relies on event callbacks, forces you to open a transaction for every read and write, and gives you nothing to query with beyond simple key ranges.
 
 That is why almost nobody uses raw IndexedDB directly. Instead you pick an **IndexedDB wrapper**: a library that hides the callbacks, adds promises, and often layers queries, schemas, and reactivity on top.
 
@@ -20,7 +20,7 @@ The native IndexedDB API was designed as a building block for library authors, n
 
 - **Callback based**: You handle `onsuccess` and `onerror` on every request, which nests control flow and makes error handling hard.
 - **Manual transactions**: Every operation needs an explicit transaction and object store lookup, which is repetitive boilerplate.
-- **No real queries**: You can only match by key or key range. Anything like "find users older than 18 sorted by name" means [iterating a cursor by hand](./indexeddb-query.md). See [Slow IndexedDB](../../slow-indexeddb.md) for why this also hurts performance.
+- **No real queries**: You can only match by key or key range. Anything like "find users older than 18 sorted by name" means [iterating a cursor by hand](https://rxdb.info/articles/indexeddb/indexeddb-query.html.md). See [Slow IndexedDB](https://rxdb.info/slow-indexeddb.html.md) for why this also hurts performance.
 - **No schema**: IndexedDB stores anything. That sounds flexible until inconsistent documents crash your app at runtime.
 - **No change events**: There is no way to subscribe to data changes, so you build your own event bus to keep the UI in sync.
 
@@ -54,13 +54,13 @@ Dexie stays close to IndexedDB. It does not add its own document format on top, 
 
 **Good for**: caching blobs or JSON values by key when you do not need queries.
 
-**Falls short when**: you need to query by anything other than the key. There are no indexes, no filtering, and no sorting. We wrote a dedicated [localForage alternative](../alternatives/localforage-alternative.md) comparison.
+**Falls short when**: you need to query by anything other than the key. There are no indexes, no filtering, and no sorting. We wrote a dedicated [localForage alternative](https://rxdb.info/articles/alternatives/localforage-alternative.html.md) comparison.
 
 ### PouchDB
 
-[PouchDB](https://pouchdb.com/) is a full document database that runs in the browser on top of IndexedDB and syncs with [CouchDB](../alternatives/couchdb-alternative.md). It brings a document model, map/reduce views, and a proven replication protocol.
+[PouchDB](https://pouchdb.com/) is a full document database that runs in the browser on top of IndexedDB and syncs with [CouchDB](https://rxdb.info/articles/alternatives/couchdb-alternative.html.md). It brings a document model, map/reduce views, and a proven replication protocol.
 
-PouchDB is capable but heavy. The revision tree it keeps for conflict handling grows the storage size, and its performance on large datasets in IndexedDB is a known pain point. See the [PouchDB alternative](../alternatives/pouchdb-alternative.md) page for details.
+PouchDB is capable but heavy. The revision tree it keeps for conflict handling grows the storage size, and its performance on large datasets in IndexedDB is a known pain point. See the [PouchDB alternative](https://rxdb.info/articles/alternatives/pouchdb-alternative.html.md) page for details.
 
 **Good for**: apps that sync with a CouchDB backend and want offline replication out of the box.
 
@@ -82,13 +82,13 @@ LokiJS is no longer actively maintained, which matters for a dependency at the c
 
 **Good for**: small datasets that fit in memory and need fast in-memory filtering.
 
-**Falls short when**: your data grows past what fits in RAM, or you need an actively maintained library. See the [LokiJS alternative](../alternatives/lokijs-alternative.md) page.
+**Falls short when**: your data grows past what fits in RAM, or you need an actively maintained library. See the [LokiJS alternative](https://rxdb.info/articles/alternatives/lokijs-alternative.html.md) page.
 
 ### RxDB
 
-[RxDB](https://rxdb.info/) (Reactive Database) is a local-first, NoSQL database for JavaScript applications. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun. It uses IndexedDB (or faster storages like [OPFS](../../rx-storage-opfs.md)) under the hood through its [RxStorage](../../rx-storage.md) layer, and adds a full database on top.
+[RxDB](https://rxdb.info/) (Reactive Database) is a local-first, NoSQL database for JavaScript applications. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun. It uses IndexedDB (or faster storages like [OPFS](https://rxdb.info/rx-storage-opfs.html.md)) under the hood through its [RxStorage](https://rxdb.info/rx-storage.html.md) layer, and adds a full database on top.
 
-RxDB is not only a wrapper. It gives you [JSON Schema](../../rx-schema.md) validation, MongoDB-style (Mango) [queries](../../rx-query.md) with indexes, [reactive queries](../../reactivity.md) that re-emit when data changes (with hooks for [IndexedDB in React](../react-indexeddb.md)), [multi-tab](../../rx-storage-indexeddb.md) coordination, schema [migrations](../../migration-schema.md), [encryption](./indexeddb-encryption.md), and a [Sync Engine](../../replication.md) for realtime replication with many backends.
+RxDB is not only a wrapper. It gives you [JSON Schema](https://rxdb.info/rx-schema.html.md) validation, MongoDB-style (Mango) [queries](https://rxdb.info/rx-query.html.md) with indexes, [reactive queries](https://rxdb.info/reactivity.html.md) that re-emit when data changes (with hooks for [IndexedDB in React](https://rxdb.info/articles/react-indexeddb.html.md)), [multi-tab](https://rxdb.info/rx-storage-indexeddb.html.md) coordination, schema [migrations](https://rxdb.info/migration-schema.html.md), [encryption](https://rxdb.info/articles/indexeddb/indexeddb-encryption.html.md), and a [Sync Engine](https://rxdb.info/replication.html.md) for realtime replication with many backends.
 
 The important part for performance is the storage abstraction. RxDB does not lock you to IndexedDB. Switching storages is a configuration change, not a rewrite, so you can start on IndexedDB and move to OPFS when you need more speed.
 
@@ -102,7 +102,7 @@ Raw IndexedDB is slow, and a thin wrapper cannot make the underlying store faste
 
 The chart below compares native IndexedDB, Dexie.js, and RxDB storages (IndexedDB-based and the OPFS storage) across common operations. Lower is better.
 
-Two things stand out. First, Dexie's bulk insert is slower than writing straight to IndexedDB because of the extra work it does per document. Second, the [OPFS storage](../../rx-storage-opfs.md) that RxDB can use beats plain IndexedDB by a wide margin on most operations, which is impossible with an IndexedDB-only wrapper. You can reproduce all of these tests in the [RxStorage performance](../../rx-storage-performance.md) repo.
+Two things stand out. First, Dexie's bulk insert is slower than writing straight to IndexedDB because of the extra work it does per document. Second, the [OPFS storage](https://rxdb.info/rx-storage-opfs.html.md) that RxDB can use beats plain IndexedDB by a wide margin on most operations, which is impossible with an IndexedDB-only wrapper. You can reproduce all of these tests in the [RxStorage performance](https://rxdb.info/rx-storage-performance.html.md) repo.
 
 The takeaway: if your bottleneck is IndexedDB itself, no wrapper that only wraps IndexedDB will help. You need a library that can swap the storage engine.
 
@@ -113,19 +113,19 @@ The takeaway: if your bottleneck is IndexedDB itself, no wrapper that only wraps
 - Pick **localForage** when you only store values by key and want localStorage-style code.
 - Pick **PouchDB** when you sync with a CouchDB backend and accept the size and speed cost.
 - Pick **JsStore** when you prefer SQL-style queries running in a Web Worker.
-- Pick **RxDB** when you need a real database: schemas, reactive queries, multi-tab, migrations, and [replication](../../replication.md), with the option to run faster storages than IndexedDB.
+- Pick **RxDB** when you need a real database: schemas, reactive queries, multi-tab, migrations, and [replication](https://rxdb.info/replication.html.md), with the option to run faster storages than IndexedDB.
 
 ## FAQ
 
-It depends on the job. For a thin promise layer, **[idb](https://github.com/jakearchibald/idb)** is the smallest. For indexed queries with a small footprint, **[Dexie.js](https://dexie.org/)** is the popular choice. For a full client-side database with reactivity and sync, **[RxDB](../../rx-database.md)** does more than wrap IndexedDB and can run faster storages like OPFS underneath.
+It depends on the job. For a thin promise layer, **[idb](https://github.com/jakearchibald/idb)** is the smallest. For indexed queries with a small footprint, **[Dexie.js](https://dexie.org/)** is the popular choice. For a full client-side database with reactivity and sync, **[RxDB](https://rxdb.info/rx-database.html.md)** does more than wrap IndexedDB and can run faster storages like OPFS underneath.
 
-No. Dexie sits on top of IndexedDB and adds a small overhead per operation, so bulk writes are slower than writing straight to the store. It buys you a cleaner API and query builder, not more speed. To go faster than IndexedDB you need a different storage engine such as the **[OPFS storage](../../rx-storage-opfs.md)**.
+No. Dexie sits on top of IndexedDB and adds a small overhead per operation, so bulk writes are slower than writing straight to the store. It buys you a cleaner API and query builder, not more speed. To go faster than IndexedDB you need a different storage engine such as the **[OPFS storage](https://rxdb.info/rx-storage-opfs.html.md)**.
 
-You can use it directly, but the native API is callback based, needs a transaction per operation, and has no real query support. Most teams pick a wrapper to avoid that boilerplate. See the [IndexedDB alternative](../indexeddb-alternative.md) page for a full breakdown of the raw API's problems.
+You can use it directly, but the native API is callback based, needs a transaction per operation, and has no real query support. Most teams pick a wrapper to avoid that boilerplate. See the [IndexedDB alternative](https://rxdb.info/articles/indexeddb-alternative.html.md) page for a full breakdown of the raw API's problems.
 
-**PouchDB** syncs with CouchDB, and **[RxDB](../../replication.md)** ships a Sync Engine that replicates with many backends including CouchDB, GraphQL, HTTP, Supabase, Firestore, and its own replication server. Thin wrappers like idb, Dexie, and localForage do not include replication.
+**PouchDB** syncs with CouchDB, and **[RxDB](https://rxdb.info/replication.html.md)** ships a Sync Engine that replicates with many backends including CouchDB, GraphQL, HTTP, Supabase, Firestore, and its own replication server. Thin wrappers like idb, Dexie, and localForage do not include replication.
 
-Yes. RxDB uses IndexedDB as one storage backend but abstracts it behind [RxStorage](../../rx-storage.md). You can switch to OPFS, in-memory, SQLite, or other storages without changing your application code, which is why RxDB is not tied to IndexedDB performance.
+Yes. RxDB uses IndexedDB as one storage backend but abstracts it behind [RxStorage](https://rxdb.info/rx-storage.html.md). You can switch to OPFS, in-memory, SQLite, or other storages without changing your application code, which is why RxDB is not tied to IndexedDB performance.
 
 ## Comparison Table
 
@@ -146,8 +146,8 @@ Yes. RxDB uses IndexedDB as one storage backend but abstracts it behind [RxStora
 
 ## Follow Up
 
-- Start with the [RxDB Quickstart](../../quickstart.md)
-- Read why [IndexedDB is slow](../../slow-indexeddb.md) and how to work around it
-- Compare browser storage APIs in [LocalStorage vs. IndexedDB vs. OPFS](../localstorage-indexeddb-cookies-opfs-sqlite-wasm.md)
-- Learn about the [RxStorage](../../rx-storage.md) layer and the [OPFS storage](../../rx-storage-opfs.md)
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
+- Read why [IndexedDB is slow](https://rxdb.info/slow-indexeddb.html.md) and how to work around it
+- Compare browser storage APIs in [LocalStorage vs. IndexedDB vs. OPFS](https://rxdb.info/articles/localstorage-indexeddb-cookies-opfs-sqlite-wasm.html.md)
+- Learn about the [RxStorage](https://rxdb.info/rx-storage.html.md) layer and the [OPFS storage](https://rxdb.info/rx-storage-opfs.html.md)
 - Check the [RxDB code on GitHub](/code/) and leave a star ⭐

@@ -7,7 +7,7 @@ import {Population} from '@site/src/components/animations/population';
 
 # Population
 
-There are no joins in RxDB but sometimes we still want references to documents in other collections. This is where population comes in. You can specify a relation from one [RxDocument](./rx-document.md) to another [RxDocument](./rx-document.md) in the same or another [RxCollection](./rx-collection.md) of the same database.
+There are no joins in RxDB but sometimes we still want references to documents in other collections. This is where population comes in. You can specify a relation from one [RxDocument](https://rxdb.info/rx-document.html.md) to another [RxDocument](https://rxdb.info/rx-document.html.md) in the same or another [RxCollection](https://rxdb.info/rx-collection.html.md) of the same database.
 Then you can get the referenced document with the population getter.
 
 This works exactly like population with [mongoose](http://mongoosejs.com/docs/populate.html).
@@ -42,7 +42,7 @@ export const todoSchemaWithParent = {
 };
 ```
 
-You can also have a one-to-many reference by using a string array. The `subtasks` field of the [example schema](./rx-schema.md#example-schema) works this way.
+You can also have a one-to-many reference by using a string array. The `subtasks` field of the [example schema](https://rxdb.info/rx-schema.html.md#example-schema) works this way.
 
 ```js
 export const todoSchemaWithSubtasks = {

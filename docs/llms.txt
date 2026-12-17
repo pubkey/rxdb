@@ -14,6 +14,7 @@ Community and support: For help beyond these docs, the RxDB Discord is the faste
 Topic-specific documentation files:
 - [Core API](https://rxdb.info/llms-api.txt): RxDatabase, RxSchema, RxCollection, RxDocument, RxQuery
 - [Storages](https://rxdb.info/llms-storages.txt): RxStorage layer, all storage backends and wrappers
+- [Storage per runtime](https://rxdb.info/storage-per-runtime.html.md): which storage is free, limited, or part of RxDB Premium on the browser, Node.js, React Native, Expo, Capacitor, Electron, and Tauri
 - [Replication](https://rxdb.info/llms-replication.txt): Sync engine, HTTP, GraphQL, WebSocket, CouchDB, Firestore, Supabase, WebRTC P2P
 
 ## Table of Contents
@@ -29,6 +30,7 @@ Topic-specific documentation files:
 - [RxDocument](https://rxdb.info/rx-document.html.md): Master RxDB's RxDocument - Insert, find, update, remove, and more for streamlined data handling in modern apps.
 - [RxQuery](https://rxdb.info/rx-query.html.md): Master RxQuery in RxDB - find, update, remove documents using Mango syntax, chained queries, real-time observations, indexing, and more.
 - [RxStorage Layer - Choose the RxDB Storage for Your Use Case](https://rxdb.info/rx-storage.html.md): Discover how RxDB's modular RxStorage lets you swap engines and unlock top performance, no matter the environment or use case.
+- [RxDB Storage per Runtime - What Is Free and What Is Premium](https://rxdb.info/storage-per-runtime.html.md): See which RxDB storage is free and which is part of RxDB Premium on the browser, Node.js, React Native, Expo, Capacitor, Electron, and Tauri.
 - [RxDB LocalStorage - The Easiest Way to Persist Data on the Web](https://rxdb.info/rx-storage-localstorage.html.md): Discover how to quickly set up RxDB's LocalStorage-based storage as the recommended default. Learn its benefits, limitations, and why it’s perfect ...
 - [Instant Performance with IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md): Choose IndexedDB RxStorage for unmatched speed and minimal build size. Perfect for fast-performing apps that demand reliable, lightweight data solu...
 - [OPFS RxStorage - A Database on the Origin Private File System](https://rxdb.info/rx-storage-opfs.html.md): The OPFS RxStorage stores RxDB data in the Origin Private File System of the browser. Learn how OPFS works, where its limits are, and how to set it...
@@ -144,7 +146,7 @@ Topic-specific documentation files:
 - [Flutter Database - RxDB in Flutter and the Native Alternatives](https://rxdb.info/articles/flutter-database.html.md): Compare Flutter database options like sqflite, Drift, ObjectBox and PowerSync, and learn how to use RxDB in Flutter with Dart streams, SQLite and s...
 - [RxDB - The Ultimate JS Frontend Database](https://rxdb.info/articles/frontend-database.html.md): Discover how RxDB, a powerful JavaScript frontend database, boosts offline access, caching, and real-time updates to supercharge your web apps.
 - [Generic Prompts for GitHub Repos - Reusable Agent Prompts](https://rxdb.info/articles/generic-prompts.html.md): Generic prompts you can give your AI agent to improve any GitHub or open source project, from build cleanup to bug fixes and performance.
-- [How to Build a Local-First App with Sync - A Step by Step Guide](https://rxdb.info/articles/how-to-build-local-first-app.html.md): Build a local-first app in six steps. Store data in a local database, render the UI from live queries, add three HTTP endpoints, and sync between d...
+- [How to Build a Local-First App with Sync - A Step by Step Guide](https://rxdb.info/articles/how-to-build-local-first-app.html.md): Build a local-first app in six steps. Store data in a local database, render the UI from live queries, add the sync endpoints, and sync between dev...
 - [ideas for articles](https://rxdb.info/articles/ideas.md): - storing and searching through 1mio emails in a browser database - Finding the optimal way to shorten vector embeddings - Performance and quality ...
 - [RxDB In-Memory NoSQL - Supercharge Real-Time Apps](https://rxdb.info/articles/in-memory-nosql-database.html.md): Discover how RxDB's in-memory NoSQL engine delivers blazing speed for real-time apps, ensuring responsive experiences and seamless data sync.
 - [Best IndexedDB Wrapper - Dexie, idb, localForage, PouchDB, RxDB](https://rxdb.info/articles/indexeddb/best-indexeddb-wrapper.html.md): Compare the best IndexedDB wrappers for JavaScript. Features, performance, and a feature table for Dexie, idb, localForage, PouchDB, LokiJS and RxDB.

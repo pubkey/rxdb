@@ -6,7 +6,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # Memory RxStorage
 
-The Memory [RxStorage](./rx-storage.md) is based on plain in-memory arrays and objects. It can be used in all environments and is made for performance. By storing data directly in RAM, it eliminates disk I/O bottlenecks and operates faster than traditional disk-based databases. 
+The Memory [RxStorage](https://rxdb.info/rx-storage.html.md) is based on plain in-memory arrays and objects. It can be used in all environments and is made for performance. By storing data directly in RAM, it eliminates disk I/O bottlenecks and operates faster than traditional disk-based databases. 
 
 You should use this storage when you need a fast database configuration, such as in unit tests, server-side rendering, or high-throughput data processing.
 
@@ -23,7 +23,7 @@ You should use this storage when you need a fast database configuration, such as
 
 The Memory storage is the recommended storage for testing RxDB applications. It provides two major benefits: speed and isolation. Because it keeps data only in memory, each test run can start with a clean state without needing to clean up leftover filesystem states or deleting IndexedDB databases. 
 
-You can also simulate multi-tab behavior inside a single Node.js process by creating multiple `RxDatabase` instances with the same name and the `ignoreDuplicate: true` setting. They will share the memory state and communicate with each other naturally. Notice that `ignoreDuplicate` is only allowed in [dev-mode](./dev-mode.md). Without dev-mode, `createRxDatabase()` throws [`DB9`](./errors.md#DB9).
+You can also simulate multi-tab behavior inside a single Node.js process by creating multiple `RxDatabase` instances with the same name and the `ignoreDuplicate: true` setting. They will share the memory state and communicate with each other naturally. Notice that `ignoreDuplicate` is only allowed in [dev-mode](https://rxdb.info/dev-mode.html.md). Without dev-mode, `createRxDatabase()` throws [`DB9`](https://rxdb.info/errors.html.md#DB9).
 
 ### 2. Server-Side Rendering (SSR)
 
@@ -35,7 +35,7 @@ For applications handling thousands of events per second, such as real-time anal
 
 ### 4. Memory-Mapped Performance Upgrades
 
-RxDB provides a [Memory-Mapped RxStorage](./rx-storage-memory-mapped.md) which uses the Memory storage as a fast, primary layer and replicates data to a slower persistence storage in the background. This improves initial page load and query times while still keeping data safe on disk.
+RxDB provides a [Memory-Mapped RxStorage](https://rxdb.info/rx-storage-memory-mapped.html.md) which uses the Memory storage as a fast, primary layer and replicates data to a slower persistence storage in the background. This improves initial page load and query times while still keeping data safe on disk.
 
 ## Implementation
 
@@ -60,4 +60,4 @@ const db = await createRxDatabase({
 
 ## FAQ
 
-The fastest scalable in-memory databases skip expensive disk I/O bindings and bypass JSON serialization bottlenecks by storing data strictly within standard JavaScript V8 variables. **[RxDB](./rx-database.md)**'s Memory Storage plugin utilizes pure algorithmic binary-search indexing over raw array references, offering instantaneous throughput. This makes it an unparalleled choice for Node.js environments processing real-time analytics, rapid CI/CD Server-Side Rendering (SSR) pipelines, or highly volatile chat application states.
+The fastest scalable in-memory databases skip expensive disk I/O bindings and bypass JSON serialization bottlenecks by storing data strictly within standard JavaScript V8 variables. **[RxDB](https://rxdb.info/rx-database.html.md)**'s Memory Storage plugin utilizes pure algorithmic binary-search indexing over raw array references, offering instantaneous throughput. This makes it an unparalleled choice for Node.js environments processing real-time analytics, rapid CI/CD Server-Side Rendering (SSR) pipelines, or highly volatile chat application states.

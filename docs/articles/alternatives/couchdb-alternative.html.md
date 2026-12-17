@@ -8,9 +8,9 @@ import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 # RxDB as a CouchDB Alternative
 
-[Apache CouchDB](https://couchdb.apache.org/) is a document database with an HTTP API and a replication protocol that syncs data between nodes that are not always connected. When you search for a **CouchDB alternative**, you are in one of two situations. You want a different database on the server, or you want what CouchDB promises for the client: an app that works [offline](../../offline-first.md) and syncs later. [RxDB](https://rxdb.info/) is an answer to the second one.
+[Apache CouchDB](https://couchdb.apache.org/) is a document database with an HTTP API and a replication protocol that syncs data between nodes that are not always connected. When you search for a **CouchDB alternative**, you are in one of two situations. You want a different database on the server, or you want what CouchDB promises for the client: an app that works [offline](https://rxdb.info/offline-first.html.md) and syncs later. [RxDB](https://rxdb.info/) is an answer to the second one.
 
-This page explains what CouchDB is, which server databases replace it, where it falls short on the client, and how RxDB runs [local queries](../../rx-query.md) on the device while it [replicates with CouchDB](../../replication-couchdb.md) or with any other backend.
+This page explains what CouchDB is, which server databases replace it, where it falls short on the client, and how RxDB runs [local queries](https://rxdb.info/rx-query.html.md) on the device while it [replicates with CouchDB](https://rxdb.info/replication-couchdb.html.md) or with any other backend.
 
 ## Two Kinds of CouchDB Alternatives
 
@@ -20,8 +20,8 @@ The answer depends on which part of CouchDB you want to replace.
 
 | Alternative | What it is | How close it is to CouchDB |
 |:--- |:--- |:--- |
-| [IBM Cloudant](./cloudant-alternative.md) | Managed database service by IBM | Based on CouchDB, same HTTP API and replication |
-| [Couchbase Server](./couchbase-alternative.md) | Distributed document database with a SQL-like query language | Different product, not compatible with the CouchDB API |
+| [IBM Cloudant](https://rxdb.info/articles/alternatives/cloudant-alternative.html.md) | Managed database service by IBM | Based on CouchDB, same HTTP API and replication |
+| [Couchbase Server](https://rxdb.info/articles/alternatives/couchbase-alternative.html.md) | Distributed document database with a SQL-like query language | Different product, not compatible with the CouchDB API |
 | MongoDB | Document database with a binary protocol and drivers | Similar JSON documents and query style, no HTTP document API |
 | PostgreSQL | Relational database with `jsonb` columns | Stores JSON, adds joins and transactions over many rows |
 
@@ -29,7 +29,7 @@ The answer depends on which part of CouchDB you want to replace.
 
 > CouchDB is built for servers (from a Raspberry Pi to big cloud installations), while PouchDB is built for mobile & web-browsers.
 
-So the client-side alternatives are [PouchDB](./pouchdb-alternative.md) and RxDB. The rest of this page is about that second case.
+So the client-side alternatives are [PouchDB](https://rxdb.info/articles/alternatives/pouchdb-alternative.html.md) and RxDB. The rest of this page is about that second case.
 
 ## A Short History of CouchDB
 
@@ -53,9 +53,9 @@ CouchDB is maintained and still gets releases. It is a stable choice for the ser
 
 ## What is RxDB?
 
-RxDB (Reactive Database) is a local-first, NoSQL database for JavaScript applications. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun. Your app reads and writes to a database on the device, and a [Sync Engine](../../replication.md) replicates the changes with the backend in the background.
+RxDB (Reactive Database) is a local-first, NoSQL database for JavaScript applications. It runs in the browser, Node.js, Electron, React Native, Capacitor, Deno, and Bun. Your app reads and writes to a database on the device, and a [Sync Engine](https://rxdb.info/replication.html.md) replicates the changes with the backend in the background.
 
-RxDB was first built on top of PouchDB and the CouchDB protocol. In [version 10.0.0](../../releases/10.0.0.md) the storage layer was abstracted, so that RxDB does not depend on PouchDB anymore. The lessons from these years are the reason for the sections below.
+RxDB was first built on top of PouchDB and the CouchDB protocol. In [version 10.0.0](https://rxdb.info/releases/10.0.0.html.md) the storage layer was abstracted, so that RxDB does not depend on PouchDB anymore. The lessons from these years are the reason for the sections below.
 
 ## Where CouchDB Falls Short on the Client
 
@@ -81,7 +81,7 @@ CouchDB queries run with MapReduce views or with Mango. Both run on the server. 
 
 ### 5. Six Connections per Browser Tab
 
-CouchDB streams changes over HTTP/1.1 long polling. A browser allows about six open connections per host, so a tab can keep about six CouchDB databases in sync at the same time. This is solved with a proxy that speaks HTTP/2. The [replication documentation](../../replication-couchdb.md#limitations) has an nginx configuration for it.
+CouchDB streams changes over HTTP/1.1 long polling. A browser allows about six open connections per host, so a tab can keep about six CouchDB databases in sync at the same time. This is solved with a proxy that speaks HTTP/2. The [replication documentation](https://rxdb.info/replication-couchdb.html.md#limitations) has an nginx configuration for it.
 
 ## What RxDB Does Differently
 
@@ -89,25 +89,25 @@ RxDB keeps the idea of CouchDB, documents with revisions that sync between nodes
 
 ### 1. Queries Run on the Device
 
-A query in RxDB runs against the local storage and uses the indexes of your [schema](../../rx-schema.md). It does not create a network request. The app can start offline, read, and write, and the changes are pushed when the connection is back.
+A query in RxDB runs against the local storage and uses the indexes of your [schema](https://rxdb.info/rx-schema.html.md). It does not create a network request. The app can start offline, read, and write, and the changes are pushed when the connection is back.
 
 ### 2. Only the Current Document State Is Stored
 
-The [CouchDB replication plugin](../../replication-couchdb.md) of RxDB does not use the Couch Replication Protocol. It uses the RxDB Sync Engine on top of the normal CouchDB HTTP API and pulls and pushes documents in batches. The client stores the newest version of each document and no revision tree.
+The [CouchDB replication plugin](https://rxdb.info/replication-couchdb.html.md) of RxDB does not use the Couch Replication Protocol. It uses the RxDB Sync Engine on top of the normal CouchDB HTTP API and pulls and pushes documents in batches. The client stores the newest version of each document and no revision tree.
 
 ### 3. Conflicts Are Resolved During Replication
 
-When a push is rejected because the server has a newer state, RxDB calls the [conflict handler](../../transactions-conflicts-revisions.md) of the collection. You write the merge logic once per collection, and no conflicting revisions are left behind in the database.
+When a push is rejected because the server has a newer state, RxDB calls the [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md) of the collection. You write the merge logic once per collection, and no conflicting revisions are left behind in the database.
 
 ### 4. Observable Queries
 
-Each query can be [observed](../../rx-query.md#observe). When a document changes, by a local write, another browser tab, or the replication, the query emits the new result and your UI re-renders. RxDB uses the [EventReduce algorithm](https://github.com/pubkey/event-reduce) to update the result without running the query again in most cases.
+Each query can be [observed](https://rxdb.info/rx-query.html.md#observe). When a document changes, by a local write, another browser tab, or the replication, the query emits the new result and your UI re-renders. RxDB uses the [EventReduce algorithm](https://github.com/pubkey/event-reduce) to update the result without running the query again in most cases.
 
 ### 5. Any Storage and Any Backend
 
-The storage layer is swappable. You start with the free [localStorage](../../rx-storage-localstorage.md) storage, and move to [IndexedDB](../../rx-storage-indexeddb.md) , [OPFS](../../rx-storage-opfs.md) , or [SQLite](../../rx-storage-sqlite.md)  when the app grows. Switching storages is a configuration change, not a rewrite.
+The storage layer is swappable. You start with the free [localStorage](https://rxdb.info/rx-storage-localstorage.html.md) storage, and move to [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) , [OPFS](https://rxdb.info/rx-storage-opfs.html.md) , or [SQLite](https://rxdb.info/rx-storage-sqlite.html.md)  when the app grows. Switching storages is a configuration change, not a rewrite.
 
-The same is true for the backend. When you move away from CouchDB later, you replace the replication plugin with [HTTP](../../replication-http.md), [GraphQL](../../replication-graphql.md), [Supabase](../../replication-supabase.md), [MongoDB](../../replication-mongodb.md), or [WebRTC](../../replication-webrtc.md). The schemas, queries, and UI code stay the same.
+The same is true for the backend. When you move away from CouchDB later, you replace the replication plugin with [HTTP](https://rxdb.info/replication-http.html.md), [GraphQL](https://rxdb.info/replication-graphql.html.md), [Supabase](https://rxdb.info/replication-supabase.html.md), [MongoDB](https://rxdb.info/replication-mongodb.html.md), or [WebRTC](https://rxdb.info/replication-webrtc.html.md). The schemas, queries, and UI code stay the same.
 
 ### 6. Adoption
 
@@ -162,7 +162,7 @@ db.todos.find({
 });
 ```
 
-When your CouchDB requires a login, pass a `fetch` method that adds the credentials. The plugin exports `getFetchWithCouchDBAuthorization()` for that, see the [auth example](../../replication-couchdb.md#auth-example).
+When your CouchDB requires a login, pass a `fetch` method that adds the credentials. The plugin exports `getFetchWithCouchDBAuthorization()` for that, see the [auth example](https://rxdb.info/replication-couchdb.html.md#auth-example).
 
 ## Code Sample: Custom Conflict Handling
 
@@ -193,7 +193,7 @@ export const todoConflictHandler: RxConflictHandler<TodoDocType> = {
 };
 ```
 
-For data where many users edit the same document, the [CRDT plugin](../../crdt.md) merges the changes without a handwritten handler.
+For data where many users edit the same document, the [CRDT plugin](https://rxdb.info/crdt.html.md) merges the changes without a handwritten handler.
 
 ## When CouchDB Still Makes Sense
 
@@ -202,16 +202,16 @@ RxDB is not the right choice for every project that uses CouchDB.
 - **You need a server database.** RxDB runs on the client. It needs a backend to sync with, and CouchDB is a good one.
 - **You replicate between servers.** For sync between data centers or between sites with an unstable connection, the Couch Replication Protocol is battle-tested. Keep it.
 - **Your clients are not JavaScript.** RxDB is a JavaScript database. Other clients talk to CouchDB over HTTP.
-- **You replicate attachments.** The CouchDB replication plugin of RxDB does not replicate [attachments](../../rx-attachment.md).
-- **You depend on the protocol on the client.** When other tools read the revision trees that your clients write, stay with [PouchDB](./pouchdb-alternative.md).
+- **You replicate attachments.** The CouchDB replication plugin of RxDB does not replicate [attachments](https://rxdb.info/rx-attachment.html.md).
+- **You depend on the protocol on the client.** When other tools read the revision trees that your clients write, stay with [PouchDB](https://rxdb.info/articles/alternatives/pouchdb-alternative.html.md).
 
 ## FAQ
 
 It depends on the part you want to replace. For the server, IBM Cloudant has the same API as a managed service, and MongoDB, Couchbase Server, and PostgreSQL are common replacements with a different API. For an offline-capable JavaScript client, the alternatives are PouchDB and RxDB.
 
-No. RxDB is a client-side database and CouchDB is a server. RxDB replaces the direct HTTP calls from your app to CouchDB, and it replaces PouchDB. Your CouchDB server can stay and is synced with the [CouchDB replication plugin](../../replication-couchdb.md).
+No. RxDB is a client-side database and CouchDB is a server. RxDB replaces the direct HTTP calls from your app to CouchDB, and it replaces PouchDB. Your CouchDB server can stay and is synced with the [CouchDB replication plugin](https://rxdb.info/replication-couchdb.html.md).
 
-Yes. CouchDB is one of many backends. RxDB replicates with your own [HTTP endpoints](../../replication-http.md), GraphQL, Supabase, MongoDB, Firestore, or with other clients over WebRTC. It also works with no backend at all.
+Yes. CouchDB is one of many backends. RxDB replicates with your own [HTTP endpoints](https://rxdb.info/replication-http.html.md), GraphQL, Supabase, MongoDB, Firestore, or with other clients over WebRTC. It also works with no backend at all.
 
 CouchDB stores all conflicting revisions and picks one as the winner. Your app has to detect and merge the others later. RxDB calls the conflict handler of the collection during the replication, so each conflict is resolved once and no conflicting revisions are kept.
 
@@ -240,10 +240,10 @@ The RxDB core, including the CouchDB replication and the localStorage storage, i
 Now that you know where the two differ, the fastest way to decide is to run RxDB next to your existing CouchDB with the replication plugin and compare the read latency of your app.
 
 More resources:
-- [RxDB Quickstart](../../quickstart.md)
-- [CouchDB Replication Plugin](../../replication-couchdb.md)
-- [RxDB Sync Engine](../../replication.md)
-- [Custom Conflict Resolution](../../transactions-conflicts-revisions.md)
-- [RxDB as a PouchDB Alternative](./pouchdb-alternative.md)
-- [The Future of Local-First](../local-first-future.md)
+- [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
+- [CouchDB Replication Plugin](https://rxdb.info/replication-couchdb.html.md)
+- [RxDB Sync Engine](https://rxdb.info/replication.html.md)
+- [Custom Conflict Resolution](https://rxdb.info/transactions-conflicts-revisions.html.md)
+- [RxDB as a PouchDB Alternative](https://rxdb.info/articles/alternatives/pouchdb-alternative.html.md)
+- [The Future of Local-First](https://rxdb.info/articles/local-first-future.html.md)
 - [RxDB GitHub Repository](/code/) (leave a star ⭐)

@@ -11,7 +11,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 
 
-Over the past few years, the **[Local-First](./articles/local-first-future.md) architecture** has emerged as a new standard for building fast, offline-capable applications. Now, the long-awaited introduction of **WebMCP** makes local-first even more useful. By keeping data local, AI Agents can access, query, and mutate application states instantaneously on the client side, bypassing the latency and security vulnerabilities of traditional cloud APIs.
+Over the past few years, the **[Local-First](https://rxdb.info/articles/local-first-future.html.md) architecture** has emerged as a new standard for building fast, offline-capable applications. Now, the long-awaited introduction of **WebMCP** makes local-first even more useful. By keeping data local, AI Agents can access, query, and mutate application states instantaneously on the client side, bypassing the latency and security vulnerabilities of traditional cloud APIs.
 
 > WebMCP provides a formalized machine interface alongside the human interface.
 
@@ -65,14 +65,14 @@ WebMCP introduces massive structural advantages over traditional browser automat
 
 ## Why Local-First and RxDB work great with WebMCP
 
-WebMCP is uniquely powerful when paired with [local-first](/articles/local-first-future.md) databases like RxDB:
+WebMCP is uniquely powerful when paired with [local-first](https://rxdb.info/articles/local-first-future.html.md) databases like RxDB:
 - **Unlimited Options**: Traditional websites must code a specific WebMCP tool for every possible action (e.g. `getProductsByPrice`, `searchProductsByColor`, `additemToCart`). By exposing a local-first database, the AI Agent has unlimited generic query and mutation options mathematically bound only by your schema.
-- **Zero Latency**: Agents query data instantly from the [local database](./articles/local-database.md) on the user's device.
+- **Zero Latency**: Agents query data instantly from the [local database](https://rxdb.info/articles/local-database.html.md) on the user's device.
 - **Offline Capable**: Because the data and the API are local, AI Agents can assist users completely offline.
 - **Privacy First**: Sensitive user data can stay on the device while still being queryable by the on-device AI model.
 - **Direct Access**: Agents can bypass the UI entirely and find exactly what they need with basic NoSQL queries.
-- **LLM-Friendly NoSQL**: Writing NoSQL query objects (like [Mongo-style queries](./rx-query.md)) is significantly easier and more deterministic for LLMs to generate and validate than orchestrating complex, string-based SQL JOIN queries.
-- **Native JSONSchema**: WebMCP relies entirely on JSONSchema to define tools and parameters. Because [RxDB schemas are *already* written in JSONSchema](./rx-schema.md), there is zero translation overhead, meaning the agent receives the exact structural contract it expects.
+- **LLM-Friendly NoSQL**: Writing NoSQL query objects (like [Mongo-style queries](https://rxdb.info/rx-query.html.md)) is significantly easier and more deterministic for LLMs to generate and validate than orchestrating complex, string-based SQL JOIN queries.
+- **Native JSONSchema**: WebMCP relies entirely on JSONSchema to define tools and parameters. Because [RxDB schemas are *already* written in JSONSchema](https://rxdb.info/rx-schema.html.md), there is zero translation overhead, meaning the agent receives the exact structural contract it expects.
 
 ### Example Use Cases
 
@@ -88,7 +88,7 @@ An agent can manage your list by using WebMCP modification tools in real time. I
 
 **Geotracking App**
 
-Using the [RxDB continuous queries and observables](./reactivity.md) (`rxdb_wait_changes`), an agent monitors live tracking data to notify the user when a specific object starts moving.
+Using the [RxDB continuous queries and observables](https://rxdb.info/reactivity.html.md) (`rxdb_wait_changes`), an agent monitors live tracking data to notify the user when a specific object starts moving.
 
 ## The RxDB WebMCP Plugin
 
@@ -111,7 +111,7 @@ The plugin dynamically reads your RxDB schema to assemble a prompt description a
 State-modifying tools like insert/upsert/delete can be disabled via the [`readOnly`](#readonly-default-false) option.
 :::
 
-The full name of each tool is `rxdb_<tool>_<database>.<collection>.<schemaVersion>`. For example the query tool of the collection `todos` in the database `mydb` is named `rxdb_query_mydb.todos.0`. The database name, the collection name, and the schema version are joined with a dot because a dot cannot be part of a database or collection name. This ensures that two different collections never get the same tool names, even when their names contain underscores. When `registerWebMCP()` is called a second time for the same collection at the same registry, it throws the error [`WMCP2`](./errors.md#WMCP2) and registers nothing.
+The full name of each tool is `rxdb_<tool>_<database>.<collection>.<schemaVersion>`. For example the query tool of the collection `todos` in the database `mydb` is named `rxdb_query_mydb.todos.0`. The database name, the collection name, and the schema version are joined with a dot because a dot cannot be part of a database or collection name. This ensures that two different collections never get the same tool names, even when their names contain underscores. When `registerWebMCP()` is called a second time for the same collection at the same registry, it throws the error [`WMCP2`](https://rxdb.info/errors.html.md#WMCP2) and registers nothing.
 
 ### Quick Start
 
@@ -128,7 +128,7 @@ addRxPlugin(RxDBWebMCPPlugin);
 
 #### Create a database
 
-First, initialize your [RxDatabase](./rx-database.md) instance:
+First, initialize your [RxDatabase](https://rxdb.info/rx-database.html.md) instance:
 
 ```ts
 import { createRxDatabase } from 'rxdb';
@@ -142,7 +142,7 @@ const myDatabase = await createRxDatabase({
 
 #### Add a Collection
 
-Next, [add a collection](./rx-collection.md) with a simple schema. Providing an accurate schema is critical because the AI agent will use this exact schema to understand your data shape:
+Next, [add a collection](https://rxdb.info/rx-collection.html.md) with a simple schema. Providing an accurate schema is critical because the AI agent will use this exact schema to understand your data shape:
 
 ```ts
 await myDatabase.addCollections({
@@ -175,7 +175,7 @@ myDatabase.registerWebMCP();
 myDatabase.collections.todos.registerWebMCP();
 ```
 
-`myDatabase.registerWebMCP()` only exposes the collections that you have added. The internal collection of an [RxState](./rx-state.md) is not exposed, because a write that does not go through the RxState would corrupt the state.
+`myDatabase.registerWebMCP()` only exposes the collections that you have added. The internal collection of an [RxState](https://rxdb.info/rx-state.html.md) is not exposed, because a write that does not go through the RxState would corrupt the state.
 
 ### Options
 
@@ -196,7 +196,7 @@ This skips registering `rxdb_insert`, `rxdb_upsert`, and `rxdb_delete` tools.
 
 #### `awaitReplicationsInSync` (default: `true`)
 
-Because [replications](./replication.md) pull remote data into the local RxDB asynchronously, an AI Agent's query might miss data if a replication is still catching up. By default, all WebMCP tools except `rxdb_wait_changes` await (`awaitInSync()`) all running replications for that collection before they run.
+Because [replications](https://rxdb.info/replication.html.md) pull remote data into the local RxDB asynchronously, an AI Agent's query might miss data if a replication is still catching up. By default, all WebMCP tools except `rxdb_wait_changes` await (`awaitInSync()`) all running replications for that collection before they run.
 
 Set this to `false` if you want to allow tool calls without waiting for replication to be in sync.
 
@@ -244,7 +244,7 @@ error$.subscribe(err => {
 
 ### Pro Tip: Schema Descriptions for Better LLM Results
 
-Because WebMCP sends your collection's [JSON schema](./rx-schema.md) directly to the AI Agent, the LLM uses the schema to understand the data model. 
+Because WebMCP sends your collection's [JSON schema](https://rxdb.info/rx-schema.html.md) directly to the AI Agent, the LLM uses the schema to understand the data model. 
 Providing detailed, highly accurate descriptions for your properties significantly improves the LLM's ability to construct valid and precise queries.
 
 #### Bad Example
@@ -300,7 +300,7 @@ const todoSchema = {
 
 Architecturally, WebMCP turns the browser into a "capability surface" with explicit contracts. Security boundaries are clearer because only declared tools are visible and inputs are strictly validated against schemas.
 
-However, be aware that WebMCP **does not completely eliminate prompt injection risks**. It significantly narrows the surface compared to DOM-level automation, but an Agent mimicking a well-behaved query against your schema can still produce corrupted behavior if the prompt itself contains malicious instructions. Ensure your application logic (and RxDB [schema validation](./schema-validation.md)) assumes agent-provided payloads are untrusted.
+However, be aware that WebMCP **does not completely eliminate prompt injection risks**. It significantly narrows the surface compared to DOM-level automation, but an Agent mimicking a well-behaved query against your schema can still produce corrupted behavior if the prompt itself contains malicious instructions. Ensure your application logic (and RxDB [schema validation](https://rxdb.info/schema-validation.html.md)) assumes agent-provided payloads are untrusted.
 
 APIs and behaviors are subject to change as the official W3C WebMCP specification and browser implementations evolve.
 
@@ -343,4 +343,4 @@ To learn more about WebMCP and see it in action, check out these resources:
 - [WebMCP Chrome Developer Blog Post](https://developer.chrome.com/blog/webmcp-epp?hl=en)
 - [RxDB WebMCP Quickstart Repository](https://github.com/pubkey/rxdb-quickstart)
 - [Live WebMCP RxDB Demo](https://pubkey.github.io/rxdb-quickstart/)
-- Read: [Why Local-First Software Is the Future and what are its Limitations](/articles/local-first-future.md)
+- Read: [Why Local-First Software Is the Future and what are its Limitations](https://rxdb.info/articles/local-first-future.html.md)

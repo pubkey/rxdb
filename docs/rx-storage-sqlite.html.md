@@ -11,21 +11,21 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # SQLite RxStorage
 
-The **SQLite RxStorage** is an [RxStorage](./rx-storage.md) that stores the data of [RxDB](https://rxdb.info/) in a [SQLite](https://www.sqlite.org/index.html) database. It is made to work with **Node.js**, [Electron](./electron-database.md), [React Native](./react-native-database.md) and [Capacitor](./capacitor-database.md) or SQLite via webassembly in the browser. It can be used with different so called `sqliteBasics` adapters to account for the differences in the various SQLite bundles and libraries that exist.
+The **SQLite RxStorage** is an [RxStorage](https://rxdb.info/rx-storage.html.md) that stores the data of [RxDB](https://rxdb.info/) in a [SQLite](https://www.sqlite.org/index.html) database. It is made to work with **Node.js**, [Electron](https://rxdb.info/electron-database.html.md), [React Native](https://rxdb.info/react-native-database.html.md) and [Capacitor](https://rxdb.info/capacitor-database.html.md) or SQLite via webassembly in the browser. It can be used with different so called `sqliteBasics` adapters to account for the differences in the various SQLite bundles and libraries that exist.
 
-SQLite fits RxDB because most platforms already ship with it. Android and iOS have a built-in SQLite engine and Node.js has the `node:sqlite` module, so you do not have to bundle another database engine into your app. On top of SQLite, RxDB adds what you need for interactive, [offline-capable](./offline-first.md) apps: [realtime queries](./rx-query.md#observe), [conflict handling](./transactions-conflicts-revisions.md), [data encryption](./encryption.md), [schema management](./rx-schema.md), and [replication](./replication.md) with your backend.
+SQLite fits RxDB because most platforms already ship with it. Android and iOS have a built-in SQLite engine and Node.js has the `node:sqlite` module, so you do not have to bundle another database engine into your app. On top of SQLite, RxDB adds what you need for interactive, [offline-capable](https://rxdb.info/offline-first.html.md) apps: [realtime queries](https://rxdb.info/rx-query.html.md#observe), [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md), [data encryption](https://rxdb.info/encryption.html.md), [schema management](https://rxdb.info/rx-schema.html.md), and [replication](https://rxdb.info/replication.html.md) with your backend.
 
 ## Performance comparison with other storages
 
-The SQLite storage is a bit slower compared to other Node.js based storages like the [Filesystem Storage](./rx-storage-filesystem-node.md) because wrapping SQLite has a bit of overhead and sending data from the JavaScript process to SQLite and backwards increases the latency. However for most hybrid apps the SQLite storage is the best option because it can leverage the SQLite version that comes already installed on the smartphone's OS (iOS and android). Also for desktop Electron apps it can be a viable solution because it is easy to ship SQLite together inside of the Electron bundle.
+The SQLite storage is a bit slower compared to other Node.js based storages like the [Filesystem Storage](https://rxdb.info/rx-storage-filesystem-node.html.md) because wrapping SQLite has a bit of overhead and sending data from the JavaScript process to SQLite and backwards increases the latency. However for most hybrid apps the SQLite storage is the best option because it can leverage the SQLite version that comes already installed on the smartphone's OS (iOS and android). Also for desktop Electron apps it can be a viable solution because it is easy to ship SQLite together inside of the Electron bundle.
 
 ## Using the SQLite RxStorage
 
 There are two versions of the SQLite storage available for RxDB:
 
-- The **trial version** which comes directly shipped with RxDB Core. It contains an SQLite storage that allows you to try out RxDB on devices that support SQLite, like React Native or Electron. While the trial version does pass the full RxDB storage test-suite, it is not made for production. It is not using indexes, has no [attachment support](./rx-attachment.md), is limited to store 500 non-deleted documents, runs at most 500 operations per collection until the collection is closed, and fetches the whole storage state to run queries in memory. Each query, count, read by id, and cleanup run counts as one operation, and each write counts as one operation plus one for every inserted document. When a limit is reached, the storage throws the error [`SQL2`](./errors.md#SQL2) or [`SQL3`](./errors.md#SQL3). **Use it for evaluation and prototypes only!**
+- The **trial version** which comes directly shipped with RxDB Core. It contains an SQLite storage that allows you to try out RxDB on devices that support SQLite, like React Native or Electron. While the trial version does pass the full RxDB storage test-suite, it is not made for production. It is not using indexes, has no [attachment support](https://rxdb.info/rx-attachment.html.md), is limited to store 500 non-deleted documents, runs at most 500 operations per collection until the collection is closed, and fetches the whole storage state to run queries in memory. Each query, count, read by id, and cleanup run counts as one operation, and each write counts as one operation plus one for every inserted document. See [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) for what is free and what is premium on each runtime. When a limit is reached, the storage throws the error [`SQL2`](https://rxdb.info/errors.html.md#SQL2) or [`SQL3`](https://rxdb.info/errors.html.md#SQL3). **Use it for evaluation and prototypes only!**
 
-- The **[RxDB Premium ](/premium/) version** which contains the full production-ready SQLite storage. It contains a full load of performance optimizations and full query support. To use the SQLite storage you have to import `getRxStorageSQLite` from the [RxDB Premium ](/premium/) package and then add the correct `sqliteBasics` adapter depending on which sqlite module you want to use. This can then be used as storage when creating the [RxDatabase](./rx-database.md). In the following you can see some examples for some of the most common SQLite packages.
+- The **[RxDB Premium ](/premium/) version** which contains the full production-ready SQLite storage. It contains a full load of performance optimizations and full query support. To use the SQLite storage you have to import `getRxStorageSQLite` from the [RxDB Premium ](/premium/) package and then add the correct `sqliteBasics` adapter depending on which sqlite module you want to use. This can then be used as storage when creating the [RxDatabase](https://rxdb.info/rx-database.html.md). In the following you can see some examples for some of the most common SQLite packages.
 
 ## Trial Version
 ```ts
@@ -136,7 +136,7 @@ const myRxDatabase = await createRxDatabase({
 
 ### Usage with Webassembly in the Browser
 
-In the browser you can use the [wa-sqlite](https://github.com/rhashimoto/wa-sqlite) package to run SQLite in Webassembly. The wa-sqlite module also allows using persistence with IndexedDB or OPFS. Notice that in general SQLite via Webassembly is slower compared to other storages like [IndexedDB](./rx-storage-indexeddb.md) or [OPFS](./rx-storage-opfs.md) because sending data from the main thread to wasm and backwards is slow in the browser. Have a look at the [performance comparison](./rx-storage-performance.md) and at the article [RxDB vs. SQLite-Wasm vs. PGlite](./articles/rxdb-vs-sqlite-wasm-vs-pglite.md) for how RxDB on SQLite differs from using a WASM SQL engine directly.
+In the browser you can use the [wa-sqlite](https://github.com/rhashimoto/wa-sqlite) package to run SQLite in Webassembly. The wa-sqlite module also allows using persistence with IndexedDB or OPFS. Notice that in general SQLite via Webassembly is slower compared to other storages like [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or [OPFS](https://rxdb.info/rx-storage-opfs.html.md) because sending data from the main thread to wasm and backwards is slow in the browser. Have a look at the [performance comparison](https://rxdb.info/rx-storage-performance.html.md) and at the article [RxDB vs. SQLite-Wasm vs. PGlite](https://rxdb.info/articles/rxdb-vs-sqlite-wasm-vs-pglite.html.md) for how RxDB on SQLite differs from using a WASM SQL engine directly.
 
 ```ts
 import {
@@ -172,7 +172,7 @@ const myRxDatabase = await createRxDatabase({
 Install the [react-native-nitro-sqlite npm module](https://www.npmjs.com/package/react-native-nitro-sqlite) and its `react-native-nitro-modules` peer dependency. It replaces the deprecated `react-native-quick-sqlite` and works with the same `getSQLiteBasicsQuickSQLite()` helper.
 
 #### 2. Create the Database
-Import `getSQLiteBasicsQuickSQLite` from the SQLite plugin and use it to create a [RxDatabase](./rx-database.md):
+Import `getSQLiteBasicsQuickSQLite` from the SQLite plugin and use it to create a [RxDatabase](https://rxdb.info/rx-database.html.md):
 
 ```ts
 import {
@@ -211,7 +211,7 @@ const storage = getRxStorageSQLite({
 ### Usage with **Expo SQLite**
 
 :::info
-For Expo apps, the **[Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md)** exists and has significantly better performance compared to SQLite.
+For Expo apps, the **[Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md)** exists and has significantly better performance compared to SQLite.
 :::
 
 Notice that [expo-sqlite](https://www.npmjs.com/package/expo-sqlite) cannot be used on android (but it works on iOS) if you use an Expo SDK version older than 50. Please update to version 50 or newer to use it.
@@ -317,7 +317,7 @@ const myRxDatabase = await createRxDatabase({
 ### Usage with Tauri SQLite
 
 #### 1. Add the Tauri SQL plugin
-Add the [Tauri SQL plugin](https://tauri.app/plugin/sql/#setup) to your Tauri project. The [Tauri database guide](./tauri-database.md) explains the full setup, including the required permissions.
+Add the [Tauri SQL plugin](https://tauri.app/plugin/sql/#setup) to your Tauri project. The [Tauri database guide](https://rxdb.info/tauri-database.html.md) explains the full setup, including the required permissions.
 
 #### 2. Add sqlite as your database engine
 Make sure to add `sqlite` as your database engine by running `cargo add tauri-plugin-sql --features sqlite` inside `src-tauri`.
@@ -362,7 +362,7 @@ getDatabaseConnection(
 
 ## Query Operators
 
-The premium SQLite storage translates the [Mango query](./rx-query.md) selector into a SQL `WHERE` clause, so that SQLite can use the indexes and only returns the matching rows. Not every operator has a SQL translation. The operators without one are run in memory with the same query matcher that the other storages use, so the results are the same on all storages.
+The premium SQLite storage translates the [Mango query](https://rxdb.info/rx-query.html.md) selector into a SQL `WHERE` clause, so that SQLite can use the indexes and only returns the matching rows. Not every operator has a SQL translation. The operators without one are run in memory with the same query matcher that the other storages use, so the results are the same on all storages.
 
 **Translated to SQL:**
 - `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`
@@ -399,7 +399,7 @@ const result = await myDatabase.todos.find({
 
 Keep in mind that a query with an operator that is run in memory has to read and parse each pre-filtered row. On big collections, combine it with an indexed field like in the example above, so that SQLite returns as few rows as possible. A search field that runs a `$regex` query on each keystroke without any other filter reads the whole table each time.
 
-Also notice that `count()` cannot run in SQL when the selector contains an operator that is run in memory. The storage then counts the rows in memory and reports a slow count, which throws the error [`QU14`](./errors.md#QU14) unless you set [`allowSlowCount`](./rx-query.md#allowslowcount) when creating the database.
+Also notice that `count()` cannot run in SQL when the selector contains an operator that is run in memory. The storage then counts the rows in memory and reports a slow count, which throws the error [`QU14`](https://rxdb.info/errors.html.md#QU14) unless you set [`allowSlowCount`](https://rxdb.info/rx-query.html.md#allowslowcount) when creating the database.
 
 The trial version of the SQLite storage does not translate any operator to SQL. It always fetches all documents and runs the query in memory.
 
@@ -429,11 +429,11 @@ const storage = getRxStorageSQLite({
 
 ## FAQ
 
-Yes, starting natively from version `3.38.0`, SQLite includes comprehensive built-in core JSON functions like `JSON_EXTRACT`. The **[RxDB SQLite Storage](./rx-storage.md)** engine utilizes these exact JSON extension methods to seamlessly run complex NoSQL document queries, indexes, and sorting operations directly within the SQLite runtime, bridging the gap between flat tabular paradigms and rich document store flexibility.
+Yes, starting natively from version `3.38.0`, SQLite includes comprehensive built-in core JSON functions like `JSON_EXTRACT`. The **[RxDB SQLite Storage](https://rxdb.info/rx-storage.html.md)** engine utilizes these exact JSON extension methods to seamlessly run complex NoSQL document queries, indexes, and sorting operations directly within the SQLite runtime, bridging the gap between flat tabular paradigms and rich document store flexibility.
 
 The premium **[SQLite RxStorage](#query-operators)** translates `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$exists`, `$and`, `$or`, `$nor`, `$size`, `$elemMatch`, the field-level `$not` and the common cases of `$type` and `$mod` to SQL. `$regex` is checked in memory on the rows that the translated part of the query returns. The results are the same as on all other storages.
 
-You can save and export an active SQLite database by closing the connection and copying its physical `.sqlite` storage file traversing the underlying OS filesystem. If you are operating within a strict sandboxed web environment using WebAssembly, you must extract the SQLite file via exactly matching the `wa-sqlite` export streams, or rely on **[RxDB](./rx-database.md)** JSON export plugins to seamlessly migrate data out of local constraints into raw JSON streams regardless of the active SQLite engine.
+You can save and export an active SQLite database by closing the connection and copying its physical `.sqlite` storage file traversing the underlying OS filesystem. If you are operating within a strict sandboxed web environment using WebAssembly, you must extract the SQLite file via exactly matching the `wa-sqlite` export streams, or rely on **[RxDB](https://rxdb.info/rx-database.html.md)** JSON export plugins to seamlessly migrate data out of local constraints into raw JSON streams regardless of the active SQLite engine.
 
 ## Related
-- [React Native Databases](./react-native-database.md)
+- [React Native Databases](https://rxdb.info/react-native-database.html.md)

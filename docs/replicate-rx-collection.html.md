@@ -4,9 +4,9 @@
 
 # replicateRxCollection()
 
-With **`replicateRxCollection()`** you start the [Sync Engine](./replication.md) for a single [RxCollection](./rx-collection.md). You provide a pull handler, a push handler, or both, and RxDB runs the [checkpoint iteration](./replication.md#checkpoint-iteration), the batching, the retries and the [conflict handling](./transactions-conflicts-revisions.md#replication-conflicts) for you. The function returns an [RxReplicationState](./rx-replication-state.md) that you use to observe and control the running replication.
+With **`replicateRxCollection()`** you start the [Sync Engine](https://rxdb.info/replication.html.md) for a single [RxCollection](https://rxdb.info/rx-collection.html.md). You provide a pull handler, a push handler, or both, and RxDB runs the [checkpoint iteration](https://rxdb.info/replication.html.md#checkpoint-iteration), the batching, the retries and the [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md#replication-conflicts) for you. The function returns an [RxReplicationState](https://rxdb.info/rx-replication-state.html.md) that you use to observe and control the running replication.
 
-How the protocol works and which data layout your backend needs is explained on the [Sync Engine](./replication.md) page. The replication plugins like the [HTTP replication](./replication-http.md) and the [GraphQL replication](./replication-graphql.md) are built on top of `replicateRxCollection()` and accept the same base options.
+How the protocol works and which data layout your backend needs is explained on the [Sync Engine](https://rxdb.info/replication.html.md) page. The replication plugins like the [HTTP replication](https://rxdb.info/replication-http.html.md) and the [GraphQL replication](https://rxdb.info/replication-graphql.html.md) are built on top of `replicateRxCollection()` and accept the same base options.
 
 ## Minimal Example
 
@@ -43,7 +43,7 @@ const replicationState = replicateRxCollection({
 });
 ```
 
-Without a `pull.stream$`, this replication only fetches server changes on start and when you call [reSync()](./rx-replication-state.md#resync). For realtime updates from the server, add a `pull.stream$` like shown in the next section.
+Without a `pull.stream$`, this replication only fetches server changes on start and when you call [reSync()](https://rxdb.info/rx-replication-state.html.md#resync). For realtime updates from the server, add a `pull.stream$` like shown in the next section.
 
 ## Options
 
@@ -305,7 +305,7 @@ function connectSocket() {
 connectSocket();
 ```
 
-The two modes `Checkpoint iteration` and `Event observation` that are mentioned in the comments are explained on the [Sync Engine](./replication.md#the-sync-engine-on-the-transfer-level) page.
+The two modes `Checkpoint iteration` and `Event observation` that are mentioned in the comments are explained on the [Sync Engine](https://rxdb.info/replication.html.md#the-sync-engine-on-the-transfer-level) page.
 
 ### Setting a custom initialCheckpoint
 
@@ -424,7 +424,7 @@ With the replication protocol it is possible to do pull only replications where 
 ## Attachment replication
 
 Attachment replication is supported in the RxDB Sync Engine itself. But not all replication plugins support it.
-If you start the replication with a collection which has [enabled RxAttachments](./rx-attachment.md) attachment data will be added to all push- and write data.
+If you start the replication with a collection which has [enabled RxAttachments](https://rxdb.info/rx-attachment.html.md) attachment data will be added to all push- and write data.
 
 The pushed documents will contain an `_attachments` object which contains:
 
@@ -441,13 +441,13 @@ Accordingly, the pulled document must contain the same data, if the backend has 
 Sometimes you want to store data on the client that belongs to a replicated document but must never be sent to the server, for example a "read" flag, a draft text or a UI state. Keep in mind how the replication treats document fields:
 
 - Every field of the document schema is part of the replicated document state. When the server sends a newer version of a document, the local document is **replaced** with the server state. A field that only exists on the client is lost at that moment.
-- The `_meta` and `_rev` fields are internal to RxDB. They are stripped before documents are pushed and they are not passed to the [conflict handler](./transactions-conflicts-revisions.md#custom-conflict-handler), which only sees the `WithDeleted<RxDocType>` data. RxDB writes `_meta` itself, so you cannot use it for your own data.
+- The `_meta` and `_rev` fields are internal to RxDB. They are stripped before documents are pushed and they are not passed to the [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md#custom-conflict-handler), which only sees the `WithDeleted<RxDocType>` data. RxDB writes `_meta` itself, so you cannot use it for your own data.
 
 There are two ways to store local-only data that survive replication:
 
 ### 1. A separate local collection
 
-Create a second [RxCollection](./rx-collection.md) that is not replicated and use the same primary key as the replicated document. This keeps the data queryable and reactive, and a remote update of the replicated document does not touch it.
+Create a second [RxCollection](https://rxdb.info/rx-collection.html.md) that is not replicated and use the same primary key as the replicated document. This keeps the data queryable and reactive, and a remote update of the replicated document does not touch it.
 
 ```ts
 await myDatabase.addCollections({
@@ -474,7 +474,7 @@ await myDatabase.todoLocalState.upsert({ id: 'todo1', isRead: true });
 
 ### 2. Local documents
 
-For key-value data that does not need queries, use [local documents](./rx-local-document.md). They are stored in a separate storage instance, are never replicated and are not part of the collection schema. They require the `local-documents` plugin and `localDocuments: true` on the collection.
+For key-value data that does not need queries, use [local documents](https://rxdb.info/rx-local-document.html.md). They are stored in a separate storage instance, are never replicated and are not part of the collection schema. They require the `local-documents` plugin and `localDocuments: true` on the collection.
 
 ```ts
 import { addRxPlugin } from 'rxdb';

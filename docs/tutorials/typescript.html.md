@@ -7,9 +7,9 @@ import {Steps} from '@site/src/components/steps';
 # Using RxDB with TypeScript
 
 In this tutorial you will learn how to use RxDB with TypeScript.
-We will create a basic database with one collection and several [ORM](../orm.md)-methods, fully typed!
+We will create a basic database with one collection and several [ORM](https://rxdb.info/orm.html.md)-methods, fully typed!
 
-RxDB directly comes with its typings and you do not have to install anything else. The latest version of RxDB requires TypeScript v3.8 or newer. All types are exported from `rxdb`, see the [import reference](../install.md#import-reference) for the full list of type and plugin imports. How to type a replication is shown in [using the replication with TypeScript](../replicate-rx-collection.md#using-the-replication-with-typescript).
+RxDB directly comes with its typings and you do not have to install anything else. The latest version of RxDB requires TypeScript v3.8 or newer. All types are exported from `rxdb`, see the [import reference](https://rxdb.info/install.html.md#import-reference) for the full list of type and plugin imports. How to type a replication is shown in [using the replication with TypeScript](https://rxdb.info/replicate-rx-collection.html.md#using-the-replication-with-typescript).
 Our way to go is
 
 - First define what the documents look like
@@ -120,7 +120,7 @@ export type TodoDocMethods = {
 };
 ```
 
-## Create [RxDocument](../rx-document.md) Type
+## Create [RxDocument](https://rxdb.info/rx-document.html.md) Type
 
 We can merge these into our TodoDocument.
 
@@ -128,7 +128,7 @@ We can merge these into our TodoDocument.
 export type TodoDocument = RxDocument<TodoDocType, TodoDocMethods>;
 ```
 
-## Create [RxCollection](../rx-collection.md) Type
+## Create [RxCollection](https://rxdb.info/rx-collection.html.md) Type
 
 Now we can define type for the collection which contains the documents.
 
@@ -147,7 +147,7 @@ export type TodoCollection = RxCollection<
 >;
 ```
 
-## Create [RxDatabase](../rx-database.md) Type
+## Create [RxDatabase](https://rxdb.info/rx-database.html.md) Type
 
 Before we can define the database, we make a helper-type which contains all collections of it.
 

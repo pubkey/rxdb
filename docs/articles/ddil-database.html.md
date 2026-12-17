@@ -6,7 +6,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 
 
-So you have an application that has to keep working when the network does not. **DDIL** stands for **Denied, Disrupted, Intermittent, and Limited**, and it is the label that defense, maritime, aviation, mining, and emergency-response teams use for exactly this condition. An app built on request and response falls apart there, because every screen depends on a round trip that may never complete. [RxDB](https://rxdb.info/) is a [local-first](./local-first-future.md), NoSQL database for JavaScript applications that keeps the working data on the device and treats the network as an optional background process. This page explains what DDIL means, what a client database has to do to survive it, how the RxDB [Sync Engine](../replication.md) handles a link that keeps dying, and where RxDB is the wrong tool.
+So you have an application that has to keep working when the network does not. **DDIL** stands for **Denied, Disrupted, Intermittent, and Limited**, and it is the label that defense, maritime, aviation, mining, and emergency-response teams use for exactly this condition. An app built on request and response falls apart there, because every screen depends on a round trip that may never complete. [RxDB](https://rxdb.info/) is a [local-first](https://rxdb.info/articles/local-first-future.html.md), NoSQL database for JavaScript applications that keeps the working data on the device and treats the network as an optional background process. This page explains what DDIL means, what a client database has to do to survive it, how the RxDB [Sync Engine](https://rxdb.info/replication.html.md) handles a link that keeps dying, and where RxDB is the wrong tool.
 
 ## What DDIL Means
 
@@ -31,7 +31,7 @@ The network is not a detail of the architecture. It is the architecture.
 
 Working in DDIL is a set of concrete requirements, not a feature flag:
 
-1. **Keep the working set on the device.** Reads must not depend on a link, so the relevant data has to be stored locally in something like [IndexedDB](../rx-storage-indexeddb.md), [OPFS](../rx-storage-opfs.md), or [SQLite](../rx-storage-sqlite.md).
+1. **Keep the working set on the device.** Reads must not depend on a link, so the relevant data has to be stored locally in something like [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [OPFS](https://rxdb.info/rx-storage-opfs.html.md), or [SQLite](https://rxdb.info/rx-storage-sqlite.html.md).
 2. **Accept writes while offline.** The write has to succeed locally and be durable, so that a user can keep working through a full outage.
 3. **Resume instead of restart.** When a transfer dies at 80%, the next attempt has to continue from a checkpoint. Re-downloading the whole dataset on every reconnect is what kills a limited link.
 4. **Transfer in small batches.** A narrow uplink cannot take one large payload. It can take many small ones.
@@ -43,31 +43,31 @@ Working in DDIL is a set of concrete requirements, not a feature flag:
 
 ### 1. The Local Database Is the Source of Truth
 
-RxDB stores documents on the client and answers every read and write against that local copy. Reads return in under a millisecond, and a write is durable as soon as it is stored, without asking a server first. This is the [offline-first](../offline-first.md) model, and in a denied environment it is the difference between a usable app and an error page.
+RxDB stores documents on the client and answers every read and write against that local copy. Reads return in under a millisecond, and a write is durable as soon as it is stored, without asking a server first. This is the [offline-first](https://rxdb.info/offline-first.html.md) model, and in a denied environment it is the difference between a usable app and an error page.
 
 ### 2. Replication Resumes From a Checkpoint
 
-The RxDB [Sync Engine](../replication.md) is checkpoint-based. The client remembers the last position it successfully pulled, and after a reconnect it asks for the changes since that checkpoint instead of the whole collection. When a batch fails, the checkpoint does not move, so the next attempt repeats one batch and not the entire history. Failed requests are retried after `retryTime`, and RxDB skips the wait when it detects an offline to online switch through `navigator.onLine`.
+The RxDB [Sync Engine](https://rxdb.info/replication.html.md) is checkpoint-based. The client remembers the last position it successfully pulled, and after a reconnect it asks for the changes since that checkpoint instead of the whole collection. When a batch fails, the checkpoint does not move, so the next attempt repeats one batch and not the entire history. Failed requests are retried after `retryTime`, and RxDB skips the wait when it detects an offline to online switch through `navigator.onLine`.
 
 ### 3. Any Transport, Because the Protocol Needs Only Three Things
 
-The [replication protocol](../replication.md) does not care what carries the bytes. It needs a pull handler that returns documents changed after a checkpoint, a push handler that accepts client writes, and an optional event stream for live changes. Everything else is yours. That means it runs over [HTTP](../replication-http.md), [GraphQL](../replication-graphql.md), [WebSockets](../replication-websocket.md), a message queue, or a custom link that a normal web app has never seen, as long as you can implement two functions on top of it.
+The [replication protocol](https://rxdb.info/replication.html.md) does not care what carries the bytes. It needs a pull handler that returns documents changed after a checkpoint, a push handler that accepts client writes, and an optional event stream for live changes. Everything else is yours. That means it runs over [HTTP](https://rxdb.info/replication-http.html.md), [GraphQL](https://rxdb.info/replication-graphql.html.md), [WebSockets](https://rxdb.info/replication-websocket.html.md), a message queue, or a custom link that a normal web app has never seen, as long as you can implement two functions on top of it.
 
 ### 4. Conflicts Are Resolved on the Client
 
-When two clients write the same document during the same outage, the first push wins and the second is rejected. RxDB then calls the [conflict handler](../transactions-conflicts-revisions.md#custom-conflict-handler) of the collection on the losing client, which produces a merged state that is pushed again. The default handler lets the server state win. For field-by-field merging without a central decision you can use the [CRDT plugin](../crdt.md).
+When two clients write the same document during the same outage, the first push wins and the second is rejected. RxDB then calls the [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md#custom-conflict-handler) of the collection on the losing client, which produces a merged state that is pushed again. The default handler lets the server state win. For field-by-field merging without a central decision you can use the [CRDT plugin](https://rxdb.info/crdt.html.md).
 
 ### 5. Encryption at Rest
 
-The [encryption plugins](../encryption.md) encrypt marked fields on top of any storage, so the data on a lost device is not readable without the password. Keep in mind that encrypted fields cannot be used inside of query selectors, so fields you have to query against have to stay unencrypted.
+The [encryption plugins](https://rxdb.info/encryption.html.md) encrypt marked fields on top of any storage, so the data on a lost device is not readable without the password. Keep in mind that encrypted fields cannot be used inside of query selectors, so fields you have to query against have to stay unencrypted.
 
 ### 6. One Syncing Tab per Device
 
-When the app runs in multiple browser tabs, [leader election](../leader-election.md) makes sure that the replication runs in exactly one of them. On a limited link this matters more than it does on broadband, because four tabs syncing in parallel means four times the traffic over the same narrow uplink.
+When the app runs in multiple browser tabs, [leader election](https://rxdb.info/leader-election.html.md) makes sure that the replication runs in exactly one of them. On a limited link this matters more than it does on broadband, because four tabs syncing in parallel means four times the traffic over the same narrow uplink.
 
 ### 7. The Storage Is a Configuration Choice
 
-RxDB itself does not persist data. It runs on a swappable [RxStorage](../rx-storage.md) layer, so the same application code runs on [IndexedDB](../rx-storage-indexeddb.md) in a browser, on [SQLite](../rx-storage-sqlite.md) in a [React Native](../react-native-database.md) or [Electron](../electron-database.md) build, and in [memory](../rx-storage-memory.md) for tests. Switching storages is a configuration change, not a rewrite.
+RxDB itself does not persist data. It runs on a swappable [RxStorage](https://rxdb.info/rx-storage.html.md) layer, so the same application code runs on [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) in a browser, on [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) in a [React Native](https://rxdb.info/react-native-database.html.md) or [Electron](https://rxdb.info/electron-database.html.md) build, and in [memory](https://rxdb.info/rx-storage-memory.html.md) for tests. Switching storages is a configuration change, not a rewrite.
 
 ## Code Sample: A Client That Survives a Dying Link
 
@@ -173,29 +173,29 @@ The application code above does not change when the network does. The insert and
 
 RxDB is not the right answer for every DDIL problem, and the limits are worth stating before you build on it:
 
-- **There is no radio mesh.** RxDB replicates between a client and an endpoint you provide. It does not form ad-hoc peer-to-peer networks over Bluetooth LE, peer-to-peer WiFi, or MANET radios. The [WebRTC replication](../replication-webrtc.md) plugin does peer-to-peer over standard web transports and still needs a signaling server to introduce the peers. When devices have to find each other with no infrastructure at all, look at [Ditto](./alternatives/ditto-alternative.md), which does that with native SDKs.
+- **There is no radio mesh.** RxDB replicates between a client and an endpoint you provide. It does not form ad-hoc peer-to-peer networks over Bluetooth LE, peer-to-peer WiFi, or MANET radios. The [WebRTC replication](https://rxdb.info/replication-webrtc.html.md) plugin does peer-to-peer over standard web transports and still needs a signaling server to introduce the peers. When devices have to find each other with no infrastructure at all, look at [Ditto](https://rxdb.info/articles/alternatives/ditto-alternative.html.md), which does that with native SDKs.
 - **JavaScript runtimes only.** RxDB runs in browsers, Node.js, Electron, React Native, Capacitor, Deno, and Bun. It is not a Swift, Kotlin, C++, or Rust library.
 - **It is not a realtime processing engine.** RxDB is the store and sync layer behind an operator interface. Sensor fusion and hard realtime pipelines belong somewhere else.
-- **The working set has to fit on the device.** RxDB syncs the subset you select, so plan the selection. A client cannot hold an unbounded dataset, and [IndexedDB storage limits](./indexeddb-max-storage-limit.md) are real.
+- **The working set has to fit on the device.** RxDB syncs the subset you select, so plan the selection. A client cannot hold an unbounded dataset, and [IndexedDB storage limits](https://rxdb.info/articles/indexeddb-max-storage-limit.html.md) are real.
 
 ## FAQ
 
 DDIL stands for **Denied, Disrupted, Intermittent, and Limited**. It describes network conditions where connectivity is unavailable, drops mid-transfer, comes only in windows, or is too narrow and slow to carry normal traffic. The term is listed in the [NIST CSRC glossary](https://csrc.nist.gov/glossary/term/ddil) and is used across defense, maritime, aviation, mining, and emergency-response software.
 
-Use a client-side database that stores the working set locally and syncs in the background, instead of a client that queries a remote server per interaction. **[RxDB](../rx-database.md)** does this for JavaScript applications with observable queries, [pluggable storage](../rx-storage.md), and a transport-agnostic [Sync Engine](../replication.md). For native mobile stacks without a JavaScript layer, an embedded database with its own sync layer is the better fit.
+Use a client-side database that stores the working set locally and syncs in the background, instead of a client that queries a remote server per interaction. **[RxDB](https://rxdb.info/rx-database.html.md)** does this for JavaScript applications with observable queries, [pluggable storage](https://rxdb.info/rx-storage.html.md), and a transport-agnostic [Sync Engine](https://rxdb.info/replication.html.md). For native mobile stacks without a JavaScript layer, an embedded database with its own sync layer is the better fit.
 
-The replication stops at the last successful checkpoint and retries later. Because the RxDB [Sync Engine](../replication.md) pulls in batches and only advances the checkpoint after a batch succeeds, a dropped transfer costs one batch and not the whole dataset. Failed requests are retried after the configured `retryTime`, and the wait is skipped when an offline to online switch is detected.
+The replication stops at the last successful checkpoint and retries later. Because the RxDB [Sync Engine](https://rxdb.info/replication.html.md) pulls in batches and only advances the checkpoint after a batch succeeds, a dropped transfer costs one batch and not the whole dataset. Failed requests are retried after the configured `retryTime`, and the wait is skipped when an offline to online switch is detected.
 
-Partly. The [WebRTC replication](../replication-webrtc.md) plugin replicates between peers over WebRTC, but the peers still have to find each other through a signaling server first. RxDB has no Bluetooth LE, peer-to-peer WiFi, or MANET transport, so a fully infrastructure-free mesh is out of scope. See the [Ditto alternative](./alternatives/ditto-alternative.md) page for a comparison with a product that is built around that.
+Partly. The [WebRTC replication](https://rxdb.info/replication-webrtc.html.md) plugin replicates between peers over WebRTC, but the peers still have to find each other through a signaling server first. RxDB has no Bluetooth LE, peer-to-peer WiFi, or MANET transport, so a fully infrastructure-free mesh is out of scope. See the [Ditto alternative](https://rxdb.info/articles/alternatives/ditto-alternative.html.md) page for a comparison with a product that is built around that.
 
-Yes. The RxDB core is published on npm under the Apache 2.0 license, so it can be mirrored into an internal registry and installed with no route to the public internet. At runtime the [replication](../replication.md) only talks to the pull and push handlers you write, which means the database contacts exactly the endpoints your own code contacts and nothing else.
+Yes. The RxDB core is published on npm under the Apache 2.0 license, so it can be mirrored into an internal registry and installed with no route to the public internet. At runtime the [replication](https://rxdb.info/replication.html.md) only talks to the pull and push handlers you write, which means the database contacts exactly the endpoints your own code contacts and nothing else.
 
-The first write that reaches the server wins, and the second client gets its push rejected. RxDB then runs the [conflict handler](../transactions-conflicts-revisions.md) of that collection on the losing client to build a merged document, which is pushed again. The default resolution lets the server state win, and the [CRDT plugin](../crdt.md) merges field by field when you need both changes kept.
+The first write that reaches the server wins, and the second client gets its push rejected. RxDB then runs the [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md) of that collection on the losing client to build a merged document, which is pushed again. The default resolution lets the server state win, and the [CRDT plugin](https://rxdb.info/crdt.html.md) merges field by field when you need both changes kept.
 
 ## Follow Up
 
-- Start with the [RxDB Quickstart](../quickstart.md) and build the local part first.
-- Read how the [Sync Engine](../replication.md) replicates with any backend, and what an [offline database](./offline-database.md) changes about your architecture.
-- Learn where [offline-first](../offline-first.md) helps and where it has [downsides](../downsides-of-offline-first.md).
-- Compare with [Ditto](./alternatives/ditto-alternative.md) when you need a device-to-device radio mesh.
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md) and build the local part first.
+- Read how the [Sync Engine](https://rxdb.info/replication.html.md) replicates with any backend, and what an [offline database](https://rxdb.info/articles/offline-database.html.md) changes about your architecture.
+- Learn where [offline-first](https://rxdb.info/offline-first.html.md) helps and where it has [downsides](https://rxdb.info/downsides-of-offline-first.html.md).
+- Compare with [Ditto](https://rxdb.info/articles/alternatives/ditto-alternative.html.md) when you need a device-to-device radio mesh.
 - Ask questions in the [RxDB Chat](/chat/) and leave a star ⭐ on [GitHub](/code/).

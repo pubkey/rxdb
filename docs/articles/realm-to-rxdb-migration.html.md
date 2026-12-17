@@ -7,9 +7,9 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 
 
-MongoDB deprecated the Atlas Device SDKs in September 2024 and shut down Atlas Device Sync in September 2025. Applications that still ship the Realm SDK run on an archived codebase without security fixes, new platform support or a working sync backend. This guide walks through a complete migration from [Realm](https://www.mongodb.com/docs/atlas/device-sdks/) (`realm` / `realm-js`) to [RxDB](https://rxdb.info/) for JavaScript, TypeScript and [React Native](../react-native-database.md) projects: schema translation, data export, query rewrites, reactivity and the replacement of Device Sync with [RxDB replication](../replication.md).
+MongoDB deprecated the Atlas Device SDKs in September 2024 and shut down Atlas Device Sync in September 2025. Applications that still ship the Realm SDK run on an archived codebase without security fixes, new platform support or a working sync backend. This guide walks through a complete migration from [Realm](https://www.mongodb.com/docs/atlas/device-sdks/) (`realm` / `realm-js`) to [RxDB](https://rxdb.info/) for JavaScript, TypeScript and [React Native](https://rxdb.info/react-native-database.html.md) projects: schema translation, data export, query rewrites, reactivity and the replacement of Device Sync with [RxDB replication](https://rxdb.info/replication.html.md).
 
-If you first want to understand why RxDB is the recommended replacement, read the [MongoDB Realm alternative](./alternatives/mongodb-realm-alternative.md) comparison. This page assumes the decision is made and focuses on the mechanical steps of the migration.
+If you first want to understand why RxDB is the recommended replacement, read the [MongoDB Realm alternative](https://rxdb.info/articles/alternatives/mongodb-realm-alternative.html.md) comparison. This page assumes the decision is made and focuses on the mechanical steps of the migration.
 
 ## How Realm concepts map to RxDB
 
@@ -17,24 +17,24 @@ Realm and RxDB follow the same local-first model: reads and writes go to a datab
 
 | Realm | RxDB |
 | --- | --- |
-| `Realm.open()` instance | [RxDatabase](../rx-database.md) |
-| Object class with `static schema` | [RxCollection](../rx-collection.md) with a JSON [schema](../rx-schema.md) |
-| Realm object | [RxDocument](../rx-document.md) |
+| `Realm.open()` instance | [RxDatabase](https://rxdb.info/rx-database.html.md) |
+| Object class with `static schema` | [RxCollection](https://rxdb.info/rx-collection.html.md) with a JSON [schema](https://rxdb.info/rx-schema.html.md) |
+| Realm object | [RxDocument](https://rxdb.info/rx-document.html.md) |
 | `primaryKey: '_id'` | `primaryKey` field in the JSON schema |
-| `realm.objects('Todo').filtered('...')` | `db.todos.find({ selector: { ... } })` with [Mango queries](../rx-query.md) |
-| `results.addListener(...)` | `query.$.subscribe(...)` [RxJS observable](../reactivity.md) |
+| `realm.objects('Todo').filtered('...')` | `db.todos.find({ selector: { ... } })` with [Mango queries](https://rxdb.info/rx-query.html.md) |
+| `results.addListener(...)` | `query.$.subscribe(...)` [RxJS observable](https://rxdb.info/reactivity.html.md) |
 | `realm.write(() => { ... })` | `insert()`, `bulkInsert()`, `incrementalPatch()`, `remove()` |
 | Embedded objects (`embedded: true`) | Nested `type: 'object'` properties in the schema |
-| Links and `linkingObjects` | References by primary key, resolved with [population](../population.md) |
-| `schemaVersion` + `onMigration` callback | Schema `version` + [migration strategies](../migration-schema.md) |
-| `encryptionKey` (file level) | [Encryption plugin](../encryption.md) (field level) |
-| Atlas Device Sync | [Replication](../replication.md) to any backend (HTTP, GraphQL, CouchDB, Firestore, Supabase, WebRTC and more) |
-| Flexible Sync subscriptions | Pull filtering and [partial sync](../partial-sync.md) |
+| Links and `linkingObjects` | References by primary key, resolved with [population](https://rxdb.info/population.html.md) |
+| `schemaVersion` + `onMigration` callback | Schema `version` + [migration strategies](https://rxdb.info/migration-schema.html.md) |
+| `encryptionKey` (file level) | [Encryption plugin](https://rxdb.info/encryption.html.md) (field level) |
+| Atlas Device Sync | [Replication](https://rxdb.info/replication.html.md) to any backend (HTTP, GraphQL, CouchDB, Firestore, Supabase, WebRTC and more) |
+| Flexible Sync subscriptions | Pull filtering and [partial sync](https://rxdb.info/partial-sync.html.md) |
 
 Two architectural differences matter during the migration:
 
-- Realm returns live, lazily loaded objects while RxDB returns immutable JSON documents wrapped in an [RxDocument](../rx-document.md). Code that mutates a Realm object inside a write transaction becomes an explicit document update call in RxDB.
-- Realm couples storage to its own C++ engine. RxDB has a pluggable [storage layer](../rx-storage.md), so you pick IndexedDB or [LocalStorage](../rx-storage-localstorage.md) in the browser and [SQLite](../rx-storage-sqlite.md) on React Native, Capacitor or Electron, all with the same application code.
+- Realm returns live, lazily loaded objects while RxDB returns immutable JSON documents wrapped in an [RxDocument](https://rxdb.info/rx-document.html.md). Code that mutates a Realm object inside a write transaction becomes an explicit document update call in RxDB.
+- Realm couples storage to its own C++ engine. RxDB has a pluggable [storage layer](https://rxdb.info/rx-storage.html.md), so you pick IndexedDB or [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) in the browser and [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) on React Native, Capacitor or Electron, all with the same application code.
 
 ## Migration steps
 
@@ -44,7 +44,7 @@ Two architectural differences matter during the migration:
 npm install rxdb rxjs
 ```
 
-Choose the [RxStorage](../rx-storage.md) that fits the runtime. In the browser start with [LocalStorage](../rx-storage-localstorage.md) or [Dexie.js](../rx-storage-dexie.md), on [React Native](../react-native-database.md) use the [SQLite storage](../rx-storage-sqlite.md). The storage is a parameter of the database, so switching later does not touch application code.
+Choose the [RxStorage](https://rxdb.info/rx-storage.html.md) that fits the runtime. In the browser start with [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) or [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md), on [React Native](https://rxdb.info/react-native-database.html.md) use the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md). The storage is a parameter of the database, so switching later does not touch application code.
 
 ```ts
 import { createRxDatabase, addRxPlugin } from 'rxdb/plugins/core';
@@ -138,14 +138,14 @@ Type mapping rules:
 - Optional Realm properties (`'string?'`) stay out of the `required` array instead.
 - Fields you queried with `SORT` or filtered on frequently belong in `indexes`.
 
-Embedded Realm objects (`embedded: true`) become nested `type: 'object'` properties inside the same document. Links to other Realm classes become plain string fields that store the primary key of the target document, resolved at read time with the [population plugin](../population.md).
+Embedded Realm objects (`embedded: true`) become nested `type: 'object'` properties inside the same document. Links to other Realm classes become plain string fields that store the primary key of the target document, resolved at read time with the [population plugin](https://rxdb.info/population.html.md).
 
 ### Move the existing data
 
 Ship one release where both databases are installed. On startup, the app reads the Realm file, writes the data into RxDB and records its progress so the import completes once per device. There are three ways to move the data:
 
 1. **Export to JSON and insert as normal documents.** Read all Realm objects, map them to plain JSON and call `bulkInsert`. Simple, but if the app gets killed mid-import, the whole run starts over.
-2. **Use the JSON dump plugin.** If you produce a dump in the RxDB dump format, the [json-dump plugin](../json-import-export.md) loads it in one call with `collection.importJSON(dump)`.
+2. **Use the JSON dump plugin.** If you produce a dump in the RxDB dump format, the [json-dump plugin](https://rxdb.info/json-import-export.html.md) loads it in one call with `collection.importJSON(dump)`.
 3. **Iterate over the Realm data with a checkpoint.** Import in batches and persist a checkpoint after each batch. This is the recommended approach because the import continues where it stopped when the app restarts at any point.
 
 The checkpointed import looks like this:
@@ -181,11 +181,11 @@ export async function migrateFromRealm(db: RxDatabase) {
 }
 ```
 
-On React Native, store the checkpoint in the RxDB database itself with a [local document](../rx-local-document.md) instead of `localStorage`. After the import has shipped and your analytics show that active devices have run it, a follow-up release removes the `realm` dependency and deletes the Realm file with `Realm.deleteFile()`.
+On React Native, store the checkpoint in the RxDB database itself with a [local document](https://rxdb.info/rx-local-document.html.md) instead of `localStorage`. After the import has shipped and your analytics show that active devices have run it, a follow-up release removes the `realm` dependency and deletes the Realm file with `Realm.deleteFile()`.
 
 ### Translate the queries
 
-Realm Query Language filter strings become [Mango query](../rx-query.md) selectors, the same operator style used by MongoDB.
+Realm Query Language filter strings become [Mango query](https://rxdb.info/rx-query.html.md) selectors, the same operator style used by MongoDB.
 
 | Realm Query Language | RxDB selector |
 | --- | --- |
@@ -243,7 +243,7 @@ const subscription = db.todos.find({
 subscription.unsubscribe();
 ```
 
-Single object listeners map to `findOne(...).$` and field level updates map to `document.get$('fieldName')`. In React, the [RxDB hooks](../react.md) replace `@realm/react` providers like `useQuery` and `useObject`. Details on the reactive layer are in the [reactivity documentation](../reactivity.md).
+Single object listeners map to `findOne(...).$` and field level updates map to `document.get$('fieldName')`. In React, the [RxDB hooks](https://rxdb.info/react.html.md) replace `@realm/react` providers like `useQuery` and `useObject`. Details on the reactive layer are in the [reactivity documentation](https://rxdb.info/reactivity.html.md).
 
 ### Replace write transactions
 
@@ -285,7 +285,7 @@ realm.write(() => {
 await todo.incrementalPatch({ done: true });
 ```
 
-`incrementalPatch` and `incrementalModify` handle concurrent writes to the same document without conflict errors. Deletes become `await todo.remove()`. Multi document batches use `bulkInsert`, `bulkUpsert` and `bulkRemove`. RxDB has no cross document transactions by design, the reasoning is explained in [transactions, conflicts and revisions](../transactions-conflicts-revisions.md).
+`incrementalPatch` and `incrementalModify` handle concurrent writes to the same document without conflict errors. Deletes become `await todo.remove()`. Multi document batches use `bulkInsert`, `bulkUpsert` and `bulkRemove`. RxDB has no cross document transactions by design, the reasoning is explained in [transactions, conflicts and revisions](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
 ### Replace Atlas Device Sync with replication
 
@@ -293,10 +293,10 @@ Device Sync only ever talked to MongoDB Atlas. RxDB replication is backend agnos
 
 Pick the replication plugin that matches your backend:
 
-- [HTTP replication](../replication-http.md) against your own REST endpoints, including endpoints backed by a self hosted MongoDB.
-- [GraphQL replication](../replication-graphql.md) for an existing GraphQL API.
-- [CouchDB](../replication-couchdb.md), [Firestore](../replication-firestore.md), [Supabase](../replication-supabase.md), [Appwrite](../replication-appwrite.md), [NATS](../replication-nats.md) or [WebRTC peer to peer](../replication-webrtc.md).
-- [RxServer](../rx-server.md) as a prebuilt Node.js sync server.
+- [HTTP replication](https://rxdb.info/replication-http.html.md) against your own REST endpoints, including endpoints backed by a self hosted MongoDB.
+- [GraphQL replication](https://rxdb.info/replication-graphql.html.md) for an existing GraphQL API.
+- [CouchDB](https://rxdb.info/replication-couchdb.html.md), [Firestore](https://rxdb.info/replication-firestore.html.md), [Supabase](https://rxdb.info/replication-supabase.html.md), [Appwrite](https://rxdb.info/replication-appwrite.html.md), [NATS](https://rxdb.info/replication-nats.html.md) or [WebRTC peer to peer](https://rxdb.info/replication-webrtc.html.md).
+- [RxServer](https://rxdb.info/rx-server.html.md) as a prebuilt Node.js sync server.
 
 A minimal HTTP replication looks like this:
 
@@ -331,7 +331,7 @@ const replicationState = replicateRxCollection({
 replicationState.error$.subscribe(err => console.error(err));
 ```
 
-Realm's Flexible Sync subscriptions, which limited what a device downloads, map to filtered pull handlers or the [partial sync](../partial-sync.md) approach. Conflicts are resolved on the client through a [conflict handler](../transactions-conflicts-revisions.md), with last write wins as the default.
+Realm's Flexible Sync subscriptions, which limited what a device downloads, map to filtered pull handlers or the [partial sync](https://rxdb.info/partial-sync.html.md) approach. Conflicts are resolved on the client through a [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md), with last write wins as the default.
 
 ### Test and roll out in stages
 
@@ -344,7 +344,7 @@ Keep the import code tolerant: a device that updated from a version older than t
 
 ## Schema changes after the migration
 
-Realm required an `onMigration` callback for every schema change. In RxDB you bump the schema `version` and provide one [migration strategy](../migration-schema.md) per version step. RxDB runs the strategies on existing documents when the app starts with the new schema.
+Realm required an `onMigration` callback for every schema change. In RxDB you bump the schema `version` and provide one [migration strategy](https://rxdb.info/migration-schema.html.md) per version step. RxDB runs the strategies on existing documents when the app starts with the new schema.
 
 ```ts
 await db.addCollections({
@@ -362,24 +362,24 @@ await db.addCollections({
 
 ## Encryption
 
-Realm encrypted the whole database file with a 64 byte key. The RxDB [encryption plugin](../encryption.md) encrypts on the field level: you list the properties that hold sensitive data in the schema's `encrypted` array and pass a password to `createRxDatabase`. Indexed fields stay unencrypted so queries keep working. On [React Native](./react-native-encryption.md), combine this with a key stored in the platform keychain.
+Realm encrypted the whole database file with a 64 byte key. The RxDB [encryption plugin](https://rxdb.info/encryption.html.md) encrypts on the field level: you list the properties that hold sensitive data in the schema's `encrypted` array and pass a password to `createRxDatabase`. Indexed fields stay unencrypted so queries keep working. On [React Native](https://rxdb.info/articles/react-native-encryption.html.md), combine this with a key stored in the platform keychain.
 
 ## FAQ
 
-Yes. The RxDB client does not connect to MongoDB directly. Your server exposes pull and push endpoints that read from and write to MongoDB, and the client replicates through the [HTTP replication plugin](../replication-http.md). This works with self hosted MongoDB as well as Atlas clusters and removes the dependency on the shut down Device Sync service.
+Yes. The RxDB client does not connect to MongoDB directly. Your server exposes pull and push endpoints that read from and write to MongoDB, and the client replicates through the [HTTP replication plugin](https://rxdb.info/replication-http.html.md). This works with self hosted MongoDB as well as Atlas clusters and removes the dependency on the shut down Device Sync service.
 
-Store the primary key of the target document in a string field and declare a `ref` in the schema so the [population plugin](../population.md) can resolve it, or embed the related data as a nested object when it always loads together with the parent. Inverse relationships (`linkingObjects`) become a query on the referencing collection.
+Store the primary key of the target document in a string field and declare a `ref` in the schema so the [population plugin](https://rxdb.info/population.html.md) can resolve it, or embed the related data as a nested object when it always loads together with the parent. Inverse relationships (`linkingObjects`) become a query on the referencing collection.
 
 Nothing is lost on the device, but data that was never synced before Device Sync shut down only exists in the local Realm file. The import step in this guide reads that file on the next app start, loads the data into RxDB and syncs it through the new replication. This is why the migration code should stay in the app for several releases.
 
-RxDB covers browsers, Node.js, [Electron](../electron-database.md), [React Native](../react-native-database.md), Expo, Capacitor, Deno and Bun. Because RxDB is plain JavaScript without native bindings, React Native and Electron upgrades do not depend on a binding release. Realm's Kotlin, Swift and .NET SDKs are out of scope for RxDB, which targets JavaScript runtimes.
+RxDB covers browsers, Node.js, [Electron](https://rxdb.info/electron-database.html.md), [React Native](https://rxdb.info/react-native-database.html.md), Expo, Capacitor, Deno and Bun. Because RxDB is plain JavaScript without native bindings, React Native and Electron upgrades do not depend on a binding release. Realm's Kotlin, Swift and .NET SDKs are out of scope for RxDB, which targets JavaScript runtimes.
 
 For a typical app with 5 to 15 Realm classes, plan one to two weeks: schema translation and the data import are a few days, rewriting queries and listeners is mostly find and replace with the tables above, and the largest block is standing up replication endpoints if you used Device Sync. The staged rollout adds calendar time but little engineering effort.
 
 ## Follow-up reading
 
-- [Why RxDB is a MongoDB Realm alternative](./alternatives/mongodb-realm-alternative.md)
-- [RxDB quickstart](../quickstart.md)
-- [Replication protocol](../replication.md)
-- [React Native database setup](../react-native-database.md)
-- [Schema migration](../migration-schema.md)
+- [Why RxDB is a MongoDB Realm alternative](https://rxdb.info/articles/alternatives/mongodb-realm-alternative.html.md)
+- [RxDB quickstart](https://rxdb.info/quickstart.html.md)
+- [Replication protocol](https://rxdb.info/replication.html.md)
+- [React Native database setup](https://rxdb.info/react-native-database.html.md)
+- [Schema migration](https://rxdb.info/migration-schema.html.md)

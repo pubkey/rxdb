@@ -11,18 +11,18 @@ import { HeadlineWithIcon } from '@site/src/components/headline-with-icon';
 
 # RxStorage Dexie.js
 
-To store the data inside of and [RxDB Database](./rx-database.md) in IndexedDB in the [browser](./articles/browser-database.md), you can use the [Dexie.js](https://github.com/dexie/Dexie.js) based [RxStorage](./rx-storage.md). Dexie.js is a minimal wrapper around IndexedDB and the Dexie.js RxStorage wraps that again to use it for an RxDB database in the browser. For side projects and prototypes that run in a browser, you should use the dexie RxStorage as a default.
+To store the data inside of and [RxDB Database](https://rxdb.info/rx-database.html.md) in IndexedDB in the [browser](https://rxdb.info/articles/browser-database.html.md), you can use the [Dexie.js](https://github.com/dexie/Dexie.js) based [RxStorage](https://rxdb.info/rx-storage.html.md). Dexie.js is a minimal wrapper around IndexedDB and the Dexie.js RxStorage wraps that again to use it for an RxDB database in the browser. For side projects and prototypes that run in a browser, you should use the dexie RxStorage as a default.
 
 ## Dexie.js vs IndexedDB Storage
 
-While Dexie.js [RxStorage](./rx-storage.md) can be used for free, most professional projects should switch to our **premium [IndexedDB RxStorage](./rx-storage-indexeddb.md) ** in production:
+While Dexie.js [RxStorage](https://rxdb.info/rx-storage.html.md) can be used for free, most professional projects should switch to our **premium [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) ** in production:
 
 - It is faster and reduces build size by up to **36%**.
-- It has a way [better performance](./rx-storage-performance.md) on reads and writes.
-- It uses a [Batched Cursor](./slow-indexeddb.md#batched-cursor) and [custom indexes](./slow-indexeddb.md#custom-indexes), which the Dexie.js RxStorage does not use. This makes queries faster.
+- It has a way [better performance](https://rxdb.info/rx-storage-performance.html.md) on reads and writes.
+- It uses a [Batched Cursor](https://rxdb.info/slow-indexeddb.html.md#batched-cursor) and [custom indexes](https://rxdb.info/slow-indexeddb.html.md#custom-indexes), which the Dexie.js RxStorage does not use. This makes queries faster.
 - It supports **non-required indexes** which is [not possible](https://github.com/pubkey/rxdb/pull/6643#issuecomment-2505310082) with Dexie.js.
 - It runs in a **WAL-like mode** (similar to SQLite) for faster writes and improved responsiveness.
-- It support the [Storage Buckets API](./rx-storage-indexeddb.md#storage-buckets)
+- It support the [Storage Buckets API](https://rxdb.info/rx-storage-indexeddb.html.md#storage-buckets)
 
 ## How to use Dexie.js as a Storage for RxDB
 
@@ -64,7 +64,7 @@ const myDatabase = await createRxDatabase({
 
 ## Using Dexie Addons
 
-Dexie.js has its own plugin system with [many plugins](https://dexie.org/docs/DerivedWork#known-addons) for [encryption](./encryption.md), replication or other use cases. With the Dexie.js `RxStorage` you can use the same plugins by passing them to the `getRxStorageDexie()` function.
+Dexie.js has its own plugin system with [many plugins](https://dexie.org/docs/DerivedWork#known-addons) for [encryption](https://rxdb.info/encryption.html.md), replication or other use cases. With the Dexie.js `RxStorage` you can use the same plugins by passing them to the `getRxStorageDexie()` function.
 
 ```ts
 const myDatabase = await createRxDatabase({
@@ -80,7 +80,7 @@ const myDatabase = await createRxDatabase({
 Having your local data in sync with a remote backend is a key feature of RxDB. Here are two approaches to achieve this when using the Dexie.js RxStorage:
 
 *   **Dexie Cloud** provides a **managed solution**: For quick setups, letting you rely on its Cloud backend and conflict resolution.
-*   [RxDB's replication](./replication.md): Offers **full control** over your backend, data flow, and [conflict handling](./transactions-conflicts-revisions.md).
+*   [RxDB's replication](https://rxdb.info/replication.html.md): Offers **full control** over your backend, data flow, and [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md).
 
 Choose the approach that best suits your needs - whether you want to get started quickly with Dexie Cloud or require the adaptability and autonomy of RxDB's native replication.
 
@@ -136,9 +136,9 @@ const myDatabase = await createRxDatabase({
 
 For **full flexibility** over your backend or conflict resolution strategy, you can use one of **RxDB's many replication plugins** like
 
-- [CouchDB Replication](./replication-couchdb.md) Plugin: Replicate with a CouchDB Server
-- [GraphQL Replication](./replication-graphql.md) Plugin: Sync data with any GraphQL endpoint. Useful when you have a custom schema or you want to utilize GraphQL's powerful query features.
-- [Custom Replication with REST APIs](./replication-http.md): Implement your own replication by building a pull/push handler that communicates with any RESTful backend.
+- [CouchDB Replication](https://rxdb.info/replication-couchdb.html.md) Plugin: Replicate with a CouchDB Server
+- [GraphQL Replication](https://rxdb.info/replication-graphql.html.md) Plugin: Sync data with any GraphQL endpoint. Useful when you have a custom schema or you want to utilize GraphQL's powerful query features.
+- [Custom Replication with REST APIs](https://rxdb.info/replication-http.html.md): Implement your own replication by building a pull/push handler that communicates with any RESTful backend.
 
 Below is an example of replicating an RxDB collection with a CouchDB backend using RxDB's CouchDB replication plugin:
 
@@ -191,13 +191,13 @@ const replicationState = replicateCouchDB({
 
 ## liveQuery - Realtime Queries
 
-Dexie.js offers a feature called `liveQuery` which automatically updates query results as data changes, allowing you to react to these changes in real-time. However, because RxDB intrinsically provides [reactive queries](./rx-query.md#observe), you typically do **not** need to enable live queries through Dexie. Once you have created your database and collections with RxDB, any query you perform can be observed by subscribing to it, for example via `collection.find().$.subscribe(results => { /*... */ })`. This means RxDB takes care of listening for changes and automatically emitting new results - ensuring your UI stays in sync with the underlying data without requiring extra plugins or manual polling.
+Dexie.js offers a feature called `liveQuery` which automatically updates query results as data changes, allowing you to react to these changes in real-time. However, because RxDB intrinsically provides [reactive queries](https://rxdb.info/rx-query.html.md#observe), you typically do **not** need to enable live queries through Dexie. Once you have created your database and collections with RxDB, any query you perform can be observed by subscribing to it, for example via `collection.find().$.subscribe(results => { /*... */ })`. This means RxDB takes care of listening for changes and automatically emitting new results - ensuring your UI stays in sync with the underlying data without requiring extra plugins or manual polling.
 
 ## Disabling the non-premium console log
 
 We want to be transparent with our community, and you'll notice a console message when using the free Dexie.js based RxStorage implementation. This message serves to inform you about the availability of faster storage solutions within our [ Premium Plugins](/premium/). We understand that this might be a minor inconvenience, and we sincerely apologize for that. However, maintaining and improving RxDB requires substantial resources, and our premium users help us ensure its sustainability. If you find value in RxDB and wish to remove this message, we encourage you to explore our premium storage options, which are optimized for professional use and production environments. Thank you for your understanding and support.
 
-If you already have premium access and want to use the Dexie.js [RxStorage](./rx-storage.md) without the log, you can call the `setPremiumFlag()` function to disable the log.
+If you already have premium access and want to use the Dexie.js [RxStorage](https://rxdb.info/rx-storage.html.md) without the log, you can call the `setPremiumFlag()` function to disable the log.
 
 ```js
 import { setPremiumFlag } from 'rxdb-premium/plugins/shared';
@@ -210,4 +210,4 @@ The performance of the Dexie.js RxStorage is good enough for most use cases but 
 
 ## FAQ
 
-Dexie.js is a minimalist, Promise-based wrapper engineered specifically to resolve the notoriously complex callback-driven API of standard IndexedDB. It offers significant advantages over raw IndexedDB by providing an intuitive chainable query API, a far simpler database schema definition process, and extremely robust transaction management. However, Dexie lacks advanced querying capabilities found in Document-oriented NoSQL databases, such as deep-nested JSON querying and comprehensive MongoDB-style selectors. **[RxDB](./rx-database.md)**, which can use Dexie securely as its underlying storage engine, compensates for these limitations by providing a fully reactive advanced NoSQL query engine, robust cross-platform offline replication protocols, and built-in field encryption features that Dexie inherently lacks.
+Dexie.js is a minimalist, Promise-based wrapper engineered specifically to resolve the notoriously complex callback-driven API of standard IndexedDB. It offers significant advantages over raw IndexedDB by providing an intuitive chainable query API, a far simpler database schema definition process, and extremely robust transaction management. However, Dexie lacks advanced querying capabilities found in Document-oriented NoSQL databases, such as deep-nested JSON querying and comprehensive MongoDB-style selectors. **[RxDB](https://rxdb.info/rx-database.html.md)**, which can use Dexie securely as its underlying storage engine, compensates for these limitations by providing a fully reactive advanced NoSQL query engine, robust cross-platform offline replication protocols, and built-in field encryption features that Dexie inherently lacks.

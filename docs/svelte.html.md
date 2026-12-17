@@ -8,9 +8,9 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # Using RxDB with Svelte
 
-RxDB works in **Svelte** without an additional plugin. Each [RxQuery](./rx-query.md) and each [RxDocument](./rx-document.md) exposes an RxJS observable, and Svelte accepts an observable wherever it accepts a store. This means you can prefix an RxDB observable with `$` in a component and Svelte subscribes, re-renders, and unsubscribes for you.
+RxDB works in **Svelte** without an additional plugin. Each [RxQuery](https://rxdb.info/rx-query.html.md) and each [RxDocument](https://rxdb.info/rx-document.html.md) exposes an RxJS observable, and Svelte accepts an observable wherever it accepts a store. This means you can prefix an RxDB observable with `$` in a component and Svelte subscribes, re-renders, and unsubscribes for you.
 
-This page shows how to create the [RxDatabase](./rx-database.md), provide it to your components, and read and write data with the store syntax and with Svelte 5 runes. The same code runs in the browser, in [Capacitor](./capacitor-database.md), and in [Tauri apps](./tauri-database.md). Only the [storage](./rx-storage.md) differs between these platforms.
+This page shows how to create the [RxDatabase](https://rxdb.info/rx-database.html.md), provide it to your components, and read and write data with the store syntax and with Svelte 5 runes. The same code runs in the browser, in [Capacitor](https://rxdb.info/capacitor-database.html.md), and in [Tauri apps](https://rxdb.info/tauri-database.html.md). Only the [storage](https://rxdb.info/rx-storage.html.md) differs between these platforms.
 
 ## General Concept
 
@@ -207,7 +207,7 @@ Use `$state.raw()` for query results. RxDocuments are class instances with their
 
 ### Write Data
 
-Writes are done with the normal [RxCollection](./rx-collection.md) and RxDocument methods. Each query that is affected by the write emits a new result, so the components update without any additional code.
+Writes are done with the normal [RxCollection](https://rxdb.info/rx-collection.html.md) and RxDocument methods. Each query that is affected by the write emits a new result, so the components update without any additional code.
 
 ```svelte
 <!-- TodoInsert.svelte -->
@@ -284,7 +284,7 @@ const deleted$ = todo.deleted$;
 
 ## Replication Status
 
-An [RxReplicationState](./replication.md) exposes observables like `active$` and `error$`. Because they are observables, they also work with the store syntax and you can use them to show a sync indicator.
+An [RxReplicationState](https://rxdb.info/replication.html.md) exposes observables like `active$` and `error$`. Because they are observables, they also work with the store syntax and you can use them to show a sync indicator.
 
 ```svelte
 <!-- SyncIndicator.svelte -->
@@ -307,17 +307,17 @@ The browser storages of RxDB need APIs like IndexedDB or localStorage, which do 
 
 ## FAQ
 
-Yes. **[RxDB](./rx-database.md)** observables work with the `$` store syntax in Svelte 5 components, and you can also subscribe inside of an `$effect` and write the results into `$state.raw()`. The RxDB Svelte example runs on Svelte 5.
+Yes. **[RxDB](https://rxdb.info/rx-database.html.md)** observables work with the `$` store syntax in Svelte 5 components, and you can also subscribe inside of an `$effect` and write the results into `$state.raw()`. The RxDB Svelte example runs on Svelte 5.
 
-No. Svelte accepts RxJS observables as stores, so the observables of an **[RxQuery](./rx-query.md)** or an RxDocument can be used directly with the `$` prefix. There is no Svelte-specific RxDB package to install.
+No. Svelte accepts RxJS observables as stores, so the observables of an **[RxQuery](https://rxdb.info/rx-query.html.md)** or an RxDocument can be used directly with the `$` prefix. There is no Svelte-specific RxDB package to install.
 
 No, not when you use the `$` store syntax. Svelte subscribes when the component is created and unsubscribes when it is destroyed. You only have to unsubscribe yourself when you call `.subscribe()` on an observable, which is done by returning a cleanup function from the `$effect`.
 
-For a quick start in the browser use the **[localStorage RxStorage](./rx-storage-localstorage.md)**. For bigger datasets use the [IndexedDB RxStorage](./rx-storage-indexeddb.md) or the [OPFS RxStorage](./rx-storage-opfs.md). In Capacitor and Tauri apps the [SQLite RxStorage](./rx-storage-sqlite.md) is the recommended choice.
+For a quick start in the browser use the **[localStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md)**. For bigger datasets use the [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) or the [OPFS RxStorage](https://rxdb.info/rx-storage-opfs.html.md). In Capacitor and Tauri apps the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) is the recommended choice.
 
 ## Follow Up
 
 - The [RxDB Svelte example](https://github.com/pubkey/rxdb/tree/master/examples/svelte) contains a full note-taking application that runs on Svelte 5.
-- Read how [signals and custom reactivity](./reactivity.md) work in RxDB when you want to use a different reactive primitive.
-- RxDB also has integrations for [React](./react.md), [Angular](./angular.md), and [Vue](./vue.md).
-- Start with the [RxDB Quickstart](./quickstart.md).
+- Read how [signals and custom reactivity](https://rxdb.info/reactivity.html.md) work in RxDB when you want to use a different reactive primitive.
+- RxDB also has integrations for [React](https://rxdb.info/react.html.md), [Angular](https://rxdb.info/angular.html.md), and [Vue](https://rxdb.info/vue.html.md).
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).

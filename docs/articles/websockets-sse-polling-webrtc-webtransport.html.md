@@ -8,7 +8,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 A realtime web application has to send events from the server to the client. Over the years, several methods were built for that. At first, [long-polling](#what-is-long-polling) was the only option. Then came [WebSockets](#what-are-websockets) for communication in both directions, and [Server-Sent Events (SSE)](#what-are-server-sent-events) as a simpler method for one-way messages from the server to the client. [WebTransport](#what-is-the-webtransport-api) is the newest one and runs on HTTP/3. For some use cases, [WebRTC](#what-is-webrtc) is also an option.
 
-This article compares **WebSockets, Server-Sent Events, Long-Polling, WebRTC, and WebTransport**. It explains how each one works, shows the limits that you will hit in production, and gives a recommendation for each use case. It is a condensed summary of my gathered experience when I implemented the [RxDB Sync Engine](../replication.md) to be compatible with various backend technologies.
+This article compares **WebSockets, Server-Sent Events, Long-Polling, WebRTC, and WebTransport**. It explains how each one works, shows the limits that you will hit in production, and gives a recommendation for each use case. It is a condensed summary of my gathered experience when I implemented the [RxDB Sync Engine](https://rxdb.info/replication.html.md) to be compatible with various backend technologies.
 
 ## Quick Comparison
 
@@ -147,7 +147,7 @@ The server side is the harder part. WebTransport needs an HTTP/3 server, and Nod
 
 ### What is WebRTC?
 
-[WebRTC](https://webrtc.org/) (Web Real-Time Communication) is an open-source project and API standard for realtime communication directly between browsers and mobile applications. It supports peer-to-peer connections for audio, video, and data. [WebRTC](../replication-webrtc.md) is designed to work through NATs and firewalls, with protocols like ICE, STUN, and TURN to establish a connection between peers.
+[WebRTC](https://webrtc.org/) (Web Real-Time Communication) is an open-source project and API standard for realtime communication directly between browsers and mobile applications. It supports peer-to-peer connections for audio, video, and data. [WebRTC](https://rxdb.info/replication-webrtc.html.md) is designed to work through NATs and firewalls, with protocols like ICE, STUN, and TURN to establish a connection between peers.
 
 WebRTC is made for client-client interactions. It could also be used for server-client communication where the server acts as one more client. This only makes sense for niche use cases, which is why WebRTC is ignored as an option for server-client events in the following.
 
@@ -179,7 +179,7 @@ In theory the connection limit could also be increased by the browser, at least 
 
 :::note Lower the amount of connections in Browser Apps
 When you build a browser application, you have to assume that your users will use the app not only once, but in multiple browser tabs in parallel.
-By default you likely will open one server-stream-connection per tab which is often not necessary at all. Instead you open only a single connection and share it between tabs, no matter how many tabs are open. [RxDB](https://rxdb.info/) does that with the [LeaderElection](../leader-election.md) from the [broadcast-channel npm package](https://github.com/pubkey/broadcast-channel) to only have one stream of replication between server and clients. You can use that package standalone (without RxDB) for any type of application.
+By default you likely will open one server-stream-connection per tab which is often not necessary at all. Instead you open only a single connection and share it between tabs, no matter how many tabs are open. [RxDB](https://rxdb.info/) does that with the [LeaderElection](https://rxdb.info/leader-election.html.md) from the [broadcast-channel npm package](https://github.com/pubkey/broadcast-channel) to only have one stream of replication between server and clients. You can use that package standalone (without RxDB) for any type of application.
 :::
 
 ### Connections Are Not Kept Open on Mobile Apps
@@ -256,7 +256,7 @@ When a client is connecting, reconnecting, or offline, it can miss events that h
 These missed events are not relevant when the server streams the full content each time anyway, like on a live updating stock ticker.
 But when the backend streams partial results, you have to account for missed events. Fixing that on the backend scales badly because the backend would have to remember for each client which events have been sent already. Instead this should be implemented with client side logic.
 
-The [RxDB Sync Engine](../replication.md) for example uses two modes of operation for that. One is the [checkpoint iteration mode](../replication.md#checkpoint-iteration) where normal HTTP requests are used to iterate over backend data, until the client is in sync again. Then it switches to [event observation mode](../replication.md#event-observation) where updates from the realtime stream keep the client in sync. Whenever a client disconnects or has any error, the replication switches to checkpoint iteration mode until the client is in sync again. This method accounts for missed events and ensures that clients can always sync to the exact equal state of the server.
+The [RxDB Sync Engine](https://rxdb.info/replication.html.md) for example uses two modes of operation for that. One is the [checkpoint iteration mode](https://rxdb.info/replication.html.md#checkpoint-iteration) where normal HTTP requests are used to iterate over backend data, until the client is in sync again. Then it switches to [event observation mode](https://rxdb.info/replication.html.md#event-observation) where updates from the realtime stream keep the client in sync. Whenever a client disconnects or has any error, the replication switches to checkpoint iteration mode until the client is in sync again. This method accounts for missed events and ensures that clients can always sync to the exact equal state of the server.
 
 ### Company Firewalls Can Cause Problems
 
@@ -264,13 +264,13 @@ There are many known problems with company infrastructure when using any of the 
 
 ## You Do Not Have to Build the Sync Yourself
 
-A stream of events is only the transport. As soon as your app has to keep data in sync, you also need reconnect handling, missed-event recovery, [conflict handling](../transactions-conflicts-revisions.md), and offline support on top of it.
+A stream of events is only the transport. As soon as your app has to keep data in sync, you also need reconnect handling, missed-event recovery, [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md), and offline support on top of it.
 
-[RxDB](https://rxdb.info/) is a local-first database for JavaScript that has this built in. Your app reads and writes to a database on the device, and the [Sync Engine](../replication.md) replicates with your backend over the transport that you choose:
+[RxDB](https://rxdb.info/) is a local-first database for JavaScript that has this built in. Your app reads and writes to a database on the device, and the [Sync Engine](https://rxdb.info/replication.html.md) replicates with your backend over the transport that you choose:
 
-- **Server-Sent Events or Long-Polling** with the [HTTP replication](../replication-http.md), where you pass any event stream as `pull.stream$`.
-- **WebSockets** with the [WebSocket replication](../replication-websocket.md) or the [GraphQL replication](../replication-graphql.md).
-- **WebRTC** with the [WebRTC replication](../replication-webrtc.md) for peer-to-peer sync without a central database server.
+- **Server-Sent Events or Long-Polling** with the [HTTP replication](https://rxdb.info/replication-http.html.md), where you pass any event stream as `pull.stream$`.
+- **WebSockets** with the [WebSocket replication](https://rxdb.info/replication-websocket.html.md) or the [GraphQL replication](https://rxdb.info/replication-graphql.html.md).
+- **WebRTC** with the [WebRTC replication](https://rxdb.info/replication-webrtc.html.md) for peer-to-peer sync without a central database server.
 
 ```ts
 import { replicateRxCollection } from 'rxdb/plugins/replication';
@@ -295,7 +295,7 @@ const replicationState = replicateRxCollection({
 });
 ```
 
-The `pullHandler` and `pushHandler` are two functions that call your HTTP endpoints. The [HTTP replication guide](../replication-http.md) shows them step by step.
+The `pullHandler` and `pushHandler` are two functions that call your HTTP endpoints. The [HTTP replication guide](https://rxdb.info/replication-http.html.md) shows them step by step.
 
 ## FAQ
 
@@ -311,7 +311,7 @@ Traditional polling forces the client to ask the server for updates at fixed int
 
 No. Server-Sent Events (SSE) and [WebSockets](#what-are-websockets) need an open connection, and the connection drops when the device goes offline or the app is moved to the background. To show notifications in that state, you have to use the push notifications of the operating system or the Push API of a Service Worker in the browser.
 
-For peer-to-peer applications, [WebRTC](../replication-webrtc.md) can have a lower latency because the data flows directly between the clients and not through a central server. But WebRTC is complex to set up. It needs a signaling server and STUN and TURN servers to get through NATs and firewalls. For client-server communication, WebSockets are simpler to implement.
+For peer-to-peer applications, [WebRTC](https://rxdb.info/replication-webrtc.html.md) can have a lower latency because the data flows directly between the clients and not through a central server. But WebRTC is complex to set up. It needs a signaling server and STUN and TURN servers to get through NATs and firewalls. For client-server communication, WebSockets are simpler to implement.
 
 In the browser, yes. MDN lists WebTransport as newly available across the latest browser versions since March 2026. On the server you need HTTP/3 and a WebTransport implementation for your backend, which is still the harder part. Keep a WebSocket fallback for older browsers.
 
@@ -319,6 +319,6 @@ In the browser, yes. MDN lists WebTransport as newly available across the latest
 
 - Check out the [hackernews discussion of this article](https://news.ycombinator.com/item?id=39745993)
 - Share/Like my [announcement tweet](https://twitter.com/rxdbjs/status/1769507055298064818)
-- Learn how to use Server-Sent-Events to [replicate a client side RxDB database with your backend](../replication-http.md#implement-the-pullstream-endpoint).
-- Learn how to use RxDB with the [RxDB Quickstart](../quickstart.md)
+- Learn how to use Server-Sent-Events to [replicate a client side RxDB database with your backend](https://rxdb.info/replication-http.html.md#implement-the-pullstream-endpoint).
+- Learn how to use RxDB with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
 - Check out the [RxDB github repo](https://github.com/pubkey/rxdb) and leave a star ⭐
