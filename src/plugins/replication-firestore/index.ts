@@ -90,6 +90,9 @@ export class RxFirestoreReplicationState<RxDocType> extends RxReplicationState<R
     }
 }
 
+/**
+ * Documentation: https://rxdb.info/replication-firestore.html
+ */
 export function replicateFirestore<RxDocType>(
     options: SyncOptionsFirestore<RxDocType>
 ): RxFirestoreReplicationState<RxDocType> {

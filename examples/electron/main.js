@@ -6,7 +6,7 @@ const { wrappedValidateAjvStorage } = require('rxdb/plugins/validate-ajv');
 const { getRxStorageMemory } = require('rxdb/plugins/storage-memory');
 
 // TODO use SQLite instead of memory
-// const { getRxStorageSQLiteTrial, getSQLiteBasicsNodeNative } = require('rxdb/plugins/storage-sqlite');
+// const { getRxStorageSQLite, getSQLiteBasicsNodeNative } = require('rxdb/plugins/storage-sqlite');
 // const { DatabaseSync } = require('node:sqlite');
 
 /**
@@ -51,7 +51,7 @@ app.on('ready', async function () {
 
     const storage = wrappedValidateAjvStorage({ storage: getRxStorageMemory() });
     // const storage = wrappedValidateAjvStorage({
-    //     storage: getRxStorageSQLiteTrial({
+    //     storage: getRxStorageSQLite({
     //         sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
     //     })
     // });

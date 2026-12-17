@@ -8,6 +8,9 @@ import type {
     RxStorageChangeEvent,
     RxStorageDefaultCheckpoint
 } from '../../types/index.d.ts';
+/**
+ * Documentation: https://rxdb.info/rx-storage-foundationdb.html
+ */
 export type RxStorageFoundationDBSettings = {
     /**
      * Version of the API of the foundationDB server.

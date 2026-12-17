@@ -71,6 +71,9 @@ export class RxMongoDBReplicationState<RxDocType> extends RxReplicationState<RxD
     }
 }
 
+/**
+ * Documentation: https://rxdb.info/replication-mongodb.html
+ */
 export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocType>) {
     addRxPlugin(RxDBLeaderElectionPlugin);
     const primaryPath = options.collection.schema.primaryPath;

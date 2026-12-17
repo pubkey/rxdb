@@ -24,7 +24,7 @@ import {
     createBlobFromBase64
 } from '../../index.ts';
 import { BehaviorSubject, Observable, Subject, filter, firstValueFrom } from 'rxjs';
-import type { RxStorageSQLiteTrial } from './index.ts';
+import type { RxStorageSQLite } from './index.ts';
 import {
     closeDatabaseConnection,
     ensureParamsCountIsCorrect,
@@ -74,7 +74,7 @@ export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
 
 
     constructor(
-        public readonly storage: RxStorageSQLiteTrial,
+        public readonly storage: RxStorageSQLite,
         public readonly databaseName: string,
         public readonly collectionName: string,
         public readonly schema: Readonly<RxJsonSchema<RxDocumentData<RxDocType>>>,
@@ -554,7 +554,7 @@ export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
             ).catch(() => { });
             this.changes$.complete();
             await closeDatabaseConnection(
-                getSQLiteTrialConnectionName(this.settings, this.databaseName),
+                getSQLiteConnectionName(this.settings, this.databaseName),
                 this.storage.settings.sqliteBasics
             );
         })();
@@ -566,15 +566,15 @@ export class RxStorageInstanceSQLite<RxDocType> implements RxStorageInstance<
 /**
  * Name under which the connection of a database is opened and closed.
  */
-function getSQLiteTrialConnectionName(
+function getSQLiteConnectionName(
     settings: SQLiteStorageSettings,
     databaseName: string
 ): string {
     return (settings.databaseNamePrefix ? settings.databaseNamePrefix : '') + '_trial_' + databaseName;
 }
 
-export async function createSQLiteTrialStorageInstance<RxDocType>(
-    storage: RxStorageSQLiteTrial,
+export async function createSQLiteStorageInstance<RxDocType>(
+    storage: RxStorageSQLite,
     params: RxStorageInstanceCreationParams<RxDocType, SQLiteInstanceCreationOptions>,
     settings: SQLiteStorageSettings
 ): Promise<RxStorageInstanceSQLite<RxDocType>> {
@@ -583,7 +583,7 @@ export async function createSQLiteTrialStorageInstance<RxDocType>(
 
 
     const internals: Partial<SQLiteInternals> = {};
-    const useDatabaseName = getSQLiteTrialConnectionName(settings, params.databaseName);
+    const useDatabaseName = getSQLiteConnectionName(settings, params.databaseName);
     internals.databasePromise = getDatabaseConnection(
         storage.settings.sqliteBasics,
         useDatabaseName

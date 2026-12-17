@@ -65,6 +65,9 @@ export class RxNatsReplicationState<RxDocType> extends RxReplicationState<RxDocT
 
 
 
+/**
+ * Documentation: https://rxdb.info/replication-nats.html
+ */
 export function replicateNats<RxDocType>(
     options: NatsSyncOptions<RxDocType>
 ): RxNatsReplicationState<RxDocType> {

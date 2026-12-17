@@ -292,6 +292,9 @@ export function backup(
 }
 
 export * from './file-util.ts';
+/**
+ * Documentation: https://rxdb.info/backup.html
+ */
 export const RxDBBackupPlugin: RxPlugin = {
     name: 'backup',
     rxdb: true,

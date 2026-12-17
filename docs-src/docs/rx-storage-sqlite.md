@@ -6,7 +6,7 @@ image: /headers/rx-storage-sqlite.jpg
 ---
 
 import { PerformanceChart } from '@site/src/components/performance-chart';
-import { PERFORMANCE_DATA_NODE, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
+import { PERFORMANCE_DATA_NODE, PERFORMANCE_DATA_SQLITE_CORE_VS_PREMIUM, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
 
 import {Steps} from '@site/src/components/steps';
 import {Tabs} from '@site/src/components/tabs';
@@ -23,6 +23,25 @@ SQLite fits RxDB because most platforms already ship with it. Android and iOS ha
 The SQLite storage is a bit slower compared to other Node.js based storages like the [Filesystem Storage](./rx-storage-filesystem-node.md) because wrapping SQLite has a bit of overhead and sending data from the JavaScript process to SQLite and backwards increases the latency. However for most hybrid apps the SQLite storage is the best option because it can leverage the SQLite version that comes already installed on the smartphone's OS (iOS and android). Also for desktop Electron apps it can be a viable solution because it is easy to ship SQLite together inside of the Electron bundle.
 
 <PerformanceChart title="Node/Native Storages" data={PERFORMANCE_DATA_NODE} metrics={PERFORMANCE_METRICS} />
+
+### Core Version vs Premium Version
+
+The core version has no indexes and fetches the whole table to run a query or a write, so it gets slower the more documents a collection holds. The [RxDB Premium <PremiumIcon />](/premium/) version uses indexes and runs the queries in SQLite. The following measurement runs `runPerformanceTests()` of the RxDB repository against both storages on the same machine with `node:sqlite` (Node.js 22.23.5, 4 vCPUs, 40 runs, mean of two executions, December 17, 2026, 4 collections with 3000 documents each).
+
+<PerformanceChart title="SQLite Core vs SQLite Premium" data={PERFORMANCE_DATA_SQLITE_CORE_VS_PREMIUM} metrics={PERFORMANCE_METRICS} />
+
+| Operation | Core (ms) | Premium (ms) | Premium is faster by |
+| --- | --- | --- | --- |
+| Time to first insert | 12.33 | 2.74 | 4.5x |
+| Insert 500 docs (bulk) | 8.29 | 5.2 | 1.6x |
+| Find 3000 docs by ID (bulk) | 36.83 | 15.71 | 2.3x |
+| Insert 50 docs (serial) | 644.79 | 4.98 | 129.5x |
+| Find 50 docs by ID (serial) | 481.4 | 1.81 | 266x |
+| Find 3000 docs by query | 16.48 | 11.54 | 1.4x |
+| Find 3000 docs by query (parallel) | 47.25 | 12.39 | 3.8x |
+| Count 3000 docs (4x) | 44.04 | 2.04 | 21.6x |
+
+Both storages ran on the same `node:sqlite` module, so the differences come from the storage implementation and not from the SQLite engine. Other runtimes and devices have other absolute numbers.
 
 ## Using the SQLite RxStorage
 

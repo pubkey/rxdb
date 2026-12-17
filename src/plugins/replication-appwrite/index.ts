@@ -52,6 +52,9 @@ export class RxAppwriteReplicationState<RxDocType> extends RxReplicationState<Rx
     }
 }
 
+/**
+ * Documentation: https://rxdb.info/replication-appwrite.html
+ */
 export function replicateAppwrite<RxDocType>(
     options: SyncOptionsAppwrite<RxDocType>
 ): RxAppwriteReplicationState<RxDocType> {

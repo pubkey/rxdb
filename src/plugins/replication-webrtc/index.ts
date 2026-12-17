@@ -63,6 +63,9 @@ const WEBRTC_MASTER_METHODS: string[] = [
     'masterWrite'
 ];
 
+/**
+ * Documentation: https://rxdb.info/replication-webrtc.html
+ */
 export async function replicateWebRTC<RxDocType, PeerType>(
     options: SyncOptionsWebRTC<RxDocType, PeerType>
 ): Promise<RxWebRTCReplicationPool<RxDocType, PeerType>> {

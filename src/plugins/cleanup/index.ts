@@ -8,6 +8,9 @@ import { cleanupRxCollection, startCleanupForRxCollection } from './cleanup.ts';
 import { addRxPlugin } from '../../plugin.ts';
 import { RxDBLeaderElectionPlugin } from '../leader-election/index.ts';
 
+/**
+ * Documentation: https://rxdb.info/cleanup.html
+ */
 export const RxDBCleanupPlugin: RxPlugin = {
     name: 'cleanup',
     rxdb: true,

@@ -51,6 +51,9 @@ export function applyBuildingStep(
 
 export * from './mquery/nosql-query-builder.ts';
 
+/**
+ * Documentation: https://rxdb.info/query-builder.html
+ */
 export const RxDBQueryBuilderPlugin: RxPlugin = {
     name: 'query-builder',
     rxdb: true,

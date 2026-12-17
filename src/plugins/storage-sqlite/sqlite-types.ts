@@ -66,6 +66,9 @@ export type SQLiteBasics<SQLiteDatabaseType> = {
      */
     journalMode: 'WAL' | 'WAL2' | 'DELETE' | 'TRUNCATE' | 'PERSIST' | 'MEMORY' | 'OFF' | '';
 }
+/**
+ * Documentation: https://rxdb.info/rx-storage-sqlite.html
+ */
 export type SQLiteStorageSettings = {
     sqliteBasics: SQLiteBasics<any>;
     // [default=false]

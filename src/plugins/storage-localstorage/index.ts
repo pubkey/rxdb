@@ -50,6 +50,7 @@ export class RxStorageLocalstorage implements RxStorage<
  * The IndexedDB and OPFS storages for larger data are part of RxDB Premium.
  * Pricing and license: https://rxdb.info/premium/
  * Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html
+ * Documentation: https://rxdb.info/rx-storage-localstorage.html
  */
 export function getRxStorageLocalstorage(
     settings: Partial<LocalstorageStorageSettings> = {}

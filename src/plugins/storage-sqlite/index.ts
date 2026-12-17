@@ -5,7 +5,7 @@ import {
 } from '../../index.ts';
 import { RX_STORAGE_NAME_SQLITE } from './sqlite-helpers.ts';
 import {
-    createSQLiteTrialStorageInstance,
+    createSQLiteStorageInstance,
     RxStorageInstanceSQLite
 } from './sqlite-storage-instance.ts';
 import type {
@@ -21,7 +21,7 @@ export * from './sqlite-types.ts';
 export * from './sqlite-storage-instance.ts';
 export * from './sqlite-basics-helpers.ts';
 
-export class RxStorageSQLiteTrial implements RxStorage<SQLiteInternals, SQLiteInstanceCreationOptions> {
+export class RxStorageSQLite implements RxStorage<SQLiteInternals, SQLiteInstanceCreationOptions> {
     public name = RX_STORAGE_NAME_SQLITE;
     readonly rxdbVersion = RXDB_VERSION;
     constructor(
@@ -32,21 +32,32 @@ export class RxStorageSQLiteTrial implements RxStorage<SQLiteInternals, SQLiteIn
         params: RxStorageInstanceCreationParams<RxDocType, SQLiteInstanceCreationOptions>
     ): Promise<RxStorageInstanceSQLite<RxDocType>> {
         ensureRxStorageInstanceParamsAreCorrect(params);
-        return createSQLiteTrialStorageInstance(this, params, this.settings);
+        return createSQLiteStorageInstance(this, params, this.settings);
     }
 }
 
 
 /**
+ * @deprecated Use RxStorageSQLite instead.
+ */
+export const RxStorageSQLiteTrial = RxStorageSQLite;
+/**
+ * @deprecated Use RxStorageSQLite instead.
+ */
+export type RxStorageSQLiteTrial = RxStorageSQLite;
+
+
+/**
  * The SQLite RxStorage of the RxDB core.
  * RxDB Premium has a faster SQLite storage, getRxStoragePremiumSQLite().
- * Performance tests: https://rxdb.info/rx-storage-performance.html
+ * On node:sqlite it is 1.4x to 266x faster, depending on the operation.
+ * Measurement: https://rxdb.info/rx-storage-sqlite.html#core-version-vs-premium-version
  * Pricing and license: https://rxdb.info/premium/
  */
 export function getRxStorageSQLite(
     settings: SQLiteStorageSettings
-): RxStorageSQLiteTrial {
-    const storage = new RxStorageSQLiteTrial(settings);
+): RxStorageSQLite {
+    const storage = new RxStorageSQLite(settings);
     return storage;
 }
 
@@ -55,6 +66,6 @@ export function getRxStorageSQLite(
  */
 export function getRxStorageSQLiteTrial(
     settings: SQLiteStorageSettings
-): RxStorageSQLiteTrial {
+): RxStorageSQLite {
     return getRxStorageSQLite(settings);
 }
