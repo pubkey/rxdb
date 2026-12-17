@@ -38,16 +38,6 @@ export class RxStorageSQLite implements RxStorage<SQLiteInternals, SQLiteInstanc
 
 
 /**
- * @deprecated Use RxStorageSQLite instead.
- */
-export const RxStorageSQLiteTrial = RxStorageSQLite;
-/**
- * @deprecated Use RxStorageSQLite instead.
- */
-export type RxStorageSQLiteTrial = RxStorageSQLite;
-
-
-/**
  * The SQLite RxStorage of the RxDB core.
  * RxDB Premium has a faster SQLite storage, getRxStoragePremiumSQLite().
  * On node:sqlite it is 130x faster for serial inserts, 266x faster for serial reads by id

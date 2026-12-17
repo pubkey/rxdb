@@ -971,13 +971,13 @@ Todo:
 - Test: `awaitDocumentPushed()` in a non-leader resolves when the leader pushed the document (the test of #10214).
 - Breaking: the replication writes into `internalStore`, and the meaning of `awaitDocumentPushed()` changes from "the state reached the server" to "the upstream processed the state".
 
-## Remove the deprecated `getRxStorageSQLiteTrial()` and the `RxStorageSQLiteTrial` name
+## Remove the deprecated `getRxStorageSQLiteTrial()`
 
-`getRxStorageSQLiteTrial()` and the class alias `RxStorageSQLiteTrial` of the SQLite RxStorage in `src/plugins/storage-sqlite/index.ts` are deprecated since 17.7.2 and are the same storage as `getRxStorageSQLite()` and `RxStorageSQLite`. The storage has no limits anymore, so the name `Trial` is wrong. The premium package has the same deprecation: its `getRxStorageSQLite()` is deprecated in favor of `getRxStoragePremiumSQLite()` (rxdb-premium-dev#702).
+`getRxStorageSQLiteTrial()` of the SQLite RxStorage in `src/plugins/storage-sqlite/index.ts` is deprecated since 17.7.2 and returns the same storage as `getRxStorageSQLite()`. The storage has no limits anymore, so the name `Trial` is wrong. The premium package has the same deprecation: its `getRxStorageSQLite()` is deprecated in favor of `getRxStoragePremiumSQLite()` (rxdb-premium-dev#702).
 
 Todo:
-- Remove `getRxStorageSQLiteTrial()` and the deprecated `RxStorageSQLiteTrial` const and type from `src/plugins/storage-sqlite/index.ts`.
+- Remove `getRxStorageSQLiteTrial()` from `src/plugins/storage-sqlite/index.ts`.
 - Rename the `sqlite-trial` storage name in `test/unit/config.ts`, the `test:node:sqlite-trial` script in `package.json`, the CI job `storage-sqlite-trial` and the label `plugins/storage-sqlite-trial` in `docs-src/src/components/error-messages.tsx`.
 - Remove the note about the old name in `docs-src/docs/rx-storage-sqlite.md` and `docs-src/docs/storage-per-runtime.md`, and the test that checks that both functions return the same storage in `test/unit/rx-storage-sqlite.test.ts`.
 - Remove the deprecated `getRxStorageSQLite()` wrapper from `rxdb-premium` (private repo `rxdb-premium-dev`, `src/plugins/storage-sqlite/index.ts`) in the same major.
-- Breaking: code that imports `getRxStorageSQLiteTrial` or `RxStorageSQLiteTrial` from `rxdb/plugins/storage-sqlite` stops working, and so does code that imports `getRxStorageSQLite` from `rxdb-premium/plugins/storage-sqlite`.
+- Breaking: code that imports `getRxStorageSQLiteTrial` from `rxdb/plugins/storage-sqlite` stops working, and so does code that imports `getRxStorageSQLite` from `rxdb-premium/plugins/storage-sqlite`.
