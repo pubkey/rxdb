@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "PERFORMANCE replication-google-drive and replication-microsoft-onedrive push: `handleUpstreamBatch` now materializes the rows it just wrote to the WAL into document files inside its own transaction (via the new shared `processWalRows` core now also used by `processWalFile`) and clears the WAL before the transaction commits, instead of leaving document materialization to the next transaction's WAL flush at start. A freshly pushed document therefore stands as soon as the push returns, and callers no longer need a follow-up reSync pull round to flush the WAL; conflict detection, checkpoint semantics and the crash-recovery idempotency of the WAL flush are unchanged; a push retry re-offering rows a partially flushed first attempt already materialized is recognized by identical content instead of conflicting with itself, and WAL writes retry a refused fill bounded times against lagging metadata reads. Added a fetch-stub testcase covering same-transaction insert and update materialization, WAL clearing, the identical-retry case and the untouched-conflict case",
+    "links": [],
+    "priority": 7
+}
