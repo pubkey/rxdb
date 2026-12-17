@@ -27,8 +27,10 @@ import {
 import { ensureNotFalsy, lastOfArray } from 'event-reduce-js';
 import { RxReplicationWriteToMasterRow } from '../../plugins/core/index.mjs';
 import {
-    HumanWithTimestampDocumentType
+    HumanWithTimestampDocumentType,
+    schemas
 } from '../../plugins/test-utils/index.mjs';
+import { getAjv } from '../../plugins/validate-ajv/index.mjs';
 import { GraphQLServerUrl, RxGraphQLReplicationClientState } from '../../plugins/core/index.mjs';
 
 import {
@@ -66,6 +68,19 @@ export interface GraphqlServer<T> {
 export interface GraphQLServerModule {
     spawn<T = HumanWithTimestampDocumentType>(docs?: T[]): Promise<GraphqlServer<T>>;
 }
+
+/**
+ * Validates the pushed documents against the RxDB schema of the clients,
+ * plus the deleted field of the replication.
+ */
+const validateHuman = getAjv().compile({
+    type: 'object',
+    properties: Object.assign({}, schemas.humanWithTimestamp.properties, {
+        deleted: { type: 'boolean' }
+    }),
+    required: schemas.humanWithTimestamp.required,
+    additionalProperties: false
+});
 
 declare type Human = {
     id: string;
@@ -209,7 +224,15 @@ export async function spawn(
         },
         writeHumans: (args: any) => {
             const rows: RxReplicationWriteToMasterRow<Human>[] = args.writeRows;
-
+            /**
+             * Documents that do not match the schema of the clients
+             * would be rejected by all clients that pull them.
+             */
+            rows.forEach(row => {
+                if (!validateHuman(row.newDocumentState)) {
+                    throw new Error('document does not match the schema: ' + JSON.stringify(validateHuman.errors));
+                }
+            });
 
             let last: Human | undefined = null as any;
             const conflicts: Human[] = [];
@@ -217,17 +240,26 @@ export async function spawn(
             const storedDocs = rows.map(row => {
                 const doc = row.newDocumentState;
                 const previousDoc = documents.find((d: Human) => d.id === doc.id);
+                const assumed = row.assumedMasterState;
                 if (
-                    (previousDoc && !row.assumedMasterState) ||
-                    (
-                        previousDoc && row.assumedMasterState &&
-                        previousDoc.updatedAt > row.assumedMasterState.updatedAt &&
-                        row.newDocumentState.deleted === previousDoc.deleted
+                    previousDoc && (
+                        !assumed ||
+                        previousDoc.name !== assumed.name ||
+                        previousDoc.age !== assumed.age ||
+                        previousDoc.deleted !== assumed.deleted
                     )
                 ) {
                     conflicts.push(previousDoc);
                     return;
                 }
+
+                /**
+                 * The server sets updatedAt on each write and ignores the value of the client,
+                 * so that each write moves the document to the end of the sort order
+                 * and a client cannot hide later writes with an updatedAt in the future.
+                 */
+                const maxUpdatedAt = documents.reduce((max: number, d: Human) => Math.max(max, d.updatedAt), 0);
+                doc.updatedAt = Math.max(Date.now(), maxUpdatedAt + 1);
 
                 documents = documents.filter((d: Human) => d.id !== doc.id);
                 documents.push(doc);
