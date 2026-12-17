@@ -38,7 +38,7 @@ It is made for small values. The Expo docs warn that "large payloads can be reje
 
 ## AsyncStorage
 
-[AsyncStorage](https://react-native-async-storage.github.io/async-storage/) is the storage that most React Native tutorials start with. It stores strings under string keys, so objects have to be serialized to JSON.
+[AsyncStorage](https://react-native-async-storage.github.io/latest/) is the storage that most React Native tutorials start with. It stores strings under string keys, so objects have to be serialized to JSON.
 
 ```ts
 import AsyncStorage from '@react-native-async-storage/async-storage';

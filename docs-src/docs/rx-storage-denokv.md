@@ -24,8 +24,8 @@ On October 9, 2026, the Deno team [announced that it is joining Cloudflare](http
 
 ## What is DenoKV
 
-[DenoKV](https://deno.com/kv) is a strongly consistent key-value storage, globally replicated for low-latency reads across 35 worldwide regions via [Deno Deploy](https://deno.com/deploy).
-When you release your Deno application on Deno Deploy, it will start a instance on each of the [35 worldwide regions](https://docs.deno.com/deploy/manual/regions). This edge deployment guarantees minimal latency when serving requests to end users devices around the world. DenoKV is a shared storage which shares its state across all instances.
+[DenoKV](https://deno.com/kv) is a strongly consistent key-value storage that is hosted on [Deno Deploy](https://deno.com/deploy).
+When you release your Deno application on Deno Deploy, it can [run instances in multiple regions](https://docs.deno.com/deploy/reference/runtime/), for example one in the US and one in Europe. DenoKV stores its data in the primary region in Northern Virginia and has [read replicas in Europe and Asia](https://docs.deno.com/deploy/reference/deno_kv/). DenoKV is a shared storage which shares its state across all instances.
 But, because DenoKV is "only" a **Key-Value storage**, it only supports basic CRUD operations on datasets and indexes. Complex features like queries, [encryption](./encryption.md), compression or client-server replication, are missing. Using RxDB on top of DenoKV fills this gap and makes it easy to build realtime [offline-first](./offline-first.md) application on top of Deno backend.
 
 ## Use cases

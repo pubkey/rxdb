@@ -7,7 +7,7 @@
     "prestart": "node ../scripts/docs-download-video-thumbnails.mjs",
     "start": "docusaurus start",
     "prebuild": "node ../scripts/docs-download-video-thumbnails.mjs",
-    "build": "docusaurus build && node ../scripts/fix-markdown-links.mjs",
+    "build": "docusaurus build",
     "typecheck": "tsc --noEmit -p .",
     "swizzle": "docusaurus swizzle",
     "deploy": "docusaurus deploy",
@@ -35,7 +35,7 @@
     "@docusaurus/module-type-aliases": "3.10.2",
     "@docusaurus/tsconfig": "3.10.2",
     "@docusaurus/types": "3.10.2",
-    "docusaurus-plugin-llms": "0.6.1",
+    "docusaurus-plugin-llms": "0.7.0",
     "typescript": "6.0.3"
   },
   "browserslist": {
