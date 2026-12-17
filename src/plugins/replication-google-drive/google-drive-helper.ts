@@ -251,7 +251,10 @@ async function getFileMetadataV2(
     }
     const meta = await res.json();
     return {
-        etag: ensureNotFalsy(res.headers.get('ETag'), 'ETag missing'),
+        // A browser cross-origin fetch hides the ETag response header
+        // unless the server exposes it, but the v2 File resource carries
+        // the same value in its body, so fall back to that field.
+        etag: ensureNotFalsy(res.headers.get('ETag') ?? meta.etag, 'ETag missing'),
         // v2 uses "fileSize" and "createdDate" instead of the v3 "size" and "createdTime"
         size: parseInt(meta.fileSize ?? '0', 10),
         createdTime: ensureNotFalsy(meta.createdDate)
@@ -265,6 +268,21 @@ export async function getFileEtag(
 ): Promise<string> {
     const meta = await getFileMetadataV2(googleDriveOptions, fileId);
     return meta.etag;
+}
+
+/**
+ * The etag field of a v2 PUT response body (the updated File
+ * resource), or undefined when the response carries none. The body
+ * clone is parsed best-effort: an empty or non-JSON response simply
+ * has no etag to offer.
+ */
+async function readPutResponseEtag(res: Response): Promise<string | undefined> {
+    try {
+        const body = await res.clone().json();
+        return typeof body?.etag === 'string' && body.etag.length > 0 ? body.etag : undefined;
+    } catch {
+        return undefined;
+    }
 }
 
 export async function fillFileIfEtagMatches<T = any>(
@@ -297,17 +315,45 @@ export async function fillFileIfEtagMatches<T = any>(
         throw await newRxFetchError(res);
     }
 
-    return readJsonFileContent<T>(
+    if (res.status === 200) {
+        /**
+         * Prefer the etag the PUT response itself carries: the v2
+         * upload returns the updated File resource, whose body holds
+         * the new etag even when a browser hides the ETag header, so
+         * no follow-up read is needed and a lagging metadata view
+         * cannot pair the new content with the pre-write etag. The
+         * content returned is the content just written (the OneDrive
+         * helper does the same). Only a PUT response without any
+         * etag falls back to a single re-read: whatever etag that
+         * read serves is returned as-is, and a stale one fails safe
+         * because the next If-Match write is refused with 412
+         * instead of overwriting; commitTransaction additionally
+         * retries its clear while the file still holds its own
+         * marker. Waiting out the lag here cost up to ten re-reads
+         * and about eight seconds per fill on real Drive.
+         */
+        const putEtag = res.headers.get('ETag') ?? await readPutResponseEtag(res);
+        if (putEtag) {
+            const dateHeader = res.headers.get('date');
+            const parsedDate = dateHeader ? Date.parse(dateHeader) : NaN;
+            return {
+                content: jsonContent as T | undefined,
+                etag: putEtag,
+                status: res.status,
+                serverTime: Number.isFinite(parsedDate) ? parsedDate : Date.now()
+            };
+        }
+    }
+    const read = await readJsonFileContent<T>(
         googleDriveOptions,
         fileId
-    ).then(r => {
-        return {
-            content: r.content,
-            etag: r.etag,
-            status: res.status,
-            serverTime: r.serverTime
-        };
-    });
+    );
+    return {
+        content: read.content,
+        etag: read.etag,
+        status: res.status,
+        serverTime: read.serverTime
+    };
 }
 
 export async function deleteIfEtagMatches(
@@ -383,36 +429,55 @@ export async function readJsonFileContent<T>(
         `${googleDriveOptions.apiEndpoint}` +
         `/drive/v2/files/${encodeURIComponent(fileId)}?alt=media`;
 
-    const res = await fetch(url, {
-        method: "GET",
-        headers: {
-            Authorization: `Bearer ${googleDriveOptions.authToken}`,
-            Accept: "application/json",
-        },
-    });
-
-    if (!res.ok) {
-        throw await newRxFetchError(res, {
-            args: {
-                fileId
-            }
+    async function fetchMedia() {
+        const mediaRes = await fetch(url, {
+            method: "GET",
+            headers: {
+                Authorization: `Bearer ${googleDriveOptions.authToken}`,
+                Accept: "application/json",
+            },
         });
+
+        if (!mediaRes.ok) {
+            throw await newRxFetchError(mediaRes, {
+                args: {
+                    fileId
+                }
+            });
+        }
+
+        const contentType = mediaRes.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+            const err = new Error("NOT_A_JSON_FILE but " + contentType);
+            (err as any).code = "NOT_A_JSON_FILE";
+            (err as any).contentType = contentType;
+            throw err;
+        }
+        return mediaRes;
     }
 
+    let res = await fetchMedia();
+    let etag = res.headers.get('etag');
+    if (!etag) {
+        // A browser hides the ETag header unless the server exposes it.
+        // Take the etag from a metadata read instead, then refetch the
+        // content: the etag is then never newer than the content, so a
+        // later If-Match write still fails safe with a 412 instead of
+        // silently overwriting a concurrent change.
+        etag = await getFileEtag(googleDriveOptions, fileId);
+        res = await fetchMedia();
+    }
+
+    // The Date response header is likewise hidden from a browser and
+    // is only carried through as serverTime, which no caller decides
+    // on, so fall back to the local clock when it is absent.
     const dateHeader = res.headers.get('date');
-    const unixMs = Date.parse(ensureNotFalsy(dateHeader));
-
-    const contentType = res.headers.get("content-type") || "";
-    if (!contentType.includes("application/json")) {
-        const err = new Error("NOT_A_JSON_FILE but " + contentType);
-        (err as any).code = "NOT_A_JSON_FILE";
-        (err as any).contentType = contentType;
-        throw err;
-    }
+    const parsedDate = dateHeader ? Date.parse(dateHeader) : NaN;
+    const unixMs = Number.isFinite(parsedDate) ? parsedDate : Date.now();
 
     const contentText = await res.text();
     const content = contentText.length > 0 ? JSON.parse(contentText) : undefined;
-    const etag = ensureNotFalsy(res.headers.get('etag'));
+    etag = ensureNotFalsy(etag);
     return {
         etag,
         content: content as T,
