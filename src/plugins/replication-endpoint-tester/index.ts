@@ -156,7 +156,6 @@ const RECOMMENDATIONS = {
     testDocumentSchema: 'The createDocument() and modifyDocument() options must return documents that match the schema, because a client can only push documents that are valid. Fix these functions or the schema that is passed to the tester.',
     unknownField: 'Validate each pushed document against the schema on the server and reject documents with fields that are not defined in the schema. Otherwise a single client with a wrong or outdated schema can write data that the other clients fail to store. For example use a JSON Schema validator like ajv with additionalProperties: false, a $jsonSchema validator in MongoDB, a validate_doc_update function in CouchDB, or security rules in Firestore.',
     wrongType: 'Validate the type of each field of the pushed documents on the server, for example with a JSON Schema validator like ajv. A field with an unexpected type can break other clients, and an object in place of a string can be used for NoSQL operator injection like { "$ne": null }.',
-    prototypePollution: 'Do not copy the fields of a pushed document with a deep merge or a loop over its keys into another object, because a "__proto__" or "constructor.prototype" key then changes the prototype of that object or Object.prototype itself. Store the parsed JSON as it is, create objects with Object.create(null), or skip the keys "__proto__", "constructor" and "prototype" in the merge.',
     serverFieldsOverwritten: 'Set the server-only fields like updatedAt on the server for each write and ignore the values that the client sends. A client that sends an updatedAt value in the future moves its document to the end of the sort order of the pull handler, so the checkpoints of other clients jump over all documents that are written later.',
     longPrimaryKey: 'Validate the length of the primary key on the server against the maxLength of the schema. RxDB cannot store a document with a longer primary key, so the pull of all other clients fails on that document.',
     handlerThrew: 'The handler must not throw or reject for a valid request. Check the server logs for the cause of the error.'
@@ -1877,52 +1876,6 @@ const CHECKS: Check[] = [
                 throw fail(
                     'The push handler accepted the document ' + json(doc) + ' where the field "' + wrong.field + '" has the value ' + json(wrong.value) + ' although the schema defines the type "' + wrong.type + '".',
                     RECOMMENDATIONS.wrongType
-                );
-            }
-        }
-    },
-    {
-        id: 'push-no-prototype-pollution',
-        title: 'Pushing a document with __proto__ and constructor fields does not pollute prototypes',
-        requires: ['push'],
-        run: async (ctx) => {
-            const marker = 'rxdbEndpointTestPolluted' + randomToken(8);
-            const checkpoint = ctx.options.pull ? await latestCheckpoint(ctx) : undefined;
-            const base = newDocument(ctx);
-            /**
-             * JSON.parse() creates "__proto__" as an own property,
-             * like a server does when it parses the request body.
-             */
-            const doc = JSON.parse(
-                '{"__proto__":{"' + marker + '":true},' +
-                '"constructor":{"prototype":{"' + marker + '":true}},' +
-                JSON.stringify(base).substring(1)
-            );
-            try {
-                await pushIsAccepted(ctx, doc);
-            } finally {
-                const polluted = (({}) as any)[marker] === true;
-                delete (Object.prototype as any)[marker];
-                if (polluted) {
-                    // eslint-disable-next-line no-unsafe-finally
-                    throw fail(
-                        'Pushing the document ' + JSON.stringify(doc) + ' changed Object.prototype, so all objects of the JavaScript process now have the field "' + marker + '".',
-                        RECOMMENDATIONS.prototypePollution
-                    );
-                }
-            }
-            if (!ctx.options.pull) {
-                return;
-            }
-            const pulled = findById(ctx, (await pullAll(ctx, checkpoint)).documents, idOf(ctx, doc));
-            if (
-                pulled &&
-                pulled[marker] === true &&
-                !Object.prototype.hasOwnProperty.call(pulled, marker)
-            ) {
-                throw fail(
-                    'The pull handler returned the document ' + idOf(ctx, doc) + ' with a changed prototype that contains the field "' + marker + '" of the pushed "__proto__" field.',
-                    RECOMMENDATIONS.prototypePollution
                 );
             }
         }

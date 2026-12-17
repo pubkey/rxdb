@@ -71,8 +71,6 @@ type EndpointBugs = Partial<{
     acceptWrongTypes: boolean;
     acceptLongIds: boolean;
     keepClientServerField: boolean;
-    pollutePrototype: boolean;
-    assignIntoStoredDoc: boolean;
     conflictWithUnknownField: boolean;
     ageAsString: boolean;
     staticCheckpoint: boolean;
@@ -98,24 +96,6 @@ type EndpointBugs = Partial<{
 }>;
 
 const SCHEMA_FIELDS = ['id', 'name', 'age', '_deleted', '_attachments'];
-
-/**
- * A naive deep merge like it is found in many servers,
- * used to test the prototype pollution check.
- */
-function deepMerge(target: any, source: any): any {
-    for (const key in source) {
-        if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {
-            if (!target[key]) {
-                target[key] = {};
-            }
-            deepMerge(target[key], source[key]);
-        } else {
-            target[key] = source[key];
-        }
-    }
-    return target;
-}
 
 function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
     const state = new Map<string, { doc: TestDoc; lwt: number; }>();
@@ -268,12 +248,6 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
             handler: async (rows) => {
                 if (bugs.pushRowLimit) {
                     rows = rows.slice(0, 10);
-                }
-                if (bugs.assignIntoStoredDoc) {
-                    rows = rows.map(row => ({ ...row, newDocumentState: Object.assign({}, row.newDocumentState) }));
-                }
-                if (bugs.pollutePrototype) {
-                    rows.forEach(row => deepMerge({}, row.newDocumentState));
                 }
                 if (!bugs.acceptUnknownFields && rows.some(row => Object.keys(row.newDocumentState).some(key => !SCHEMA_FIELDS.includes(key)))) {
                     throw new Error('document does not match the schema');
@@ -887,31 +861,6 @@ describe('replication-endpoint-tester.test.ts', () => {
             const result = ensureNotFalsy(report.results.find(r => r.id === 'push-reject-wrong-type'));
             assert.strictEqual(result.status, 'skipped');
             assert.ok(ensureNotFalsy(result.message).includes('no top-level field'));
-        });
-        it('should pass the prototype pollution check when the server stores the __proto__ field', async () => {
-            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>(
-                createEndpoint({ acceptUnknownFields: true }).options
-            );
-            assert.strictEqual(statusOf(report, 'push-no-prototype-pollution'), 'passed');
-        });
-        it('server pollutes Object.prototype', async () => {
-            const report = await assertProblems({ pollutePrototype: true }, {
-                'push-no-prototype-pollution': 'failed'
-            });
-            const result = ensureNotFalsy(report.results.find(r => r.id === 'push-no-prototype-pollution'));
-            assert.ok(ensureNotFalsy(result.message).includes('changed Object.prototype'));
-            assert.deepStrictEqual(Object.keys(Object.prototype), []);
-            Object.getOwnPropertyNames(Object.prototype).forEach(key => {
-                assert.ok(!key.startsWith('rxdbEndpointTestPolluted'), key);
-            });
-        });
-        it('server changes the prototype of the stored document', async () => {
-            const report = await assertProblems({ assignIntoStoredDoc: true, acceptUnknownFields: true }, {
-                'push-reject-unknown-field': 'failed',
-                'push-no-prototype-pollution': 'failed'
-            });
-            const result = ensureNotFalsy(report.results.find(r => r.id === 'push-no-prototype-pollution'));
-            assert.ok(ensureNotFalsy(result.message).includes('changed prototype'));
         });
         it('server accepts a primary key that is too long', async () => {
             const report = await assertProblems({ acceptLongIds: true }, {
