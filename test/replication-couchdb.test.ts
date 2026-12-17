@@ -511,6 +511,57 @@ describe('replication-couchdb.test.ts', () => {
 
             await collection.database.close();
         });
+        it('should not pull the design documents of the CouchDB database', async () => {
+            const server = await SpawnServer.spawn();
+            const response = await fetchWithCouchDBAuth(server.url + '_design/schema', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    validate_doc_update: 'function (newDoc) { if (newDoc.forbidden) { throw { forbidden: "not allowed" }; } }'
+                })
+            });
+            assert.ok(response.ok);
+
+            const collection = await humansCollection.create(0);
+            await collection.insert(schemaObjects.humanData('local-doc'));
+            const replicationState = replicateCouchDB({
+                replicationIdentifier: randomToken(10),
+                url: server.url,
+                collection,
+                fetch: fetchWithCouchDBAuth,
+                live: true,
+                pull: {},
+                push: {}
+            });
+            ensureReplicationHasNoErrors(replicationState);
+            await replicationState.awaitInitialReplication();
+
+            const serverDocs = await getAllServerDocs(server.url);
+            assert.deepStrictEqual(serverDocs.map(d => d._id).sort(), ['_design/schema', 'local-doc']);
+
+            /**
+             * A design document that is written while the replication runs
+             * must not be emitted by the live stream either.
+             */
+            await fetchWithCouchDBAuth(server.url + '_design/views', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ views: {} })
+            });
+            await fetchWithCouchDBAuth(server.url + 'remote-doc', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ firstName: 'remote', lastName: 'doc', age: 1 })
+            });
+            await waitUntil(async () => !!(await collection.findOne('remote-doc').exec()));
+            await replicationState.awaitInSync();
+
+            const localIds = (await collection.find().exec()).map(doc => doc.primary).sort();
+            assert.deepStrictEqual(localIds, ['local-doc', 'remote-doc']);
+
+            await replicationState.cancel();
+            await collection.database.close();
+        });
         it('should emit a readable error when CouchDB rejects the pushed documents', async () => {
             const server = await SpawnServer.spawn();
             const collection = await humansCollection.create(0);
