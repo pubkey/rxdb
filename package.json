@@ -571,11 +571,11 @@
     "nostr-tools": "2.26.1",
     "oblivious-set": "2.0.0",
     "simple-peer": "9.11.1",
-    "ws": "8.23.1",
+    "ws": "8.23.2",
     "z-schema": "12.9.0"
   },
   "devDependencies": {
-    "@angular/core": "22.3.2",
+    "@angular/core": "22.3.3",
     "@babel/cli": "8.1.5",
     "@babel/core": "8.1.5",
     "@babel/plugin-external-helpers": "8.1.5",
