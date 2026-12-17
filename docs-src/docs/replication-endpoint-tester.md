@@ -73,13 +73,20 @@ const pushHandler = async (changeRows) => {
 The tester has to write documents that are valid on your server. `createDocument` returns a new document for the given primary key. `modifyDocument` returns a changed version of a document. Each call must return a state that is different from its input.
 
 ```ts
-const createDocument = (id) => ({
+type TodoDocType = {
+    id: string;
+    name: string;
+    done: boolean;
+    priority: number;
+};
+
+const createDocument = (id: string): TodoDocType => ({
     id,
     name: 'Learn RxDB',
     done: false,
     priority: 1
 });
-const modifyDocument = (doc) => ({
+const modifyDocument = (doc: TodoDocType): TodoDocType => ({
     ...doc,
     priority: doc.priority + 1
 });
@@ -93,7 +100,7 @@ import {
     replicationEndpointTestReportToString
 } from 'rxdb/plugins/replication-endpoint-tester';
 
-const report = await testReplicationEndpoint({
+const report = await testReplicationEndpoint<TodoDocType>({
     primaryPath: 'id',
     createDocument,
     modifyDocument,
@@ -106,6 +113,8 @@ const report = await testReplicationEndpoint({
     }
 });
 ```
+
+With the document type as generic, TypeScript ensures that `createDocument`, `modifyDocument` and the handlers all work with documents of your collection.
 
 ### Read the report
 
