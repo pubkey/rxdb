@@ -24,12 +24,12 @@
     "@docusaurus/preset-classic": "3.10.2",
     "@mdx-js/react": "3.1.1",
     "clsx": "2.1.1",
-    "react": "19.2.9",
-    "react-dom": "19.2.9",
-    "recharts": "3.10.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "3.11.3",
     "rehype-pretty-code": "0.14.6",
-    "shiki": "4.6.0",
-    "vanilla-cookieconsent": "3.3.0"
+    "shiki": "4.6.1",
+    "vanilla-cookieconsent": "3.3.1"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "3.10.2",
