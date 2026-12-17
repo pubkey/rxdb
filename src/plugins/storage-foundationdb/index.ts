@@ -17,6 +17,11 @@ import {
 
 let versionSet: undefined | number;
 
+/**
+ * The RxStorage that stores the data in FoundationDB.
+ * Documentation: https://rxdb.info/rx-storage-foundationdb.html
+ * Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html
+ */
 export function getRxStorageFoundationDB(
     settings: RxStorageFoundationDBSettings
 ): RxStorageFoundationDB {

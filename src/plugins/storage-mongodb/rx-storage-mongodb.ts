@@ -25,6 +25,11 @@ export class RxStorageMongoDB implements RxStorage<MongoDBStorageInternals, Mong
     }
 }
 
+/**
+ * The RxStorage that stores the data in MongoDB.
+ * Documentation: https://rxdb.info/rx-storage-mongodb.html
+ * Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html
+ */
 export function getRxStorageMongoDB(
     databaseSettings: MongoDBDatabaseSettings
 ): RxStorageMongoDB {

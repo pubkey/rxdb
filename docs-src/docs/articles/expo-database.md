@@ -82,19 +82,19 @@ npm install rxdb rxjs
 
 ### Create the Database
 
-This example uses the trial version of the SQLite storage that ships with the open-source RxDB core. It runs in Expo Go.
+This example uses the core version of the SQLite storage that ships with the open-source RxDB core. It runs in Expo Go.
 
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     }),
     multiInstance: false
@@ -163,7 +163,7 @@ const replicationState = replicateSupabase({
 
 The page [Storage per Runtime](../storage-per-runtime.md) lists what is free and what is premium on Expo and the other runtimes.
 
-The trial storage is made for evaluation. It is limited to `500` non-deleted documents and `500` operations per collection instance and runs queries in memory. For a production Expo app there are two storages in the [Premium Plugins](/premium/):
+For a faster Expo app there are two storages in the [Premium Plugins](/premium/):
 
 - **[SQLite RxStorage](../rx-storage-sqlite.md)**: Runs on `expo-sqlite`, uses SQLite indexes, and translates queries to SQL. You only change the import from `rxdb/plugins/storage-sqlite` to `rxdb-premium/plugins/storage-sqlite`.
 - **[Expo Filesystem RxStorage](../rx-storage-filesystem-expo.md)**: Stores the documents in plain files through `expo-file-system` and runs the query engine in JavaScript. It requires Expo SDK 54 or newer.

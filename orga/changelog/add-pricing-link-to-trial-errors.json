@@ -1,6 +1,0 @@
-{
-    "$schema": "./schema.json",
-    "text": "ADD a link to the pricing and license page to the SQL2 and SQL3 error texts and doc comments on the storage factory functions that name the limits and the free and paid storages",
-    "links": [],
-    "priority": 2
-}

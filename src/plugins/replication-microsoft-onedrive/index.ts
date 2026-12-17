@@ -94,6 +94,9 @@ export class RxOneDriveReplicationState<RxDocType> extends RxReplicationState<Rx
 
 
 
+/**
+ * Documentation: https://rxdb.info/replication-microsoft-onedrive.html
+ */
 export async function replicateMicrosoftOneDrive<RxDocType>(
     options: SyncOptionsOneDrive<RxDocType>
 ): Promise<RxOneDriveReplicationState<RxDocType>> {

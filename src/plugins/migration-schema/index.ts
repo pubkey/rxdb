@@ -28,6 +28,9 @@ import { RxDBLocalDocumentsPlugin } from '../local-documents/index.ts';
 
 export const DATA_MIGRATOR_BY_COLLECTION: WeakMap<RxCollection, RxMigrationState> = new WeakMap();
 
+/**
+ * Documentation: https://rxdb.info/migration-schema.html
+ */
 export const RxDBMigrationPlugin: RxPlugin = {
     name: 'migration-schema',
     rxdb: true,

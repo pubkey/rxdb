@@ -35,7 +35,7 @@ There is no single best database for React Native. Use this table to find the ri
 
 ## Quick Start
 
-The following example creates a database, adds a collection, and subscribes to a query. It uses the trial version of the SQLite storage, which ships with the open-source RxDB core, together with `expo-sqlite`.
+The following example creates a database, adds a collection, and subscribes to a query. It uses the core version of the SQLite storage, which ships with the open-source RxDB core, together with `expo-sqlite`.
 
 ```bash
 npx expo install expo-sqlite
@@ -45,14 +45,14 @@ npm install rxdb rxjs
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     }),
     multiInstance: false
@@ -89,11 +89,11 @@ RxDB does not write to disk itself. It uses a swappable [RxStorage](./rx-storage
 
 | RxStorage | Tier | Use it for |
 |:--- |:--- |:--- |
-| **[SQLite Trial](./rx-storage-sqlite.md#trial-version)** | Free, part of the RxDB core | Evaluation and prototypes. It is limited to `500` non-deleted documents and `500` operations per collection instance and runs queries in memory. |
+| **[SQLite](./rx-storage-sqlite.md#core-version)** | Free, part of the RxDB core | Free. The premium storages are faster. |
 | **[SQLite](./rx-storage-sqlite.md)** | <PremiumIcon /> [Premium](/premium/) | Production apps. Uses SQLite indexes and translates queries to SQL. |
 | **[Expo Filesystem](./rx-storage-filesystem-expo.md)** | <PremiumIcon /> [Premium](/premium/) | Production apps that need the highest read and write speed. |
 
-Notice that the trial storage is not made for production. A production React Native app needs one of the two [Premium](/premium/) storages. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on each runtime.
+The two [Premium](/premium/) storages are faster than the core SQLite storage. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on each runtime.
 
 ### <PremiumIcon /> Expo Filesystem (Highest Performance)
 
@@ -120,14 +120,14 @@ npm install rxdb rxjs react-native-nitro-sqlite react-native-nitro-modules
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsQuickSQLite
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { open } from 'react-native-nitro-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsQuickSQLite(open)
     }),
     multiInstance: false,
@@ -150,14 +150,14 @@ npm install rxdb rxjs
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb-premium/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     }),
     multiInstance: false,
@@ -298,7 +298,7 @@ All numbers and quotes in this section were checked on December 9, 2026.
 - **Realm**: A fast object store, but MongoDB deprecated the Atlas Device SDKs in September 2024, and "Device Sync has reached its end-of-life status" and was removed on September 30, 2025 ([deprecation notice](https://www.mongodb.com/docs/atlas/app-services/sync/device-sync-deprecation/)). The on-device database "continues to exist as an open source project", but without sync you should not start new projects on it. The last commit on the `main` branch of [realm-js](https://github.com/realm/realm-js) is from October 16, 2025, <TimeSince date="2025-10-16" />. The [Realm migration guide](./articles/realm-to-rxdb-migration.md) shows how to move to RxDB.
 - **PowerSync**: [PowerSync](https://www.powersync.com/) pairs a local SQLite database with a sync service for Postgres and MongoDB, with MySQL and SQL Server in beta ([overview](https://docs.powersync.com/intro/powersync-overview)). It is a good fit when you have one of these backends and want a managed service. You query with SQL strings and you depend on the sync service. See the [PowerSync comparison](./articles/alternatives/powersync-alternative.md).
 - **Firestore**: A hosted document database that is easy to start with. Its offline mode is a cache with a default size of `100 MB` on mobile, and "it's last write wins" on conflicts ([offline data docs](https://firebase.google.com/docs/firestore/manage-data/enable-offline)). RxDB can [replicate with Firestore](./replication-firestore.md) so that reads and writes stay local. See the [Firestore comparison](./articles/firestore-alternative.md).
-- **RxDB**: A NoSQL document database with observable queries, a JSON schema, and replication with any backend. Its downside in React Native is that the production storages are part of the paid [Premium Plugins](/premium/).
+- **RxDB**: A NoSQL document database with observable queries, a JSON schema, and replication with any backend. In React Native the SQLite storage of the core is free, and the faster storages are part of the paid [Premium Plugins](/premium/).
 
 Performance claims are cheap. You can find measured numbers for the different RxDB storages on the [RxStorage performance page](./rx-storage-performance.md), and it is recommended to run your own measurements with the access patterns of your app.
 
@@ -307,7 +307,7 @@ Performance claims are cheap. You can find measured numbers for the different Rx
 - **You only store settings**: Use MMKV or AsyncStorage. A database is more than you need.
 - **You need SQL**: When your data is strongly relational and you want joins and SQL transactions on the device, use SQLite directly or with an ORM.
 - **Your app is online-only**: When the app has no offline requirement and the server renders the truth, a plain API client with a cache is simpler.
-- **You have no budget for the storage**: The free trial storage is limited to `500` documents and `500` operations per collection instance. When a paid storage is not an option, pick a fully free library.
+- **You need the fastest storage**: The premium storages are faster than the free core SQLite storage.
 
 ## FAQ
 
@@ -324,7 +324,7 @@ Yes. The Expo documentation lists RxDB in its [local-first guide](https://docs.e
 </FaqItem>
 <FaqItem question="Is RxDB free for React Native apps?">
 
-The RxDB core, the React hooks, and all replication plugins are open source under the Apache 2.0 license. The storages that are made for production in React Native, the [SQLite RxStorage](./rx-storage-sqlite.md) and the [Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md), are part of the paid [Premium Plugins](/premium/). The free trial storage is limited to `500` documents and `500` operations per collection instance and is made for evaluation.
+The RxDB core, the React hooks, and all replication plugins are open source under the Apache 2.0 license. The faster storages for React Native, the premium [SQLite RxStorage](./rx-storage-sqlite.md) and the [Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md), are part of the paid [Premium Plugins](/premium/).
 
 </FaqItem>
 <FaqItem question="Is AsyncStorage a database?">

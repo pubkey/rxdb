@@ -69,6 +69,9 @@ export function deepFreezeWhenDevMode<T>(obj: T): DeepReadonly<T> {
 
 
 export const DEV_MODE_PLUGIN_NAME = 'dev-mode';
+/**
+ * Documentation: https://rxdb.info/dev-mode.html
+ */
 export const RxDBDevModePlugin: RxPlugin = {
     name: DEV_MODE_PLUGIN_NAME,
     rxdb: true,

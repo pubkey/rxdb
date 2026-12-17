@@ -3104,8 +3104,8 @@ describe('rx-storage-query-correctness.test.ts', () => {
         };
 
         /**
-         * The queries are spread over several databases because the trial
-         * SQLite storage only allows 500 operations per storage instance.
+         * The queries are spread over several databases
+         * so that each database stays small.
          */
         for (const priorityConditionsBatch of batchArray(priorityConditions, 15)) {
             const myDatabase = await createDatabase(true);

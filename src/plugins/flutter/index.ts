@@ -44,7 +44,7 @@ let started = false;
  * Starts the bridge so that the rxdb Dart package can
  * communicate with RxDB inside of the JavaScript runtime.
  * The prebuilt bundle that ships with the Dart package calls this
- * without arguments and uses the SQLite trial storage.
+ * without arguments and uses the SQLite storage of the RxDB core.
  * In a custom bundle you can pass a different RxStorage,
  * like the RxDB Premium SQLite storage, or a function
  * that creates the RxDatabase.

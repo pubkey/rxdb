@@ -59,30 +59,30 @@ Another alternative storage is the [SQLite RxStorage](./rx-storage-sqlite.md) th
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNode
 } from 'rxdb-premium/plugins/storage-sqlite';
 import sqlite3 from 'sqlite3';
 const myRxDatabase = await createRxDatabase({
     name: 'path/to/database/file/foobar.db',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsNode(sqlite3)
     })
 });
 ```
 
-Because the SQLite RxStorage is not free and you might not want to set up a FoundationDB cluster, there is also the [SQLite trial storage](./rx-storage-sqlite.md) which ships with RxDB Core. It uses the `node:sqlite` module that is built into Node.js. The trial storage is limited to 500 non-deleted documents and 500 operations per collection instance, and it does not use indexes, so it works for prototypes but is not made for production. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on Node.js and the other runtimes.
+When you do not want to set up a FoundationDB cluster, there is also the free [SQLite storage](./rx-storage-sqlite.md) which ships with RxDB Core. It uses the `node:sqlite` module that is built into Node.js. The premium SQLite storage is faster. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on Node.js and the other runtimes.
 
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 const myRxDatabase = await createRxDatabase({
     name: 'path/to/database/file/foobar.db',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
     })
 });

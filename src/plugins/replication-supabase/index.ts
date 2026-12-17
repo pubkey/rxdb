@@ -49,6 +49,9 @@ export class RxSupabaseReplicationState<RxDocType> extends RxReplicationState<Rx
 }
 
 
+/**
+ * Documentation: https://rxdb.info/replication-supabase.html
+ */
 export function replicateSupabase<RxDocType>(
     options: SyncOptionsSupabase<RxDocType>
 ) {

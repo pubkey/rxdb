@@ -244,7 +244,7 @@ const STORAGE_RECOMMENDATIONS: Record<Runtime, Record<Budget, Recommendation[]>>
     },
     'react-native': {
         free: [
-            { name: 'SQLite (trial)', href: '/rx-storage-sqlite.html', why: 'The trial version of the SQLite storage, for tryouts. Production needs Premium.' },
+            { name: 'SQLite', href: '/rx-storage-sqlite.html', why: 'The SQLite storage of the core. Premium is faster.' },
         ],
         premium: [
             { name: 'Expo Filesystem', href: '/rx-storage-filesystem-expo.html', why: 'The best performance in Expo and React Native.', premium: true },
@@ -253,7 +253,7 @@ const STORAGE_RECOMMENDATIONS: Record<Runtime, Record<Budget, Recommendation[]>>
     },
     electron: {
         free: [
-            { name: 'SQLite (trial)', href: '/rx-storage-sqlite.html', why: 'The trial version of the SQLite storage, for tryouts. Production needs Premium.' },
+            { name: 'SQLite', href: '/rx-storage-sqlite.html', why: 'The SQLite storage of the core. Premium is faster.' },
         ],
         premium: [
             { name: 'SQLite', href: '/rx-storage-sqlite.html', why: 'Durable storage on disk in the main process.', premium: true },
@@ -270,7 +270,7 @@ const STORAGE_RECOMMENDATIONS: Record<Runtime, Record<Budget, Recommendation[]>>
     },
     node: {
         free: [
-            { name: 'SQLite (trial)', href: '/rx-storage-sqlite.html', why: 'The trial version of the SQLite storage, for tryouts. Production needs Premium.' },
+            { name: 'SQLite', href: '/rx-storage-sqlite.html', why: 'The SQLite storage of the core. Premium is faster.' },
             { name: 'Memory', href: '/rx-storage-memory.html', why: 'Keeps data in RAM only, for tests and caches.' },
         ],
         premium: [

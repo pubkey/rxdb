@@ -194,6 +194,11 @@ export function startRxStorageRemoteWebsocketServer(
     };
 }
 
+/**
+ * An RxStorage that forwards all calls to a storage on a server via WebSocket.
+ * Documentation: https://rxdb.info/rx-storage-remote.html
+ * Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html
+ */
 export function getRxStorageRemoteWebsocket(
     options: RxStorageRemoteWebsocketClientOptions
 ): RxStorageRemoteWebsocketClient {

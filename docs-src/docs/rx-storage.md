@@ -20,7 +20,7 @@ RxDB is not a self-contained database. Instead the data is stored in an implemen
 The page [Storage per Runtime](./storage-per-runtime.md) lists for the browser, Node.js, React Native, Expo, Capacitor, Electron, and Tauri which storage is free, which is limited, and which is part of [<PremiumIcon /> RxDB Premium](/premium/).
 
 - In the Browser: Use the [LocalStorage](./rx-storage-localstorage.md) storage for simple setup and small build size. For bigger datasets, use either the [dexie.js storage](./rx-storage-dexie.md) (free) or the [IndexedDB RxStorage](./rx-storage-indexeddb.md) if you have [<PremiumIcon /> premium access](/premium/) which is a bit faster and has a smaller build size.
-- In [Electron](./electron-database.md) and [ReactNative](./react-native-database.md): Use the [SQLite RxStorage](./rx-storage-sqlite.md) if you have [<PremiumIcon /> premium access](/premium/) or the [trial-SQLite RxStorage](./rx-storage-sqlite.md) for tryouts. For ultimate performance in Expo and React Native, use the [Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md).
+- In [Electron](./electron-database.md) and [ReactNative](./react-native-database.md): Use the [SQLite RxStorage](./rx-storage-sqlite.md) if you have [<PremiumIcon /> premium access](/premium/) for more speed, or the free core [SQLite RxStorage](./rx-storage-sqlite.md). For ultimate performance in Expo and React Native, use the [Expo Filesystem RxStorage](./rx-storage-filesystem-expo.md).
 - In Capacitor: Use the [SQLite RxStorage](./rx-storage-sqlite.md) if you have [<PremiumIcon /> premium access](/premium/), otherwise use the [localStorage](./rx-storage-localstorage.md) storage.
 
 
