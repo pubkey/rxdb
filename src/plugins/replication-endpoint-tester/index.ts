@@ -32,9 +32,9 @@ type Requirement = 'pull' | 'push' | 'stream' | 'attachments';
  */
 type CheckProblem = {
     isCheckProblem: true;
-    status: 'failed' | 'warning';
+    status: 'failed' | 'warning' | 'skipped';
     message: string;
-    recommendation: string;
+    recommendation?: string;
 };
 
 type PullResult = {
@@ -155,6 +155,10 @@ const RECOMMENDATIONS = {
     schemaViolation: 'Return the documents in the format of the schema. Do not add fields that are not defined in the schema, like server-only timestamps, and return each field with the type of the schema. Either strip server-only fields in the handler before the documents are returned, or add them to the schema.',
     testDocumentSchema: 'The createDocument() and modifyDocument() options must return documents that match the schema, because a client can only push documents that are valid. Fix these functions or the schema that is passed to the tester.',
     unknownField: 'Validate each pushed document against the schema on the server and reject documents with fields that are not defined in the schema. Otherwise a single client with a wrong or outdated schema can write data that the other clients fail to store. For example use a JSON Schema validator like ajv with additionalProperties: false, a $jsonSchema validator in MongoDB, a validate_doc_update function in CouchDB, or security rules in Firestore.',
+    wrongType: 'Validate the type of each field of the pushed documents on the server, for example with a JSON Schema validator like ajv. A field with an unexpected type can break other clients, and an object in place of a string can be used for NoSQL operator injection like { "$ne": null }.',
+    prototypePollution: 'Do not copy the fields of a pushed document with a deep merge or a loop over its keys into another object, because a "__proto__" or "constructor.prototype" key then changes the prototype of that object or Object.prototype itself. Store the parsed JSON as it is, create objects with Object.create(null), or skip the keys "__proto__", "constructor" and "prototype" in the merge.',
+    serverFieldsOverwritten: 'Set the server-only fields like updatedAt on the server for each write and ignore the values that the client sends. A client that sends an updatedAt value in the future moves its document to the end of the sort order of the pull handler, so the checkpoints of other clients jump over all documents that are written later.',
+    longPrimaryKey: 'Validate the length of the primary key on the server against the maxLength of the schema. RxDB cannot store a document with a longer primary key, so the pull of all other clients fails on that document.',
     handlerThrew: 'The handler must not throw or reject for a valid request. Check the server logs for the cause of the error.'
 };
 
@@ -168,6 +172,17 @@ function problem(
         status,
         message,
         recommendation
+    };
+}
+/**
+ * Thrown inside of a check when the schema or the options
+ * contain nothing that the check can test.
+ */
+function skip(message: string): CheckProblem {
+    return {
+        isCheckProblem: true,
+        status: 'skipped',
+        message
     };
 }
 function fail(message: string, recommendation: string) {
@@ -749,6 +764,72 @@ function streamEventWith(ctx: TesterContext, id: string, isDeleted: boolean) {
     };
 }
 
+
+/**
+ * Returns a value with a different type than the given JSON schema type,
+ * or undefined when the type cannot be changed in a way that a validator detects.
+ */
+function wrongValueForType(type: any): any {
+    switch (type) {
+        case 'string':
+            return 12345;
+        case 'number':
+        case 'integer':
+            return 'not-a-number';
+        case 'boolean':
+            return 'true';
+        case 'array':
+            return 'not-an-array';
+        case 'object':
+            return 'not-an-object';
+        default:
+            return undefined;
+    }
+}
+
+/**
+ * Finds a top-level field of the schema
+ * whose value can be replaced with a value of another type.
+ */
+function findWrongTypeField(ctx: TesterContext): { field: string; type: string; value: any; } | undefined {
+    const properties: any = ctx.options.schema.properties || {};
+    let ret: { field: string; type: string; value: any; } | undefined;
+    Object.entries<any>(properties).forEach(([field, property]) => {
+        if (
+            ret ||
+            field === ctx.primaryPath ||
+            field === ctx.deletedField ||
+            field.startsWith('_') ||
+            !property ||
+            typeof property.type !== 'string'
+        ) {
+            return;
+        }
+        const value = wrongValueForType(property.type);
+        if (typeof value !== 'undefined') {
+            ret = { field, type: property.type, value };
+        }
+    });
+    return ret;
+}
+
+/**
+ * Pushes a document that the server must not write.
+ * Returns true when the server accepted it.
+ */
+async function pushIsAccepted(ctx: TesterContext, doc: any): Promise<boolean> {
+    ctx.skipSchemaIds.add(idOf(ctx, doc));
+    let result: any[];
+    try {
+        result = await push(ctx, [{ newDocumentState: doc }]);
+    } catch (err: any) {
+        if (err && err.isCheckProblem) {
+            throw err;
+        }
+        return false;
+    }
+    return result.length === 0;
+}
 
 const CHECKS: Check[] = [
     {
@@ -1782,6 +1863,128 @@ const CHECKS: Check[] = [
         }
     },
     {
+        id: 'push-reject-wrong-type',
+        title: 'Push handler rejects a document with a field of the wrong type',
+        requires: ['push'],
+        run: async (ctx) => {
+            const wrong = findWrongTypeField(ctx);
+            if (!wrong) {
+                throw skip('Not run because the schema has no top-level field with a single type of string, number, integer, boolean, array or object.');
+            }
+            const doc = newDocument(ctx);
+            doc[wrong.field] = wrong.value;
+            if (await pushIsAccepted(ctx, doc)) {
+                throw fail(
+                    'The push handler accepted the document ' + json(doc) + ' where the field "' + wrong.field + '" has the value ' + json(wrong.value) + ' although the schema defines the type "' + wrong.type + '".',
+                    RECOMMENDATIONS.wrongType
+                );
+            }
+        }
+    },
+    {
+        id: 'push-no-prototype-pollution',
+        title: 'Pushing a document with __proto__ and constructor fields does not pollute prototypes',
+        requires: ['push'],
+        run: async (ctx) => {
+            const marker = 'rxdbEndpointTestPolluted' + randomToken(8);
+            const checkpoint = ctx.options.pull ? await latestCheckpoint(ctx) : undefined;
+            const base = newDocument(ctx);
+            /**
+             * JSON.parse() creates "__proto__" as an own property,
+             * like a server does when it parses the request body.
+             */
+            const doc = JSON.parse(
+                '{"__proto__":{"' + marker + '":true},' +
+                '"constructor":{"prototype":{"' + marker + '":true}},' +
+                JSON.stringify(base).substring(1)
+            );
+            try {
+                await pushIsAccepted(ctx, doc);
+            } finally {
+                const polluted = (({}) as any)[marker] === true;
+                delete (Object.prototype as any)[marker];
+                if (polluted) {
+                    // eslint-disable-next-line no-unsafe-finally
+                    throw fail(
+                        'Pushing the document ' + JSON.stringify(doc) + ' changed Object.prototype, so all objects of the JavaScript process now have the field "' + marker + '".',
+                        RECOMMENDATIONS.prototypePollution
+                    );
+                }
+            }
+            if (!ctx.options.pull) {
+                return;
+            }
+            const pulled = findById(ctx, (await pullAll(ctx, checkpoint)).documents, idOf(ctx, doc));
+            if (
+                pulled &&
+                pulled[marker] === true &&
+                !Object.prototype.hasOwnProperty.call(pulled, marker)
+            ) {
+                throw fail(
+                    'The pull handler returned the document ' + idOf(ctx, doc) + ' with a changed prototype that contains the field "' + marker + '" of the pushed "__proto__" field.',
+                    RECOMMENDATIONS.prototypePollution
+                );
+            }
+        }
+    },
+    {
+        id: 'push-reject-long-primary-key',
+        title: 'Push handler rejects a primary key that is longer than the maxLength of the schema',
+        requires: ['push'],
+        run: async (ctx) => {
+            const properties: any = ctx.options.schema.properties || {};
+            const primaryProperty = properties[ctx.primaryPath];
+            const maxLength = primaryProperty ? primaryProperty.maxLength : undefined;
+            if (typeof maxLength !== 'number') {
+                throw skip('Not run because the primary key has no maxLength in the schema.');
+            }
+            const baseLength = (ctx.idPrefix + '-' + ctx.idCounter + '-').length;
+            const doc = newDocument(ctx, '-' + 'x'.repeat(Math.max(1, maxLength + 1 - baseLength)));
+            if (await pushIsAccepted(ctx, doc)) {
+                throw fail(
+                    'The push handler accepted a document with a primary key of ' + idOf(ctx, doc).length + ' characters although the schema has a maxLength of ' + maxLength + '.',
+                    RECOMMENDATIONS.longPrimaryKey
+                );
+            }
+        }
+    },
+    {
+        id: 'push-overwrites-server-fields',
+        title: 'Server-only fields that the client sends are overwritten by the server',
+        requires: ['push', 'pull'],
+        run: async (ctx) => {
+            if (ctx.ignoreFields.length === 0) {
+                throw skip('Not run because the serverFields option is empty.');
+            }
+            const properties: any = ctx.options.schema.properties || {};
+            const checkpoint = await latestCheckpoint(ctx);
+            const doc = newDocument(ctx);
+            const clientValues: any = {};
+            ctx.ignoreFields.forEach(field => {
+                const property = properties[field];
+                const isNumber = property && (property.type === 'number' || property.type === 'integer');
+                clientValues[field] = isNumber ?
+                    (typeof property.maximum === 'number' ? property.maximum : 8640000000000000) :
+                    '9999-12-31T23:59:59.999Z';
+                doc[field] = clientValues[field];
+            });
+            if (!(await pushIsAccepted(ctx, doc))) {
+                return;
+            }
+            const pulled = findById(ctx, (await pullAll(ctx, checkpoint)).documents, idOf(ctx, doc));
+            if (!pulled) {
+                return;
+            }
+            const kept = ctx.ignoreFields.filter(field => deepEqual(pulled[field], clientValues[field]));
+            if (kept.length > 0) {
+                throw fail(
+                    'The server stored the values ' + json(kept.map(field => field + '=' + json(clientValues[field]))) + ' that the client has sent for the server-only fields.',
+                    RECOMMENDATIONS.serverFieldsOverwritten
+                );
+            }
+        }
+    },
+    {
         id: 'documents-match-schema',
         title: 'Documents from the pull handler, the pull stream and the push conflicts match the schema',
         requires: [],
@@ -1881,7 +2084,9 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType>(
             if (err && err.isCheckProblem) {
                 result.status = (err as CheckProblem).status;
                 result.message = (err as CheckProblem).message;
-                result.recommendation = (err as CheckProblem).recommendation;
+                if ((err as CheckProblem).recommendation) {
+                    result.recommendation = (err as CheckProblem).recommendation;
+                }
             } else {
                 result.status = 'failed';
                 result.message = 'A handler threw an error: ' + (err && err.message ? err.message : json(err));

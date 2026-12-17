@@ -144,7 +144,7 @@ console.log(replicationEndpointTestReportToString(report));
 // >         are different, do NOT write and put the current server state
 // >         into the returned array.
 // >
-// > 35 passed, 1 failed, 0 warnings, 15 skipped
+// > 38 passed, 1 failed, 0 warnings, 16 skipped
 ```
 
 In a unit test you can assert on the report:
@@ -185,19 +185,29 @@ type ReplicationEndpointTestReport = {
 
 - **failed**: The endpoint breaks the replication protocol. Clients can lose writes or miss documents.
 - **warning**: The replication works, but the endpoint does more work than required or returns documents in a different shape than they were pushed.
-- **skipped**: The check needs a handler or an option that was not given, or it is listed in `skipChecks`. Without `pull.stream$` the stream checks are skipped, and without `attachments: true` the attachment checks are skipped. You can also test a pull-only or a push-only endpoint.
+- **skipped**: The check needs a handler or an option that was not given, or it is listed in `skipChecks`, or the schema has nothing that the check can test, like a primary key without `maxLength`. Without `pull.stream$` the stream checks are skipped, and without `attachments: true` the attachment checks are skipped. You can also test a pull-only or a push-only endpoint.
 
 ## Checks
 
-### Schema
+### Schema and Security
 
 | Check | What the endpoint has to do |
 | --- | --- |
 | `test-documents-match-schema` | Nothing. This check ensures that `createDocument` and `modifyDocument` return documents that match the schema, so that the other checks push valid data. |
 | `push-reject-unknown-field` | Reject a pushed document that has a top-level field which is not defined in the schema. The push handler can throw or return a conflict. The check fails when the document is written. |
+| `push-reject-wrong-type` | Reject a pushed document where a field has a different type than in the schema, for example the number `12345` in a `string` field. The tester takes the first top-level field with a single type and skips the check when the schema has no such field. |
+| `push-reject-long-primary-key` | Reject a pushed document with a primary key that is longer than the `maxLength` of the schema. |
+| `push-no-prototype-pollution` | Not change `Object.prototype` or the prototype of the stored document when a pushed document contains `__proto__` and `constructor.prototype` fields. The server may store or reject these fields. |
+| `push-overwrites-server-fields` | Overwrite the `serverFields` with server values when the client sends them. The check runs when `serverFields` is set. |
 | `documents-match-schema` | Return documents that match the schema from the pull handler, the pull stream and in the conflicts of the push handler. RxDB stores pulled documents in the local database, which rejects documents that do not match the schema. |
 
 `push-reject-unknown-field` pushes a document with a random field name like `rxdbEndpointTest4kd9xmqa`. When the server stores it, a single client with a wrong or outdated schema can write data that all other clients fail to store. The fix is a schema validation on the server, for example with [ajv](https://ajv.js.org/) and `additionalProperties: false`, a [`$jsonSchema` validator](https://www.mongodb.com/docs/manual/core/schema-validation/) in MongoDB, a `validate_doc_update` function in CouchDB or [security rules](https://firebase.google.com/docs/firestore/security/get-started) in Firestore.
+
+A field with the wrong type is also how NoSQL operator injection works: a value like `{ "$ne": null }` in a `string` field turns into a query operator when the server puts it into a MongoDB query. A primary key that is longer than the `maxLength` is stored by the server, but each client fails to store it on the next pull.
+
+The `push-no-prototype-pollution` check pushes a document that is parsed with `JSON.parse()`, like a server parses the request body, so `__proto__` is a normal field of it. A server that copies the fields with a deep merge or `Object.assign()` changes a prototype with it. The check detects a changed `Object.prototype` only when the server runs in the same JavaScript process as the tester, for example in a test with an in-memory server. A changed prototype of the stored document is detected through the pull handler.
+
+The `push-overwrites-server-fields` check pushes a document where each field of `serverFields` has a value in the future, like `9999-12-31T23:59:59.999Z`. When the server stores that value as `updatedAt`, the document is sorted after all documents that are written later, so the checkpoints of the other clients jump over these documents.
 
 The `documents-match-schema` check runs after all other checks and reports the documents that did not match the schema during these checks. A wrong field then does not make each other check fail.
 
@@ -391,5 +401,5 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
 - It only finds problems that are visible through the handlers. It does not check authentication, permissions or the performance of the endpoint.
 - Other clients must not write to the endpoint while the tester runs, because some checks compare the results of two pulls.
 - The two concurrency checks send two requests at the same time. A race condition on the server does not show on each run. When these checks pass, the endpoint can still have a race condition with a smaller time window.
-- The `push-reject-unknown-field` check only tests a field that is not in the schema. Other schema rules like the type of a field or a `maxLength` are not tested on the server side.
+- The schema checks only test an unknown field, the type of one field and the `maxLength` of the primary key. Other schema rules like `minimum` or `enum` are not tested on the server side.
 - The tester writes about 200 documents to the endpoint. With `attachments: true` one of them has an attachment with 1 MB of data.

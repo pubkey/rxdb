@@ -68,6 +68,11 @@ type EndpointBugs = Partial<{
     throwOnKnownState: boolean;
     serverField: boolean;
     acceptUnknownFields: boolean;
+    acceptWrongTypes: boolean;
+    acceptLongIds: boolean;
+    keepClientServerField: boolean;
+    pollutePrototype: boolean;
+    assignIntoStoredDoc: boolean;
     conflictWithUnknownField: boolean;
     ageAsString: boolean;
     staticCheckpoint: boolean;
@@ -93,6 +98,24 @@ type EndpointBugs = Partial<{
 }>;
 
 const SCHEMA_FIELDS = ['id', 'name', 'age', '_deleted', '_attachments'];
+
+/**
+ * A naive deep merge like it is found in many servers,
+ * used to test the prototype pollution check.
+ */
+function deepMerge(target: any, source: any): any {
+    for (const key in source) {
+        if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {
+            if (!target[key]) {
+                target[key] = {};
+            }
+            deepMerge(target[key], source[key]);
+        } else {
+            target[key] = source[key];
+        }
+    }
+    return target;
+}
 
 function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
     const state = new Map<string, { doc: TestDoc; lwt: number; }>();
@@ -213,7 +236,14 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                 }
                 const last = rows[rows.length - 1];
                 const documents = rows.map(row => {
-                    let doc: any = bugs.serverField ? { ...row.doc, updatedAt: row.lwt } : row.doc;
+                    let doc: any = row.doc;
+                    if (bugs.serverField) {
+                        const clientValue = (row.doc as any).updatedAt;
+                        doc = {
+                            ...row.doc,
+                            updatedAt: bugs.keepClientServerField && typeof clientValue !== 'undefined' ? clientValue : row.lwt
+                        };
+                    }
                     if (bugs.ageAsString) {
                         doc = { ...doc, age: String(doc.age) };
                     }
@@ -239,8 +269,23 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                 if (bugs.pushRowLimit) {
                     rows = rows.slice(0, 10);
                 }
+                if (bugs.assignIntoStoredDoc) {
+                    rows = rows.map(row => ({ ...row, newDocumentState: Object.assign({}, row.newDocumentState) }));
+                }
+                if (bugs.pollutePrototype) {
+                    rows.forEach(row => deepMerge({}, row.newDocumentState));
+                }
                 if (!bugs.acceptUnknownFields && rows.some(row => Object.keys(row.newDocumentState).some(key => !SCHEMA_FIELDS.includes(key)))) {
                     throw new Error('document does not match the schema');
+                }
+                if (!bugs.acceptWrongTypes && rows.some(row => {
+                    const doc: any = row.newDocumentState;
+                    return typeof doc.name !== 'string' || typeof doc.age !== 'number';
+                })) {
+                    throw new Error('wrong field type');
+                }
+                if (!bugs.acceptLongIds && rows.some(row => row.newDocumentState.id.length > 100)) {
+                    throw new Error('primary key too long');
                 }
                 const lwt = ++lwtCounter;
                 const conflicts: TestDoc[] = [];
@@ -443,14 +488,19 @@ describe('replication-endpoint-tester.test.ts', () => {
             const endpoint = createEndpoint({}, true);
             const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>(endpoint.options);
             const text = replicationEndpointTestReportToString(report);
-            assert.strictEqual(report.counts.passed, report.results.length, text);
+            report.results
+                .filter(result => result.id !== 'push-overwrites-server-fields')
+                .forEach(result => assert.strictEqual(result.status, 'passed', text));
+            assert.strictEqual(statusOf(report, 'push-overwrites-server-fields'), 'skipped');
             assert.strictEqual(statusOf(report, 'attachment-conflict'), 'passed');
         });
         it('should skip the attachment checks when attachments are not enabled', async () => {
             const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>(createEndpoint().options);
             const skipped = report.results.filter(r => r.status === 'skipped');
             assert.ok(skipped.length > 5);
-            skipped.forEach(r => assert.ok(r.id.startsWith('attachment-'), r.id));
+            skipped
+                .filter(r => r.id !== 'push-overwrites-server-fields')
+                .forEach(r => assert.ok(r.id.startsWith('attachment-'), r.id));
         });
         it('should pass the attachment checks with the replication handler of an RxStorageInstance', async function () {
             this.timeout(1000 * 120);
@@ -483,7 +533,7 @@ describe('replication-endpoint-tester.test.ts', () => {
              * which makes the check with the 1 MB attachment end with a warning.
              */
             report.results
-                .filter(result => result.id !== 'attachment-large')
+                .filter(result => result.id !== 'attachment-large' && result.id !== 'push-overwrites-server-fields')
                 .forEach(result => assert.strictEqual(result.status, 'passed', text));
             assert.strictEqual(report.ok, true, text);
             await collection.database.close();
@@ -813,6 +863,77 @@ describe('replication-endpoint-tester.test.ts', () => {
             });
             assert.strictEqual(statusOf(report, 'test-documents-match-schema'), 'failed');
             assert.strictEqual(report.ok, false);
+        });
+        it('server accepts fields with the wrong type', async () => {
+            const report = await assertProblems({ acceptWrongTypes: true }, {
+                'push-reject-wrong-type': 'failed'
+            });
+            const result = ensureNotFalsy(report.results.find(r => r.id === 'push-reject-wrong-type'));
+            assert.ok(ensureNotFalsy(result.message).includes('"name" has the value 12345'));
+        });
+        it('should skip the wrong type check when the schema has no field to change', async () => {
+            const endpoint = createEndpoint();
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                schema: {
+                    ...TEST_SCHEMA,
+                    properties: {
+                        ...TEST_SCHEMA.properties,
+                        name: {},
+                        age: { type: ['number', 'null'] }
+                    }
+                } as any
+            });
+            const result = ensureNotFalsy(report.results.find(r => r.id === 'push-reject-wrong-type'));
+            assert.strictEqual(result.status, 'skipped');
+            assert.ok(ensureNotFalsy(result.message).includes('no top-level field'));
+        });
+        it('should pass the prototype pollution check when the server stores the __proto__ field', async () => {
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>(
+                createEndpoint({ acceptUnknownFields: true }).options
+            );
+            assert.strictEqual(statusOf(report, 'push-no-prototype-pollution'), 'passed');
+        });
+        it('server pollutes Object.prototype', async () => {
+            const report = await assertProblems({ pollutePrototype: true }, {
+                'push-no-prototype-pollution': 'failed'
+            });
+            const result = ensureNotFalsy(report.results.find(r => r.id === 'push-no-prototype-pollution'));
+            assert.ok(ensureNotFalsy(result.message).includes('changed Object.prototype'));
+            assert.deepStrictEqual(Object.keys(Object.prototype), []);
+            Object.getOwnPropertyNames(Object.prototype).forEach(key => {
+                assert.ok(!key.startsWith('rxdbEndpointTestPolluted'), key);
+            });
+        });
+        it('server changes the prototype of the stored document', async () => {
+            const report = await assertProblems({ assignIntoStoredDoc: true, acceptUnknownFields: true }, {
+                'push-reject-unknown-field': 'failed',
+                'push-no-prototype-pollution': 'failed'
+            });
+            const result = ensureNotFalsy(report.results.find(r => r.id === 'push-no-prototype-pollution'));
+            assert.ok(ensureNotFalsy(result.message).includes('changed prototype'));
+        });
+        it('server accepts a primary key that is too long', async () => {
+            const report = await assertProblems({ acceptLongIds: true }, {
+                'push-reject-long-primary-key': 'failed'
+            });
+            const result = ensureNotFalsy(report.results.find(r => r.id === 'push-reject-long-primary-key'));
+            assert.ok(ensureNotFalsy(result.message).includes('primary key of 101 characters'));
+        });
+        it('server keeps the server-only fields that the client has sent', async () => {
+            const endpoint = createEndpoint({ serverField: true, acceptUnknownFields: true, keepClientServerField: true });
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                serverFields: ['updatedAt']
+            });
+            assert.strictEqual(statusOf(report, 'push-overwrites-server-fields'), 'failed');
+
+            const correct = createEndpoint({ serverField: true, acceptUnknownFields: true });
+            const correctReport = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...correct.options,
+                serverFields: ['updatedAt']
+            });
+            assert.strictEqual(statusOf(correctReport, 'push-overwrites-server-fields'), 'passed');
         });
         it('server-only fields that are listed in serverFields', async () => {
             const endpoint = createEndpoint({ serverField: true, acceptUnknownFields: true });

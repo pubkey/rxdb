@@ -112,15 +112,28 @@ describe('replication-couchdb.test.ts', () => {
     /**
      * Adds a validate_doc_update function that rejects documents
      * with fields that are not in the human schema of the base test suite,
+     * with fields of the wrong type or with a primary key that is too long,
      * like a client with a wrong or outdated schema would send them.
      */
     async function addSchemaValidation(serverUrl: string) {
         const validateDocUpdate = [
             'function (newDoc) {',
-            '    var allowed = ["firstName", "lastName", "age"];',
+            '    if (newDoc._deleted) {',
+            '        return;',
+            '    }',
+            '    var types = { firstName: "string", lastName: "string", age: "number" };',
+            '    if (newDoc._id.length > 100) {',
+            '        throw { forbidden: "_id is longer than 100 characters" };',
+            '    }',
             '    Object.keys(newDoc).forEach(function (key) {',
-            '        if (key.charAt(0) !== "_" && allowed.indexOf(key) === -1) {',
+            '        if (key.charAt(0) === "_") {',
+            '            return;',
+            '        }',
+            '        if (!types.hasOwnProperty(key)) {',
             '            throw { forbidden: "field " + key + " is not in the schema" };',
+            '        }',
+            '        if (typeof newDoc[key] !== types[key]) {',
+            '            throw { forbidden: "field " + key + " must be a " + types[key] };',
             '        }',
             '    });',
             '}'

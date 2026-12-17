@@ -209,7 +209,13 @@ export async function spawn(
         },
         writeHumans: (args: any) => {
             const rows: RxReplicationWriteToMasterRow<Human>[] = args.writeRows;
-
+            /**
+             * The schema of the clients has a maxLength of 100 on the primary key,
+             * so longer ids would be rejected by all clients that pull them.
+             */
+            if (rows.some(row => row.newDocumentState.id.length > 100)) {
+                throw new Error('id is longer than 100 characters');
+            }
 
             let last: Human | undefined = null as any;
             const conflicts: Human[] = [];
@@ -231,12 +237,12 @@ export async function spawn(
                 }
 
                 /**
-                 * Each write must move the document to the end of the sort order,
-                 * also when the client did not increase the updatedAt value.
+                 * The server sets updatedAt on each write and ignores the value of the client,
+                 * so that each write moves the document to the end of the sort order
+                 * and a client cannot hide later writes with an updatedAt in the future.
                  */
-                if (previousDoc && doc.updatedAt <= previousDoc.updatedAt) {
-                    doc.updatedAt = previousDoc.updatedAt + 1;
-                }
+                const maxUpdatedAt = documents.reduce((max: number, d: Human) => Math.max(max, d.updatedAt), 0);
+                doc.updatedAt = Math.max(Date.now(), maxUpdatedAt + 1);
 
                 documents = documents.filter((d: Human) => d.id !== doc.id);
                 documents.push(doc);

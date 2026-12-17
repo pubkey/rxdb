@@ -264,9 +264,14 @@ describe('replication-nats.test.js', () => {
     runReplicationBaseTestSuite({
         /**
          * NATS stores the documents without a schema,
-         * so a document with a field that is not in the schema is accepted.
+         * so documents with unknown fields, fields of the wrong type
+         * or a primary key that is too long are accepted.
          */
-        skipEndpointChecks: ['push-reject-unknown-field'],
+        skipEndpointChecks: [
+            'push-reject-unknown-field',
+            'push-reject-wrong-type',
+            'push-reject-long-primary-key'
+        ],
         startReplication(collection) {
             const replicationState = replicateNats({
                 collection,

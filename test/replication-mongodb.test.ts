@@ -170,7 +170,7 @@ describe('replication-mongodb.test.ts', function () {
                         additionalProperties: false,
                         properties: {
                             _id: { bsonType: 'objectId' },
-                            passportId: { bsonType: 'string' },
+                            passportId: { bsonType: 'string', maxLength: 100 },
                             firstName: { bsonType: 'string' },
                             lastName: { bsonType: 'string' },
                             age: { bsonType: 'number' }
