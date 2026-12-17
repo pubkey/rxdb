@@ -166,6 +166,94 @@ export function replicateCouchDB<RxDocType>(
         };
     }
 
+    /**
+     * Fetches the current master states of the given document ids, including the deleted ones.
+     * The _all_docs endpoint does not return the body of a deleted document,
+     * so the deleted states are fetched with a second request to _bulk_get.
+     * Documents that never existed are not in the returned map.
+     * @link https://docs.couchdb.org/en/stable/api/database/bulk-api.html#db-bulk-get
+     */
+    async function fetchMasterStates(ids: string[]): Promise<Map<string, any>> {
+        const ret = new Map<string, any>();
+        const docsByIdUrl = options.url + '_all_docs?' + mergeUrlQueryParams({});
+        const docsByIdResponse = await replicationState.fetch(
+            docsByIdUrl,
+            {
+                method: 'POST',
+                headers: {
+                    'content-type': 'application/json'
+                },
+                body: JSON.stringify({
+                    keys: ids,
+                    include_docs: true
+                })
+            }
+        );
+        const docsByIdRows = await getCouchDBResponseJson<CouchAllDocsResponse>(
+            docsByIdResponse,
+            docsByIdUrl,
+            json => !!json && Array.isArray(json.rows)
+        );
+        const deletedDocs: { id: string; rev: string; }[] = [];
+        docsByIdRows.rows.forEach(row => {
+            if (row.doc) {
+                ret.set(row.id, row.doc);
+            } else if (row.value && row.value.deleted) {
+                deletedDocs.push({ id: row.id, rev: row.value.rev });
+            }
+        });
+        if (deletedDocs.length === 0) {
+            return ret;
+        }
+
+        const bulkGetUrl = options.url + '_bulk_get?' + mergeUrlQueryParams({});
+        const bulkGetResponse = await replicationState.fetch(
+            bulkGetUrl,
+            {
+                method: 'POST',
+                headers: {
+                    'content-type': 'application/json'
+                },
+                body: JSON.stringify({ docs: deletedDocs })
+            }
+        );
+        const bulkGetJson = await getCouchDBResponseJson<{ results: { id: string; docs: { ok?: any; }[]; }[]; }>(
+            bulkGetResponse,
+            bulkGetUrl,
+            json => !!json && Array.isArray(json.results)
+        );
+        bulkGetJson.results.forEach(result => {
+            const found = result.docs.find(d => d.ok);
+            if (found) {
+                ret.set(result.id, found.ok);
+            }
+        });
+        return ret;
+    }
+
+    /**
+     * A document that was deleted with a DELETE request is stored
+     * in CouchDB as a tombstone that only contains _id, _rev and _deleted.
+     * The missing fields of such a master state are taken from the pushed row
+     * so that the state matches the schema of the collection.
+     */
+    function masterStateToDocData(
+        couchDoc: any,
+        pushRow: RxReplicationWriteToMasterRow<RxDocType>
+    ): WithDeleted<RxDocType> {
+        const docData = couchDBDocToRxDocData<RxDocType>(primaryPath, couchDoc);
+        const isTombstoneWithoutBody = docData._deleted &&
+            Object.keys(docData).every(key => key === primaryPath || key.startsWith('_'));
+        if (!isTombstoneWithoutBody) {
+            return docData;
+        }
+        return Object.assign(
+            {},
+            pushRow.assumedMasterState ? pushRow.assumedMasterState : pushRow.newDocumentState,
+            docData
+        );
+    }
+
     let replicationPrimitivesPush: ReplicationPushOptions<RxDocType> | undefined;
     if (options.push) {
         replicationPrimitivesPush = {
@@ -183,48 +271,39 @@ export function replicateCouchDB<RxDocType>(
                  * First get the current master state from the remote
                  * to check for conflicts
                  */
-                const docsByIdUrl = options.url + '_all_docs?' + mergeUrlQueryParams({});
-                const docsByIdResponse = await replicationState.fetch(
-                    docsByIdUrl,
-                    {
-                        method: 'POST',
-                        headers: {
-                            'content-type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            keys: rows.map(row => (row.newDocumentState as any)[primaryPath]),
-                            include_docs: true,
-                            deleted: 'ok'
-                        })
-                    }
-                );
-                const docsByIdRows = await getCouchDBResponseJson<CouchAllDocsResponse>(
-                    docsByIdResponse,
-                    docsByIdUrl,
-                    json => !!json && Array.isArray(json.rows)
+                const masterStateById = await fetchMasterStates(
+                    rows.map(row => (row.newDocumentState as any)[primaryPath])
                 );
                 const nonConflictRows: typeof rows = [];
                 const remoteRevById = new Map<string, string>();
-                await Promise.all(
-                    docsByIdRows.rows.map(async (row) => {
-                        if (!row.doc) {
-                            nonConflictRows.push(getFromMapOrThrow(pushRowsById, row.key));
-                            return;
-                        }
-                        const realMasterState: WithDeleted<RxDocType> = couchDBDocToRxDocData(primaryPath, row.doc);
-                        const pushRow = getFromMapOrThrow(pushRowsById, row.id);
-
-                        if (
-                            pushRow.assumedMasterState &&
-                            conflictHandler.isEqual(realMasterState, pushRow.assumedMasterState, 'couchdb-push-1')
-                        ) {
-                            remoteRevById.set(row.id, row.doc._rev);
+                rows.forEach(pushRow => {
+                    const id = (pushRow.newDocumentState as any)[primaryPath];
+                    const masterState = masterStateById.get(id);
+                    if (!masterState) {
+                        nonConflictRows.push(pushRow);
+                        return;
+                    }
+                    const realMasterState = masterStateToDocData(masterState, pushRow);
+                    if (
+                        pushRow.assumedMasterState &&
+                        conflictHandler.isEqual(realMasterState, pushRow.assumedMasterState, 'couchdb-push-1')
+                    ) {
+                        /**
+                         * CouchDB rejects a write that contains the revision of a deleted document.
+                         * To write a deleted document again, the write must contain no revision.
+                         * Writing a deleted state on top of a deleted document is not possible,
+                         * so such a row is not sent because the document is already deleted.
+                         */
+                        if (!masterState._deleted) {
+                            remoteRevById.set(id, masterState._rev);
                             nonConflictRows.push(pushRow);
-                        } else {
-                            conflicts.push(realMasterState);
+                        } else if (!pushRow.newDocumentState._deleted) {
+                            nonConflictRows.push(pushRow);
                         }
-                    })
-                );
+                    } else {
+                        conflicts.push(realMasterState);
+                    }
+                });
 
                 /**
                  * @link https://docs.couchdb.org/en/3.2.2-docs/api/database/bulk-api.html#db-bulk-docs
@@ -277,18 +356,12 @@ export function replicateCouchDB<RxDocType>(
                     return conflicts;
                 }
 
-                const getConflictDocsUrl = options.url + '_all_docs?' + mergeUrlQueryParams({
-                    include_docs: true,
-                    keys: JSON.stringify(conflictAgainIds)
-                });
-                const conflictResponse = await replicationState.fetch(getConflictDocsUrl);
-                const conflictResponseJson = await getCouchDBResponseJson<CouchAllDocsResponse>(
-                    conflictResponse,
-                    getConflictDocsUrl,
-                    json => !!json && Array.isArray(json.rows)
-                );
-                conflictResponseJson.rows.forEach(conflictAgainRow => {
-                    conflicts.push(couchDBDocToRxDocData(collection.schema.primaryPath, conflictAgainRow.doc));
+                const conflictStateById = await fetchMasterStates(conflictAgainIds);
+                conflictAgainIds.forEach(id => {
+                    const masterState = conflictStateById.get(id);
+                    if (masterState) {
+                        conflicts.push(masterStateToDocData(masterState, getFromMapOrThrow(pushRowsById, id)));
+                    }
                 });
 
                 return conflicts;
