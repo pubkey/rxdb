@@ -136,7 +136,7 @@ export function replicateCouchDB<RxDocType>(
                 };
                 /**
                  * Tombstones of documents that are not stored locally
-                 * are not returned. So a full page of changes can result
+                 * and design documents are not returned. So a full page of changes can result
                  * in fewer documents than the batchSize, which the replication
                  * would see as the end of the data.
                  * In that case the next page is fetched and added to the result.
