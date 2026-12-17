@@ -119,7 +119,7 @@
 
 ### 17.7.1 (15 December 2026)
 
-- CHANGE rewrite the Flutter plugin: RxDB runs in QuickJS via `fjs` and stores data with the SQLite trial storage via the Dart `sqlite3` package. Queries, observables, documents, local documents, schema migrations and replication handlers (pull, push, pull stream) are usable directly from Dart. A custom JavaScript bundle can switch the storage to the RxDB Premium SQLite storage with `startRxDBFlutterBridge({ storage })` and `createRxDatabase(jsBundleAsset: ...)`, and the `rxdb` Dart package is published to pub.dev on each release [#9209](https://github.com/pubkey/rxdb/pull/9209)
+- CHANGE rewrite the Flutter plugin: RxDB runs in QuickJS via `fjs` and stores data with the SQLite storage of the core via the Dart `sqlite3` package. Queries, observables, documents, local documents, schema migrations and replication handlers (pull, push, pull stream) are usable directly from Dart. A custom JavaScript bundle can switch the storage to the RxDB Premium SQLite storage with `startRxDBFlutterBridge({ storage })` and `createRxDatabase(jsBundleAsset: ...)`, and the `rxdb` Dart package is published to pub.dev on each release [#9209](https://github.com/pubkey/rxdb/pull/9209)
 - FIX the Flutter plugin no longer worked because `flutter_qjs` and the LokiJS storage are not maintained anymore [#9209](https://github.com/pubkey/rxdb/pull/9209)
 
 #
@@ -851,7 +851,7 @@
 - IMPROVE Add field-level comments to the `RxJsonSchema` typings so coding agents and IDE users see the RxDB-specific schema rules (`ref`, `final`, `default`, `maxLength` on indexed strings, `minimum`/`maximum`/`multipleOf` on indexed numbers) directly at the fields. Also document that schema `title` and `description` are read by LLMs when plugins like [webmcp](https://rxdb.info/webmcp.html) pass the JSON schema to AI agents. [#8832](https://github.com/pubkey/rxdb/pull/8832)
 - Update the [Svelte example](https://github.com/pubkey/rxdb/tree/master/examples/svelte) from Svelte 4 to Svelte 5 with runes. Shared state now lives in a `store.svelte.js` module with `$state`, and the RxDB query subscription is created in an `$effect` so it is cleaned up when the component is destroyed.
 - FIX In the Svelte example, saving an already existing note threw because `RxDocument.update()` was used without the `update` plugin being added. The note editor now uses the core `incrementalPatch()` method. Also added an e2e testcase that edits an existing note.
-- FIX The [Tauri example](https://github.com/pubkey/rxdb/tree/master/examples/tauri) e2e testcase `should insert a hero` asserted on the rendered hero after a fixed `browser.pause(100)`. On a slow CI runner the insert through the SQLite trial storage plus the re-render of the query subscription takes longer than that, so the testcase failed with `Expected length: 1, Received length: 0`. It now waits for the hero element to exist instead of pausing for a fixed time. (https://github.com/pubkey/rxdb/pull/8919)
+- FIX The [Tauri example](https://github.com/pubkey/rxdb/tree/master/examples/tauri) e2e testcase `should insert a hero` asserted on the rendered hero after a fixed `browser.pause(100)`. On a slow CI runner the insert through the SQLite storage plus the re-render of the query subscription takes longer than that, so the testcase failed with `Expected length: 1, Received length: 0`. It now waits for the hero element to exist instead of pausing for a fixed time. (https://github.com/pubkey/rxdb/pull/8919)
 - Refactored the [WebMCP plugin](https://rxdb.info/webmcp.html) internally so that the tool definitions are built separately from their execution. This does not change the registered tools, their names, descriptions or input schemas. Added testcases for the new internal structure.
 - Added the `modelContext` option to register the WebMCP tools at the registry of another document, for example an iframe.
 - FIX The WebMCP plugin read the tool registry from `navigator.modelContext`, which the [May 27, 2026 WebMCP draft](https://github.com/webmachinelearning/webmcp/pull/184) moved to `document.modelContext`. It now prefers `document.modelContext` and falls back to `navigator.modelContext`.
@@ -994,7 +994,7 @@
 - FIX(types) `RxDocument.collection` losing the `Reactivity` generic because it was passed as the third type argument to `RxCollection` (which is `StaticMethods`) instead of the fifth, causing `doc.collection.find().$$` and similar calls to be typed as the default reactivity instead of the user's custom reactivity type
 - FIX `RxDocument.$` observable emitting stale document state when subscribed after the document was modified, because `startWith()` eagerly captured the latest data at observable creation time instead of at subscription time
 - FIX `RxState.set()` permanently breaking the write queue when a user-supplied modifier throws, causing all subsequent `set()` calls to reject with an unrelated `SNH` error instead of performing the write
-- FIX storage `query()` returning all matching documents when the caller passes `limit: 0` in the mango query, because the truthy check `query.limit ? query.limit : Infinity` treated `0` as "no limit was set" (affects memory, dexie, localstorage, foundationdb, denokv, sqlite-trial, mongodb storages and the query-builder plugin).
+- FIX storage `query()` returning all matching documents when the caller passes `limit: 0` in the mango query, because the truthy check `query.limit ? query.limit : Infinity` treated `0` as "no limit was set" (affects memory, dexie, localstorage, foundationdb, denokv, sqlite, mongodb storages and the query-builder plugin).
 - FIX `getStartIndexStringFromLowerBound()` and `getStartIndexStringFromUpperBound()` using space character (`\x20`) as the minimum boundary for string index fields, causing documents with string values containing control characters (codepoints below 32, e.g. `\t`, `\n`) to fall below the index scan range and be silently excluded from query results and counts
 - FIX WebMCP `changes` tool returning documents with internal meta fields (`_meta`, `_rev`, `_attachments`, `_deleted`) instead of stripping them like the query, insert, upsert, and delete tools do via `toJSON()`
 
@@ -1160,7 +1160,7 @@
 
 ### 16.8.0 (3 March 2025)
 
-- Add a free trial version of the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html)
+- Add the free core version of the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html)
 - Add article about [Why Local-First Software Is the Future and its Limitations](https://rxdb.info/articles/local-first-future.html)
 
 ### 16.7.0 (23 February 2025)
