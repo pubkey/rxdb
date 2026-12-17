@@ -27,8 +27,10 @@ import {
 import { ensureNotFalsy, lastOfArray } from 'event-reduce-js';
 import { RxReplicationWriteToMasterRow } from '../../plugins/core/index.mjs';
 import {
-    HumanWithTimestampDocumentType
+    HumanWithTimestampDocumentType,
+    schemas
 } from '../../plugins/test-utils/index.mjs';
+import { getAjv } from '../../plugins/validate-ajv/index.mjs';
 import { GraphQLServerUrl, RxGraphQLReplicationClientState } from '../../plugins/core/index.mjs';
 
 import {
@@ -66,6 +68,19 @@ export interface GraphqlServer<T> {
 export interface GraphQLServerModule {
     spawn<T = HumanWithTimestampDocumentType>(docs?: T[]): Promise<GraphqlServer<T>>;
 }
+
+/**
+ * Validates the pushed documents against the RxDB schema of the clients,
+ * plus the deleted field of the replication.
+ */
+const validateHuman = getAjv().compile({
+    type: 'object',
+    properties: Object.assign({}, schemas.humanWithTimestamp.properties, {
+        deleted: { type: 'boolean' }
+    }),
+    required: schemas.humanWithTimestamp.required,
+    additionalProperties: false
+});
 
 declare type Human = {
     id: string;
@@ -210,12 +225,14 @@ export async function spawn(
         writeHumans: (args: any) => {
             const rows: RxReplicationWriteToMasterRow<Human>[] = args.writeRows;
             /**
-             * The schema of the clients has a maxLength of 100 on the primary key,
-             * so longer ids would be rejected by all clients that pull them.
+             * Documents that do not match the schema of the clients
+             * would be rejected by all clients that pull them.
              */
-            if (rows.some(row => row.newDocumentState.id.length > 100)) {
-                throw new Error('id is longer than 100 characters');
-            }
+            rows.forEach(row => {
+                if (!validateHuman(row.newDocumentState)) {
+                    throw new Error('document does not match the schema: ' + JSON.stringify(validateHuman.errors));
+                }
+            });
 
             let last: Human | undefined = null as any;
             const conflicts: Human[] = [];
