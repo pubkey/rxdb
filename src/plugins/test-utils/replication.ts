@@ -140,8 +140,8 @@ export async function ensureReplicationEndpointIsValid<RxDocType>(
         docs.map(d => pullModifier(renameField(d, deletedField, '_deleted')))
     );
     const modifyPushed = async (doc: any) => renameField(await pushModifier(doc), '_deleted', deletedField);
-    const report = await testReplicationEndpoint<any>({
-        primaryPath: replicationState.collection.schema.primaryPath as string,
+    const report = await testReplicationEndpoint<any, any>({
+        schema: replicationState.collection.schema.jsonSchema,
         pull: pull ? {
             batchSize: pull.batchSize,
             handler: async (checkpoint, batchSize) => {

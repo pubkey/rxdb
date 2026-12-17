@@ -6,10 +6,13 @@ image: /headers/replication-endpoint-tester.jpg
 ---
 
 import {Steps} from '@site/src/components/steps';
+import {BetaBlock} from '@site/src/components/beta-block';
 
 # Replication Endpoint Tester
 
 With the `replication-endpoint-tester` plugin you can verify that a custom backend implements the [RxDB replication protocol](./replication.md) correctly. You give it the same `pull.handler`, `push.handler` and `pull.stream$` that you pass to [replicateRxCollection()](./replicate-rx-collection.md). The **replication endpoint tester** then calls these handlers with a suite of edge cases, reports each case where the endpoint behaves wrong and recommends how to fix it.
+
+<BetaBlock since="17.8.0" />
 
 Bugs in a replication endpoint are hard to find by hand because most of them only show up under specific conditions, like two clients that write at the same time or two documents with the same `updatedAt` value. The tester triggers these conditions on purpose.
 
@@ -19,8 +22,8 @@ import {
     replicationEndpointTestReportToString
 } from 'rxdb/plugins/replication-endpoint-tester';
 
-const report = await testReplicationEndpoint({
-    primaryPath: 'id',
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
     createDocument: id => ({ id, name: 'Learn RxDB', done: false, priority: 1 }),
     modifyDocument: doc => ({ ...doc, priority: doc.priority + 1 }),
     pull: { handler: myPullHandler },
@@ -29,6 +32,8 @@ const report = await testReplicationEndpoint({
 
 console.log(replicationEndpointTestReportToString(report));
 ```
+
+`todoSchema` is the [schema](./rx-schema.md) of the collection that you replicate, `TodoDocType` is its document type and `CheckpointType` is the type of your [checkpoint](./replication.md#checkpoint-iteration).
 
 The tester does not need an [RxDatabase](./rx-database.md). It only calls the handlers, so you can run it in a unit test, in a Node.js script or in the browser.
 
@@ -79,6 +84,10 @@ type TodoDocType = {
     done: boolean;
     priority: number;
 };
+type CheckpointType = {
+    id: string;
+    updatedAt: number;
+};
 
 const createDocument = (id: string): TodoDocType => ({
     id,
@@ -100,8 +109,8 @@ import {
     replicationEndpointTestReportToString
 } from 'rxdb/plugins/replication-endpoint-tester';
 
-const report = await testReplicationEndpoint<TodoDocType>({
-    primaryPath: 'id',
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
     createDocument,
     modifyDocument,
     pull: {
@@ -114,7 +123,7 @@ const report = await testReplicationEndpoint<TodoDocType>({
 });
 ```
 
-With the document type as generic, TypeScript ensures that `createDocument`, `modifyDocument` and the handlers all work with documents of your collection.
+The document type and the checkpoint type must be given as generics. TypeScript then ensures that `createDocument`, `modifyDocument` and the handlers all work with the documents and the checkpoints of your replication. `schema` is the [RxJsonSchema](./rx-schema.md) of the collection that you replicate. The tester reads the primary key from it.
 
 ### Read the report
 
@@ -144,7 +153,9 @@ In a unit test you can assert on the report:
 import assert from 'assert';
 
 it('endpoint must follow the replication protocol', async () => {
-    const report = await testReplicationEndpoint({ /* ... */ });
+    const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+        /* ... */
+    });
     assert.ok(report.ok, replicationEndpointTestReportToString(report));
 });
 ```
@@ -233,7 +244,7 @@ The two `push-concurrent-*` checks detect a conflict detection that is not atomi
 The attachment checks run when you set `attachments: true`. Use this when your collection has [attachments](./rx-attachment.md) and your endpoint replicates them. The tester then sends documents in the same format as the [attachment replication](./replicate-rx-collection.md#attachment-replication) of RxDB: Each pushed document has an `_attachments` object, and only the attachments that have been added or changed contain the `data` as a `Blob`. Pulled documents must contain the `data` of all attachments.
 
 ```ts
-const report = await testReplicationEndpoint({
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
     attachments: true,
     /* ... */
 });
@@ -260,11 +271,12 @@ const report = await testReplicationEndpoint({
 ## Options
 
 ```ts
-const report = await testReplicationEndpoint({
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
     /**
-     * Name of the primary key field.
+     * The RxJsonSchema of the replicated collection.
+     * The tester reads the primary key from it.
      */
-    primaryPath: 'id',
+    schema: todoSchema,
     /**
      * Returns a new valid document with the given primary key.
      */
@@ -333,7 +345,7 @@ const report = await testReplicationEndpoint({
 Many backends store a field like `updatedAt` in the document and overwrite it on each write. The tester then pulls a different value than it has pushed. List these fields in `serverFields` so that they are ignored when a pushed document is compared with the server state:
 
 ```ts
-const report = await testReplicationEndpoint({
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
     serverFields: ['updatedAt'],
     /* ... */
 });
@@ -346,8 +358,8 @@ The `push-update-assumed-from-pull` check still ensures that the conflict detect
 The RxDB test suite runs the tester in CI against the replication plugins, for example [GraphQL](./replication-graphql.md) and [WebSocket](./replication-websocket.md). When you already have an [RxReplicationState](./rx-replication-state.md), you can use its handlers:
 
 ```ts
-const report = await testReplicationEndpoint({
-    primaryPath: 'id',
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
     createDocument,
     modifyDocument,
     pull: {

@@ -3,6 +3,7 @@ import type {
     HashFunction,
     ReplicationPullHandler,
     ReplicationPushHandler,
+    RxJsonSchema,
     RxReplicationPullStreamItem
 } from '../../types/index.d.ts';
 
@@ -27,9 +28,10 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
         handler: ReplicationPushHandler<RxDocType>;
     };
     /**
-     * Name of the primary key field of the documents.
+     * The schema of the collection that is replicated with the endpoint.
+     * The tester reads the primary key from it.
      */
-    primaryPath: string;
+    schema: RxJsonSchema<RxDocType>;
     /**
      * Name of the field that flags a document as deleted.
      * Must be equal to the deletedField of the replication.

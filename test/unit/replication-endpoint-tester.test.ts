@@ -8,6 +8,7 @@ import {
     rxStorageInstanceToReplicationHandler
 } from '../../plugins/core/index.mjs';
 import { humansCollection } from '../../plugins/test-utils/index.mjs';
+import type { RxJsonSchema } from '../../plugins/core/index.mjs';
 import config from './config.ts';
 import {
     testReplicationEndpoint,
@@ -27,6 +28,24 @@ type TestDoc = {
 type TestCheckpoint = {
     id: string;
     lwt: number;
+};
+const TEST_SCHEMA: RxJsonSchema<any> = {
+    version: 0,
+    primaryKey: 'id',
+    type: 'object',
+    properties: {
+        id: {
+            type: 'string',
+            maxLength: 100
+        },
+        name: {
+            type: 'string'
+        },
+        age: {
+            type: 'number'
+        }
+    },
+    required: ['id', 'name', 'age']
 };
 
 /**
@@ -163,7 +182,7 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
 
     const options: ReplicationEndpointTesterOptions<TestDoc, TestCheckpoint> = {
         attachments,
-        primaryPath: 'id',
+        schema: TEST_SCHEMA,
         createDocument: id => ({ id, name: 'alice', age: 1, _deleted: false }),
         modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
         streamTimeout: 100,
@@ -301,7 +320,7 @@ async function assertProblems(
     allowOthers = false,
     attachments = false
 ) {
-    const report = await testReplicationEndpoint(createEndpoint(bugs, attachments).options);
+    const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>(createEndpoint(bugs, attachments).options);
     const text = replicationEndpointTestReportToString(report);
     Object.entries(expected).forEach(([id, status]) => {
         assert.strictEqual(statusOf(report, id), status, id + '\n' + text);
@@ -323,7 +342,7 @@ describe('replication-endpoint-tester.test.ts', () => {
     describe('correct endpoint', () => {
         it('should pass all checks', async () => {
             const endpoint = createEndpoint();
-            const report = await testReplicationEndpoint(endpoint.options);
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>(endpoint.options);
             const text = replicationEndpointTestReportToString(report);
             assert.strictEqual(report.ok, true, text);
             assert.strictEqual(report.counts.failed + report.counts.warning, 0, text);
@@ -331,19 +350,19 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('should flag all test documents as deleted afterwards', async () => {
             const endpoint = createEndpoint();
-            await testReplicationEndpoint(endpoint.options);
+            await testReplicationEndpoint<TestDoc, TestCheckpoint>(endpoint.options);
             assert.ok(endpoint.state.size > 0);
             endpoint.state.forEach(row => assert.strictEqual(row.doc._deleted, true));
         });
         it('should not clean up when cleanup is false', async () => {
             const endpoint = createEndpoint();
-            await testReplicationEndpoint({ ...endpoint.options, cleanup: false });
+            await testReplicationEndpoint<TestDoc, TestCheckpoint>({ ...endpoint.options, cleanup: false });
             assert.ok(Array.from(endpoint.state.values()).some(row => !row.doc._deleted));
         });
         it('should pass when the endpoint already contains documents', async () => {
             const endpoint = createEndpoint();
-            await testReplicationEndpoint({ ...endpoint.options, cleanup: false });
-            const report = await testReplicationEndpoint(endpoint.options);
+            await testReplicationEndpoint<TestDoc, TestCheckpoint>({ ...endpoint.options, cleanup: false });
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>(endpoint.options);
             assert.strictEqual(report.ok, true, replicationEndpointTestReportToString(report));
         });
         it('should work with a custom deletedField', async () => {
@@ -356,8 +375,8 @@ describe('replication-endpoint-tester.test.ts', () => {
                 const { _deleted, ...rest } = doc;
                 return { ...rest, removed: _deleted };
             };
-            const report = await testReplicationEndpoint<any>({
-                primaryPath: 'id',
+            const report = await testReplicationEndpoint<any, any>({
+                schema: TEST_SCHEMA,
                 deletedField: 'removed',
                 createDocument: id => ({ id, name: 'alice', age: 1 }),
                 modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
@@ -388,8 +407,8 @@ describe('replication-endpoint-tester.test.ts', () => {
                 collection.conflictHandler,
                 randomToken(10)
             );
-            const report = await testReplicationEndpoint<any>({
-                primaryPath: 'passportId',
+            const report = await testReplicationEndpoint<any, any>({
+                schema: collection.schema.jsonSchema,
                 createDocument: id => ({ passportId: id, firstName: 'alice', lastName: 'kelso', age: 1 }),
                 modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
                 pull: {
@@ -407,13 +426,13 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('should pass all attachment checks', async () => {
             const endpoint = createEndpoint({}, true);
-            const report = await testReplicationEndpoint(endpoint.options);
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>(endpoint.options);
             const text = replicationEndpointTestReportToString(report);
             assert.strictEqual(report.counts.passed, report.results.length, text);
             assert.strictEqual(statusOf(report, 'attachment-conflict'), 'passed');
         });
         it('should skip the attachment checks when attachments are not enabled', async () => {
-            const report = await testReplicationEndpoint(createEndpoint().options);
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>(createEndpoint().options);
             const skipped = report.results.filter(r => r.status === 'skipped');
             assert.ok(skipped.length > 5);
             skipped.forEach(r => assert.ok(r.id.startsWith('attachment-'), r.id));
@@ -429,10 +448,10 @@ describe('replication-endpoint-tester.test.ts', () => {
                 collection.conflictHandler,
                 randomToken(10)
             );
-            const report = await testReplicationEndpoint<any>({
+            const report = await testReplicationEndpoint<any, any>({
                 attachments: true,
                 hashFunction: collection.database.hashFunction,
-                primaryPath: 'passportId',
+                schema: collection.schema.jsonSchema,
                 createDocument: id => ({ passportId: id, firstName: 'alice', lastName: 'kelso', age: 1 }),
                 modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
                 pull: {
@@ -456,7 +475,7 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('should skip the checks of missing handlers', async () => {
             const endpoint = createEndpoint();
-            const pullOnly = await testReplicationEndpoint({
+            const pullOnly = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
                 ...endpoint.options,
                 push: undefined,
                 pull: { handler: ensureNotFalsy(endpoint.options.pull).handler }
@@ -467,7 +486,7 @@ describe('replication-endpoint-tester.test.ts', () => {
             assert.strictEqual(statusOf(pullOnly, 'stream-emits-writes'), 'skipped');
             assert.strictEqual(endpoint.state.size, 0);
 
-            const pushOnly = await testReplicationEndpoint({
+            const pushOnly = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
                 ...endpoint.options,
                 pull: undefined
             });
@@ -479,7 +498,7 @@ describe('replication-endpoint-tester.test.ts', () => {
     describe('options', () => {
         it('should not run the checks of skipChecks', async () => {
             const endpoint = createEndpoint({ hardDeletes: true });
-            const report = await testReplicationEndpoint({
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
                 ...endpoint.options,
                 skipChecks: ['push-delete', 'push-conflict-deleted', 'push-conflict-deleted-insert']
             });
@@ -548,7 +567,7 @@ describe('replication-endpoint-tester.test.ts', () => {
             await ensureNotFalsy(endpoint.options.push).handler([{
                 newDocumentState: { id: 'existing', name: 'bob', age: 1, _deleted: false }
             }]);
-            const report = await testReplicationEndpoint(endpoint.options);
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>(endpoint.options);
             assert.strictEqual(statusOf(report, 'pull-iteration-ends'), 'failed');
             assert.strictEqual(report.ok, false);
         });
@@ -745,7 +764,7 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('server-only fields that are listed in serverFields', async () => {
             const endpoint = createEndpoint({ serverField: true });
-            const report = await testReplicationEndpoint({
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
                 ...endpoint.options,
                 serverFields: ['updatedAt']
             });
@@ -754,7 +773,7 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('handler that always throws', async () => {
             const endpoint = createEndpoint();
-            const report = await testReplicationEndpoint({
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
                 ...endpoint.options,
                 push: {
                     handler: () => Promise.reject(new Error('status 500'))

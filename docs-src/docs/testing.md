@@ -106,8 +106,8 @@ When your app syncs with a custom backend, the backend has to be tested too. The
 ```ts
 import { testReplicationEndpoint } from 'rxdb/plugins/replication-endpoint-tester';
 
-const report = await testReplicationEndpoint({
-    primaryPath: 'id',
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
     createDocument: id => ({ id, name: 'Learn RxDB', done: false, priority: 1 }),
     modifyDocument: doc => ({ ...doc, priority: doc.priority + 1 }),
     pull: { handler: myPullHandler },

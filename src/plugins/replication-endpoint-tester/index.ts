@@ -11,6 +11,7 @@ import {
     randomToken
 } from '../utils/index.ts';
 import type { HashFunction } from '../../types/index.d.ts';
+import { getPrimaryFieldOfPrimaryKey } from '../../rx-schema-helper.ts';
 import type {
     ReplicationEndpointTestReport,
     ReplicationEndpointTestResult,
@@ -1667,12 +1668,16 @@ async function cleanup(ctx: TesterContext) {
     }
 }
 
-export async function testReplicationEndpoint<RxDocType, CheckpointType = any>(
-    options: ReplicationEndpointTesterOptions<RxDocType, CheckpointType>
+export async function testReplicationEndpoint<RxDocType, CheckpointType>(
+    /**
+     * NoInfer ensures that the document type and the checkpoint type
+     * are given as generics and are not inferred from the options.
+     */
+    options: NoInfer<ReplicationEndpointTesterOptions<RxDocType, CheckpointType>>
 ): Promise<ReplicationEndpointTestReport> {
     const ctx: TesterContext = {
         options,
-        primaryPath: options.primaryPath,
+        primaryPath: getPrimaryFieldOfPrimaryKey(options.schema.primaryKey) as string,
         deletedField: options.deletedField ?? '_deleted',
         batchSize: (options.pull && options.pull.batchSize) || 100,
         attachments: !!options.attachments,
