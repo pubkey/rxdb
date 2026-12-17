@@ -12,14 +12,22 @@ import {
  * later If-Match write (the transaction commit then fails 412
  * although nobody else wrote the file).
  *
- * fillFileIfEtagMatches must re-read a bounded number of times
- * until the served etag moves past the matched one, and
- * commitTransaction must retry a refused clear only while the
- * file still holds its own marker; a stealer's marker still
- * fails the commit instead of being cleared.
+ * fillFileIfEtagMatches originally re-read a bounded number of
+ * times until the served etag moved past the matched one. That
+ * loop is superseded: the fill now accepts the etag from the PUT
+ * response itself (the v2 upload returns the updated File
+ * resource, whose body carries the new etag even with the header
+ * hidden) and returns the content it just wrote, falling back to
+ * exactly one re-read when the PUT response carries no etag. A
+ * stale etag from that single re-read fails safe with a 412 on
+ * the next If-Match write, and commitTransaction still retries a
+ * refused clear only while the file still holds its own marker;
+ * a stealer's marker still fails the commit instead of being
+ * cleared.
  *
  * The fetch stub models the lag at the test boundary: the v2
- * metadata read serves the old etag twice, then the new one.
+ * metadata read serves the old etag twice, then the new one, and
+ * in the PUT-etag case serves the old etag forever.
  */
 
 const realFetch = globalThis.fetch;
@@ -53,7 +61,38 @@ describe('replication-drive-lagging-etag.test.ts', function () {
         globalThis.fetch = realFetch;
     });
 
-    it('google-drive fillFileIfEtagMatches re-reads a lagging post-write etag until it moves', async () => {
+    it('google-drive fillFileIfEtagMatches accepts the PUT response etag with no re-read while metadata lags', async () => {
+        let reads = 0;
+        globalThis.fetch = ((url: any, _init?: any) => {
+            const u = String(url);
+            if (u.includes('/upload/drive/v2/files/txfile')) {
+                // No ETag header (hidden), etag only in the v2 body.
+                return jsonResponse({ id: 'txfile', etag: '"put-etag"' });
+            }
+            reads++;
+            if (u.includes('alt=media')) {
+                return hiddenHeaderResponse(JSON.stringify({ createdAtClientTime: 42 }));
+            }
+            if (u.includes('/drive/v2/files/txfile')) {
+                return jsonResponse(
+                    { etag: '"old-etag"', fileSize: '2', createdDate: '2026-01-01T00:00:00.000Z' }
+                );
+            }
+            throw new Error('unexpected ' + u);
+        }) as any;
+        const result = await driveFillFileIfEtagMatches(
+            driveOptions,
+            'txfile',
+            '"old-etag"',
+            { createdAtClientTime: 42 }
+        );
+        assert.strictEqual(result.status, 200);
+        assert.strictEqual(result.etag, '"put-etag"');
+        assert.deepStrictEqual(result.content, { createdAtClientTime: 42 });
+        assert.strictEqual(reads, 0, 'expected no follow-up read at all');
+    });
+
+    it('google-drive fillFileIfEtagMatches caps the no-etag fallback at one re-read of a lagging etag', async () => {
         let metadataReads = 0;
         globalThis.fetch = ((url: any, _init?: any) => {
             const u = String(url);
@@ -79,8 +118,10 @@ describe('replication-drive-lagging-etag.test.ts', function () {
             { createdAtClientTime: 42 }
         );
         assert.strictEqual(result.status, 200);
-        assert.strictEqual(result.etag, '"new-etag"');
-        assert.ok(metadataReads >= 3, 'expected bounded re-reads past the lagging etag');
+        // One capped re-read serves the lagging pre-write etag; the
+        // next If-Match write fails safe with a 412 on it.
+        assert.strictEqual(result.etag, '"old-etag"');
+        assert.strictEqual(metadataReads, 1, 'expected exactly one metadata read');
     });
 
     it('google-drive commitTransaction retries clearing its own marker after a stale-etag 412', async () => {

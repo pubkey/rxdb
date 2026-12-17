@@ -45,19 +45,6 @@ export function driveSpaceQuerySuffix(
     return googleDriveOptions.space === 'appDataFolder' ? '&spaces=appDataFolder' : '';
 }
 
-/**
- * Backoff for waiting out a Drive read view lagging a write that
- * already succeeded (see the post-write etag re-read in
- * fillFileIfEtagMatches below).
- */
-function driveLagWait(attempt: number) {
-    return new Promise<void>(resolve => setTimeout(resolve, Math.min(200 * attempt, 1000)));
-}
-/**
- * Bounded re-reads of the post-write etag in fillFileIfEtagMatches when
- * the follow-up read still serves the pre-write etag (see there).
- */
-const POST_WRITE_ETAG_ATTEMPTS = 10;
 export async function createFolder(
     googleDriveOptions: GoogleDriveOptionsWithDefaults,
     parentId: string = 'root',
@@ -283,6 +270,21 @@ export async function getFileEtag(
     return meta.etag;
 }
 
+/**
+ * The etag field of a v2 PUT response body (the updated File
+ * resource), or undefined when the response carries none. The body
+ * clone is parsed best-effort: an empty or non-JSON response simply
+ * has no etag to offer.
+ */
+async function readPutResponseEtag(res: Response): Promise<string | undefined> {
+    try {
+        const body = await res.clone().json();
+        return typeof body?.etag === 'string' && body.etag.length > 0 ? body.etag : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 export async function fillFileIfEtagMatches<T = any>(
     googleDriveOptions: GoogleDriveOptionsWithDefaults,
     fileId: string,
@@ -313,32 +315,39 @@ export async function fillFileIfEtagMatches<T = any>(
         throw await newRxFetchError(res);
     }
 
-    let read = await readJsonFileContent<T>(
+    if (res.status === 200) {
+        /**
+         * Prefer the etag the PUT response itself carries: the v2
+         * upload returns the updated File resource, whose body holds
+         * the new etag even when a browser hides the ETag header, so
+         * no follow-up read is needed and a lagging metadata view
+         * cannot pair the new content with the pre-write etag. The
+         * content returned is the content just written (the OneDrive
+         * helper does the same). Only a PUT response without any
+         * etag falls back to a single re-read: whatever etag that
+         * read serves is returned as-is, and a stale one fails safe
+         * because the next If-Match write is refused with 412
+         * instead of overwriting; commitTransaction additionally
+         * retries its clear while the file still holds its own
+         * marker. Waiting out the lag here cost up to ten re-reads
+         * and about eight seconds per fill on real Drive.
+         */
+        const putEtag = res.headers.get('ETag') ?? await readPutResponseEtag(res);
+        if (putEtag) {
+            const dateHeader = res.headers.get('date');
+            const parsedDate = dateHeader ? Date.parse(dateHeader) : NaN;
+            return {
+                content: jsonContent as T | undefined,
+                etag: putEtag,
+                status: res.status,
+                serverTime: Number.isFinite(parsedDate) ? parsedDate : Date.now()
+            };
+        }
+    }
+    const read = await readJsonFileContent<T>(
         googleDriveOptions,
         fileId
     );
-    if (res.status === 200) {
-        /**
-         * The follow-up read is not atomic in a browser: the ETag header
-         * is hidden, so readJsonFileContent pairs the post-write media
-         * content with an etag from a separate v2 metadata read, and
-         * that metadata read can lag this just-completed PUT and still
-         * serve the pre-write etag we matched on. Handing that stale
-         * etag back poisons every caller that stores it for a later
-         * If-Match write (the transaction commit then fails 412 with
-         * nobody else having written the file), so re-read a bounded
-         * number of times until the served etag moves past the matched
-         * one. A write whose etag genuinely does not change exhausts
-         * the bound and returns the last read unchanged.
-         */
-        for (let attempt = 0; attempt < POST_WRITE_ETAG_ATTEMPTS && read.etag === etag; attempt++) {
-            await driveLagWait(attempt + 1);
-            read = await readJsonFileContent<T>(
-                googleDriveOptions,
-                fileId
-            );
-        }
-    }
     return {
         content: read.content,
         etag: read.etag,
