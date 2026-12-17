@@ -109,12 +109,32 @@ describe('replication-couchdb.test.ts', () => {
      * across all replication plugins.
      */
     let baseServer: { dbName: string; url: string; close: () => Promise<void>; };
+    /**
+     * Adds a validate_doc_update function that rejects documents
+     * with fields that are not in the human schema of the base test suite,
+     * like a client with a wrong or outdated schema would send them.
+     */
+    async function addSchemaValidation(serverUrl: string) {
+        const validateDocUpdate = [
+            'function (newDoc) {',
+            '    var allowed = ["firstName", "lastName", "age"];',
+            '    Object.keys(newDoc).forEach(function (key) {',
+            '        if (key.charAt(0) !== "_" && allowed.indexOf(key) === -1) {',
+            '            throw { forbidden: "field " + key + " is not in the schema" };',
+            '        }',
+            '    });',
+            '}'
+        ].join('\n');
+        const response = await fetchWithCouchDBAuth(serverUrl + '_design/schema', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                validate_doc_update: validateDocUpdate
+            })
+        });
+        assert.ok(response.ok, 'could not add validate_doc_update ' + response.status);
+    }
     runReplicationBaseTestSuite({
-        /**
-         * The CouchDB test server has no validate_doc_update function,
-         * so a document with a field that is not in the schema is accepted.
-         */
-        skipEndpointChecks: ['push-reject-unknown-field'],
         startReplication(collection) {
             const replicationState = replicateCouchDB({
                 replicationIdentifier: randomToken(10),
@@ -141,14 +161,16 @@ describe('replication-couchdb.test.ts', () => {
             ensureReplicationHasNoErrors(replicationState);
             await replicationState.awaitInitialReplication();
         },
-        getAllServerDocs() {
-            return getAllServerDocs(baseServer.url);
+        async getAllServerDocs() {
+            const docs = await getAllServerDocs(baseServer.url);
+            return docs.filter(doc => !doc._id.startsWith('_design/'));
         },
         async cleanUpServer() {
             if (baseServer) {
                 await baseServer.close();
             }
             baseServer = await SpawnServer.spawn();
+            await addSchemaValidation(baseServer.url);
         },
         softDeletes: false,
         getPrimaryOfServerDoc: (doc) => doc._id,
