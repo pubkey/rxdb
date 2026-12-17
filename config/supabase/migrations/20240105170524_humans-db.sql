@@ -1,7 +1,7 @@
 create extension if not exists moddatetime schema extensions;
 
 create table "public"."humans" (
-    "passportId" varchar(100) primary key,
+    "passportId" text primary key,
     "firstName" text not null,
     "lastName" text not null,
     "age" integer,

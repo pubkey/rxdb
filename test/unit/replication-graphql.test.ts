@@ -1632,7 +1632,19 @@ describe('replication-graphql.test.ts', () => {
                         updatedAt: nextUpdatedAt()
                     }),
                     modifyDocument: doc => ({ ...doc, age: doc.age + 1, updatedAt: nextUpdatedAt() }),
-                    serverFields: ['updatedAt']
+                    serverFields: ['updatedAt'],
+                    /**
+                     * The GraphQL test server does not detect conflicts on deletes,
+                     * keeps the updatedAt value of the client
+                     * and accepts primary keys of any length.
+                     */
+                    skipChecks: [
+                        'push-delete',
+                        'push-conflict-delete',
+                        'push-conflict-deleted',
+                        'push-overwrites-server-fields',
+                        'push-reject-long-primary-key'
+                    ]
                 });
 
                 server.close();

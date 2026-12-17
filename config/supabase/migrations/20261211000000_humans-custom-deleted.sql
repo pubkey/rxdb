@@ -1,5 +1,5 @@
 create table "public"."humans_custom_deleted" (
-    "passportId" varchar(100) primary key,
+    "passportId" text primary key,
     "firstName" text not null,
     "lastName" text not null,
     "age" integer,

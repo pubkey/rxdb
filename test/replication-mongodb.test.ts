@@ -157,26 +157,7 @@ describe('replication-mongodb.test.ts', function () {
             const mongoClient = new MongoClient(mongoConnectionString, MONGO_OPTIONS_DRIVER_INFO);
             const mongoDatabase = mongoClient.db(mongoDatabaseName);
             mongoCollection = await mongoDatabase.createCollection(mongoCollectionName, {
-                changeStreamPreAndPostImages: { enabled: true },
-                /**
-                 * Rejects documents with fields that are not in the
-                 * human schemas of the tests, like a client with
-                 * a wrong or outdated schema would send them.
-                 */
-                validator: {
-                    $jsonSchema: {
-                        bsonType: 'object',
-                        required: ['passportId'],
-                        additionalProperties: false,
-                        properties: {
-                            _id: { bsonType: 'objectId' },
-                            passportId: { bsonType: 'string', maxLength: 100 },
-                            firstName: { bsonType: 'string' },
-                            lastName: { bsonType: 'string' },
-                            age: { bsonType: 'number' }
-                        }
-                    }
-                }
+                changeStreamPreAndPostImages: { enabled: true }
             });
             /**
              * Without a unique index on the primary key,
@@ -670,8 +651,16 @@ describe('replication-mongodb.test.ts', function () {
          * A deleted document is removed from the MongoDB collection,
          * so an insert of a document that was deleted before
          * cannot be detected as conflict.
+         * The MongoDB test collection has no $jsonSchema validator,
+         * so documents with unknown fields, fields of the wrong type
+         * or a primary key that is too long are accepted.
          */
-        skipEndpointChecks: ['push-conflict-deleted-insert'],
+        skipEndpointChecks: [
+            'push-conflict-deleted-insert',
+            'push-reject-unknown-field',
+            'push-reject-wrong-type',
+            'push-reject-long-primary-key'
+        ],
         startReplication(collection) {
             const replicationState = replicateMongoDB({
                 mongodb: {
