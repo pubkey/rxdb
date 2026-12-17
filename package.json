@@ -621,7 +621,7 @@
     "dependency-check": "4.1.0",
     "electron": "44.12.2",
     "esbuild": "0.28.2",
-    "eslint": "10.15.0",
+    "eslint": "10.16.0",
     "eslint-plugin-import": "2.32.0",
     "eslint-plugin-jsdoc": "65.7.5",
     "exists-file": "3.0.2",
@@ -663,7 +663,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "rimraf": "6.1.4",
-    "rollup": "4.70.1",
+    "rollup": "4.70.2",
     "rxdb-old": "npm:rxdb@16.21.1",
     "rxjs": "7.8.2",
     "sharp": "0.35.6",
@@ -682,7 +682,7 @@
     "webpack-dev-server": "6.2.1"
   },
   "overrides": {
-    "eslint": "10.15.0",
+    "eslint": "10.16.0",
     "webpack-dev-server": "6.2.1",
     "dexie": "4.4.2",
     "graphql-http": {
