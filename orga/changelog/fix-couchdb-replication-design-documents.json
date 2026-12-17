@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the CouchDB replication pulled the design documents of the CouchDB database, like a `_design/` document with a `validate_doc_update` function, which made the pull fail because they do not match the schema of the collection",
+    "links": [
+        {
+            "url": "https://docs.couchdb.org/en/stable/ddocs/index.html",
+            "linkText": "CouchDB design documents"
+        }
+    ],
+    "priority": 6
+}
