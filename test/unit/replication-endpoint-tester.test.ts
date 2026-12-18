@@ -61,6 +61,11 @@ type EndpointBugs = Partial<{
     ignoreBatchSize: boolean;
     halfBatches: boolean;
     nonAtomicPush: boolean;
+    /**
+     * The push is only not atomic for the second pair of concurrent pushes,
+     * like a race condition that does not show on each run.
+     */
+    nonAtomicPushInSecondRace: boolean;
     pushReturnsNothing: boolean;
     pullReturnsArray: boolean;
     stringCompare: boolean;
@@ -99,6 +104,8 @@ const SCHEMA_FIELDS = ['id', 'name', 'age', '_deleted', '_attachments'];
 
 function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
     const state = new Map<string, { doc: TestDoc; lwt: number; }>();
+    let pushesInFlight = 0;
+    let concurrentPushes = 0;
     /**
      * Attachment data by document id and attachment id,
      * or by digest when the attachmentsStoredByDigest bug is set.
@@ -261,11 +268,21 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                 if (!bugs.acceptLongIds && rows.some(row => row.newDocumentState.id.length > 100)) {
                     throw new Error('primary key too long');
                 }
+                let isRace = false;
+                if (bugs.nonAtomicPushInSecondRace) {
+                    pushesInFlight++;
+                    await promiseWait(0);
+                    if (pushesInFlight > 1) {
+                        concurrentPushes++;
+                        isRace = Math.ceil(concurrentPushes / 2) === 2;
+                    }
+                    setTimeout(() => pushesInFlight--, 0);
+                }
                 const lwt = ++lwtCounter;
                 const conflicts: TestDoc[] = [];
                 const written: TestDoc[] = [];
                 const masters = rows.map(row => state.get(row.newDocumentState.id));
-                if (bugs.nonAtomicPush) {
+                if (bugs.nonAtomicPush || isRace) {
                     await promiseWait(5);
                 }
                 if (bugs.attachmentsSizeLimit && rows.some(row => Object.values<any>((row.newDocumentState as any)._attachments || {})
@@ -432,6 +449,57 @@ describe('replication-endpoint-tester.test.ts', () => {
             });
             assert.strictEqual(report.ok, true, replicationEndpointTestReportToString(report));
             assert.strictEqual(report.counts.failed + report.counts.warning, 0);
+        });
+        it('should apply the pull.modifier and the push.modifier', async () => {
+            const endpoint = createEndpoint();
+            /**
+             * The backend stores the name in the field fullName
+             * and the deleted flag in the field removed.
+             */
+            const toBackend = (doc: any) => {
+                const { name, _deleted, ...rest } = doc;
+                return { ...rest, fullName: name, removed: _deleted };
+            };
+            const fromBackend = (doc: any) => {
+                const { fullName, removed, ...rest } = doc;
+                return { ...rest, name: fullName, _deleted: removed };
+            };
+            const backendOptions = (withModifiers: boolean): ReplicationEndpointTesterOptions<any, any> => ({
+                schema: TEST_SCHEMA,
+                deletedField: 'removed',
+                createDocument: id => ({ id, name: 'alice', age: 1 }),
+                modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
+                pull: {
+                    handler: async (checkpoint, batchSize) => {
+                        const result = await ensureNotFalsy(endpoint.options.pull).handler(checkpoint, batchSize);
+                        return { checkpoint: result.checkpoint, documents: result.documents.map(toBackend) };
+                    },
+                    modifier: withModifiers ? (doc: any) => {
+                        const { fullName, ...rest } = doc;
+                        return { ...rest, name: fullName };
+                    } : undefined
+                },
+                push: {
+                    handler: async rows => {
+                        const conflicts = await ensureNotFalsy(endpoint.options.push).handler(rows.map(row => ({
+                            newDocumentState: fromBackend(row.newDocumentState),
+                            assumedMasterState: row.assumedMasterState ? fromBackend(row.assumedMasterState) : undefined
+                        })));
+                        return conflicts.map(toBackend);
+                    },
+                    modifier: withModifiers ? (doc: any) => {
+                        const { name, ...rest } = doc;
+                        return { ...rest, fullName: name };
+                    } : undefined
+                }
+            });
+
+            const report = await testReplicationEndpoint<any, any>(backendOptions(true));
+            assert.strictEqual(report.ok, true, replicationEndpointTestReportToString(report));
+            assert.strictEqual(report.counts.failed + report.counts.warning, 0);
+
+            const reportWithoutModifiers = await testReplicationEndpoint<any, any>(backendOptions(false));
+            assert.strictEqual(reportWithoutModifiers.ok, false);
         });
         it('should pass with the replication handler of an RxStorageInstance', async function () {
             this.timeout(1000 * 120);
@@ -657,6 +725,13 @@ describe('replication-endpoint-tester.test.ts', () => {
                 'push-concurrent-update': 'failed',
                 'push-concurrent-insert': 'failed'
             });
+        });
+        it('race condition that only shows in the second run', async () => {
+            const report = await assertProblems({ nonAtomicPushInSecondRace: true }, {
+                'push-concurrent-update': 'failed'
+            });
+            const result = ensureNotFalsy(report.results.find(r => r.id === 'push-concurrent-update'));
+            assert.ok(ensureNotFalsy(result.message).includes('in run 2 of 4'), ensureNotFalsy(result.message));
         });
         it('push handler returns no array', async () => {
             const report = await assertProblems({ pushReturnsNothing: true }, {
