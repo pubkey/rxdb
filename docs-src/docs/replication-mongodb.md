@@ -145,6 +145,8 @@ await mongoDatabase.collection('my-collection').createIndex(
 );
 ```
 
+To check that the MongoDB collection rejects invalid documents and detects conflicts, [test the MongoDB collection with the replication endpoint tester](#testing-the-mongodb-collection).
+
 
 ### Create a RxDB Database and Collection
 
@@ -307,6 +309,57 @@ const replicationState = replicateServer({
 </Steps>
 
 
+
+## Testing the MongoDB Collection
+
+The settings of the MongoDB collection decide which writes the replication accepts. Without a unique index on the primary key, two concurrent inserts of the same document are both accepted. Without a validator, a client with a wrong or outdated schema can write documents that the other clients fail to store. With the [replication endpoint tester](./replication-endpoint-tester.md) you can check the MongoDB collection together with the replication plugin before the clients use it.
+
+At first, add a [$jsonSchema validator](https://www.mongodb.com/docs/manual/core/schema-validation/specify-json-schema/) that matches the schema of the RxDB collection. The `_id` field is set by MongoDB and must be allowed:
+
+```ts
+//> server.ts
+await mongoDatabase.createCollection('my-collection', {
+  changeStreamPreAndPostImages: { enabled: true },
+  validator: {
+    $jsonSchema: {
+      bsonType: 'object',
+      required: ['id', 'name', 'done'],
+      additionalProperties: false,
+      properties: {
+        _id: { bsonType: 'objectId' },
+        id: { bsonType: 'string', maxLength: 100 },
+        name: { bsonType: 'string' },
+        done: { bsonType: 'bool' }
+      }
+    }
+  }
+});
+```
+
+Then run the tester with the handlers of the `RxMongoDBReplicationState`:
+
+```ts
+//> server.ts
+import {
+  testReplicationEndpoint,
+  replicationEndpointTestReportToString
+} from 'rxdb/plugins/replication-endpoint-tester';
+
+const report = await testReplicationEndpoint<TodoDocType, any>({
+  schema: db.todos.schema.jsonSchema,
+  createDocument: id => ({ id, name: 'Learn RxDB', done: false }),
+  modifyDocument: doc => ({ ...doc, name: doc.name + '!' }),
+  pull: {
+    handler: replicationState.pull.handler,
+    stream$: replicationState.pull.stream$
+  },
+  push: { handler: replicationState.push.handler },
+  skipChecks: ['push-conflict-deleted-insert']
+});
+console.log(replicationEndpointTestReportToString(report));
+```
+
+The `push-conflict-deleted-insert` check is skipped because the MongoDB replication removes deleted documents from the MongoDB collection. An insert of a document that was deleted before is then written as a new document instead of a conflict. Run the tester against a test database, because it writes test documents to the collection.
 
 ## Follow Up
 

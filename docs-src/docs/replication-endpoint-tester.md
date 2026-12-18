@@ -375,7 +375,7 @@ Server-only fields must also be defined in the schema, because the local databas
 
 ## Testing a Replication Plugin
 
-The RxDB test suite runs the tester in CI against the replication plugins, for example [GraphQL](./replication-graphql.md) and [WebSocket](./replication-websocket.md). When you already have an [RxReplicationState](./rx-replication-state.md), you can use its handlers:
+The RxDB test suite runs the tester in CI against the replication plugins, for example [GraphQL](./replication-graphql.md#testing-the-graphql-server), [MongoDB](./replication-mongodb.md#testing-the-mongodb-collection) and [WebSocket](./replication-websocket.md). When you already have an [RxReplicationState](./rx-replication-state.md), you can use its handlers:
 
 ```ts
 const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
