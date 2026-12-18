@@ -23,6 +23,7 @@ type TestDoc = {
     id: string;
     name: string;
     age: number;
+    note?: string;
     _deleted: boolean;
 };
 type TestCheckpoint = {
@@ -43,6 +44,9 @@ const TEST_SCHEMA: RxJsonSchema<any> = {
         },
         age: {
             type: 'number'
+        },
+        note: {
+            type: 'string'
         }
     },
     required: ['id', 'name', 'age']
@@ -98,9 +102,16 @@ type EndpointBugs = Partial<{
     attachmentsOwnDigest: boolean;
     attachmentsSizeLimit: boolean;
     attachmentsStreamWithoutData: boolean;
+    mergeOnUpdate: boolean;
+    pullLimit20: boolean;
+    dropDeletedAfterLimit: boolean;
+    specialIdsBreakUpdate: boolean;
+    throwOnUnknownAssumed: boolean;
+    streamAddsField: boolean;
+    streamEmitsRejected: boolean;
 }>;
 
-const SCHEMA_FIELDS = ['id', 'name', 'age', '_deleted', '_attachments'];
+const SCHEMA_FIELDS = ['id', 'name', 'age', 'note', '_deleted', '_attachments'];
 
 function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
     const state = new Map<string, { doc: TestDoc; lwt: number; }>();
@@ -198,7 +209,7 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
     const options: ReplicationEndpointTesterOptions<TestDoc, TestCheckpoint> = {
         attachments,
         schema: TEST_SCHEMA,
-        createDocument: id => ({ id, name: 'alice', age: 1, _deleted: false }),
+        createDocument: id => ({ id, name: 'alice', age: 1, note: 'milk', _deleted: false }),
         modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
         streamTimeout: 100,
         streamWarmup: 0,
@@ -219,9 +230,13 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                     ));
                 }
                 if (!bugs.ignoreBatchSize) {
-                    rows = rows.slice(0, bugs.halfBatches ? Math.max(1, batchSize / 2) : batchSize);
+                    const limit = bugs.pullLimit20 ? Math.min(20, batchSize) : batchSize;
+                    rows = rows.slice(0, bugs.halfBatches ? Math.max(1, limit / 2) : limit);
                 }
                 const last = rows[rows.length - 1];
+                if (bugs.dropDeletedAfterLimit) {
+                    rows = rows.filter(row => !row.doc._deleted);
+                }
                 const documents = rows.map(row => {
                     let doc: any = row.doc;
                     if (bugs.serverField) {
@@ -280,6 +295,7 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                 }
                 const lwt = ++lwtCounter;
                 const conflicts: TestDoc[] = [];
+                const rejected: TestDoc[] = [];
                 const written: TestDoc[] = [];
                 const masters = rows.map(row => state.get(row.newDocumentState.id));
                 if (bugs.nonAtomicPush || isRace) {
@@ -300,6 +316,12 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                     if (bugs.throwOnDeletedInsert && !master && newState._deleted) {
                         throw new Error('document not found');
                     }
+                    if (bugs.throwOnUnknownAssumed && !master && row.assumedMasterState) {
+                        throw new Error('document not found');
+                    }
+                    if (bugs.specialIdsBreakUpdate && row.assumedMasterState && /[#%&]/.test(newState.id)) {
+                        throw new Error('document not found');
+                    }
                     if (bugs.throwOnKnownState && master && deepEqual(master.doc, newState)) {
                         throw new Error('duplicate write');
                     }
@@ -310,6 +332,7 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                             !bugs.upsertOnInsert;
                     }
                     if (hasConflict) {
+                        rejected.push(newState);
                         const conflict = withData(
                             bugs.conflictReturnsNewState ? newState : ensureNotFalsy(master).doc,
                             bugs.attachmentsConflictWithoutData
@@ -321,11 +344,14 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                         state.delete(newState.id);
                     } else {
                         state.set(newState.id, {
-                            doc: newState,
+                            doc: bugs.mergeOnUpdate && master ? { ...master.doc, ...newState } : newState,
                             lwt: bugs.updateKeepsPosition && master ? master.lwt : lwt
                         });
                     }
-                    toStore.push({ newState: row.newDocumentState, previous: master ? master.doc : undefined });
+                    toStore.push({
+                        newState: bugs.mergeOnUpdate && master ? { ...master.doc, ...row.newDocumentState } : row.newDocumentState,
+                        previous: master ? master.doc : undefined
+                    });
                     written.push(newState);
                 });
                 for (const item of toStore) {
@@ -341,8 +367,14 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                         documents: written.map(doc => withData(
                             ensureNotFalsy(state.get(doc.id) || { doc }).doc,
                             bugs.attachmentsStreamWithoutData
-                        )),
+                        )).map(doc => bugs.streamAddsField ? { ...doc, rawRow: true } : doc)
+                            .concat(bugs.streamEmitsRejected ? rejected : []),
                         checkpoint: { id: lastId, lwt }
+                    });
+                } else if (bugs.streamEmitsRejected && rejected.length > 0) {
+                    stream$.next({
+                        documents: rejected,
+                        checkpoint: { id: rejected[0].id, lwt }
                     });
                 }
                 if (bugs.firstConflictOnly) {
@@ -617,6 +649,7 @@ describe('replication-endpoint-tester.test.ts', () => {
     describe('broken endpoints', () => {
         it('missing conflict detection', async () => {
             await assertProblems({ noConflictDetection: true }, {
+                'push-special-character-ids-update': 'failed',
                 'push-conflict-update': 'failed',
                 'push-conflict-insert': 'failed',
                 'push-conflict-delete': 'failed',
@@ -637,6 +670,7 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('conflict response contains the pushed state', async () => {
             await assertProblems({ conflictReturnsNewState: true }, {
+                'push-special-character-ids-update': 'failed',
                 'push-conflict-update': 'failed',
                 'push-conflict-insert': 'failed',
                 'push-conflict-delete': 'failed',
@@ -649,6 +683,8 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('hard deletes', async () => {
             const report = await assertProblems({ hardDeletes: true }, {
+                'push-special-character-ids-update': 'failed',
+                'pull-full-batches-with-updates-and-deletes': 'failed',
                 'push-delete': 'failed',
                 'push-conflict-deleted': 'failed',
                 'push-conflict-deleted-insert': 'failed'
@@ -658,6 +694,7 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('checkpoint without a unique field', async () => {
             await assertProblems({ checkpointWithoutId: true }, {
+                'pull-full-batches-with-updates-and-deletes': 'failed',
                 'pull-no-skipped-documents': 'failed',
                 'pull-special-character-ids': 'failed'
             });
@@ -680,6 +717,8 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('checkpoint that is not encoded in the URL', async () => {
             const report = await assertProblems({ checkpointInUrl: true }, {
+                'push-special-character-ids-update': 'failed',
+                'push-update-unknown-document': 'failed',
                 'pull-special-character-ids': 'failed'
             });
             const result = ensureNotFalsy(report.results.find(r => r.id === 'pull-special-character-ids'));
@@ -687,6 +726,7 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('push that only writes the first rows', async () => {
             await assertProblems({ pushRowLimit: true }, {
+                'pull-batch-size-large': 'failed',
                 'push-many-documents': 'failed'
             });
         });
@@ -712,11 +752,14 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('ignored batchSize', async () => {
             await assertProblems({ ignoreBatchSize: true }, {
+                'pull-batch-size-large': 'warning',
                 'pull-batch-size': 'warning'
             });
         });
         it('batches smaller than the batchSize', async () => {
             await assertProblems({ halfBatches: true }, {
+                'pull-batch-size-large': 'failed',
+                'pull-full-batches-with-updates-and-deletes': 'failed',
                 'pull-batch-size': 'failed'
             });
         });
@@ -724,6 +767,44 @@ describe('replication-endpoint-tester.test.ts', () => {
             await assertProblems({ nonAtomicPush: true }, {
                 'push-concurrent-update': 'failed',
                 'push-concurrent-insert': 'failed'
+            });
+        });
+        it('update that merges the fields into the stored document', async () => {
+            await assertProblems({ mergeOnUpdate: true }, {
+                'push-update-removes-field': 'failed'
+            });
+        });
+        it('pull limit below the batchSize', async () => {
+            await assertProblems({ pullLimit20: true }, {
+                'pull-batch-size-large': 'failed'
+            });
+        });
+        it('deleted documents filtered out after the limit', async () => {
+            const report = await assertProblems({ dropDeletedAfterLimit: true }, {
+                'pull-full-batches-with-updates-and-deletes': 'failed'
+            }, true);
+            assert.strictEqual(statusOf(report, 'pull-batch-size'), 'passed');
+        });
+        it('special characters in the primary key only work for inserts', async () => {
+            const report = await assertProblems({ specialIdsBreakUpdate: true }, {
+                'push-special-character-ids-update': 'failed'
+            });
+            assert.strictEqual(statusOf(report, 'pull-special-character-ids'), 'passed');
+        });
+        it('push handler that throws for an unknown assumedMasterState', async () => {
+            await assertProblems({ throwOnUnknownAssumed: true }, {
+                'push-update-unknown-document': 'failed'
+            });
+        });
+        it('stream emits documents with other fields than the pull handler', async () => {
+            await assertProblems({ streamAddsField: true }, {
+                'stream-documents-match-pull': 'failed',
+                'documents-match-schema': 'failed'
+            });
+        });
+        it('stream emits the rejected states of conflicts', async () => {
+            await assertProblems({ streamEmitsRejected: true }, {
+                'stream-no-rejected-writes': 'failed'
             });
         });
         it('race condition that only shows in the second run', async () => {
@@ -767,6 +848,7 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('server-only fields in the pulled documents', async () => {
             const report = await assertProblems({ serverField: true, acceptUnknownFields: true }, {
+                'stream-documents-match-pull': 'failed',
                 'pull-returns-pushed-state': 'warning',
                 'push-update-assumed-from-pull': 'failed',
                 'push-reject-unknown-field': 'failed',
@@ -929,7 +1011,8 @@ describe('replication-endpoint-tester.test.ts', () => {
                     properties: {
                         ...TEST_SCHEMA.properties,
                         name: {},
-                        age: { type: ['number', 'null'] }
+                        age: { type: ['number', 'null'] },
+                        note: {}
                     }
                 } as any
             });

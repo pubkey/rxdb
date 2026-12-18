@@ -169,6 +169,11 @@ const RECOMMENDATIONS = {
     wrongType: 'Validate the type of each field of the pushed documents on the server, for example with a JSON Schema validator like ajv. A field with an unexpected type can break other clients, and an object in place of a string can be used for NoSQL operator injection like { "$ne": null }.',
     serverFieldsOverwritten: 'Set the server-only fields like updatedAt on the server for each write and ignore the values that the client sends. A client that sends an updatedAt value in the future moves its document to the end of the sort order of the pull handler, so the checkpoints of other clients jump over all documents that are written later.',
     longPrimaryKey: 'Validate the length of the primary key on the server against the maxLength of the schema. RxDB cannot store a document with a longer primary key, so the pull of all other clients fails on that document.',
+    removedField: 'Replace the whole stored document with the newDocumentState instead of merging the pushed fields into the stored document. A partial update like $set in MongoDB, update() in Firestore or a PATCH request to PostgREST keeps the fields that the client has removed, so other clients pull the old value and the next push of this client gets a conflict.',
+    latestState: 'Return the latest state of each document. When the backend stores a log of changes, return only the newest entry of each document, and apply the limit of the query after documents are filtered out, so that each batch except the last one contains batchSize documents.',
+    unknownDocument: 'When the assumedMasterState of a row belongs to a document that does not exist on the server, write the newDocumentState like an insert. This happens when the server has purged or lost the document. Do not throw, because RxDB sends the same push again and again.',
+    streamShape: 'Build the documents of the stream events with the same code as the documents of the pull handler, with the same fields, the same filters and the same format. Do not emit the raw rows of the database change feed.',
+    streamRejected: 'Only emit documents on pull.stream$ that have been written. Run the conflict detection first and emit the written documents afterwards, never the newDocumentState of a row that got a conflict. Do not emit events without documents.',
     handlerThrew: 'The handler must not throw or reject for a valid request. Check the server logs for the cause of the error.'
 };
 
@@ -841,6 +846,38 @@ async function pushIsAccepted(ctx: TesterContext, doc: any): Promise<boolean> {
     return result.length === 0;
 }
 
+/**
+ * Finds a top-level field that is not required by the schema
+ * and that is set in the documents of createDocument().
+ */
+function findOptionalField(ctx: TesterContext, doc: any): string | undefined {
+    const properties: any = ctx.options.schema.properties || {};
+    const required: string[] = (ctx.options.schema.required as string[]) || [];
+    return Object.keys(properties).find(field =>
+        field !== ctx.primaryPath &&
+        field !== ctx.deletedField &&
+        !field.startsWith('_') &&
+        !required.includes(field) &&
+        !ctx.ignoreFields.includes(field) &&
+        typeof doc[field] !== 'undefined'
+    );
+}
+
+/**
+ * Returns the document without the server-only fields and the attachments,
+ * so that two states of the same document can be compared.
+ */
+function comparable(ctx: TesterContext, doc: any): any {
+    const ret = Object.assign({}, doc);
+    ctx.ignoreFields.forEach(field => delete ret[field]);
+    delete ret._attachments;
+    return ret;
+}
+
+function errorMessage(err: any): string {
+    return err && err.message ? err.message : json(err);
+}
+
 const CHECKS: Check[] = [
     {
         id: 'test-documents-match-schema',
@@ -1272,6 +1309,117 @@ const CHECKS: Check[] = [
         }
     },
     {
+        id: 'push-update-removes-field',
+        title: 'An update that removes an optional field removes it on the server',
+        requires: ['push'],
+        run: async (ctx) => {
+            const doc = newDocument(ctx);
+            const field = findOptionalField(ctx, doc);
+            if (!field) {
+                throw skip('Not run because the documents of createDocument() contain no field that is optional in the schema.');
+            }
+            await pushAccepted(ctx, doc);
+            const checkpoint = ctx.options.pull ? await latestCheckpoint(ctx) : undefined;
+            const update = modified(ctx, doc);
+            delete update[field];
+            await pushAccepted(ctx, update, doc);
+            if (!ctx.options.pull) {
+                return;
+            }
+            const pulled = await expectPulled(ctx, checkpoint, update, 'update that removed the field "' + field + '"');
+            if (typeof pulled[field] !== 'undefined') {
+                const message = 'The field "' + field + '" was removed with an update but the pull handler still returned it with the value ' + json(pulled[field]) + '.';
+                throw pulled[field] === null ?
+                    warn(message + ' RxDB stores null as a value, so the document is different on the clients.', RECOMMENDATIONS.removedField) :
+                    fail(message, RECOMMENDATIONS.removedField);
+            }
+            const next = modified(ctx, update);
+            delete next[field];
+            const result = await push(ctx, [{
+                assumedMasterState: update,
+                newDocumentState: next
+            }]);
+            if (result.length > 0) {
+                throw fail(
+                    'After the field "' + field + '" was removed, the push handler reported the conflict ' + json(result) + ' for the next update with the assumedMasterState ' + json(update) + '.',
+                    RECOMMENDATIONS.removedField
+                );
+            }
+        }
+    },
+    {
+        id: 'push-special-character-ids-update',
+        title: 'Updates, conflicts and deletes work with special characters in the primary key',
+        requires: ['push'],
+        run: async (ctx) => {
+            const docs = [
+                newDocument(ctx, ' &?=#/%+'),
+                newDocument(ctx, ' "\'\\<>'),
+                newDocument(ctx, ' \u00e4\u20ac\u{1F600}')
+            ];
+            try {
+                const inserted = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
+                if (inserted.length > 0) {
+                    throw new Error('conflict on insert');
+                }
+            } catch (err: any) {
+                if (err && err.isCheckProblem) {
+                    throw err;
+                }
+                throw skip('Not run because the insert of these primary keys failed, which is reported by pull-special-character-ids.');
+            }
+            const checkpoint = ctx.options.pull ? await latestCheckpoint(ctx) : undefined;
+            for (const doc of docs) {
+                const id = idOf(ctx, doc);
+                try {
+                    const update = modified(ctx, doc);
+                    await pushAccepted(ctx, update, doc);
+                    const row = { assumedMasterState: doc, newDocumentState: modified(ctx, update) };
+                    expectConflict(ctx, await push(ctx, [row]), update, row, RECOMMENDATIONS.specialIds);
+                    await pushAccepted(ctx, deleted(ctx, update), update);
+                    await expectPulled(ctx, checkpoint, deleted(ctx, update), 'delete', RECOMMENDATIONS.specialIds);
+                } catch (err: any) {
+                    if (err && err.isCheckProblem) {
+                        throw fail('Primary key ' + json(id) + ': ' + err.message, RECOMMENDATIONS.specialIds);
+                    }
+                    throw fail(
+                        'The insert of the document ' + json(id) + ' worked, but a handler threw on the update, the conflict or the delete of it: ' + errorMessage(err),
+                        RECOMMENDATIONS.specialIds
+                    );
+                }
+            }
+        }
+    },
+    {
+        id: 'push-update-unknown-document',
+        title: 'An update of a document that does not exist on the server is written',
+        requires: ['push'],
+        run: async (ctx) => {
+            const doc = newDocument(ctx);
+            const checkpoint = ctx.options.pull ? await latestCheckpoint(ctx) : undefined;
+            const update = modified(ctx, doc);
+            let result: any[];
+            try {
+                result = await push(ctx, [{ assumedMasterState: doc, newDocumentState: update }]);
+            } catch (err: any) {
+                if (err && err.isCheckProblem) {
+                    throw err;
+                }
+                throw fail(
+                    'The push handler threw for a row whose assumedMasterState belongs to the document "' + idOf(ctx, doc) + '" that does not exist on the server: ' + errorMessage(err),
+                    RECOMMENDATIONS.unknownDocument
+                );
+            }
+            if (result.length > 0) {
+                throw warn(
+                    'The push handler returned ' + json(result) + ' for a row whose assumedMasterState belongs to the document "' + idOf(ctx, doc) + '" that does not exist on the server. The server has no state that the client could use to resolve this conflict.',
+                    RECOMMENDATIONS.unknownDocument
+                );
+            }
+            await expectPulled(ctx, checkpoint, update, 'update of a document that did not exist on the server', RECOMMENDATIONS.unknownDocument);
+        }
+    },
+    {
         id: 'push-concurrent-update',
         title: 'Two concurrent updates of the same document cause one conflict',
         requires: ['push'],
@@ -1498,6 +1646,106 @@ const CHECKS: Check[] = [
         }
     },
     {
+        id: 'pull-batch-size-large',
+        title: 'Pull handler returns full batches with the configured batchSize',
+        requires: ['push', 'pull'],
+        run: async (ctx) => {
+            if (ctx.batchSize > 1000) {
+                throw skip('Not run because the batchSize ' + ctx.batchSize + ' is larger than 1000.');
+            }
+            const checkpoint = await latestCheckpoint(ctx);
+            const docs = new Array(ctx.batchSize + 1).fill(0).map(() => newDocument(ctx));
+            for (let i = 0; i < docs.length; i += 50) {
+                const result = await push(ctx, docs.slice(i, i + 50).map(newDocumentState => ({ newDocumentState })));
+                if (result.length > 0) {
+                    throw fail(
+                        'The push handler reported the conflicts ' + json(result) + ' for the insert of new documents.',
+                        RECOMMENDATIONS.insertRejected
+                    );
+                }
+            }
+            const pulled = await pullAll(ctx, checkpoint, ctx.batchSize);
+            const tooBig = pulled.batchSizes.find(size => size > ctx.batchSize);
+            if (tooBig) {
+                throw warn(
+                    'The pull handler returned ' + tooBig + ' documents when it was called with a batchSize of ' + ctx.batchSize + '.',
+                    RECOMMENDATIONS.batchSizeLimit
+                );
+            }
+            if (pulled.batchSizes.slice(0, -1).some(size => size < ctx.batchSize)) {
+                throw fail(
+                    'After ' + docs.length + ' documents have been written, the pull handler was called with a batchSize of ' + ctx.batchSize + ' and returned batches with the sizes ' + json(pulled.batchSizes) + '. RxDB stops pulling at the first batch that is smaller than the batchSize. A server that limits the number of returned documents below the requested batchSize causes this.',
+                    RECOMMENDATIONS.batchNotFull
+                );
+            }
+            const missing = docs.filter(doc => !findById(ctx, pulled.documents, idOf(ctx, doc)));
+            if (missing.length > 0) {
+                throw fail(
+                    missing.length + ' of ' + docs.length + ' written documents were not returned by the pull handler with a batchSize of ' + ctx.batchSize + '.',
+                    RECOMMENDATIONS.writeNotPulled
+                );
+            }
+        }
+    },
+    {
+        id: 'pull-full-batches-with-updates-and-deletes',
+        title: 'Batches are full and contain the latest state after updates and deletes',
+        requires: ['push', 'pull'],
+        run: async (ctx) => {
+            const checkpoint = await latestCheckpoint(ctx);
+            const docs = new Array(6).fill(0).map(() => newDocument(ctx));
+            const inserted = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
+            if (inserted.length > 0) {
+                throw fail(
+                    'The push handler reported the conflicts ' + json(inserted) + ' for the insert of 6 new documents.',
+                    RECOMMENDATIONS.insertRejected
+                );
+            }
+            const expected = docs.slice();
+            const firstUpdate = modified(ctx, docs[0]);
+            await pushAccepted(ctx, firstUpdate, docs[0]);
+            expected[0] = modified(ctx, firstUpdate);
+            await pushAccepted(ctx, expected[0], firstUpdate);
+            for (const i of [1, 2]) {
+                expected[i] = deleted(ctx, docs[i]);
+                await pushAccepted(ctx, expected[i], docs[i]);
+            }
+            const pulled = await pullAll(ctx, checkpoint, 2);
+            if (pulled.batchSizes.slice(0, -1).some(size => size < 2)) {
+                throw fail(
+                    '6 documents have been inserted, one of them was updated twice and two were deleted. Pulling them with a batchSize of 2 returned batches with the sizes ' + json(pulled.batchSizes) + '. A batch that is not the last one contains fewer documents than the batchSize, so RxDB stops pulling there.',
+                    RECOMMENDATIONS.latestState
+                );
+            }
+            expected.forEach(doc => {
+                const id = idOf(ctx, doc);
+                const states = pulled.documents.filter(d => isPlainObject(d) && idOf(ctx, d) === id);
+                const last = states[states.length - 1];
+                if (!last) {
+                    throw fail(
+                        'The document "' + id + '" was not returned when pulling with a batchSize of 2 after updates and deletes.',
+                        RECOMMENDATIONS.latestState
+                    );
+                }
+                const compare = doc[ctx.deletedField] ? { [ctx.deletedField]: true } : comparable(ctx, doc);
+                if (!matches(last, compare, ctx.ignoreFields)) {
+                    throw fail(
+                        'The latest pulled state of the document "' + id + '" is ' + json(last) + ' but the latest written state is ' + json(doc) + '.',
+                        RECOMMENDATIONS.latestState
+                    );
+                }
+            });
+            const ids = pulled.documents.map(doc => idOf(ctx, doc));
+            const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+            if (duplicates.length > 0) {
+                throw warn(
+                    'The pull handler returned the documents ' + json(duplicates) + ' more than once when pulling with a batchSize of 2 after updates and deletes.',
+                    RECOMMENDATIONS.latestState
+                );
+            }
+        }
+    },
+    {
         id: 'stream-emits-writes',
         title: 'Pull stream emits written documents',
         requires: ['stream', 'push'],
@@ -1581,6 +1829,84 @@ const CHECKS: Check[] = [
                     RECOMMENDATIONS.streamCheckpoint
                 );
             }
+        }
+    },
+    {
+        id: 'stream-documents-match-pull',
+        title: 'Pull stream emits documents in the same format as the pull handler',
+        requires: ['stream', 'push', 'pull'],
+        run: async (ctx) => {
+            const checkpoint = await latestCheckpoint(ctx);
+            const doc = newDocument(ctx);
+            const id = idOf(ctx, doc);
+            const isDone = streamEventWith(ctx, id, false);
+            const events = await observeStream(ctx, () => pushAccepted(ctx, doc), isDone);
+            let streamDoc: any;
+            events.forEach(event => {
+                if (event !== 'RESYNC') {
+                    streamDoc = findById(ctx, event.documents, id) || streamDoc;
+                }
+            });
+            if (!streamDoc) {
+                // reported by stream-emits-writes
+                return;
+            }
+            const pulledDoc = findById(ctx, (await pullAll(ctx, checkpoint)).documents, id);
+            if (!pulledDoc) {
+                return;
+            }
+            if (!deepEqual(comparable(ctx, streamDoc), comparable(ctx, pulledDoc))) {
+                throw fail(
+                    'For the same write the pull stream emitted ' + json(streamDoc) + ' but the pull handler returned ' + json(pulledDoc) + '.',
+                    RECOMMENDATIONS.streamShape
+                );
+            }
+        }
+    },
+    {
+        id: 'stream-no-rejected-writes',
+        title: 'Pull stream does not emit writes that got a conflict',
+        requires: ['stream', 'push'],
+        run: async (ctx) => {
+            const doc = await insertNew(ctx);
+            const update = modified(ctx, doc);
+            await pushAccepted(ctx, update, doc);
+            const rejected = modified(ctx, update);
+            let conflicts: any[] = [];
+            const events = await observeStream(
+                ctx,
+                async () => {
+                    conflicts = await push(ctx, [{ assumedMasterState: doc, newDocumentState: rejected }]);
+                },
+                () => false
+            );
+            if (conflicts.length === 0) {
+                // reported by push-conflict-update
+                return;
+            }
+            const id = idOf(ctx, doc);
+            events.forEach(event => {
+                if (event === 'RESYNC') {
+                    return;
+                }
+                const emitted = findById(ctx, event.documents, id);
+                if (
+                    emitted &&
+                    matches(emitted, comparable(ctx, rejected), ctx.ignoreFields) &&
+                    !matches(emitted, comparable(ctx, update), ctx.ignoreFields)
+                ) {
+                    throw fail(
+                        'The push handler reported a conflict for the state ' + json(rejected) + ' but the pull stream emitted that state anyway. Other clients would store a state that the server has rejected.',
+                        RECOMMENDATIONS.streamRejected
+                    );
+                }
+                if (event.documents.length === 0) {
+                    throw warn(
+                        'The pull stream emitted the event ' + json(event) + ' without documents after a push that only had a conflict. RxDB continues pulling from the checkpoint of that event.',
+                        RECOMMENDATIONS.streamRejected
+                    );
+                }
+            });
         }
     },
     {

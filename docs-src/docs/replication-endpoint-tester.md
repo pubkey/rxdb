@@ -144,7 +144,7 @@ console.log(replicationEndpointTestReportToString(report));
 // >         are different, do NOT write and put the current server state
 // >         into the returned array.
 // >
-// > 37 passed, 1 failed, 0 warnings, 16 skipped
+// > 44 passed, 1 failed, 0 warnings, 16 skipped
 ```
 
 In a unit test you can assert on the report:
@@ -220,6 +220,8 @@ The `documents-match-schema` check runs after all other checks and reports the d
 | `pull-json-serializable` | Return checkpoints and documents that are plain JSON data without values like `Date` objects. |
 | `pull-special-character-ids` | Handle primary keys with characters like `&`, `?`, `/`, quotes and emojis, also when they are part of the checkpoint. This fails when the checkpoint is sent in a URL without `encodeURIComponent()`. |
 | `pull-batch-size` | Return at most `batchSize` documents, and fewer only when there are no more documents. |
+| `pull-batch-size-large` | Return full batches with the `pull.batchSize` of your replication. This fails when the server has its own page limit that is smaller than the `batchSize` of the client. |
+| `pull-full-batches-with-updates-and-deletes` | Return full batches and the latest state of each document when documents were updated and deleted. This fails when the server filters out deleted or outdated rows after it has applied the limit. |
 | `pull-returns-pushed-state` | Return a document with exactly the fields that were pushed. |
 
 ### Push handler
@@ -231,6 +233,8 @@ The `documents-match-schema` check runs after all other checks and reports the d
 | `push-update` | Write an update when the `assumedMasterState` is equal to the server state. |
 | `push-update-assumed-from-pull` | Accept a write that uses a pulled document as `assumedMasterState`. This fails when the pull handler returns server-only fields that the conflict detection does not expect. |
 | `push-update-key-order` | Detect conflicts independent of the order of the object keys. |
+| `push-update-removes-field` | Remove a field from the stored document when the pushed update does not contain it. This fails when the server merges the update into the stored document instead of replacing it. |
+| `push-update-unknown-document` | Write a document that has an `assumedMasterState` but does not exist on the server. RxDB pushes this when the server data was reset. |
 | `push-conflict-update` | Reject an update with an outdated `assumedMasterState`, return the server state and keep it unchanged. |
 | `push-conflict-insert` | Reject a row without `assumedMasterState` when the document already exists. |
 | `push-conflict-delete` | Reject a delete with an outdated `assumedMasterState`. |
@@ -244,6 +248,7 @@ The `documents-match-schema` check runs after all other checks and reports the d
 | `push-insert-after-delete` | Accept a write on a deleted document. |
 | `push-many-documents` | Write all rows of a push with 50 documents. |
 | `push-retry` | Not throw when the same insert, update or delete is pushed a second time. RxDB does this when the response of the first request got lost. |
+| `push-special-character-ids-update` | Update, delete and detect conflicts on documents with primary keys like `a&b`, `a#b` and `a%20b`. This fails when the primary key is sent in a URL without `encodeURIComponent()`. |
 | `push-concurrent-update` | Accept exactly one of two updates that arrive at the same time with the same `assumedMasterState`. |
 | `push-concurrent-insert` | Accept exactly one of two inserts of the same primary key that arrive at the same time. |
 
@@ -257,6 +262,8 @@ The two `push-concurrent-*` checks detect a conflict detection that is not atomi
 | `stream-emits-updates` | Emit updated documents with their new state. |
 | `stream-emits-deletes` | Emit deleted documents with the deleted flag. |
 | `stream-checkpoint` | Emit a checkpoint that the pull handler accepts and continues from. |
+| `stream-documents-match-pull` | Emit documents in the same format as the pull handler. |
+| `stream-no-rejected-writes` | Not emit the state of a pushed row that was rejected as a conflict. |
 
 ### Attachments
 
