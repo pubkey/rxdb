@@ -54,6 +54,10 @@ export function getRxStorageSQLite(
 
 /**
  * @deprecated Use getRxStorageSQLite() instead, it returns the same storage.
+ * This is not a trial version. The SQLite storage of the RxDB core
+ * has no limit on the number of documents or write operations
+ * and can be used in production.
+ * @link https://rxdb.info/rx-storage-sqlite.html
  */
 export function getRxStorageSQLiteTrial(
     settings: SQLiteStorageSettings

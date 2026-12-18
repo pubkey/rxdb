@@ -29,6 +29,7 @@ The [Memory storage](./rx-storage-memory.md) is free on every runtime, but it do
 
 The [SQLite RxStorage](./rx-storage-sqlite.md) of the free core runs on every runtime that has SQLite. It is exported as `getRxStorageSQLite()`. The older name `getRxStorageSQLiteTrial()` is deprecated and returns the same storage. It has these properties:
 
+- It has no limit on the number of documents or write operations. RxDB 17.7.2 and older limited it to 500 documents and 500 operations per collection.
 - [Attachments](./rx-attachment.md) are supported and stored as base64 strings.
 - It prints one message to the console on the first write that points to the premium storage.
 

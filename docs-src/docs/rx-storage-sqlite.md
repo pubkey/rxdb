@@ -75,7 +75,7 @@ const myRxDatabase = await createRxDatabase({
 });
 ```
 
-The function was named `getRxStorageSQLiteTrial()` before. That name is deprecated, still exported and returns the same storage. The premium function `getRxStoragePremiumSQLite()` exists and is faster. The production storage of the [RxDB Premium <PremiumIcon />](/premium/) package is named `getRxStoragePremiumSQLite()`. The older name `getRxStorageSQLite()` of that package is deprecated as well.
+The function was named `getRxStorageSQLiteTrial()` before. That name is deprecated, still exported and returns the same storage. It is not a trial version. RxDB 17.7.2 and older limited this storage to 500 documents and 500 operations per collection. These limits no longer exist, so the storage has no limit on the number of documents or write operations, with either function name. The premium function `getRxStoragePremiumSQLite()` exists and is faster. The production storage of the [RxDB Premium <PremiumIcon />](/premium/) package is named `getRxStoragePremiumSQLite()`. The older name `getRxStorageSQLite()` of that package is deprecated as well.
 
 ## RxDB Premium <PremiumIcon />
 

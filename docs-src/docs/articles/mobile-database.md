@@ -120,7 +120,7 @@ What RxDB adds on top of the storage:
 
 - **Native Swift or Kotlin apps.** RxDB is a JavaScript database. Use SwiftData, Core Data, or Room.
 - **Only settings.** A key-value store is enough.
-- **Heavy relational queries on the device.** RxDB is a document database. When the app needs joins over many tables, use SQLite directly.
+- **Heavy relational queries on the device.** RxDB is a document database. When the app needs joins over many tables, [use SQLite directly](./plain-sqlite-vs-rxdb.md).
 - **Faster storages on mobile.** The SQLite storage in the RxDB core is free. The faster storages for React Native and Capacitor are part of the paid [Premium Plugins](/premium/) <PremiumIcon />.
 
 ## FAQ
