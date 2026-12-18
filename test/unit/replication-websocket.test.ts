@@ -121,7 +121,15 @@ describe('replication-websocket.test.ts', () => {
                 age: 1,
                 updatedAt: 1
             }),
-            modifyDocument: doc => ({ ...doc, age: doc.age + 1 })
+            modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
+            /**
+             * The trial SQLite storage throws SQL3 after 500 operations
+             * and these checks write more documents than that.
+             */
+            skipChecks: config.storage.name === 'sqlite-trial' ? [
+                'pull-batch-size-large',
+                'pull-full-batches-with-updates-and-deletes'
+            ] : []
         });
 
         localCollection.database.close();
