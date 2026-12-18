@@ -68,16 +68,22 @@ async function run() {
 
     await replicationState.awaitInitialReplication();
 
+    /**
+     * The tester gets the same handlers, modifiers and deletedField
+     * as the replication, so it sends the same requests as the clients.
+     */
     const report = await testReplicationEndpoint({
         schema: heroSchema,
-        deletedField: 'deleted',
+        deletedField: replicationState.deletedField,
         pull: {
             handler: replicationState.pull.handler,
             stream$: replicationState.pull.stream$,
+            modifier: replicationState.pull.modifier,
             batchSize
         },
         push: {
-            handler: replicationState.push.handler
+            handler: replicationState.push.handler,
+            modifier: replicationState.push.modifier
         },
         createDocument: id => ({
             id,
