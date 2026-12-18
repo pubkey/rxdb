@@ -15,7 +15,7 @@
   "devDependencies": {
     "@babel/core": "8.1.5",
     "@expo/cli": "57.0.35",
-    "@react-native/jest-preset": "0.88.2",
+    "@react-native/jest-preset": "0.89.0",
     "babel-preset-expo": "58.0.26",
     "buffer": "6.0.3",
     "cross-fetch": "4.1.0",
