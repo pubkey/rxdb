@@ -1,6 +1,8 @@
 import type { Observable } from 'rxjs';
 import type {
     HashFunction,
+    MaybePromise,
+    WithDeleted,
     ReplicationPullHandler,
     ReplicationPushHandler,
     RxJsonSchema,
@@ -20,12 +22,26 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
          * [default=100]
          */
         batchSize?: number;
+        /**
+         * The same pull.modifier that is given to the replication.
+         * It runs on the documents of the pull handler, the pull stream
+         * and the conflicts of the push handler.
+         * (optional)
+         */
+        modifier?: (docData: any) => MaybePromise<WithDeleted<RxDocType>>;
     };
     /**
      * The same push options that are given to replicateRxCollection().
      */
     push?: {
         handler: ReplicationPushHandler<RxDocType>;
+        /**
+         * The same push.modifier that is given to the replication.
+         * It runs on the newDocumentState and the assumedMasterState
+         * of each row before the row is sent to the push handler.
+         * (optional)
+         */
+        modifier?: (docData: WithDeleted<RxDocType>) => MaybePromise<any | null>;
     };
     /**
      * The schema of the collection that is replicated with the endpoint.

@@ -247,7 +247,7 @@ The `documents-match-schema` check runs after all other checks and reports the d
 | `push-concurrent-update` | Accept exactly one of two updates that arrive at the same time with the same `assumedMasterState`. |
 | `push-concurrent-insert` | Accept exactly one of two inserts of the same primary key that arrive at the same time. |
 
-The two `push-concurrent-*` checks detect a conflict detection that is not atomic. When the server reads the current state, compares it and then writes in separate steps, two requests can both pass the comparison and one write is lost. The fix is a transaction with a row lock or a conditional write. [Read more about conflict handling](./transactions-conflicts-revisions.md).
+The two `push-concurrent-*` checks detect a conflict detection that is not atomic. When the server reads the current state, compares it and then writes in separate steps, two requests can both pass the comparison and one write is lost. A race condition does not show on each request, so each of these checks runs 4 times and fails as soon as one run has the wrong result. The fix is a transaction with a row lock or a conditional write. [Read more about conflict handling](./transactions-conflicts-revisions.md).
 
 ### Pull stream
 
@@ -310,11 +310,21 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
      * pull.batchSize is the batch size that the tester uses
      * when it reads the server state. [default=100]
      */
-    pull: { handler: pullHandler, stream$: myPullStream$, batchSize: 100 },
+    pull: {
+        handler: pullHandler,
+        stream$: myPullStream$,
+        batchSize: 100,
+        // (optional) the pull.modifier of your replication
+        modifier: doc => doc
+    },
     /**
      * (optional) Same as in replicateRxCollection().
      */
-    push: { handler: pushHandler },
+    push: {
+        handler: pushHandler,
+        // (optional) the push.modifier of your replication
+        modifier: doc => doc
+    },
     /**
      * (optional) Fields that the server sets by itself. They are ignored
      * when a pushed document is compared with the server state. [default=[]]
@@ -373,30 +383,60 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
 
 Server-only fields must also be defined in the schema, because the local database of the client rejects documents with fields that are not in the schema. Otherwise the `documents-match-schema` check fails. The `push-update-assumed-from-pull` check still ensures that the conflict detection of your endpoint works when the client sends such a field back in the `assumedMasterState`.
 
-## Testing a Replication Plugin
+## Modifiers
 
-The RxDB test suite runs the tester in CI against the replication plugins, for example [GraphQL](./replication-graphql.md) and [WebSocket](./replication-websocket.md). When you already have an [RxReplicationState](./rx-replication-state.md), you can use its handlers:
+When your replication has a `pull.modifier` or a `push.modifier`, pass the same functions to the tester. The tester then applies them like the [replication](./replicate-rx-collection.md) does:
+
+- The `push.modifier` runs on the `newDocumentState` and the `assumedMasterState` of each row before the row is sent to the push handler. A row is not sent when the modifier returns `null`.
+- The `pull.modifier` runs on the documents of the pull handler, on the events of `pull.stream$` and on the conflicts that the push handler returns.
+- The `deletedField` is swapped to `_deleted` before the `pull.modifier` runs and back after the `push.modifier` has run.
+
+So `createDocument()`, `modifyDocument()` and `serverFields` work with documents in the format of your collection, and the checks validate the documents after the `pull.modifier` against the schema.
 
 ```ts
 const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
     schema: todoSchema,
     createDocument,
     modifyDocument,
+    deletedField: 'removed',
     pull: {
-        handler: replicationState.pull.handler,
-        stream$: replicationState.pull.stream$
+        handler: myPullHandler,
+        // the backend stores the name in the field "title"
+        modifier: ({ title, ...doc }) => ({ ...doc, name: title })
     },
     push: {
-        handler: replicationState.push.handler
+        handler: myPushHandler,
+        modifier: ({ name, ...doc }) => ({ ...doc, title: name })
+    }
+});
+```
+
+## Testing a Replication Plugin
+
+The RxDB test suite runs the tester in CI against the replication plugins, for example [GraphQL](./replication-graphql.md#testing-the-graphql-server), [MongoDB](./replication-mongodb.md#testing-the-mongodb-collection) and [WebSocket](./replication-websocket.md). When you already have an [RxReplicationState](./rx-replication-state.md), you can use its handlers:
+
+```ts
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
+    createDocument,
+    modifyDocument,
+    deletedField: replicationState.deletedField,
+    pull: {
+        handler: replicationState.pull.handler,
+        stream$: replicationState.pull.stream$,
+        modifier: replicationState.pull.modifier
+    },
+    push: {
+        handler: replicationState.push.handler,
+        modifier: replicationState.push.modifier
     }
 });
 ```
 
 ## Limitations
 
-- The tester calls the handlers directly. Modifiers (`pull.modifier`, `push.modifier`) are not applied, so wrap them into the handlers when your endpoint depends on them.
 - It only finds problems that are visible through the handlers. It does not check authentication, permissions or the performance of the endpoint.
 - Other clients must not write to the endpoint while the tester runs, because some checks compare the results of two pulls.
-- The two concurrency checks send two requests at the same time. A race condition on the server does not show on each run. When these checks pass, the endpoint can still have a race condition with a smaller time window.
+- The two concurrency checks send two requests at the same time, 4 times each. A race condition on the server does not show on each run. When these checks pass, the endpoint can still have a race condition with a smaller time window.
 - The schema checks only test an unknown field, the type of one field and the `maxLength` of the primary key. Other schema rules like `minimum` or `enum` are not tested on the server side.
 - The tester writes about 200 documents to the endpoint. With `attachments: true` one of them has an attachment with 1 MB of data.
