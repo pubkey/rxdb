@@ -551,7 +551,15 @@ describe('replication-endpoint-tester.test.ts', () => {
                 },
                 push: {
                     handler: rows => handler.masterWrite(rows)
-                }
+                },
+                /**
+                 * The trial SQLite storage throws SQL3 after 500 operations
+                 * and these checks write more documents than that.
+                 */
+                skipChecks: config.storage.name === 'sqlite-trial' ? [
+                    'pull-batch-size-large',
+                    'pull-full-batches-with-updates-and-deletes'
+                ] : []
             });
             const text = replicationEndpointTestReportToString(report);
             assert.strictEqual(report.ok, true, text);
