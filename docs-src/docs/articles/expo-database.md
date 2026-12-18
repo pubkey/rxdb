@@ -176,7 +176,7 @@ On Expo for web, the same RxDB code runs with a [browser storage](./browser-stor
 
 ## When expo-sqlite Alone Is Enough
 
-- **The data never leaves the device**: Without sync, plain `expo-sqlite` has fewer moving parts.
+- **The data never leaves the device**: Without sync, plain `expo-sqlite` has fewer moving parts. See [plain SQLite vs RxDB](./plain-sqlite-vs-rxdb.md) for what sync adds.
 - **Your data is relational**: When you need joins and SQL transactions, write SQL, optionally with an ORM.
 - **You only store settings**: Use the key-value `Storage` API of `expo-sqlite` or Async Storage.
 
