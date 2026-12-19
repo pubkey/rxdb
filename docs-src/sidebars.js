@@ -336,6 +336,11 @@ const sidebars = {
         },
         {
           type: 'doc',
+          id: 'replication-webdav',
+          label: 'WebDAV Replication'
+        },
+        {
+          type: 'doc',
           id: 'replication-nats',
           label: 'NATS Replication'
         },

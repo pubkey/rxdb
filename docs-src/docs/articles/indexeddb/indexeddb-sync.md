@@ -151,7 +151,7 @@ The sync layer needs per-document revisions to detect that both sides changed. R
 </FaqItem>
 <FaqItem question="Do I need a special backend for IndexedDB sync?">
 
-No. RxDB replicates against any infrastructure. There are plugins for [GraphQL](../../replication-graphql.md), plain [HTTP](../../replication-http.md), [CouchDB](../../replication-couchdb.md), [Firestore](../../replication-firestore.md), [Supabase](../../replication-supabase.md), and others, and you can implement the [replication protocol](../../replication.md) against your own server.
+No. RxDB replicates against any infrastructure. There are plugins for [GraphQL](../../replication-graphql.md), plain [HTTP](../../replication-http.md), [CouchDB](../../replication-couchdb.md), [Firestore](../../replication-firestore.md), [Supabase](../../replication-supabase.md), a [WebDAV folder](../../replication-webdav.md), and others, and you can implement the [replication protocol](../../replication.md) against your own server.
 
 </FaqItem>
 </Faq>

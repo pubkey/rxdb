@@ -105,6 +105,7 @@ There are also plugins that replicate with these backends out of the box:
 [NATS](https://rxdb.info/replication-nats.html?github=readme) ·
 [Google Drive](https://rxdb.info/replication-google-drive.html?github=readme) ·
 [Microsoft OneDrive](https://rxdb.info/replication-microsoft-onedrive.html?github=readme) ·
+[WebDAV](https://rxdb.info/replication-webdav.html?github=readme) ·
 [RxServer](https://rxdb.info/rx-server.html?github=readme)
 
 ## <img height="20" src="./docs-src/static/files/icons/readme/storage.svg" alt="" />&nbsp;&nbsp;Flexible Storage Layer

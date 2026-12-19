@@ -320,6 +320,7 @@ Topic-specific documentation files:
                     'replication-supabase.md',
                     'replication-google-drive.md',
                     'replication-microsoft-onedrive.md',
+                    'replication-webdav.md',
                     'replication-nats.md',
                     'replication-appwrite.md',
                     // Server
