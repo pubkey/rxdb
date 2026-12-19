@@ -128,6 +128,8 @@ const rootValue = {
 
 For examples for the other resolvers, consult the [GraphQL Example Project](https://github.com/pubkey/rxdb/blob/master/examples/graphql/server/index.js).
 
+Most bugs of a GraphQL server are in the conflict detection of the push resolver and in the sort order of the pull resolver. After you have implemented the resolvers, [test the GraphQL server with the replication endpoint tester](#testing-the-graphql-server).
+
 ### RxDB Client
 
 #### Pull replication
@@ -499,6 +501,57 @@ RxDB provides the helper functions `graphQLSchemaFromRxSchema()`, `pullQueryBuil
 
 `graphQLSchemaFromRxSchema()` can only generate GraphQL types for fields with a fully described structure. When a field is an object without `properties` or an array without `items`, the [dev-mode plugin](./dev-mode.md) makes it throw a [`GQL5`](./errors.md#GQL5) error that contains the `collection` and the `field` path. Without dev-mode this check does not run and the error of the `get-graphql-from-jsonschema` dependency is thrown instead. The `GQL5` error is also thrown for a field without `type` (for example a field that only has `enum`), a field with `type: 'null'`, and a `type` list that combines `object` or `array` with another type. To fix this, define the `properties`, `items`, or `type` of that field, or add the top-level field to `ignoreInputKeys` and `ignoreOutputKeys`. A `type` list with `null` like `['string', 'null']` is supported and becomes a nullable GraphQL field, which means the field is not marked as required with `!`.
 
+
+### Testing the GraphQL Server
+
+With the [replication endpoint tester](./replication-endpoint-tester.md) you can check that your GraphQL server follows the [replication protocol](./replication.md). The tester calls the pull handler, the push handler and the `pull.stream$` of a `RxGraphQLReplicationState` with edge cases, like two clients that write the same document at the same time or many documents with the same `updatedAt` value. For each failed check it reports what the server did wrong and how to fix it.
+
+```ts
+import {
+    testReplicationEndpoint,
+    replicationEndpointTestReportToString
+} from 'rxdb/plugins/replication-endpoint-tester';
+
+const replicationState = replicateGraphQL({
+    collection: myDatabase.todos,
+    replicationIdentifier: 'my-graphql-replication',
+    url: {
+        http: 'http://example.com/graphql',
+        ws: 'ws://example.com/subscriptions'
+    },
+    pull: {
+        queryBuilder: pullQueryBuilder,
+        streamQueryBuilder: pullStreamQueryBuilder
+    },
+    push: { queryBuilder: pushQueryBuilder },
+    deletedField: 'deleted',
+    live: true
+});
+// wait until the websocket of the pull.stream$ is connected
+await replicationState.awaitInitialReplication();
+
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
+    // must be equal to the deletedField of the replication
+    deletedField: 'deleted',
+    createDocument: id => ({ id, name: 'Learn RxDB', done: false, priority: 1 }),
+    modifyDocument: doc => ({ ...doc, priority: doc.priority + 1 }),
+    pull: {
+        handler: replicationState.pull.handler,
+        stream$: replicationState.pull.stream$
+    },
+    push: { handler: replicationState.push.handler },
+    // the server sets updatedAt on each write
+    serverFields: ['updatedAt']
+});
+console.log(replicationEndpointTestReportToString(report));
+```
+
+Run the tester against a test or staging server, not against production data. It writes test documents and flags them as deleted when it is done.
+
+The `push-reject-unknown-field` check can be skipped with `skipChecks` when you use `pushQueryBuilderFromRxSchema()`. That query builder only sends the fields of the schema, so a field that is not in the schema never reaches the server. The GraphQL input type of the push mutation also rejects unknown fields.
+
+The [GraphQL example project](https://github.com/pubkey/rxdb/tree/master/examples/graphql) runs the tester against its server in the CI with `npm run test:endpoint`.
 
 ### RxGraphQLReplicationState
 

@@ -1,4 +1,5 @@
-import { Observable } from 'rxjs';
+import assert from 'assert';
+import { Observable, concatMap } from 'rxjs';
 import { rxStorageInstanceToReplicationHandler } from '../../replication-protocol/index.ts';
 import type {
     DeepReadonly,
@@ -9,6 +10,15 @@ import type {
     RxReplicationWriteToMasterRow
 } from '../../types';
 import { deepEqual } from '../utils/index.ts';
+import type { RxReplicationState } from '../replication/index.ts';
+import {
+    testReplicationEndpoint,
+    replicationEndpointTestReportToString
+} from '../replication-endpoint-tester/index.ts';
+import type {
+    ReplicationEndpointTestReport,
+    ReplicationEndpointTesterOptions
+} from '../replication-endpoint-tester/index.ts';
 
 /**
  * Creates a pull handler that always returns
@@ -92,4 +102,47 @@ export async function ensureEqualState<RxDocType>(
             throw new Error('STATE not equal (context: "' + context + '")');
         }
     });
+}
+
+
+/**
+ * Runs the replication endpoint tester against the handlers
+ * of a replication state and throws when the endpoint
+ * does not follow the replication protocol.
+ * The modifiers and the deletedField of the replication are given to the tester,
+ * so the handlers get the documents in the format of the backend.
+ */
+export async function ensureReplicationEndpointIsValid<RxDocType>(
+    replicationState: RxReplicationState<RxDocType, any>,
+    options: Pick<ReplicationEndpointTesterOptions<RxDocType>, 'createDocument' | 'modifyDocument'> &
+        Partial<ReplicationEndpointTesterOptions<RxDocType>>,
+    /**
+     * Set this to true when the events of the pull.stream$ do not come from the backend,
+     * like when the clients signal their writes to each other.
+     */
+    withoutStream: boolean = false
+): Promise<ReplicationEndpointTestReport> {
+    const pull = replicationState.pull;
+    const push = replicationState.push;
+    const report = await testReplicationEndpoint<any, any>({
+        schema: replicationState.collection.schema.jsonSchema,
+        deletedField: replicationState.deletedField,
+        pull: pull ? {
+            batchSize: pull.batchSize,
+            handler: pull.handler,
+            stream$: withoutStream ? undefined : pull.stream$,
+            modifier: pull.modifier
+        } : undefined,
+        push: push ? {
+            handler: push.handler,
+            modifier: push.modifier
+        } : undefined,
+        ...options
+    });
+    assert.strictEqual(
+        report.ok,
+        true,
+        replicationEndpointTestReportToString(report)
+    );
+    return report;
 }

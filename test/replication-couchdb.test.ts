@@ -109,6 +109,44 @@ describe('replication-couchdb.test.ts', () => {
      * across all replication plugins.
      */
     let baseServer: { dbName: string; url: string; close: () => Promise<void>; };
+    /**
+     * Adds a validate_doc_update function that rejects documents
+     * with fields that are not in the human schema of the base test suite,
+     * with fields of the wrong type or with a primary key that is too long,
+     * like a client with a wrong or outdated schema would send them.
+     */
+    async function addSchemaValidation(serverUrl: string) {
+        const validateDocUpdate = [
+            'function (newDoc) {',
+            '    if (newDoc._deleted) {',
+            '        return;',
+            '    }',
+            '    var types = { firstName: "string", lastName: "string", age: "number" };',
+            '    if (newDoc._id.length > 100) {',
+            '        throw { forbidden: "_id is longer than 100 characters" };',
+            '    }',
+            '    Object.keys(newDoc).forEach(function (key) {',
+            '        if (key.charAt(0) === "_") {',
+            '            return;',
+            '        }',
+            '        if (!types.hasOwnProperty(key)) {',
+            '            throw { forbidden: "field " + key + " is not in the schema" };',
+            '        }',
+            '        if (typeof newDoc[key] !== types[key]) {',
+            '            throw { forbidden: "field " + key + " must be a " + types[key] };',
+            '        }',
+            '    });',
+            '}'
+        ].join('\n');
+        const response = await fetchWithCouchDBAuth(serverUrl + '_design/schema', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                validate_doc_update: validateDocUpdate
+            })
+        });
+        assert.ok(response.ok, 'could not add validate_doc_update ' + response.status);
+    }
     runReplicationBaseTestSuite({
         startReplication(collection) {
             const replicationState = replicateCouchDB({
@@ -136,14 +174,16 @@ describe('replication-couchdb.test.ts', () => {
             ensureReplicationHasNoErrors(replicationState);
             await replicationState.awaitInitialReplication();
         },
-        getAllServerDocs() {
-            return getAllServerDocs(baseServer.url);
+        async getAllServerDocs() {
+            const docs = await getAllServerDocs(baseServer.url);
+            return docs.filter(doc => !doc._id.startsWith('_design/'));
         },
         async cleanUpServer() {
             if (baseServer) {
                 await baseServer.close();
             }
             baseServer = await SpawnServer.spawn();
+            await addSchemaValidation(baseServer.url);
         },
         softDeletes: false,
         getPrimaryOfServerDoc: (doc) => doc._id,

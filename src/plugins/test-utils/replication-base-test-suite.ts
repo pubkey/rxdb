@@ -16,6 +16,7 @@ import {
     awaitCollectionsHaveEqualState,
     ensureReplicationHasNoErrors
 } from './test-util.ts';
+import { ensureReplicationEndpointIsValid } from './replication.ts';
 
 export type ReplicationBaseTestSuiteConfig = {
     /**
@@ -65,6 +66,19 @@ export type ReplicationBaseTestSuiteConfig = {
      * Additional wait time for eventually consistent backends (ms).
      */
     waitTime?: number;
+
+    /**
+     * Set this to true when the backend itself does not emit the events
+     * of the pull.stream$, like when the clients signal their writes to each other.
+     * The stream checks of the replication endpoint tester are then not run.
+     */
+    noBackendStream?: boolean;
+
+    /**
+     * Ids of checks of the replication endpoint tester
+     * that the backend cannot fulfill by design.
+     */
+    skipEndpointChecks?: string[];
 
     /**
      * When provided, attachment replication tests are run.
@@ -239,6 +253,27 @@ export function runReplicationBaseTestSuite(config: ReplicationBaseTestSuiteConf
             });
         });
 
+        describe('replication protocol', () => {
+            it('handlers must be valid according to the replication endpoint tester', async function () {
+                this.timeout(1000 * 300);
+                await config.cleanUpServer();
+                const collection = await humansCollection.create(0, undefined, false);
+                const replicationState = await Promise.resolve(config.startReplication(collection));
+                await replicationState.awaitInitialReplication();
+                const report = await ensureReplicationEndpointIsValid<any>(replicationState, {
+                    createDocument: id => schemaObjects.humanData(id, 1),
+                    modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
+                    waitAfterPush: waitTime,
+                    skipChecks: config.skipEndpointChecks
+                }, config.noBackendStream);
+                if (!config.noBackendStream && replicationState.pull && replicationState.pull.stream$) {
+                    const streamResult = report.results.find(result => result.id === 'stream-emits-writes');
+                    assert.strictEqual(ensureNotFalsy(streamResult).status, 'passed');
+                }
+                await collection.database.close();
+                await config.cleanUpServer();
+            });
+        });
         describe('conflict handling', () => {
             it('should keep the master state as default conflict handler', async () => {
                 await config.cleanUpServer();

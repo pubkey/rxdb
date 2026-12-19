@@ -98,3 +98,20 @@ assert.ok(doc);
 ```
 
 This works because the `memory` storage (and others) are shared within the same JavaScript process.
+
+## Testing a Replication Endpoint
+
+When your app syncs with a custom backend, the backend has to be tested too. The [replication endpoint tester](./replication-endpoint-tester.md) runs a suite of checks against your push and pull handlers and reports each case where the endpoint does not follow the [replication protocol](./replication.md).
+
+```ts
+import { testReplicationEndpoint } from 'rxdb/plugins/replication-endpoint-tester';
+
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
+    createDocument: id => ({ id, name: 'Learn RxDB', done: false, priority: 1 }),
+    modifyDocument: doc => ({ ...doc, priority: doc.priority + 1 }),
+    pull: { handler: myPullHandler },
+    push: { handler: myPushHandler }
+});
+assert.ok(report.ok);
+```

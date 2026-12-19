@@ -4,6 +4,13 @@ service cloud.firestore {
         match /public/{document=**} {
             allow read, write: if true;
         }
+        // Rejects documents with fields that are not in the human schema of the tests.
+        match /schema-validated/{document=**} {
+            allow read, delete: if true;
+            allow create, update: if request.resource.data.keys().hasOnly(
+                ['firstName', 'lastName', 'age', '_deleted', 'serverTimestamp']
+            );
+        }
         match /ownership/{document=**} {
             allow read, delete: if request.auth != null && (resource == null || request.auth.uid == resource.data.owner);
             allow create: if request.auth != null && request.auth.uid == request.resource.data.owner;

@@ -97,14 +97,16 @@ export function replicateSupabase<RxDocType>(
 
         return doc;
     }
-    async function fetchById(id: string): Promise<WithDeleted<RxDocType>> {
+    async function fetchById(id: string): Promise<WithDeleted<RxDocType> | undefined> {
         const { data, error } = await (options.client as any)
             .from(options.tableName)
             .select()
             .eq(primaryPath, id)
             .limit(1)
         if (error) throw error
-        if (data.length != 1) throw new Error('doc not found ' + id)
+        if (data.length !== 1) {
+            return undefined;
+        }
         return rowToDoc(data[0])
     }
 
@@ -190,7 +192,7 @@ export function replicateSupabase<RxDocType>(
                 } else if (error.code == POSTGRES_INSERT_CONFLICT_CODE) {
                     // conflict!
                     const conflict = await fetchById(id);
-                    return conflict;
+                    return ensureNotFalsy(conflict);
                 } else {
                     throw error
                 }
@@ -244,10 +246,18 @@ export function replicateSupabase<RxDocType>(
 
                 if (data && data.length > 0) {
                     return;
-                } else {
-                    // no match -> conflict
-                    return await fetchById(id);
                 }
+                const current = await fetchById(id);
+                if (current) {
+                    // no match -> conflict
+                    return current;
+                }
+                /**
+                 * The document does not exist on the server,
+                 * for example because the table was reset.
+                 * Then the update is written like an insert.
+                 */
+                return insertOrReturnConflict(doc);
             }
 
             const conflicts: WithDeleted<RxDocType>[] = [];
