@@ -559,7 +559,7 @@
     "graphql": "17.1.0",
     "graphql-ws": "6.5.0",
     "is-my-json-valid": "2.20.6",
-    "js-base64": "3.9.9",
+    "js-base64": "3.9.10",
     "jsonschema-key-compression": "2.1.0",
     "mingo": "7.2.7",
     "nostr-tools": "2.26.1",
