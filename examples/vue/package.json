@@ -41,7 +41,7 @@
     "async-test-util": "2.5.0",
     "concurrently": "10.1.0",
     "copy-webpack-plugin": "14.0.0",
-    "eslint": "10.16.0",
+    "eslint": "10.17.0",
     "eslint-plugin-vue": "10.13.0",
     "globals": "17.15.0",
     "local-web-server": "5.4.2",
