@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "CHANGE with `multiInstance: true`, the cleanup never runs in parallel on multiple browser tabs. Each run of the automatic cleanup, of a manual `RxCollection.cleanup()` call and of the RxState cleanup now holds a lock document in the internal store of the database, and the other instances wait until it is released. Cleanup runs of the same collection no longer overlap",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/pull/10215",
+            "linkText": "#10215"
+        }
+    ],
+    "priority": 5
+}

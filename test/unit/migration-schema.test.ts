@@ -35,7 +35,9 @@ import {
     RxJsonSchema,
     RxDatabase,
     deepEqual,
-    now
+    now,
+    getDefaultRevision,
+    getDefaultRxDocumentMeta
 } from '../../plugins/core/index.mjs';
 
 import {
@@ -45,10 +47,6 @@ import {
     MIGRATION_LEADER_TIMING,
     setMigrationLeaderTiming
 } from '../../plugins/migration-schema/index.mjs';
-import {
-    BroadcastChannel,
-    createLeaderElection
-} from 'broadcast-channel';
 
 import { RxDBMigrationPlugin } from '../../plugins/migration-schema/index.mjs';
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
@@ -2221,15 +2219,14 @@ describe('migration-schema.test.ts', function () {
         });
 
         /**
-         * The broadcastChannel that is used for the per-collection
-         * leader-election of the migration must be closed on every code path.
+         * The lock of the migration must be released on every code path.
          * Previously, when the migration threw (for example because a
-         * migrationStrategy failed), the broadcastChannel stayed open and the
-         * tab remained leader forever, blocking other tabs from ever running
+         * migrationStrategy failed), the tab kept the leadership of the
+         * migration forever, blocking other tabs from ever running
          * the migration.
          * @link https://github.com/pubkey/rxdb/pull/7827
          */
-        it('#7827 should close the broadcastChannel/leader-election when the migration errors', async () => {
+        it('#7827 should release the migration lock when the migration errors', async () => {
             if (!config.storage.hasMultiInstance) {
                 return;
             }
@@ -2302,14 +2299,13 @@ describe('migration-schema.test.ts', function () {
             });
             assert.strictEqual(failed, true, 'the migration must have failed');
 
-            // Even though the migration errored, the broadcastChannel (and thus
-            // the leader-election) must have been closed and released. The fix
-            // only sets broadcastChannel back to undefined after close() ran, so
-            // observing undefined proves the channel was closed.
-            // A bounded timeout is used so that a regression fails fast with a
-            // clear error instead of polling forever.
+            // Even though the migration errored, the lock must have been released.
+            const lockDocId = getPrimaryKeyOfInternalDocument('rx-migration-lock|items|1', 'OTHER');
             await waitUntil(
-                () => typeof migrationState.broadcastChannel === 'undefined',
+                async () => {
+                    const lockDocs = await db2.internalStore.findDocumentsById([lockDocId], false);
+                    return lockDocs[0].data.holder === '';
+                },
                 5 * 1000
             );
 
@@ -2318,13 +2314,13 @@ describe('migration-schema.test.ts', function () {
 
 
         /**
-         * When the tab that won the leader election of the migration
+         * When the tab that holds the lock of the migration
          * is frozen, throttled or discarded by the browser, it never finishes
          * the migration. The other tabs must not wait forever for it,
          * otherwise addCollections() never resolves in any tab.
          * @link https://github.com/pubkey/rxdb/issues/9191
          */
-        it('#9191 must not block addCollections() forever when the migration leader is frozen', async () => {
+        it('#9191 must not block addCollections() forever when the instance that runs the migration is frozen', async () => {
             if (!config.storage.hasMultiInstance) {
                 return;
             }
@@ -2358,27 +2354,35 @@ describe('migration-schema.test.ts', function () {
             await db.close();
 
             /**
-             * Simulate a frozen tab that has won the leader election
+             * Simulate a frozen tab that holds the lock
              * of the migration but never does any work.
              */
-            const frozenChannel = new BroadcastChannel([
-                'rx-migration-state',
-                dbName,
-                'items',
-                1
-            ].join('|'));
-            const frozenLeader = createLeaderElection(frozenChannel);
-            await frozenLeader.awaitLeadership();
+            const db2 = await createRxDatabase({
+                name: dbName,
+                storage: config.storage.getStorage(),
+                multiInstance: true,
+                ignoreDuplicate: true
+            });
+            await db2.internalStore.bulkWrite([{
+                document: {
+                    id: getPrimaryKeyOfInternalDocument('rx-migration-lock|items|1', 'OTHER'),
+                    context: 'OTHER',
+                    key: 'rx-migration-lock|items|1',
+                    data: {
+                        holder: 'frozen-instance',
+                        time: Date.now(),
+                        webLock: false
+                    },
+                    _deleted: false,
+                    _meta: getDefaultRxDocumentMeta(),
+                    _rev: getDefaultRevision(),
+                    _attachments: {}
+                }
+            }], 'test-migration-lock');
 
             const timingBefore = Object.assign({}, MIGRATION_LEADER_TIMING);
             setMigrationLeaderTiming(500, 100);
             try {
-                const db2 = await createRxDatabase({
-                    name: dbName,
-                    storage: config.storage.getStorage(),
-                    multiInstance: true,
-                    ignoreDuplicate: true
-                });
                 let timeoutRef: ReturnType<typeof setTimeout> | undefined;
                 await Promise.race([
                     db2.addCollections({
@@ -2394,7 +2398,7 @@ describe('migration-schema.test.ts', function () {
                     }),
                     new Promise((_res, rej) => {
                         timeoutRef = setTimeout(
-                            () => rej(new Error('addCollections() is blocked by the frozen migration leader')),
+                            () => rej(new Error('addCollections() is blocked by the frozen instance')),
                             10 * 1000
                         );
                     })
@@ -2412,7 +2416,6 @@ describe('migration-schema.test.ts', function () {
                 await db2.close();
             } finally {
                 setMigrationLeaderTiming(timingBefore.timeout, timingBefore.heartbeatInterval);
-                await frozenChannel.close();
             }
         });
 

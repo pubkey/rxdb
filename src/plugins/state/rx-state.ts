@@ -12,7 +12,6 @@ import {
     tap
 } from 'rxjs';
 import { overwritable } from '../../overwritable.ts';
-import { rxStorageWriteErrorToRxError } from '../../rx-error.ts';
 import { getChangedDocumentsSince } from '../../rx-storage-helper.ts';
 import type {
     RxChangeEventBulk,
@@ -506,24 +505,13 @@ export class RxStateBase<T, Reactivity = unknown> {
         await this.set('', state => state);
 
         // delete old ones
-        const oldDocs = await this.collection.find({
+        await this.collection.find({
             selector: {
                 id: {
                     $lte: lastWrite.id
                 }
             }
-        }).exec();
-        const removeResult = await this.collection.bulkRemove(oldDocs);
-        /**
-         * Other instances of the same state, for example in other browser tabs,
-         * can remove the same old documents at the same time.
-         */
-        const removeError = removeResult.error.find(
-            err => err.status !== 409 || !err.documentInDb._deleted
-        );
-        if (removeError) {
-            throw rxStorageWriteErrorToRxError(removeError);
-        }
+        }).remove();
         return true;
     }
 }
