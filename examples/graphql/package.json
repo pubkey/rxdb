@@ -24,7 +24,7 @@
   "//": "NOTICE: For the Github CI we use the local RxDB build (rxdb-local.tgz). In your app should just install 'rxdb' from npm instead",
   "dependencies": {
     "@apollo/server": "5.5.4",
-    "@as-integrations/express5": "1.1.2",
+    "@as-integrations/express5": "2.0.0",
     "concurrently": "10.1.0",
     "cors": "2.8.6",
     "express": "5.3.0",
