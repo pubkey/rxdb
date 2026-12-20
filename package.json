@@ -667,7 +667,7 @@
     "terser": "5.51.4",
     "terser-webpack-plugin": "5.6.1",
     "ts-loader": "9.6.2",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "typescript": "6.0.3",
     "vue": "3.5.47",
     "webpack": "5.113.0",
