@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX a rejected `open()` call of the Capacitor SQLite storage no longer blocks all later open and close calls. Before, the shared open-close queue stayed rejected, so no database could be opened or closed again until the app was restarted.",
+    "links": [],
+    "priority": 5
+}
