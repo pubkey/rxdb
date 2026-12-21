@@ -150,11 +150,11 @@ export function RxServerRack() {
                 <line className="rsr-lane" x1="27" y1="34" x2="104" y2="56" />
                 <line className="rsr-lane" x1="34" y1="74" x2="104" y2="56" />
                 <line className="rsr-lane" x1="33" y1="112" x2="104" y2="104" />
-                <rect className="rsr-device" x="12" y="22" width="14" height="24" />
-                <rect className="rsr-device-fill" x="17" y="42" width="4" height="1.4" />
-                <rect className="rsr-device" x="8" y="65" width="22" height="14" />
-                <rect className="rsr-device-fill" x="4" y="80" width="30" height="2.6" />
-                <rect className="rsr-device" x="8" y="102" width="24" height="18" />
+                <rect className="rsr-device" x="12" y="22" width="14" height="24" rx="2.5" />
+                <rect className="rsr-device-fill" x="17" y="42" width="4" height="1.4" rx=".7" />
+                <rect className="rsr-device" x="8" y="65" width="22" height="14" rx="1.5" />
+                <rect className="rsr-device-fill" x="4" y="80" width="30" height="2.6" rx="1" />
+                <rect className="rsr-device" x="8" y="102" width="24" height="18" rx="1.5" />
                 <line className="rsr-device" x1="8" y1="106.5" x2="32" y2="106.5" />
                 <text className="rsr-dlbl" x="11" y="116">&gt;_</text>
                 <text className="rsr-dlbl" x="19" y="54" textAnchor="middle">app</text>

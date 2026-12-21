@@ -43,6 +43,7 @@ export function EmojiChat({
     width: 230,
     height: 435,
     position: 'relative',
+    borderRadius: 40,
     border: '4px solid var(--White, #FFF)',
     boxShadow:
       '0 8px 12px 6px rgba(0, 0, 0, 0.15), 0 4px 4px 0 rgba(0, 0, 0, 0.30)',
@@ -54,6 +55,7 @@ export function EmojiChat({
   const screen: CSSProperties = {
     position: 'absolute',
     inset: 4,
+    borderRadius: 32,
     overflow: 'hidden',
   };
 
@@ -64,6 +66,7 @@ export function EmojiChat({
     transform: 'translateX(-50%)',
     width: 80,
     height: 20,
+    borderRadius: 10,
     background: 'var(--bg-color-dark)',
     zIndex: 2,
   };
