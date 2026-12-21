@@ -100,13 +100,15 @@ describe('replication-mongodb.test.ts', function () {
     async function syncCollectionOnce<RxDocType = TestDocType>(
         collection: RxCollection<RxDocType>,
         push: boolean = true,
-        pull: boolean = true
+        pull: boolean = true,
+        deletedAtField?: string
     ) {
         const replicationState = replicateMongoDB<RxDocType>({
             mongodb: {
                 collectionName: mongoCollectionName,
                 connection: mongoConnectionString,
-                databaseName: mongoDatabaseName
+                databaseName: mongoDatabaseName,
+                deletedAtField
             },
             replicationIdentifier: 'sync-once',
             collection,
@@ -173,7 +175,8 @@ describe('replication-mongodb.test.ts', function () {
                             passportId: { bsonType: 'string', maxLength: 100 },
                             firstName: { bsonType: 'string' },
                             lastName: { bsonType: 'string' },
-                            age: { bsonType: 'number' }
+                            age: { bsonType: 'number' },
+                            deletedAt: { bsonType: 'date' }
                         }
                     }
                 }
@@ -460,6 +463,64 @@ describe('replication-mongodb.test.ts', function () {
 
             await collection.database.remove();
         });
+        it('should keep the deleted document with deletedAtField and pull it as deleted', async () => {
+            await cleanUpServer();
+            const collectionA = await humansCollection.create(0);
+            const collectionB = await humansCollection.create(0);
+            await collectionA.insert(schemaObjects.humanData('soft-delete-me', 1, 'alice'));
+            await syncCollectionOnce(collectionA, true, true, 'deletedAt');
+            await syncCollectionOnce(collectionB, true, true, 'deletedAt');
+            assert.ok(await collectionB.findOne('soft-delete-me').exec());
+
+            const before = Date.now();
+            const doc = await collectionA.findOne('soft-delete-me').exec(true);
+            await doc.remove();
+            await syncCollectionOnce(collectionA, true, true, 'deletedAt');
+
+            const state = await getServerState();
+            assert.strictEqual(state.length, 1, 'must keep the document on the server');
+            const serverDoc: any = state[0];
+            assert.ok(serverDoc.deletedAt instanceof Date, 'must set deletedAt as date');
+            assert.ok(serverDoc.deletedAt.getTime() >= before - 1000);
+            assert.strictEqual(serverDoc.firstName, 'alice');
+            assert.strictEqual(typeof serverDoc._deleted, 'undefined');
+
+            await syncCollectionOnce(collectionB, true, true, 'deletedAt');
+            assert.strictEqual(
+                await collectionB.findOne('soft-delete-me').exec(),
+                null,
+                'other client must have pulled the deletion'
+            );
+
+            const collectionC = await humansCollection.create(0);
+            await syncCollectionOnce(collectionC, true, true, 'deletedAt');
+            assert.strictEqual(await collectionC.count().exec(), 0, 'new client must not get the deleted doc');
+
+            await collectionA.database.remove();
+            await collectionB.database.remove();
+            await collectionC.database.remove();
+        });
+        it('should remove deletedAtField when a soft deleted document is inserted again', async () => {
+            await cleanUpServer();
+            const collection = await humansCollection.create(0);
+            await collection.insert(schemaObjects.humanData('reinsert-soft', 1, 'alice'));
+            await syncCollectionOnce(collection, true, true, 'deletedAt');
+
+            const doc = await collection.findOne('reinsert-soft').exec(true);
+            await doc.remove();
+            await syncCollectionOnce(collection, true, true, 'deletedAt');
+            assert.ok((await getServerState() as any[])[0].deletedAt);
+
+            await collection.insert(schemaObjects.humanData('reinsert-soft', 2, 'bob'));
+            await syncCollectionOnce(collection, true, true, 'deletedAt');
+
+            const state: any[] = await getServerState();
+            assert.strictEqual(state.length, 1);
+            assert.strictEqual(state[0].firstName, 'bob');
+            assert.strictEqual(typeof state[0].deletedAt, 'undefined', 'must have removed deletedAt');
+
+            await collection.database.remove();
+        });
     });
     describe('cancel()', () => {
         it('should close the MongoClient of the replication', async () => {
@@ -666,18 +727,13 @@ describe('replication-mongodb.test.ts', function () {
      * across all replication plugins.
      */
     runReplicationBaseTestSuite({
-        /**
-         * A deleted document is removed from the MongoDB collection,
-         * so an insert of a document that was deleted before
-         * cannot be detected as conflict.
-         */
-        skipEndpointChecks: ['push-conflict-deleted-insert'],
         startReplication(collection) {
             const replicationState = replicateMongoDB({
                 mongodb: {
                     collectionName: mongoCollectionName,
                     connection: mongoConnectionString,
-                    databaseName: mongoDatabaseName
+                    databaseName: mongoDatabaseName,
+                    deletedAtField: 'deletedAt'
                 },
                 replicationIdentifier: randomToken(10),
                 collection,
@@ -696,7 +752,8 @@ describe('replication-mongodb.test.ts', function () {
                 mongodb: {
                     collectionName: mongoCollectionName,
                     connection: mongoConnectionString,
-                    databaseName: mongoDatabaseName
+                    databaseName: mongoDatabaseName,
+                    deletedAtField: 'deletedAt'
                 },
                 replicationIdentifier: 'sync-once',
                 collection,
@@ -719,7 +776,8 @@ describe('replication-mongodb.test.ts', function () {
         async cleanUpServer() {
             await mongoCollection.deleteMany({});
         },
-        softDeletes: false,
+        softDeletes: true,
+        isDeleted: (doc) => !!doc.deletedAt,
         getPrimaryOfServerDoc: (doc) => doc.passportId,
         waitTime: 300,
     });

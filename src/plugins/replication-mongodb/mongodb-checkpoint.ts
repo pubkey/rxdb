@@ -32,7 +32,8 @@ export async function getDocsSinceChangestreamCheckpoint<MongoDocType>(
      * we always need a resumeToken
      */
     resumeToken: MongoDBChangeStreamResumeToken,
-    limit: number
+    limit: number,
+    deletedAtField?: string
 ): Promise<{ docs: WithDeleted<MongoDocType>[], nextToken: MongoDBChangeStreamResumeToken }> {
     const resultByDocId = new Map<string, () => Promise<WithDeleted<MongoDocType>>>();
     const changeStream = mongoCollection.watch(
@@ -64,7 +65,7 @@ export async function getDocsSinceChangestreamCheckpoint<MongoDocType>(
                         change.fullDocumentBeforeChange,
                         'change must have pre-deletion state'
                     );
-                    const beforeDoc = mongodbDocToRxDB(primaryPath, beforeDocMongo as any);
+                    const beforeDoc = mongodbDocToRxDB(primaryPath, beforeDocMongo as any, deletedAtField);
                     beforeDoc._deleted = true;
                     resultByDocId.set(docId, () => Promise.resolve(beforeDoc as any));
                 } else if (
@@ -74,13 +75,13 @@ export async function getDocsSinceChangestreamCheckpoint<MongoDocType>(
                 ) {
                     resultByDocId.set(docId, () => mongoCollection.findOne({ _id: docId }).then((doc: any) => {
                         if (doc) {
-                            return mongodbDocToRxDB(primaryPath, doc);
+                            return mongodbDocToRxDB(primaryPath, doc, deletedAtField);
                         } else {
                             const docFromChange = ensureNotFalsy(
                                 change.fullDocument as any,
                                 'change must have change.fullDocument'
                             );
-                            const ret = mongodbDocToRxDB(primaryPath, docFromChange);
+                            const ret = mongodbDocToRxDB(primaryPath, docFromChange, deletedAtField);
                             ret._deleted = true;
                             return ret;
                         }
@@ -102,7 +103,8 @@ export async function getDocsSinceDocumentCheckpoint<MongoDocType>(
     primaryPath: string,
     mongoCollection: MongoCollection,
     limit: number,
-    checkpointId?: string
+    checkpointId?: string,
+    deletedAtField?: string
 ): Promise<WithDeleted<MongoDocType>[]> {
     const query = checkpointId
         ? { [primaryPath]: { $gt: checkpointId } }
@@ -114,7 +116,7 @@ export async function getDocsSinceDocumentCheckpoint<MongoDocType>(
         .limit(limit)
         .toArray();
 
-    return docs.map((d: any) => mongodbDocToRxDB(primaryPath, d as any));
+    return docs.map((d: any) => mongodbDocToRxDB(primaryPath, d as any, deletedAtField));
 }
 
 
@@ -123,6 +125,7 @@ export async function iterateCheckpoint<MongoDocType>(
     mongoCollection: MongoCollection,
     limit: number,
     checkpoint?: MongoDbCheckpointType,
+    deletedAtField?: string
 ): Promise<MongoDBCheckpointIterationState<MongoDocType>> {
     if (!checkpoint) {
         const token = await getCurrentResumeToken(mongoCollection);
@@ -136,13 +139,13 @@ export async function iterateCheckpoint<MongoDocType>(
 
     let docs: WithDeleted<MongoDocType>[] = [];
     if (checkpoint.iterate === 'docs-by-id') {
-        docs = await getDocsSinceDocumentCheckpoint<MongoDocType>(primaryPath, mongoCollection, limit, checkpoint.docId);
+        docs = await getDocsSinceDocumentCheckpoint<MongoDocType>(primaryPath, mongoCollection, limit, checkpoint.docId, deletedAtField);
         const last = lastOfArray(docs);
         if (last) {
             checkpoint.docId = (last as any)[primaryPath];
         }
     } else {
-        const result = await getDocsSinceChangestreamCheckpoint<MongoDocType>(primaryPath, mongoCollection, checkpoint.changestreamResumeToken, limit);
+        const result = await getDocsSinceChangestreamCheckpoint<MongoDocType>(primaryPath, mongoCollection, checkpoint.changestreamResumeToken, limit, deletedAtField);
         docs = result.docs;
         checkpoint.changestreamResumeToken = result.nextToken;
     }
@@ -158,7 +161,8 @@ export async function iterateCheckpoint<MongoDocType>(
             primaryPath,
             mongoCollection,
             checkpoint.changestreamResumeToken,
-            limit
+            limit,
+            deletedAtField
         );
 
         checkpoint.iterate = 'changestream';

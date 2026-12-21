@@ -81,6 +81,7 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
     const mongoClient = new MongoClient(options.mongodb.connection, MONGO_OPTIONS_DRIVER_INFO);
     const mongoDatabase = mongoClient.db(options.mongodb.databaseName);
     const mongoCollection = mongoDatabase.collection(options.mongodb.collectionName);
+    const deletedAtField = options.mongodb.deletedAtField;
 
     let replicationPrimitivesPull: ReplicationPullOptions<RxDocType, MongoDbCheckpointType> | undefined;
     if (options.pull) {
@@ -89,7 +90,13 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                 lastPulledCheckpoint: MongoDbCheckpointType | undefined,
                 batchSize: number
             ) {
-                const result = await iterateCheckpoint<RxDocType>(primaryPath, mongoCollection, batchSize, lastPulledCheckpoint);
+                const result = await iterateCheckpoint<RxDocType>(
+                    primaryPath,
+                    mongoCollection,
+                    batchSize,
+                    lastPulledCheckpoint,
+                    deletedAtField
+                );
                 return {
                     documents: result.docs,
                     checkpoint: result.checkpoint
@@ -133,14 +140,14 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                         const toMongoDoc = rxdbDocToMongo(row.newDocumentState as any);
                         const docId = (row.newDocumentState as any)[primaryPath];
                         const current = currentDocsMap.get(docId);
-                        const remoteDocState: WithDeleted<RxDocType> | undefined = current ? mongodbDocToRxDB(primaryPath, current) : undefined;
+                        const remoteDocState: WithDeleted<RxDocType> | undefined = current ? mongodbDocToRxDB(primaryPath, current, deletedAtField) : undefined;
 
                         /**
                          * We do not want to require a deleted-flag or any RxDB specific stuff on the RxDB side.
                          * So for deletes we have to hack around this.
                          */
                         let assumedMaster = row.assumedMasterState;
-                        if (row.newDocumentState._deleted) {
+                        if (row.newDocumentState._deleted && !deletedAtField) {
                             if (remoteDocState) {
                                 if (!assumedMaster) {
                                     // remote exists but not assumed -> conflict
@@ -190,7 +197,7 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                                 conflicts.push(remoteDocState);
                             } else {
                                 if (current) {
-                                    if (row.newDocumentState._deleted) {
+                                    if (row.newDocumentState._deleted && !deletedAtField) {
                                         promises.push(
                                             mongoCollection.deleteOne(
                                                 {
@@ -207,6 +214,14 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                                             .filter(key => !Object.prototype.hasOwnProperty.call(toMongoDoc, key));
                                         if (removedFields.length > 0) {
                                             update.$unset = Object.fromEntries(removedFields.map(key => [key, '']));
+                                        }
+                                        if (deletedAtField) {
+                                            if (row.newDocumentState._deleted) {
+                                                update.$set = Object.assign({}, toMongoDoc, { [deletedAtField]: new Date() });
+                                            } else {
+                                                update.$unset = update.$unset || {};
+                                                update.$unset[deletedAtField] = '';
+                                            }
                                         }
                                         promises.push(
                                             mongoCollection.updateOne(
@@ -230,7 +245,14 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                                         conflicting._deleted = true;
                                         conflicts.push(conflicting);
                                     } else {
-                                        if (row.newDocumentState._deleted) {
+                                        if (row.newDocumentState._deleted && deletedAtField) {
+                                            promises.push(
+                                                mongoCollection.insertOne(
+                                                    Object.assign({}, toMongoDoc, { [deletedAtField]: new Date() }),
+                                                    { session }
+                                                )
+                                            );
+                                        } else if (row.newDocumentState._deleted) {
                                             // inserting deleted -> do nothing
                                         } else {
                                             promises.push(
