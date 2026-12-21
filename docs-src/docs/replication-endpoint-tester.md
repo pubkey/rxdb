@@ -38,7 +38,7 @@ console.log(replicationEndpointTestReportToString(report));
 The tester does not need an [RxDatabase](./rx-database.md). It only calls the handlers, so you can run it in a unit test, in a Node.js script or in the browser.
 
 :::warning Run it against a test backend
-The tester writes documents to the endpoint. Their primary keys start with `rxdb-endpoint-test-`. When the checks have finished, the test documents are flagged as deleted, but they stay on the server because the replication protocol never removes documents. Do not run the tester against a production database.
+The tester writes documents to the endpoint. Their primary keys start with `rxdb-endpoint-test-`. After each check, the documents that the check has written are flagged as deleted, so that the checks do not affect each other. They stay on the server because the replication protocol never removes documents. When a delete is rejected, the check gets a warning. Do not run the tester against a production database.
 :::
 
 ## Usage
@@ -373,12 +373,9 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
      */
     streamWarmup: 200,
     /**
-     * (optional) Flag all test documents as deleted afterwards. [default=true]
-     */
-    cleanup: true,
-    /**
      * (optional) Ids of checks that are not run. Use this when the endpoint
-     * cannot fulfill a check by design. [default=[]]
+     * cannot fulfill a check by design. The tester throws the error RET2
+     * when an id is not the id of a check. [default=[]]
      */
     skipChecks: ['push-conflict-deleted-insert']
 });
@@ -403,7 +400,7 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
 
 ### Pull-Only Endpoints
 
-Most pull checks have to write test documents first, for example to ensure that a document is pulled after it was changed. A pull-only endpoint has no push handler to write them. So the tester can write them with the `writeDocuments` function. It gets the documents in the format of your collection, with the deleted flag in the `deletedField`, and has to store them in the backend, for example directly in the database of the server or with an admin API. A deleted document has to be stored as deleted, it must not be removed. With `cleanup: true` the test documents are flagged as deleted afterwards with the same function.
+Most pull checks have to write test documents first, for example to ensure that a document is pulled after it was changed. A pull-only endpoint has no push handler to write them. So the tester can write them with the `writeDocuments` function. It gets the documents in the format of your collection, with the deleted flag in the `deletedField`, and has to store them in the backend, for example directly in the database of the server or with an admin API. A deleted document has to be stored as deleted, it must not be removed. After each check, the tester flags the test documents as deleted with the same function.
 
 ```ts
 const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({

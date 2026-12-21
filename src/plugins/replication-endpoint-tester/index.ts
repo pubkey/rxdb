@@ -181,7 +181,8 @@ const RECOMMENDATIONS = {
     unknownDocument: 'When the assumedMasterState of a row belongs to a document that does not exist on the server, write the newDocumentState like an insert. This happens when the server has purged or lost the document. Do not throw, because RxDB sends the same push again and again.',
     streamShape: 'Build the documents of the stream events with the same code as the documents of the pull handler, with the same fields, the same filters and the same format. Do not emit the raw rows of the database change feed.',
     streamRejected: 'Only emit documents on pull.stream$ that have been written. Run the conflict detection first and emit the written documents afterwards, never the newDocumentState of a row that got a conflict. Do not emit events without documents.',
-    handlerThrew: 'The handler must not throw or reject for a valid request. Check the server logs for the cause of the error.'
+    handlerThrew: 'The handler must not throw or reject for a valid request. Check the server logs for the cause of the error.',
+    cleanupFailed: 'The tester deletes its test documents after each check by pushing them with the deleted flag and the last known state as assumedMasterState. Ensure that the push handler accepts deletes and returns the current server state as conflict when the assumedMasterState is outdated.'
 };
 
 function problem(
@@ -2430,11 +2431,15 @@ const CHECKS: Check[] = [
 ];
 
 /**
- * Flags all test documents as deleted
+ * Flags the test documents that were written during a check as deleted,
  * because the replication protocol has no way to remove them completely.
+ * When the push handler returns a conflict, because the server state
+ * differs from the last written state, the delete is sent again
+ * with the conflict as assumedMasterState.
+ * Returns the ids of the documents that could not be deleted.
  */
-async function cleanup(ctx: TesterContext) {
-    const rows: any[] = [];
+async function cleanup(ctx: TesterContext): Promise<string[]> {
+    let rows: any[] = [];
     ctx.written.forEach(doc => {
         if (!doc[ctx.deletedField]) {
             rows.push({
@@ -2443,14 +2448,28 @@ async function cleanup(ctx: TesterContext) {
             });
         }
     });
+    ctx.written.clear();
+    ctx.manyDocsSetup = undefined;
     if (rows.length === 0) {
-        return;
+        return [];
     }
-    if (ctx.options.push) {
-        await ctx.options.push.handler(rows);
-    } else {
+    if (!ctx.options.push) {
         await ctx.options.writeDocuments!(rows.map(row => row.newDocumentState));
+        return [];
     }
+    for (let attempt = 0; attempt < 2 && rows.length > 0; attempt++) {
+        const conflicts: any[] = await ctx.options.push.handler(rows);
+        rows = conflicts
+            .filter(conflict => isPlainObject(conflict) && !conflict[ctx.deletedField])
+            .map(conflict => {
+                const state = withoutAttachmentData(conflict);
+                return {
+                    assumedMasterState: state,
+                    newDocumentState: deleted(ctx, state)
+                };
+            });
+    }
+    return rows.map(row => idOf(ctx, row.newDocumentState));
 }
 
 /**
@@ -2568,6 +2587,14 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType>(
         stream: !!(options.pull && options.pull.stream$),
         attachments: !!options.attachments
     };
+    if (options.skipChecks) {
+        const unknownIds = options.skipChecks.filter(id => !CHECKS.some(check => check.id === id));
+        if (unknownIds.length > 0) {
+            throw newRxError('RET2', {
+                ids: unknownIds
+            });
+        }
+    }
     const results: ReplicationEndpointTestResult[] = [];
     for (const check of CHECKS) {
         const result: ReplicationEndpointTestResult = {
@@ -2609,9 +2636,20 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType>(
                 result.recommendation = RECOMMENDATIONS.handlerThrew;
             }
         }
-    }
-    if ((options.push || options.writeDocuments) && options.cleanup !== false) {
-        await cleanup(ctx).catch(() => { });
+        let cleanupProblem: string | undefined;
+        try {
+            const remainingIds = await cleanup(ctx);
+            if (remainingIds.length > 0) {
+                cleanupProblem = 'The push handler returned conflicts for the deletes of the test documents ' + json(remainingIds) + '.';
+            }
+        } catch (err: any) {
+            cleanupProblem = 'A handler threw an error: ' + (err && err.message ? err.message : json(err));
+        }
+        if (cleanupProblem && result.status === 'passed') {
+            result.status = 'warning';
+            result.message = 'The test documents of this check could not be flagged as deleted after the check. ' + cleanupProblem;
+            result.recommendation = RECOMMENDATIONS.cleanupFailed;
+        }
     }
 
     const counts: Record<ReplicationEndpointTestStatus, number> = {

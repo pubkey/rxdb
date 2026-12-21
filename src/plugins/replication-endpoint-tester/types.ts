@@ -49,7 +49,8 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
      * Writes documents to the backend without the push handler,
      * for example directly into the database or with an admin API.
      * Use it to test a pull-only endpoint: the pull and stream checks
-     * then write their test documents with this function.
+     * then write their test documents with this function
+     * and flag them as deleted with it after each check.
      * The documents have the format of the collection, the push.modifier
      * is not applied to them. The deleted flag is in the deletedField.
      * A deleted document must be stored as deleted and not be removed.
@@ -118,15 +119,10 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
      */
     streamWarmup?: number;
     /**
-     * If true, all test documents are flagged as deleted when the checks have finished.
-     * This needs a push.handler or writeDocuments.
-     * [default=true]
-     */
-    cleanup?: boolean;
-    /**
      * Ids of checks that are not run.
      * Use this when the endpoint cannot fulfill a check by design,
      * for example when the backend stores no deleted documents.
+     * The tester throws when an id is not the id of a check.
      * (optional)
      */
     skipChecks?: string[];

@@ -422,6 +422,19 @@ async function assertProblems(
     return report;
 }
 
+/**
+ * Writes documents with one push, like data that
+ * already exists on the server before the tester runs.
+ */
+async function writeExistingDocuments(endpoint: ReturnType<typeof createEndpoint>, amount = 10) {
+    const conflicts = await ensureNotFalsy(endpoint.options.push).handler(
+        new Array(amount).fill(0).map((_v, i) => ({
+            newDocumentState: { id: 'existing-' + i, name: 'alice', age: 1, note: 'milk', _deleted: false }
+        })) as any
+    );
+    assert.deepStrictEqual(conflicts, []);
+}
+
 describe('replication-endpoint-tester.test.ts', () => {
     describe('correct endpoint', () => {
         it('should pass all checks', async () => {
@@ -438,14 +451,44 @@ describe('replication-endpoint-tester.test.ts', () => {
             assert.ok(endpoint.state.size > 0);
             endpoint.state.forEach(row => assert.strictEqual(row.doc._deleted, true));
         });
-        it('should not clean up when cleanup is false', async () => {
+        it('should flag the test documents as deleted after each check', async () => {
             const endpoint = createEndpoint();
-            await testReplicationEndpoint<TestDoc, TestCheckpoint>({ ...endpoint.options, cleanup: false });
-            assert.ok(Array.from(endpoint.state.values()).some(row => !row.doc._deleted));
+            const pushHandler = ensureNotFalsy(endpoint.options.push).handler;
+            let maxNotDeleted = 0;
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                push: {
+                    handler: rows => {
+                        const notDeleted = Array.from(endpoint.state.values()).filter(row => !row.doc._deleted).length;
+                        maxNotDeleted = Math.max(maxNotDeleted, notDeleted);
+                        return pushHandler(rows);
+                    }
+                }
+            });
+            assert.strictEqual(report.ok, true, replicationEndpointTestReportToString(report));
+            // Without the cleanup after each check, nearly all test documents would exist at the same time.
+            assert.ok(maxNotDeleted < endpoint.state.size / 2, maxNotDeleted + ' of ' + endpoint.state.size);
+            endpoint.state.forEach(row => assert.strictEqual(row.doc._deleted, true));
+        });
+        it('should throw when skipChecks contains an unknown id', async () => {
+            const endpoint = createEndpoint();
+            let error: any;
+            try {
+                await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                    ...endpoint.options,
+                    skipChecks: ['push-conflict-update', 'push-conflcit-update']
+                });
+            } catch (err) {
+                error = err;
+            }
+            assert.ok(error, 'must throw');
+            assert.strictEqual(error.code, 'RET2');
+            assert.deepStrictEqual(error.parameters.ids, ['push-conflcit-update']);
+            assert.strictEqual(endpoint.state.size, 0);
         });
         it('should pass when the endpoint already contains documents', async () => {
             const endpoint = createEndpoint();
-            await testReplicationEndpoint<TestDoc, TestCheckpoint>({ ...endpoint.options, cleanup: false });
+            await writeExistingDocuments(endpoint);
             const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>(endpoint.options);
             assert.strictEqual(report.ok, true, replicationEndpointTestReportToString(report));
         });
@@ -658,11 +701,7 @@ describe('replication-endpoint-tester.test.ts', () => {
             };
         }
         async function seed(endpoint: ReturnType<typeof createEndpoint>) {
-            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
-                ...endpoint.options,
-                cleanup: false
-            });
-            assert.strictEqual(report.ok, true, replicationEndpointTestReportToString(report));
+            await writeExistingDocuments(endpoint);
         }
         it('should run the pull checks on the existing data of a pull-only endpoint', async () => {
             const endpoint = createEndpoint();
@@ -700,10 +739,7 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('should find a broken checkpoint in the existing data of a pull-only endpoint', async () => {
             const endpoint = createEndpoint({ checkpointWithoutId: true });
-            const docs = new Array(10).fill(0).map((_v, i) => ({
-                id: 'existing-' + i, name: 'alice', age: 1, note: 'milk', _deleted: false
-            }));
-            await directWriter(endpoint)(docs);
+            await writeExistingDocuments(endpoint);
             const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
                 ...endpoint.options,
                 push: undefined
@@ -712,7 +748,7 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('should find a batch size problem in the existing data of a pull-only endpoint', async () => {
             const endpoint = createEndpoint({ halfBatches: true });
-            await testReplicationEndpoint<TestDoc, TestCheckpoint>({ ...endpoint.options, cleanup: false });
+            await writeExistingDocuments(endpoint);
             const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
                 ...endpoint.options,
                 push: undefined
@@ -980,7 +1016,6 @@ describe('replication-endpoint-tester.test.ts', () => {
         it('checkpoint that is not encoded in the URL', async () => {
             const report = await assertProblems({ checkpointInUrl: true }, {
                 'push-special-character-ids-update': 'failed',
-                'push-update-unknown-document': 'failed',
                 'pull-special-character-ids': 'failed'
             });
             const result = ensureNotFalsy(report.results.find(r => r.id === 'pull-special-character-ids'));
@@ -1049,9 +1084,12 @@ describe('replication-endpoint-tester.test.ts', () => {
         });
         it('special characters in the primary key only work for inserts', async () => {
             const report = await assertProblems({ specialIdsBreakUpdate: true }, {
-                'push-special-character-ids-update': 'failed'
+                'push-special-character-ids-update': 'failed',
+                // the check itself passes, but its test documents cannot be deleted afterwards
+                'pull-special-character-ids': 'warning'
             });
-            assert.strictEqual(statusOf(report, 'pull-special-character-ids'), 'passed');
+            const result = ensureNotFalsy(report.results.find(r => r.id === 'pull-special-character-ids'));
+            assert.ok(ensureNotFalsy(result.message).includes('could not be flagged as deleted'));
         });
         it('push handler that throws for an unknown assumedMasterState', async () => {
             await assertProblems({ throwOnUnknownAssumed: true }, {
