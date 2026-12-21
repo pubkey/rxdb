@@ -158,15 +158,15 @@ export function Population() {
                 role="img"
                 aria-label="Person documents hold the ids of their pets. populate('pets') follows each id into the pets collection and resolves the pet documents."
             >
-                <rect className="pop-panel" x="8" y="6" width="116" height="148" rx="5" />
-                <rect className="pop-panel" x="176" y="6" width="116" height="148" rx="5" />
+                <rect className="pop-panel" x="8" y="6" width="116" height="148" />
+                <rect className="pop-panel" x="176" y="6" width="116" height="148" />
                 <svg x="14" y="11" width="8" height="10.8" viewBox="0 0 103.33 140"><LogoParts /></svg>
                 <text className="pop-label" x="26" y="19">db.humans</text>
                 <svg x="182" y="11" width="8" height="10.8" viewBox="0 0 103.33 140"><LogoParts /></svg>
                 <text className="pop-label" x="194" y="19">db.pets</text>
                 {PEOPLE.map(p => (
                     <g key={p.name} className="pop-row" data-person={p.name}>
-                        <rect className="pop-bg" x="14" y={p.y} width="104" height="30" rx="3" />
+                        <rect className="pop-bg" x="14" y={p.y} width="104" height="30" />
                         <circle className="pop-person" cx="27" cy={p.y + 11} r="3.6" />
                         <path className="pop-person" d={'M20.5 ' + (p.y + 24) + ' a6.5 6.5 0 0 1 13 0z'} />
                         <text className="pop-name" x="36" y={p.y + 13}>{p.name}</text>
@@ -175,7 +175,7 @@ export function Population() {
                 ))}
                 {PETS.map(p => (
                     <g key={p.name} className="pop-row" data-pet={p.name}>
-                        <rect className="pop-bg" x="182" y={p.y} width="104" height="22" rx="3" />
+                        <rect className="pop-bg" x="182" y={p.y} width="104" height="22" />
                         <g className="pop-paw" fill={p.color}>
                             <ellipse cx="195" cy={p.y + 13.5} rx="3.4" ry="2.8" />
                             <circle cx="190.6" cy={p.y + 8.5} r="1.4" />

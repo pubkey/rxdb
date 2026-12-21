@@ -24,10 +24,6 @@ export function BrowserWindow(props: {
 
     return <div className="rxui-browser-window" style={{
         border: '1px solid rgb(241 241 241 / ' + opacity * 100 + '%)',
-        borderTopLeftRadius: 7,
-        borderTopRightRadius: 7,
-        borderBottomLeftRadius: 3,
-        borderBottomRightRadius: 3,
         overflow: 'hidden',
         backgroundClip: 'padding-box',
         maxWidth: '100%',
@@ -51,7 +47,6 @@ export function BrowserWindow(props: {
                 minWidth: 0,
                 height: 25,
                 backgroundColor: 'white',
-                borderRadius: 4,
                 border: 'none',
             }} />
             <span style={{ display: 'flex', flexDirection: 'column', gap: 3, flexShrink: 0 }}>

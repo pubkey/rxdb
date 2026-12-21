@@ -50,10 +50,10 @@ export function RxPipelineFlow() {
                     <LogoParts />
                 </svg>
                 <path className="rpf-pipe" d="M88 65 H212" />
-                <rect className="rpf-pa" x="90" y="62" width="10" height="6" rx="1.5" />
-                <rect className="rpf-pb" x="152" y="62" width="10" height="6" rx="1.5" />
+                <rect className="rpf-pa" x="90" y="62" width="10" height="6" />
+                <rect className="rpf-pb" x="152" y="62" width="10" height="6" />
                 <g className="rpf-fn">
-                    <rect x="133" y="56" width="34" height="18" rx="4" />
+                    <rect x="133" y="56" width="34" height="18" />
                     <text x="150" y="68" textAnchor="middle">fn()</text>
                 </g>
                 <text className="rpf-lbl" x="47" y="134" textAnchor="middle">source</text>

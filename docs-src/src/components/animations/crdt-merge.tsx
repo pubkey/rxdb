@@ -62,8 +62,8 @@ export function CrdtMerge() {
             >
                 <svg x="24" y="51" width="352" height="198" viewBox="-50 -26 203.33 166" overflow="visible">
                     <LogoParts />
-                    <g className="op op-a"><rect x="-44" y="64" width="26" height="12" rx="6" /><text x="-31" y="73" textAnchor="middle">+1</text></g>
-                    <g className="op op-b"><rect x="122" y="64" width="26" height="12" rx="6" /><text x="135" y="73" textAnchor="middle">+1</text></g>
+                    <g className="op op-a"><rect x="-44" y="64" width="26" height="12" /><text x="-31" y="73" textAnchor="middle">+1</text></g>
+                    <g className="op op-b"><rect x="122" y="64" width="26" height="12" /><text x="135" y="73" textAnchor="middle">+1</text></g>
                     <text className="count c1" x="51.66" y="-10" textAnchor="middle">likes: 3</text>
                     <text className="count c2" x="51.66" y="-10" textAnchor="middle">likes: 5</text>
                 </svg>

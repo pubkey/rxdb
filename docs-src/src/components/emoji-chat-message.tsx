@@ -85,7 +85,6 @@ export function EmojiMessageBox({
   if (direction === 'left') {
     container = {
       ...base,
-      borderRadius: '0 24px 24px 24px',
       background: 'rgba(102, 102, 102, 0.50)',
       border: '2px solid var(--40-grey, #666)',
       cursor: 'default',
@@ -93,7 +92,6 @@ export function EmojiMessageBox({
   } else if (direction === 'right') {
     container = {
       ...base,
-      borderRadius: '24px 0 24px 24px',
       background: 'var(--40-grey, #666)',
       cursor: 'default',
     };
@@ -101,7 +99,6 @@ export function EmojiMessageBox({
     // button style
     container = {
       ...base,
-      borderRadius: '24px',
       background: 'var(--bg-color-dark)',
       cursor: 'pointer',
       transform: isClicked ? 'scale(1.2)' : 'scale(1)', // grow briefly

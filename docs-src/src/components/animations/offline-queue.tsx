@@ -45,20 +45,20 @@ export function OfflineQueue() {
                 aria-label="The RxDB logo keeps writing locally while the connection is offline and queues three changes, then flushes the queue upstream when it is back online."
             >
                 <g className="pill pill-on" aria-hidden="true">
-                    <rect x="-108" y="-68" width="212" height="24" rx="12" />
+                    <rect x="-108" y="-68" width="212" height="24" />
                     <circle cx="-95.5" cy="-56" r="3.5" />
                     <text x="-85" y="-56" dominantBaseline="central">online · synced</text>
                 </g>
                 <g className="pill pill-off" aria-hidden="true">
-                    <rect x="-108" y="-68" width="212" height="24" rx="12" />
+                    <rect x="-108" y="-68" width="212" height="24" />
                     <circle cx="-95.5" cy="-56" r="3.5" />
                     <text x="-85" y="-56" dominantBaseline="central">offline · writing locally</text>
                 </g>
                 <LogoParts />
                 <path className="wire" d="M119 -24 V 60" />
-                <rect className="q q1" x="112" y="96" width="14" height="8" rx="2" />
-                <rect className="q q2" x="112" y="84" width="14" height="8" rx="2" />
-                <rect className="q q3" x="112" y="72" width="14" height="8" rx="2" />
+                <rect className="q q1" x="112" y="96" width="14" height="8" />
+                <rect className="q q2" x="112" y="84" width="14" height="8" />
+                <rect className="q q3" x="112" y="72" width="14" height="8" />
             </svg>
         </div>
     );

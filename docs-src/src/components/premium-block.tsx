@@ -13,7 +13,6 @@ export function PremiumBlock(props: {
             style={{
                 borderLeft: '3px solid var(--color-middle)',
                 padding: '10px 16px',
-                borderRadius: '0 4px 4px 0',
                 marginTop: 16,
                 marginBottom: 16,
                 fontSize: '0.9em',

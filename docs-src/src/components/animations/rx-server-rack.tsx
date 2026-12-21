@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { LogoParts, logoColorsCss, OUT, SVGNS, createRunner, prefersReducedMotion } from './shared';
+import { IconDevicePhone } from '../icons/device-phone';
+import { IconDeviceDesktop } from '../icons/device-desktop';
 
 type Point = [number, number];
 
@@ -32,7 +34,6 @@ export function RxServerRack() {
             rect.setAttribute('y', String(from[1] - 2));
             rect.setAttribute('width', '6');
             rect.setAttribute('height', '4');
-            rect.setAttribute('rx', '1');
             rect.setAttribute('fill', color);
             g.appendChild(rect);
             pkts.appendChild(g);
@@ -124,8 +125,6 @@ export function RxServerRack() {
                 .rx-server-rack text { font-family: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
                 .rx-server-rack .part { transform-box: fill-box; transform-origin: center; }
                 ${logoColorsCss('.rx-server-rack .rsr-db')}
-                .rx-server-rack .rsr-device { fill: none; stroke: #FFFFFF; stroke-width: 1.2; }
-                .rx-server-rack .rsr-device-fill { fill: #FFFFFF; }
                 .rx-server-rack .rsr-lane { stroke: #262B40; stroke-width: 1; stroke-dasharray: 2 3; }
                 .rx-server-rack .rsr-chassis { fill: #171A29; stroke: #A29DB6; stroke-width: 1.2; }
                 .rx-server-rack .rsr-unit { fill: #1E2236; stroke: #262B40; stroke-width: 1; }
@@ -151,25 +150,22 @@ export function RxServerRack() {
                 <line className="rsr-lane" x1="27" y1="34" x2="104" y2="56" />
                 <line className="rsr-lane" x1="34" y1="74" x2="104" y2="56" />
                 <line className="rsr-lane" x1="33" y1="112" x2="104" y2="104" />
-                <rect className="rsr-device" x="12" y="22" width="14" height="24" rx="2.5" />
-                <rect className="rsr-device-fill" x="17" y="42" width="4" height="1.4" rx=".7" />
-                <rect className="rsr-device" x="8" y="65" width="22" height="14" rx="1.5" />
-                <rect className="rsr-device-fill" x="4" y="80" width="30" height="2.6" rx="1" />
-                <rect className="rsr-device" x="8" y="102" width="24" height="18" rx="1.5" />
-                <line className="rsr-device" x1="8" y1="106.5" x2="32" y2="106.5" />
-                <text className="rsr-dlbl" x="11" y="116">&gt;_</text>
+                <IconDevicePhone x="12" y="22" width="14" height="24" iconUrl="/files/logo/logo.svg" />
+                <IconDeviceDesktop x="8" y="64" width="22" height="20" iconUrl="/files/logo/logo.svg" />
+                <IconDeviceDesktop x="8" y="100" width="24" height="22" />
+                <text className="rsr-dlbl" x="20" y="111" textAnchor="middle">&gt;_</text>
                 <text className="rsr-dlbl" x="19" y="54" textAnchor="middle">app</text>
                 <text className="rsr-dlbl" x="19" y="91" textAnchor="middle">app</text>
                 <text className="rsr-dlbl" x="20" y="130" textAnchor="middle">curl</text>
-                <rect className="rsr-chassis" x="98" y="8" width="194" height="134" rx="5" />
+                <rect className="rsr-chassis" x="98" y="8" width="194" height="134" />
                 <circle className="rsr-screw" cx="104" cy="14" r="1.6" />
                 <circle className="rsr-screw" cx="286" cy="14" r="1.6" />
                 <circle className="rsr-screw" cx="104" cy="136" r="1.6" />
                 <circle className="rsr-screw" cx="286" cy="136" r="1.6" />
                 <text className="rsr-slbl" x="112" y="23">RxServer · :80</text>
                 <circle className="rsr-power" cx="278" cy="20" r="2" />
-                <rect className="rsr-unit" x="104" y="32" width="96" height="46" rx="2.5" />
-                <rect className="rsr-unit" x="104" y="84" width="96" height="46" rx="2.5" />
+                <rect className="rsr-unit" x="104" y="32" width="96" height="46" />
+                <rect className="rsr-unit" x="104" y="84" width="96" height="46" />
                 <text className="rsr-slbl" x="112" y="48">replication</text>
                 <text className="rsr-spath" x="112" y="62">/heroes/0</text>
                 <text className="rsr-slbl" x="112" y="100">rest</text>

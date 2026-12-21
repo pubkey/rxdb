@@ -51,7 +51,6 @@ export default function PerformanceChartImpl({ data, metrics, title, logScale }:
                     WebkitBackdropFilter: 'blur(10px)',
                     border: '1px solid var(--ifm-color-emphasis-200)',
                     color: 'var(--ifm-font-color-base)',
-                    borderRadius: '4px',
                     padding: '10px',
                     boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
                 }}>
