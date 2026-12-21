@@ -107,8 +107,9 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
      */
     streamTimeout?: number;
     /**
-     * Time in milliseconds to wait after subscribing to pull.stream$
-     * before a write is made, so that the stream can connect.
+     * The tester subscribes to pull.stream$ once for the whole run.
+     * Time in milliseconds to wait after that subscription
+     * before the first write is made, so that the stream can connect.
      * [default=200]
      */
     streamWarmup?: number;

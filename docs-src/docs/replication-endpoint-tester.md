@@ -366,8 +366,9 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
      */
     streamTimeout: 3000,
     /**
-     * (optional) Milliseconds to wait after subscribing to pull.stream$
-     * before a write is made, so that the stream can connect. [default=200]
+     * (optional) The tester subscribes to pull.stream$ once for the whole run.
+     * Milliseconds to wait after that subscription before the first write,
+     * so that the stream can connect. [default=200]
      */
     streamWarmup: 200,
     /**

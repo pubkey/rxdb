@@ -3,7 +3,7 @@
  * and the pull stream of a replication endpoint.
  * The checks only call the handlers, so no RxDatabase is required.
  */
-import { concatMap } from 'rxjs';
+import { concatMap, type Subscription } from 'rxjs';
 import {
     blobToBase64String,
     clone,
@@ -102,6 +102,14 @@ type TesterContext = {
     idPrefix: string;
     idCounter: number;
     manyDocsSetup?: Promise<{ ids: string[]; pulled: PullAllResult; }>;
+    /**
+     * One subscription to pull.stream$ for the whole run,
+     * so that the stream only has to connect once.
+     */
+    stream?: {
+        subscription: Subscription;
+        events: any[];
+    };
 };
 
 type Check = {
@@ -763,18 +771,22 @@ async function observeStream(
     action: () => Promise<any>,
     isDone: (event: any) => boolean
 ): Promise<any[]> {
-    const events: any[] = [];
-    const sub = ctx.options.pull!.stream$!.subscribe(event => events.push(event));
-    try {
+    if (!ctx.stream) {
+        const allEvents: any[] = [];
+        ctx.stream = {
+            subscription: ctx.options.pull!.stream$!.subscribe(event => allEvents.push(event)),
+            events: allEvents
+        };
         await promiseWait(ctx.options.streamWarmup ?? 200);
-        await action();
-        const endTime = Date.now() + (ctx.options.streamTimeout ?? 3000);
-        while (!events.some(isDone) && Date.now() < endTime) {
-            await promiseWait(20);
-        }
-    } finally {
-        sub.unsubscribe();
     }
+    const stream = ctx.stream;
+    const start = stream.events.length;
+    await action();
+    const endTime = Date.now() + (ctx.options.streamTimeout ?? 3000);
+    while (!stream.events.slice(start).some(isDone) && Date.now() < endTime) {
+        await promiseWait(20);
+    }
+    const events = stream.events.slice(start);
     events.forEach(event => {
         if (
             event !== 'RESYNC' &&
@@ -2492,6 +2504,10 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType>(
             result.message = 'The test documents of this check could not be flagged as deleted after the check. ' + cleanupProblem;
             result.recommendation = RECOMMENDATIONS.cleanupFailed;
         }
+    }
+
+    if (ctx.stream) {
+        ctx.stream.subscription.unsubscribe();
     }
 
     const counts: Record<ReplicationEndpointTestStatus, number> = {
