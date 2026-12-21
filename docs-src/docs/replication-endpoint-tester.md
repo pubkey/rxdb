@@ -185,7 +185,7 @@ type ReplicationEndpointTestReport = {
 
 - **failed**: The endpoint breaks the replication protocol. Clients can lose writes or miss documents.
 - **warning**: The replication works, but the endpoint does more work than required or returns documents in a different shape than they were pushed.
-- **skipped**: The check needs a handler or an option that was not given, or it is listed in `skipChecks`, or the schema has nothing that the check can test, like a primary key without `maxLength`. Without `pull.stream$` the stream checks are skipped, and without `attachments: true` the attachment checks are skipped. A pull-only or a push-only endpoint skips the checks that need the other handler, see [Pull-Only and Push-Only Endpoints](#pull-only-and-push-only-endpoints).
+- **skipped**: The check needs a handler or an option that was not given, or it is listed in `skipChecks`, or the schema has nothing that the check can test, like a primary key without `maxLength`. Without `pull.stream$` the stream checks are skipped, and without `attachments: true` the attachment checks are skipped. A push-only endpoint skips the checks that need the pull handler, see [Pull-Only and Push-Only Endpoints](#pull-only-and-push-only-endpoints).
 
 ## Checks
 
@@ -327,18 +327,14 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
         modifier: doc => doc
     },
     /**
-     * (optional) Same as in replicateRxCollection().
+     * Same as in replicateRxCollection(). The push handler is required,
+     * because the checks write their test documents with it.
      */
     push: {
         handler: pushHandler,
         // (optional) the push.modifier of your replication
         modifier: doc => doc
     },
-    /**
-     * (optional) Writes documents to the backend without the push handler.
-     * Used to test a pull-only endpoint. Not used when push is given.
-     */
-    writeDocuments: async docs => { /* ... */ },
     /**
      * (optional) Fields that the server sets by itself. They are ignored
      * when a pushed document is compared with the server state. [default=[]]
@@ -383,7 +379,7 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
 
 ## Pull-Only and Push-Only Endpoints
 
-Not every replication runs in both directions. A client can only read data from the server, or only send data to it. Both `pull` and `push` are optional in the tester, and the checks that need a missing handler are skipped.
+Not every replication runs in both directions. A client can only read data from the server, or only send data to it. The tester supports push-only endpoints, but it needs a push handler in any case.
 
 ### Push-Only Endpoints
 
@@ -400,25 +396,9 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
 
 ### Pull-Only Endpoints
 
-Most pull checks have to write test documents first, for example to ensure that a document is pulled after it was changed. A pull-only endpoint has no push handler to write them. So the tester can write them with the `writeDocuments` function. It gets the documents in the format of your collection, with the deleted flag in the `deletedField`, and has to store them in the backend, for example directly in the database of the server or with an admin API. A deleted document has to be stored as deleted, it must not be removed. After each check, the tester flags the test documents as deleted with the same function.
+A pull-only endpoint cannot be tested in a meaningful way. Most pull checks have to write test documents first, so that they know which documents the pull handler must return, for example after an update, a delete or many writes with the same `updatedAt` value. Without a push handler, the tester only sees whatever data the server already has, and a check that passes on that data says little about the cases where the replication breaks. Therefore `testReplicationEndpoint()` throws the error [`RET3`](./errors.md#RET3) when the options contain no push handler.
 
-```ts
-const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
-    schema: todoSchema,
-    createDocument,
-    modifyDocument,
-    pull: { handler: myPullHandler, stream$: myPullStream$ },
-    writeDocuments: async docs => {
-        for (const doc of docs) {
-            await serverDb.collection('todos').replaceOne(
-                { id: doc.id }, doc, { upsert: true }
-            );
-        }
-    }
-});
-```
-
-Without `writeDocuments`, the tester only reads the documents that already exist on the server and does not change them. The checks `pull-json-serializable`, `pull-no-skipped-documents` and `pull-batch-size` then run on the existing data: the tester pulls the first documents in small batches and compares them with one large batch. `pull-no-skipped-documents` and `pull-batch-size` need at least 3 documents on the server, `pull-json-serializable` needs one. All other pull and stream checks are skipped, because they need test documents.
+To test a pull-only replication, add a push handler to your server that is only used by the tests, for example an endpoint that is only enabled in the test environment. The clients in production keep using only the pull handler.
 
 ## Server-Only Fields
 
@@ -466,7 +446,9 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
 The RxDB test suite runs the tester in CI against the replication plugins, for example [GraphQL](./replication-graphql.md#testing-the-graphql-server), [MongoDB](./replication-mongodb.md#testing-the-mongodb-collection) and [WebSocket](./replication-websocket.md). When you already have an [RxReplicationState](./rx-replication-state.md), `ensureReplicationEndpointIsValid()` runs the tester against its handlers. It takes the schema, the `pull.batchSize`, the modifiers and the `deletedField` from the replication state, returns the report and throws the error [`RET1`](./errors.md#RET1) with the report text when a check failed. All other options of the tester can be passed as well.
 
 ```ts
-import { ensureReplicationEndpointIsValid } from 'rxdb/plugins/replication-endpoint-tester';
+import {
+    ensureReplicationEndpointIsValid
+} from 'rxdb/plugins/replication-endpoint-tester';
 
 const report = await ensureReplicationEndpointIsValid<TodoDocType>(replicationState, {
     createDocument,

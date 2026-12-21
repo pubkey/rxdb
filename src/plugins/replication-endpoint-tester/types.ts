@@ -34,8 +34,11 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
     };
     /**
      * The same push options that are given to replicateRxCollection().
+     * The push handler is required, because the checks write test documents
+     * with it. For a pull-only replication, add a push handler to the server
+     * that is only used by the tests.
      */
-    push?: {
+    push: {
         handler: ReplicationPushHandler<RxDocType>;
         /**
          * The same push.modifier that is given to the replication.
@@ -45,19 +48,6 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
          */
         modifier?: (docData: WithDeleted<RxDocType>) => MaybePromise<any | null>;
     };
-    /**
-     * Writes documents to the backend without the push handler,
-     * for example directly into the database or with an admin API.
-     * Use it to test a pull-only endpoint: the pull and stream checks
-     * then write their test documents with this function
-     * and flag them as deleted with it after each check.
-     * The documents have the format of the collection, the push.modifier
-     * is not applied to them. The deleted flag is in the deletedField.
-     * A deleted document must be stored as deleted and not be removed.
-     * Not used when push.handler is given.
-     * (optional)
-     */
-    writeDocuments?: (documents: WithDeleted<RxDocType>[]) => Promise<void>;
     /**
      * The schema of the collection that is replicated with the endpoint.
      * The tester reads the primary key from it and validates

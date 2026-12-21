@@ -1571,6 +1571,12 @@ export const ERROR_MESSAGES = {
         fix: 'Use the ids from the report or from the list of checks in the docs. The unknown ids are listed in the ids parameter.',
         docs: 'https://rxdb.info/replication-endpoint-tester.html#checks'
     },
+    RET3: {
+        message: 'The replication endpoint tester needs a push handler',
+        cause: 'testReplicationEndpoint() was called without push.handler. Most checks have to write test documents to know what the pull handler must return, so a pull-only endpoint cannot be tested in a meaningful way.',
+        fix: 'Add a push handler to your server that is only used by the tests, even when the clients only pull in production.',
+        docs: 'https://rxdb.info/replication-endpoint-tester.html#pull-only-endpoints'
+    },
 
     // change-event-buffer errors
     COB1: {

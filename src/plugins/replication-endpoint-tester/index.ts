@@ -29,11 +29,7 @@ import type {
 
 export * from './types.ts';
 
-/**
- * 'write' is given when the endpoint has a push handler
- * or the writeDocuments option, so that test documents can be written.
- */
-type Requirement = 'pull' | 'push' | 'write' | 'stream' | 'attachments';
+type Requirement = 'pull' | 'stream' | 'attachments';
 
 /**
  * A race condition on the server does not show on each run,
@@ -106,7 +102,6 @@ type TesterContext = {
     idPrefix: string;
     idCounter: number;
     manyDocsSetup?: Promise<{ ids: string[]; pulled: PullAllResult; }>;
-    existingDataSample?: Promise<ExistingDataSample>;
 };
 
 type Check = {
@@ -577,23 +572,6 @@ async function push(ctx: TesterContext, rows: any[]): Promise<any[]> {
 }
 
 /**
- * Writes the rows with the push handler and returns its conflicts.
- * Without a push handler the newDocumentState of each row
- * is written with the writeDocuments option, which has no conflicts.
- */
-async function write(ctx: TesterContext, rows: any[]): Promise<any[]> {
-    if (ctx.options.push) {
-        return push(ctx, rows);
-    }
-    await ctx.options.writeDocuments!(rows.map(row => row.newDocumentState));
-    rows.forEach(row => ctx.written.set(idOf(ctx, row.newDocumentState), withoutAttachmentData(row.newDocumentState)));
-    if (ctx.options.waitAfterPush) {
-        await promiseWait(ctx.options.waitAfterPush);
-    }
-    return [];
-}
-
-/**
  * Writes a state that must be accepted by the endpoint.
  */
 async function pushAccepted(
@@ -605,7 +583,7 @@ async function pushAccepted(
     if (assumedMasterState) {
         row.assumedMasterState = assumedMasterState;
     }
-    const result = await write(ctx, [row]);
+    const result = await push(ctx, [row]);
     if (result.length > 0) {
         throw assumedMasterState ? fail(
             'The push handler reported the conflict ' + json(result) + ' although the assumedMasterState ' + json(assumedMasterState) + ' is equal to the state that was written before.',
@@ -642,7 +620,7 @@ async function expectPulled(
     const doc = findById(ctx, pulled.documents, id);
     if (!doc) {
         throw fail(
-            'The ' + what + ' of the document "' + id + '" was accepted by the ' + writerName(ctx) + ', but the pull handler did not return the document when pulling from the checkpoint ' + json(checkpoint) + ' that was created before the write.',
+            'The ' + what + ' of the document "' + id + '" was accepted by the push handler, but the pull handler did not return the document when pulling from the checkpoint ' + json(checkpoint) + ' that was created before the write.',
             recommendation
         );
     }
@@ -733,79 +711,12 @@ function checkDocumentFormat(ctx: TesterContext, documents: any[]) {
  * so that they likely get the same updatedAt value on the server,
  * then pulls them with a small batch size.
  */
-function canWrite(ctx: TesterContext): boolean {
-    return !!(ctx.options.push || ctx.options.writeDocuments);
-}
-
-function writerName(ctx: TesterContext): string {
-    return ctx.options.push ? 'push handler' : 'writeDocuments() function';
-}
-
-const EXISTING_DATA_BATCHES = 10;
-const EXISTING_DATA_MIN_DOCUMENTS = 3;
-
-type ExistingDataSample = {
-    /**
-     * Documents of up to EXISTING_DATA_BATCHES pulls with a batchSize of 2.
-     */
-    small: any[];
-    batchSizes: number[];
-    /**
-     * True when the pulls with a batchSize of 2 have reached the end of the data.
-     */
-    complete: boolean;
-    /**
-     * Documents of one pull with the batchSize of the options.
-     */
-    large: any[];
-};
-
-/**
- * Reads the first documents of the server twice, in batches of 2 and in one batch with the batchSize of the options.
- * It is used when the tester cannot write test documents,
- * like for a pull-only endpoint without the writeDocuments option.
- */
-function existingDataSample(ctx: TesterContext): Promise<ExistingDataSample> {
-    if (!ctx.existingDataSample) {
-        ctx.existingDataSample = (async () => {
-            const small: any[] = [];
-            const batchSizes: number[] = [];
-            let complete = false;
-            let checkpoint: any = undefined;
-            for (let i = 0; i < EXISTING_DATA_BATCHES; i++) {
-                const result = await pullOnce(ctx, checkpoint, 2);
-                if (result.documents.length === 0) {
-                    complete = true;
-                    break;
-                }
-                batchSizes.push(result.documents.length);
-                result.documents.forEach(doc => small.push(doc));
-                if (deepEqual(result.checkpoint, checkpoint)) {
-                    /**
-                     * A checkpoint that does not move is reported by pull-iteration-ends.
-                     */
-                    break;
-                }
-                checkpoint = result.checkpoint;
-            }
-            const large = await pullOnce(ctx, undefined, ctx.batchSize);
-            if (large.documents.length < EXISTING_DATA_MIN_DOCUMENTS) {
-                throw skip(
-                    'Not run because the server has fewer than ' + EXISTING_DATA_MIN_DOCUMENTS + ' documents and the options contain no push.handler or writeDocuments to write test documents.'
-                );
-            }
-            return { small, batchSizes, complete, large: large.documents };
-        })();
-    }
-    return ctx.existingDataSample;
-}
-
 function manyDocsSetup(ctx: TesterContext) {
     if (!ctx.manyDocsSetup) {
         ctx.manyDocsSetup = (async () => {
             const checkpoint = await latestCheckpoint(ctx);
             const docs = new Array(5).fill(0).map(() => newDocument(ctx));
-            const result = await write(ctx, docs.map(newDocumentState => ({ newDocumentState })));
+            const result = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
             if (result.length > 0) {
                 throw fail(
                     'The push handler reported the conflicts ' + json(result) + ' for the insert of 5 new documents.',
@@ -1045,7 +956,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-response-format',
         title: 'Push handler returns an empty array for a new document',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             await insertNew(ctx);
         }
@@ -1053,7 +964,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-insert',
         title: 'An inserted document is returned by the pull handler',
-        requires: ['push', 'pull'],
+        requires: ['pull'],
         run: async (ctx) => {
             const checkpoint = await latestCheckpoint(ctx);
             const doc = await insertNew(ctx);
@@ -1064,14 +975,14 @@ const CHECKS: Check[] = [
     {
         id: 'pull-returns-pushed-state',
         title: 'A pulled document is equal to the pushed document',
-        requires: ['write', 'pull'],
+        requires: ['pull'],
         run: async (ctx) => {
             const checkpoint = await latestCheckpoint(ctx);
             const doc = await insertNew(ctx);
             const pulled = await expectPulled(ctx, checkpoint, doc, 'insert');
             if (!matches(pulled, doc, ctx.ignoreFields) || !matches(doc, pulled, ctx.ignoreFields)) {
                 throw warn(
-                    'The document ' + json(doc) + ' was written with the ' + writerName(ctx) + ' but the pull handler returned ' + json(pulled) + '. RxDB writes the pulled state to the client again, and additional fields fail the schema validation when the schema does not know them.',
+                    'The document ' + json(doc) + ' was written with the push handler but the pull handler returned ' + json(pulled) + '. RxDB writes the pulled state to the client again, and additional fields fail the schema validation when the schema does not know them.',
                     RECOMMENDATIONS.roundtrip
                 );
             }
@@ -1080,7 +991,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-update',
         title: 'An update with the correct assumedMasterState is written',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const doc = await insertNew(ctx);
             const checkpoint = await latestCheckpoint(ctx);
@@ -1092,7 +1003,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-update-assumed-from-pull',
         title: 'A pulled document can be used as assumedMasterState',
-        requires: ['push', 'pull'],
+        requires: ['pull'],
         run: async (ctx) => {
             const checkpoint = await latestCheckpoint(ctx);
             const doc = await insertNew(ctx);
@@ -1112,7 +1023,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-update-key-order',
         title: 'The conflict detection does not depend on the order of the object keys',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const doc = await insertNew(ctx);
             const reversed: any = {};
@@ -1133,7 +1044,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-conflict-update',
         title: 'An update with an outdated assumedMasterState returns the server state as conflict',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const doc = await insertNew(ctx);
             const master = modified(ctx, doc);
@@ -1151,7 +1062,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-conflict-insert',
         title: 'An insert of a document that already exists returns the server state as conflict',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const master = await insertNew(ctx);
             const checkpoint = await latestCheckpoint(ctx);
@@ -1166,7 +1077,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-update-after-conflict',
         title: 'A returned conflict document can be used as assumedMasterState',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const doc = await insertNew(ctx);
             const master = modified(ctx, doc);
@@ -1195,7 +1106,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-multiple-conflicts',
         title: 'A push with multiple conflicting rows returns all conflicts',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const rows: any[] = [];
             const masters: any[] = [];
@@ -1222,7 +1133,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-insert-deleted',
         title: 'A document that was deleted before its first push is accepted',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const doc = deleted(ctx, newDocument(ctx));
             let result: any[];
@@ -1248,7 +1159,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-mixed-batch',
         title: 'A push with conflicting and non-conflicting rows only returns the conflicts',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const doc = await insertNew(ctx);
             const master = modified(ctx, doc);
@@ -1276,7 +1187,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-delete',
         title: 'A deleted document is returned by the pull handler with the deleted flag',
-        requires: ['push', 'pull'],
+        requires: ['pull'],
         run: async (ctx) => {
             const doc = await insertNew(ctx);
             const checkpoint = await latestCheckpoint(ctx);
@@ -1288,7 +1199,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-conflict-delete',
         title: 'A delete with an outdated assumedMasterState returns the server state as conflict',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const doc = await insertNew(ctx);
             const master = modified(ctx, doc);
@@ -1306,7 +1217,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-conflict-deleted',
         title: 'A write with an outdated assumedMasterState on a deleted document returns the deleted state as conflict',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const doc = await insertNew(ctx);
             const master = deleted(ctx, doc);
@@ -1325,7 +1236,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-conflict-deleted-insert',
         title: 'An insert of a document that is deleted on the server returns the deleted state as conflict',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const doc = await insertNew(ctx);
             const master = deleted(ctx, doc);
@@ -1344,7 +1255,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-insert-after-delete',
         title: 'A deleted document can be written again',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const doc = await insertNew(ctx);
             const deletedDoc = deleted(ctx, doc);
@@ -1367,7 +1278,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-retry',
         title: 'Pushing the same row a second time does not fail',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const doc = newDocument(ctx);
             const update = modified(ctx, doc);
@@ -1403,7 +1314,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-update-removes-field',
         title: 'An update that removes an optional field removes it on the server',
-        requires: ['push', 'pull'],
+        requires: ['pull'],
         run: async (ctx) => {
             const doc = newDocument(ctx);
             const field = findOptionalField(ctx, doc);
@@ -1442,7 +1353,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-special-character-ids-update',
         title: 'Updates, conflicts and deletes work with special characters in the primary key',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const docs = [
                 newDocument(ctx, ' &?=#/%+'),
@@ -1485,7 +1396,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-update-unknown-document',
         title: 'An update of a document that does not exist on the server is written',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const doc = newDocument(ctx);
             const checkpoint = ctx.options.pull ? await latestCheckpoint(ctx) : undefined;
@@ -1514,7 +1425,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-concurrent-update',
         title: 'Two concurrent updates of the same document cause one conflict',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             for (let run = 1; run <= CONCURRENCY_RUNS; run++) {
                 const doc = await insertNew(ctx);
@@ -1540,7 +1451,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-concurrent-insert',
         title: 'Two concurrent inserts of the same document cause one conflict',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             for (let run = 1; run <= CONCURRENCY_RUNS; run++) {
                 const checkpoint = await latestCheckpoint(ctx);
@@ -1564,7 +1475,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-many-documents',
         title: 'A push with 50 documents writes all of them',
-        requires: ['push', 'pull'],
+        requires: ['pull'],
         run: async (ctx) => {
             const checkpoint = await latestCheckpoint(ctx);
             const docs = new Array(50).fill(0).map(() => newDocument(ctx));
@@ -1591,7 +1502,7 @@ const CHECKS: Check[] = [
     {
         id: 'pull-special-character-ids',
         title: 'Primary keys with special characters work in documents and checkpoints',
-        requires: ['write', 'pull'],
+        requires: ['pull'],
         run: async (ctx) => {
             const checkpoint = await latestCheckpoint(ctx);
             const docs = [
@@ -1602,13 +1513,13 @@ const CHECKS: Check[] = [
             ];
             let result: any[];
             try {
-                result = await write(ctx, docs.map(newDocumentState => ({ newDocumentState })));
+                result = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
             } catch (err: any) {
                 if (err && err.isCheckProblem) {
                     throw err;
                 }
                 throw warn(
-                    'The ' + writerName(ctx) + ' threw for documents with the primary keys ' + json(docs.map(doc => idOf(ctx, doc))) + ': ' + (err && err.message ? err.message : json(err)) + ' This is only a problem when the schema allows these characters in the primary key.',
+                    'The push handler threw for documents with the primary keys ' + json(docs.map(doc => idOf(ctx, doc))) + ': ' + (err && err.message ? err.message : json(err)) + ' This is only a problem when the schema allows these characters in the primary key.',
                     RECOMMENDATIONS.specialIds
                 );
             }
@@ -1639,7 +1550,7 @@ const CHECKS: Check[] = [
     {
         id: 'pull-writes-during-iteration',
         title: 'Writes that happen between two pulls are not skipped',
-        requires: ['write', 'pull'],
+        requires: ['pull'],
         run: async (ctx) => {
             const checkpoint = await latestCheckpoint(ctx);
             const first = await insertNew(ctx);
@@ -1672,17 +1583,9 @@ const CHECKS: Check[] = [
         title: 'Checkpoints and documents are plain JSON data',
         requires: ['pull'],
         run: async (ctx) => {
-            let result: PullResult;
-            if (canWrite(ctx)) {
-                const checkpoint = await latestCheckpoint(ctx);
-                await insertNew(ctx);
-                result = await pullOnce(ctx, checkpoint, ctx.batchSize);
-            } else {
-                result = await pullOnce(ctx, undefined, ctx.batchSize);
-                if (result.documents.length === 0) {
-                    throw skip('Not run because the server has no documents and the options contain no push.handler or writeDocuments to write test documents.');
-                }
-            }
+            const checkpoint = await latestCheckpoint(ctx);
+            await insertNew(ctx);
+            const result = await pullOnce(ctx, checkpoint, ctx.batchSize);
             if (!deepEqual(JSON.parse(JSON.stringify(result.checkpoint)), result.checkpoint)) {
                 throw fail(
                     'The pull handler returned a checkpoint that is not equal to itself after it was stored as JSON: ' + json(result.checkpoint),
@@ -1706,28 +1609,6 @@ const CHECKS: Check[] = [
         title: 'Documents that are written at the same time are all pulled with a small batch size',
         requires: ['pull'],
         run: async (ctx) => {
-            if (!canWrite(ctx)) {
-                const sample = await existingDataSample(ctx);
-                const smallIds = sample.small.map(doc => idOf(ctx, doc));
-                const uniqueSmallIds = Array.from(new Set(smallIds));
-                const expectedIds = sample.large
-                    .slice(0, sample.complete ? sample.large.length : uniqueSmallIds.length)
-                    .map(doc => idOf(ctx, doc));
-                const missingIds = expectedIds.filter(id => !smallIds.includes(id));
-                if (missingIds.length > 0) {
-                    throw fail(
-                        'The documents ' + json(missingIds) + ' are returned when pulling with a batchSize of ' + ctx.batchSize + ', but not when pulling the same documents with a batchSize of 2.',
-                        RECOMMENDATIONS.skippedDocuments
-                    );
-                }
-                if (uniqueSmallIds.length < smallIds.length) {
-                    throw warn(
-                        'When pulling with a batchSize of 2, the documents ' + json(uniqueSmallIds.filter(id => smallIds.filter(other => other === id).length > 1)) + ' were returned more than once.',
-                        RECOMMENDATIONS.duplicateDocuments
-                    );
-                }
-                return;
-            }
             const setup = await manyDocsSetup(ctx);
             const pulledIds = setup.pulled.documents.map(doc => idOf(ctx, doc));
             const missing = setup.ids.filter(id => !pulledIds.includes(id));
@@ -1751,17 +1632,7 @@ const CHECKS: Check[] = [
         title: 'Pull handler respects the batchSize',
         requires: ['pull'],
         run: async (ctx) => {
-            let batchSizes: number[];
-            if (canWrite(ctx)) {
-                batchSizes = (await manyDocsSetup(ctx)).pulled.batchSizes;
-            } else {
-                const sample = await existingDataSample(ctx);
-                /**
-                 * When the end of the data was not reached,
-                 * all batches must be full, so a later batch of 2 is added to the check.
-                 */
-                batchSizes = sample.complete ? sample.batchSizes : sample.batchSizes.concat([2]);
-            }
+            const batchSizes = (await manyDocsSetup(ctx)).pulled.batchSizes;
             const tooBig = batchSizes.find(size => size > 2);
             if (tooBig) {
                 throw warn(
@@ -1780,7 +1651,7 @@ const CHECKS: Check[] = [
     {
         id: 'pull-batch-size-large',
         title: 'Pull handler returns full batches with the configured batchSize',
-        requires: ['write', 'pull'],
+        requires: ['pull'],
         run: async (ctx) => {
             if (ctx.batchSize > 1000) {
                 throw skip('Not run because the batchSize ' + ctx.batchSize + ' is larger than 1000.');
@@ -1788,7 +1659,7 @@ const CHECKS: Check[] = [
             const checkpoint = await latestCheckpoint(ctx);
             const docs = new Array(ctx.batchSize + 1).fill(0).map(() => newDocument(ctx));
             for (let i = 0; i < docs.length; i += 50) {
-                const result = await write(ctx, docs.slice(i, i + 50).map(newDocumentState => ({ newDocumentState })));
+                const result = await push(ctx, docs.slice(i, i + 50).map(newDocumentState => ({ newDocumentState })));
                 if (result.length > 0) {
                     throw fail(
                         'The push handler reported the conflicts ' + json(result) + ' for the insert of new documents.',
@@ -1822,11 +1693,11 @@ const CHECKS: Check[] = [
     {
         id: 'pull-full-batches-with-updates-and-deletes',
         title: 'Batches are full and contain the latest state after updates and deletes',
-        requires: ['write', 'pull'],
+        requires: ['pull'],
         run: async (ctx) => {
             const checkpoint = await latestCheckpoint(ctx);
             const docs = new Array(6).fill(0).map(() => newDocument(ctx));
-            const inserted = await write(ctx, docs.map(newDocumentState => ({ newDocumentState })));
+            const inserted = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
             if (inserted.length > 0) {
                 throw fail(
                     'The push handler reported the conflicts ' + json(inserted) + ' for the insert of 6 new documents.',
@@ -1880,7 +1751,7 @@ const CHECKS: Check[] = [
     {
         id: 'stream-emits-writes',
         title: 'Pull stream emits written documents',
-        requires: ['stream', 'write'],
+        requires: ['stream'],
         run: async (ctx) => {
             const doc = newDocument(ctx);
             const isDone = streamEventWith(ctx, idOf(ctx, doc), false);
@@ -1896,7 +1767,7 @@ const CHECKS: Check[] = [
     {
         id: 'stream-emits-updates',
         title: 'Pull stream emits updated documents with their new state',
-        requires: ['stream', 'write'],
+        requires: ['stream'],
         run: async (ctx) => {
             const doc = await insertNew(ctx);
             const update = modified(ctx, doc);
@@ -1917,7 +1788,7 @@ const CHECKS: Check[] = [
     {
         id: 'stream-emits-deletes',
         title: 'Pull stream emits deleted documents',
-        requires: ['stream', 'write'],
+        requires: ['stream'],
         run: async (ctx) => {
             const doc = await insertNew(ctx);
             const isDone = streamEventWith(ctx, idOf(ctx, doc), true);
@@ -1933,7 +1804,7 @@ const CHECKS: Check[] = [
     {
         id: 'stream-checkpoint',
         title: 'The checkpoint of a stream event can be used in the pull handler',
-        requires: ['stream', 'write'],
+        requires: ['stream'],
         run: async (ctx) => {
             const doc = newDocument(ctx);
             const isDone = streamEventWith(ctx, idOf(ctx, doc), false);
@@ -1966,7 +1837,7 @@ const CHECKS: Check[] = [
     {
         id: 'stream-documents-match-pull',
         title: 'Pull stream emits documents in the same format as the pull handler',
-        requires: ['stream', 'write', 'pull'],
+        requires: ['stream', 'pull'],
         run: async (ctx) => {
             const checkpoint = await latestCheckpoint(ctx);
             const doc = newDocument(ctx);
@@ -1998,7 +1869,7 @@ const CHECKS: Check[] = [
     {
         id: 'stream-no-rejected-writes',
         title: 'Pull stream does not emit writes that got a conflict',
-        requires: ['stream', 'push'],
+        requires: ['stream'],
         run: async (ctx) => {
             const doc = await insertNew(ctx);
             const update = modified(ctx, doc);
@@ -2044,7 +1915,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-insert',
         title: 'An inserted attachment is returned by the pull handler with its data',
-        requires: ['attachments', 'push', 'pull'],
+        requires: ['attachments', 'pull'],
         run: async (ctx) => {
             await insertAndPullAttachments(ctx, {
                 'a.txt': await createAttachment(ctx, 'first attachment')
@@ -2054,7 +1925,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-multiple',
         title: 'Multiple attachments of one document are stored with their own type',
-        requires: ['attachments', 'push', 'pull'],
+        requires: ['attachments', 'pull'],
         run: async (ctx) => {
             await insertAndPullAttachments(ctx, {
                 'a.txt': await createAttachment(ctx, 'first attachment'),
@@ -2066,7 +1937,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-binary',
         title: 'Binary attachment data is returned without changed bytes',
-        requires: ['attachments', 'push', 'pull'],
+        requires: ['attachments', 'pull'],
         run: async (ctx) => {
             const bytes = new Uint8Array(256).map((_v, i) => i);
             await insertAndPullAttachments(ctx, {
@@ -2077,7 +1948,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-empty',
         title: 'An attachment with zero bytes is stored',
-        requires: ['attachments', 'push', 'pull'],
+        requires: ['attachments', 'pull'],
         run: async (ctx) => {
             await insertAndPullAttachments(ctx, {
                 'empty.txt': await createAttachment(ctx, '')
@@ -2087,7 +1958,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-large',
         title: 'An attachment with 1 MB of data is stored',
-        requires: ['attachments', 'push', 'pull'],
+        requires: ['attachments', 'pull'],
         run: async (ctx) => {
             const bytes = new Uint8Array(1024 * 1024).map((_v, i) => (i * 31 + (i >> 8)) % 256);
             try {
@@ -2105,7 +1976,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-keep-on-update',
         title: 'An unchanged attachment keeps its data when the document is updated',
-        requires: ['attachments', 'push', 'pull'],
+        requires: ['attachments', 'pull'],
         run: async (ctx) => {
             const doc = await insertAndPullAttachments(ctx, {
                 'a.txt': await createAttachment(ctx, 'first attachment')
@@ -2120,7 +1991,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-add',
         title: 'An attachment can be added to a document that already has one',
-        requires: ['attachments', 'push', 'pull'],
+        requires: ['attachments', 'pull'],
         run: async (ctx) => {
             const doc = await insertAndPullAttachments(ctx, {
                 'a.txt': await createAttachment(ctx, 'first attachment')
@@ -2137,7 +2008,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-replace',
         title: 'The data of an attachment can be replaced',
-        requires: ['attachments', 'push', 'pull'],
+        requires: ['attachments', 'pull'],
         run: async (ctx) => {
             const doc = await insertAndPullAttachments(ctx, {
                 'a.txt': await createAttachment(ctx, 'first attachment'),
@@ -2155,7 +2026,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-remove',
         title: 'A removed attachment is no longer returned by the pull handler',
-        requires: ['attachments', 'push', 'pull'],
+        requires: ['attachments', 'pull'],
         run: async (ctx) => {
             const doc = await insertAndPullAttachments(ctx, {
                 'a.txt': await createAttachment(ctx, 'first attachment'),
@@ -2171,7 +2042,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-after-delete',
         title: 'A document that is written again after its deletion has no old attachments',
-        requires: ['attachments', 'push', 'pull'],
+        requires: ['attachments', 'pull'],
         run: async (ctx) => {
             const doc = await insertAndPullAttachments(ctx, {
                 'a.txt': await createAttachment(ctx, 'first attachment')
@@ -2190,7 +2061,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-shared-data',
         title: 'Two documents with the same attachment data do not affect each other',
-        requires: ['attachments', 'push', 'pull'],
+        requires: ['attachments', 'pull'],
         run: async (ctx) => {
             const checkpoint = await latestCheckpoint(ctx);
             const attachments = {
@@ -2214,7 +2085,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-same-id',
         title: 'Two documents can have an attachment with the same id and different data',
-        requires: ['attachments', 'push', 'pull'],
+        requires: ['attachments', 'pull'],
         run: async (ctx) => {
             const checkpoint = await latestCheckpoint(ctx);
             const first = await insertAndPullAttachments(ctx, {
@@ -2236,7 +2107,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-conflict-added',
         title: 'An attachment that was added on the server causes a conflict',
-        requires: ['attachments', 'push'],
+        requires: ['attachments'],
         run: async (ctx) => {
             const doc = await insertNew(ctx);
             const master = withAttachments(doc, {
@@ -2262,7 +2133,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-conflict',
         title: 'A changed attachment on the server causes a conflict',
-        requires: ['attachments', 'push'],
+        requires: ['attachments'],
         run: async (ctx) => {
             const doc = withAttachments(newDocument(ctx), {
                 'a.txt': await createAttachment(ctx, 'first attachment')
@@ -2291,7 +2162,7 @@ const CHECKS: Check[] = [
     {
         id: 'attachment-stream',
         title: 'Pull stream emits documents with their attachment data',
-        requires: ['attachments', 'stream', 'push'],
+        requires: ['attachments', 'stream'],
         run: async (ctx) => {
             const doc = withAttachments(newDocument(ctx), {
                 'a.txt': await createAttachment(ctx, 'first attachment')
@@ -2311,7 +2182,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-reject-unknown-field',
         title: 'Push handler rejects a document with a field that is not in the schema',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const doc = newDocument(ctx);
             const field = 'rxdbEndpointTest' + randomToken(8);
@@ -2337,7 +2208,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-reject-wrong-type',
         title: 'Push handler rejects a document with a field of the wrong type',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const wrong = findWrongTypeField(ctx);
             if (!wrong) {
@@ -2356,7 +2227,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-reject-long-primary-key',
         title: 'Push handler rejects a primary key that is longer than the maxLength of the schema',
-        requires: ['push'],
+        requires: [],
         run: async (ctx) => {
             const properties: any = ctx.options.schema.properties || {};
             const primaryProperty = properties[ctx.primaryPath];
@@ -2377,7 +2248,7 @@ const CHECKS: Check[] = [
     {
         id: 'push-overwrites-server-fields',
         title: 'Server-only fields that the client sends are overwritten by the server',
-        requires: ['push', 'pull'],
+        requires: ['pull'],
         run: async (ctx) => {
             if (ctx.ignoreFields.length === 0) {
                 throw skip('Not run because the serverFields option is empty.');
@@ -2453,10 +2324,6 @@ async function cleanup(ctx: TesterContext): Promise<string[]> {
     if (rows.length === 0) {
         return [];
     }
-    if (!ctx.options.push) {
-        await ctx.options.writeDocuments!(rows.map(row => row.newDocumentState));
-        return [];
-    }
     for (let attempt = 0; attempt < 2 && rows.length > 0; attempt++) {
         const conflicts: any[] = await ctx.options.push.handler(rows);
         rows = conflicts
@@ -2509,12 +2376,8 @@ function applyModifiers(
     };
     const pull = options.pull;
     const push = options.push;
-    const writeDocuments = options.writeDocuments;
     return Object.assign({}, options, {
         deletedField: '_deleted',
-        writeDocuments: writeDocuments ? (docs: any[]) => writeDocuments(
-            docs.map(doc => swapField(doc, '_deleted', deletedField))
-        ) : undefined,
         pull: pull ? {
             batchSize: pull.batchSize,
             handler: async (checkpoint: any, batchSize: number) => {
@@ -2562,6 +2425,9 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType>(
      */
     givenOptions: NoInfer<ReplicationEndpointTesterOptions<RxDocType, CheckpointType>>
 ): Promise<ReplicationEndpointTestReport> {
+    if (!givenOptions.push) {
+        throw newRxError('RET3');
+    }
     const options = applyModifiers(givenOptions);
     const deletedField = options.deletedField ?? '_deleted';
     const ctx: TesterContext = {
@@ -2582,8 +2448,6 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType>(
     };
     const available: Record<Requirement, boolean> = {
         pull: !!options.pull,
-        push: !!options.push,
-        write: !!(options.push || options.writeDocuments),
         stream: !!(options.pull && options.pull.stream$),
         attachments: !!options.attachments
     };
@@ -2613,8 +2477,6 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType>(
             result.status = 'skipped';
             const labels: Record<Requirement, string> = {
                 pull: 'pull.handler',
-                push: 'push.handler',
-                write: 'push.handler or writeDocuments',
                 stream: 'pull.stream$',
                 attachments: 'attachments: true'
             };
@@ -2715,6 +2577,9 @@ export async function ensureReplicationEndpointIsValid<RxDocType>(
 ): Promise<ReplicationEndpointTestReport> {
     const pull = replicationState.pull;
     const push = replicationState.push;
+    if (!push) {
+        throw newRxError('RET3');
+    }
     const report = await testReplicationEndpoint<any, any>({
         schema: replicationState.collection.schema.jsonSchema,
         deletedField: replicationState.deletedField,
@@ -2724,10 +2589,10 @@ export async function ensureReplicationEndpointIsValid<RxDocType>(
             stream$: pull.stream$,
             modifier: pull.modifier
         } : undefined,
-        push: push ? {
+        push: {
             handler: push.handler,
             modifier: push.modifier
-        } : undefined,
+        },
         ...options
     });
     if (!report.ok) {
