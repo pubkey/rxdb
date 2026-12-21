@@ -44,6 +44,18 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
         modifier?: (docData: WithDeleted<RxDocType>) => MaybePromise<any | null>;
     };
     /**
+     * Writes documents to the backend without the push handler,
+     * for example directly into the database or with an admin API.
+     * Use it to test a pull-only endpoint: the pull and stream checks
+     * then write their test documents with this function.
+     * The documents have the format of the collection, the push.modifier
+     * is not applied to them. The deleted flag is in the deletedField.
+     * A deleted document must be stored as deleted and not be removed.
+     * Not used when push.handler is given.
+     * (optional)
+     */
+    writeDocuments?: (documents: WithDeleted<RxDocType>[]) => Promise<void>;
+    /**
      * The schema of the collection that is replicated with the endpoint.
      * The tester reads the primary key from it and validates
      * all pushed and pulled documents against it.
@@ -105,6 +117,7 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
     streamWarmup?: number;
     /**
      * If true, all test documents are flagged as deleted when the checks have finished.
+     * This needs a push.handler or writeDocuments.
      * [default=true]
      */
     cleanup?: boolean;

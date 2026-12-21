@@ -642,6 +642,183 @@ describe('replication-endpoint-tester.test.ts', () => {
             assert.strictEqual(statusOf(pushOnly, 'pull-iteration-ends'), 'skipped');
         });
     });
+    describe('pull-only and push-only endpoints', () => {
+        /**
+         * Writes documents into the mock endpoint like a direct database write
+         * that does not go through the conflict detection of the push handler.
+         */
+        function directWriter(endpoint: ReturnType<typeof createEndpoint>, received: any[][] = []) {
+            return async (docs: any[]) => {
+                received.push(docs);
+                await ensureNotFalsy(endpoint.options.push).handler(docs.map(doc => {
+                    const current = endpoint.state.get(doc.id);
+                    return current ? { newDocumentState: doc, assumedMasterState: current.doc } : { newDocumentState: doc };
+                }) as any);
+            };
+        }
+        async function seed(endpoint: ReturnType<typeof createEndpoint>) {
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                cleanup: false
+            });
+            assert.strictEqual(report.ok, true, replicationEndpointTestReportToString(report));
+        }
+        it('should run the pull checks on the existing data of a pull-only endpoint', async () => {
+            const endpoint = createEndpoint();
+            await seed(endpoint);
+            const sizeBefore = endpoint.state.size;
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                push: undefined
+            });
+            const text = replicationEndpointTestReportToString(report);
+            assert.strictEqual(report.ok, true, text);
+            [
+                'pull-response-format',
+                'pull-iteration-ends',
+                'pull-deterministic',
+                'pull-json-serializable',
+                'pull-no-skipped-documents',
+                'pull-batch-size'
+            ].forEach(id => assert.strictEqual(statusOf(report, id), 'passed', id + ' ' + text));
+            assert.strictEqual(statusOf(report, 'pull-special-character-ids'), 'skipped');
+            assert.strictEqual(statusOf(report, 'stream-emits-writes'), 'skipped');
+            assert.ok(ensureNotFalsy(report.results.find(r => r.id === 'stream-emits-writes')).message?.includes('writeDocuments'));
+            assert.strictEqual(endpoint.state.size, sizeBefore);
+        });
+        it('should skip the existing data checks when the pull-only endpoint is empty', async () => {
+            const endpoint = createEndpoint();
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                push: undefined
+            });
+            assert.strictEqual(report.ok, true, replicationEndpointTestReportToString(report));
+            assert.strictEqual(statusOf(report, 'pull-json-serializable'), 'skipped');
+            assert.strictEqual(statusOf(report, 'pull-no-skipped-documents'), 'skipped');
+            assert.strictEqual(statusOf(report, 'pull-batch-size'), 'skipped');
+        });
+        it('should find a broken checkpoint in the existing data of a pull-only endpoint', async () => {
+            const endpoint = createEndpoint({ checkpointWithoutId: true });
+            const docs = new Array(10).fill(0).map((_v, i) => ({
+                id: 'existing-' + i, name: 'alice', age: 1, note: 'milk', _deleted: false
+            }));
+            await directWriter(endpoint)(docs);
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                push: undefined
+            });
+            assert.strictEqual(statusOf(report, 'pull-no-skipped-documents'), 'failed', replicationEndpointTestReportToString(report));
+        });
+        it('should find a batch size problem in the existing data of a pull-only endpoint', async () => {
+            const endpoint = createEndpoint({ halfBatches: true });
+            await testReplicationEndpoint<TestDoc, TestCheckpoint>({ ...endpoint.options, cleanup: false });
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                push: undefined
+            });
+            assert.strictEqual(statusOf(report, 'pull-batch-size'), 'failed', replicationEndpointTestReportToString(report));
+        });
+        it('should write the test documents of a pull-only endpoint with writeDocuments', async () => {
+            const endpoint = createEndpoint();
+            const received: any[][] = [];
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                push: undefined,
+                writeDocuments: directWriter(endpoint, received)
+            });
+            const text = replicationEndpointTestReportToString(report);
+            assert.strictEqual(report.ok, true, text);
+            [
+                'pull-returns-pushed-state',
+                'pull-special-character-ids',
+                'pull-writes-during-iteration',
+                'pull-no-skipped-documents',
+                'pull-batch-size-large',
+                'pull-full-batches-with-updates-and-deletes',
+                'stream-emits-writes',
+                'stream-emits-updates',
+                'stream-emits-deletes',
+                'stream-checkpoint',
+                'stream-documents-match-pull'
+            ].forEach(id => assert.strictEqual(statusOf(report, id), 'passed', id + ' ' + text));
+            assert.strictEqual(statusOf(report, 'push-conflict-update'), 'skipped');
+            assert.strictEqual(statusOf(report, 'stream-no-rejected-writes'), 'skipped');
+            assert.ok(received.length > 0);
+
+            // the test documents are flagged as deleted afterwards
+            const testDocs = Array.from(endpoint.state.values()).map(v => v.doc);
+            assert.ok(testDocs.length > 0);
+            assert.ok(testDocs.every(doc => doc._deleted), 'not all test documents are deleted');
+        });
+        it('should find problems of a pull-only endpoint with writeDocuments', async () => {
+            const endpoint = createEndpoint({ checkpointWithoutId: true });
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                push: undefined,
+                writeDocuments: directWriter(endpoint)
+            });
+            assert.strictEqual(report.ok, false);
+            assert.strictEqual(statusOf(report, 'pull-no-skipped-documents'), 'failed');
+        });
+        it('should give writeDocuments the documents with the deletedField when modifiers are used', async () => {
+            const endpoint = createEndpoint();
+            const received: any[][] = [];
+            const writer = directWriter(endpoint);
+            const report = await testReplicationEndpoint<any, any>({
+                schema: TEST_SCHEMA,
+                deletedField: 'removed',
+                createDocument: id => ({ id, name: 'alice', age: 1 }),
+                modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
+                pull: {
+                    handler: async (checkpoint, batchSize) => {
+                        const result = await ensureNotFalsy(endpoint.options.pull).handler(checkpoint, batchSize);
+                        return {
+                            checkpoint: result.checkpoint,
+                            documents: result.documents.map(doc => {
+                                const { _deleted, ...rest } = doc as any;
+                                return { ...rest, removed: _deleted };
+                            })
+                        };
+                    },
+                    modifier: doc => doc
+                },
+                writeDocuments: async docs => {
+                    received.push(docs);
+                    await writer(docs.map((doc: any) => {
+                        const { removed, ...rest } = doc;
+                        return { ...rest, _deleted: removed };
+                    }));
+                }
+            });
+            assert.strictEqual(report.ok, true, replicationEndpointTestReportToString(report));
+            const all = received.flat();
+            assert.ok(all.length > 0);
+            assert.ok(all.every(doc => typeof doc.removed === 'boolean' && !('_deleted' in doc)));
+            assert.ok(all.some(doc => doc.removed === true));
+        });
+        it('should not report checks as passed that need the pull handler of a push-only endpoint', async () => {
+            const endpoint = createEndpoint();
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                pull: undefined
+            });
+            assert.strictEqual(report.ok, true, replicationEndpointTestReportToString(report));
+            assert.strictEqual(statusOf(report, 'push-conflict-update'), 'passed');
+            assert.strictEqual(statusOf(report, 'push-concurrent-update'), 'passed');
+            assert.strictEqual(statusOf(report, 'push-delete'), 'skipped');
+            assert.strictEqual(statusOf(report, 'push-update-removes-field'), 'skipped');
+            assert.strictEqual(statusOf(report, 'push-many-documents'), 'skipped');
+        });
+        it('should find problems of a push-only endpoint', async () => {
+            const endpoint = createEndpoint({ noConflictDetection: true });
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                pull: undefined
+            });
+            assert.strictEqual(report.ok, false);
+            assert.strictEqual(statusOf(report, 'push-conflict-update'), 'failed');
+        });
+    });
     describe('options', () => {
         it('should not run the checks of skipChecks', async () => {
             const endpoint = createEndpoint({ hardDeletes: true });
