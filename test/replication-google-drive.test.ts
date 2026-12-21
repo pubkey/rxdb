@@ -43,8 +43,11 @@ import {
     cleanupOldSignalingMessages,
     SignalingOptions,
     readMessages,
-    insertMultipartFile
-} from '../src/plugins/replication-google-drive/index.ts';
+    insertMultipartFile,
+    readJsonFileContent,
+    findFolder,
+    parseBatchResponse
+} from '../plugins/replication-google-drive/index.mjs';
 import config from './unit/config.ts';
 import {
     schemaObjects,
@@ -59,16 +62,13 @@ import { RxDBDevModePlugin } from '../plugins/dev-mode/index.mjs';
 import { RxDBLeaderElectionPlugin } from '../plugins/leader-election/index.mjs';
 import { RxDBAttachmentsPlugin } from '../plugins/attachments/index.mjs';
 
-import {
-    startServer
-} from 'google-drive-mock';
-import getPort from 'get-port';
+import { GOOGLE_DRIVE_MOCK_BROWSER_PORT } from './helper/google-drive-mock-port.ts';
 import { assertThrows, wait, waitUntil } from 'async-test-util';
-import {
+import type {
     RxReplicationWriteToMasterRow,
     WithDeletedAndAttachments
-} from '../src/index.ts';
-import { SimplePeerWrtc, createSimplePeerWrtc } from '../src/plugins/replication-webrtc/index.ts';
+} from '../plugins/core/index.mjs';
+import { SimplePeerWrtc, createSimplePeerWrtc } from '../plugins/replication-webrtc/index.mjs';
 import Peer from 'simple-peer';
 
 
@@ -96,6 +96,64 @@ function toWriteRow<RxDocType>(doc: RxDocType, assumedMasterState?: RxDocType): 
 }
 
 let wrtc: SimplePeerWrtc = 'not loaded' as any;
+
+/**
+ * Lets the interceptor answer or delay fetch() calls of the plugin.
+ * When the interceptor returns undefined, the request goes to the server.
+ */
+async function withFetchInterceptor<T>(
+    interceptor: (url: string, init: RequestInit | undefined) => Promise<Response | undefined>,
+    fn: () => Promise<T>
+): Promise<T> {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: any, init?: RequestInit) => {
+        const url: string = typeof input === 'string' ? input : input.url;
+        const response = await interceptor(url, init);
+        return response ?? originalFetch(input, init);
+    }) as any;
+    try {
+        return await fn();
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+}
+
+function errorResponse(status: number, message: string) {
+    return new Response(
+        JSON.stringify({ error: { code: status, message } }),
+        { status, headers: { 'Content-Type': 'application/json' } }
+    );
+}
+
+/**
+ * Asserts that the error of a failed request
+ * contains the status and the response body.
+ */
+async function assertFetchError(fn: () => Promise<any>, status: number, bodyPart: string) {
+    const err: any = await fn().then(() => undefined, (e: any) => e);
+    assert.ok(err, 'must throw');
+    assert.strictEqual(err.code, 'FETCH');
+    assert.strictEqual(err.parameters.status, status);
+    assert.ok(
+        String(err.parameters.errorText).includes(bodyPart),
+        'error must contain the response body: ' + err.parameters.errorText
+    );
+}
+
+/**
+ * Starts a google-drive-mock server on a free port.
+ * Only works in Node.js, the string concatenation keeps webpack
+ * from bundling these Node.js modules into the browser tests.
+ */
+async function startMockServer() {
+    const getPort = (await import('' + 'get-port' + '')).default;
+    const { startServer } = await import('' + 'google-drive-mock' + '');
+    const port: number = await getPort();
+    return {
+        port,
+        server: startServer(port)
+    };
+}
 
 /**
  * Whenever you change something in this file, run `npm run test:replication-google-drive` to verify that the changes are correct.
@@ -150,8 +208,13 @@ describe('replication-google-drive.test.ts', function () {
     }
 
     before(async () => {
-        port = await getPort();
-        server = startServer(port);
+        if (isNode) {
+            const started = await startMockServer();
+            port = started.port;
+            server = started.server;
+        } else {
+            port = GOOGLE_DRIVE_MOCK_BROWSER_PORT;
+        }
         serverUrl = 'http://localhost:' + port;
     });
 
@@ -188,6 +251,9 @@ describe('replication-google-drive.test.ts', function () {
                 // @ts-ignore
                 const wrtcModule = await import('node-datachannel/polyfill');
                 wrtc = createSimplePeerWrtc(wrtcModule.default) as any;
+            } else {
+                // browsers have WebRTC built in
+                wrtc = undefined as any;
             }
         });
     });
@@ -273,6 +339,134 @@ describe('replication-google-drive.test.ts', function () {
                     }
                 );
                 assert.strictEqual(content.content.foo, 'bar');
+            });
+            it('the returned etag must be usable for the next If-Match', async () => {
+                const parentId = await ensureFolderExists(options, options.folderPath + '/foo/bar/lol');
+                const file = await createEmptyFile(options, parentId, 'empty.txt');
+                const first = await fillFileIfEtagMatches(options, file.fileId, file.etag, { nr: 1 });
+                assert.strictEqual(first.status, 200);
+                const second = await fillFileIfEtagMatches(options, file.fileId, first.etag, { nr: 2 });
+                assert.strictEqual(second.status, 200);
+                assert.deepStrictEqual(second.content, { nr: 2 });
+                assert.strictEqual(second.etag, await getFileEtag(options, file.fileId));
+            });
+            it('should return the current content on a stale etag', async () => {
+                const parentId = await ensureFolderExists(options, options.folderPath + '/foo/bar/lol');
+                const file = await createEmptyFile(options, parentId, 'empty.txt');
+                await fillFileIfEtagMatches(options, file.fileId, file.etag, { by: 'first' });
+                const stale = await fillFileIfEtagMatches(options, file.fileId, file.etag, { by: 'second' });
+                assert.strictEqual(stale.status, 412);
+                assert.deepStrictEqual(stale.content, { by: 'first' });
+                assert.strictEqual(stale.etag, await getFileEtag(options, file.fileId));
+            });
+        });
+        describe('readJsonFileContent()', () => {
+            it('the returned etag must be usable for If-Match', async () => {
+                const parentId = await ensureFolderExists(options, options.folderPath + '/foo/bar/lol');
+                const file = await createEmptyFile(options, parentId, 'empty.txt');
+                await fillFileIfEtagMatches(options, file.fileId, file.etag, { foo: 'bar' });
+                const read = await readJsonFileContent(options, file.fileId);
+                assert.deepStrictEqual(read.content, { foo: 'bar' });
+                const write = await fillFileIfEtagMatches(options, file.fileId, read.etag, { foo: 'baz' });
+                assert.strictEqual(write.status, 200);
+            });
+            it('should read the etag before the content so that a write in between is not overwritten', async () => {
+                const parentId = await ensureFolderExists(options, options.folderPath + '/foo/bar/lol');
+                const file = await createEmptyFile(options, parentId, 'empty.txt');
+                let wroteInBetween = false;
+                const read = await withFetchInterceptor(async (url) => {
+                    if (!wroteInBetween && url.includes(file.fileId) && url.includes('alt=media')) {
+                        wroteInBetween = true;
+                        const etag = await getFileEtag(options, file.fileId);
+                        await fillFileIfEtagMatches(options, file.fileId, etag, { by: 'other' });
+                    }
+                    return undefined;
+                }, () => readJsonFileContent<any>(options, file.fileId));
+                assert.ok(wroteInBetween);
+                assert.deepStrictEqual(read.content, { by: 'other' });
+
+                const write = await fillFileIfEtagMatches(options, file.fileId, read.etag, { by: 'me' });
+                assert.strictEqual(write.status, 412);
+                assert.deepStrictEqual(write.content, { by: 'other' });
+            });
+        });
+        describe('failing search requests', () => {
+            /**
+             * A failed search must throw. When it is treated
+             * as "nothing found", the plugin creates duplicate folders and files.
+             */
+            const failSearches = (url: string) => Promise.resolve(
+                url.includes('/drive/v3/files?') && url.includes('q=') ?
+                    errorResponse(429, 'Rate Limit Exceeded') :
+                    undefined
+            );
+            it('findFolder() should throw on an invalid token instead of returning nothing', async () => {
+                const wrongTokenOptions = Object.assign({}, options, { authToken: 'invalid-token' });
+                await assertFetchError(
+                    () => findFolder(wrongTokenOptions, 'root', options.folderPath),
+                    401,
+                    'error'
+                );
+            });
+            it('ensureFolderExists() should throw and not create a folder when the search fails', async () => {
+                let createRequests = 0;
+                await assertFetchError(
+                    () => withFetchInterceptor((url, init) => {
+                        if (init?.method === 'POST') {
+                            createRequests++;
+                        }
+                        return failSearches(url);
+                    }, () => ensureFolderExists(options, options.folderPath)),
+                    429,
+                    'Rate Limit Exceeded'
+                );
+                assert.strictEqual(createRequests, 0);
+            });
+            it('createEmptyFile() should throw when the search after the creation fails', async () => {
+                const parentId = await ensureFolderExists(options, options.folderPath);
+                await assertFetchError(
+                    () => withFetchInterceptor(failSearches, () => createEmptyFile(options, parentId, 'empty.txt')),
+                    429,
+                    'Rate Limit Exceeded'
+                );
+            });
+            it('readFolder() should throw when the path lookup fails', async () => {
+                await ensureFolderExists(options, options.folderPath + '/foo');
+                await assertFetchError(
+                    () => withFetchInterceptor(failSearches, () => readFolder(options, options.folderPath + '/foo')),
+                    429,
+                    'Rate Limit Exceeded'
+                );
+            });
+            it('isTransactionTimedOut() should throw when the metadata request fails', async () => {
+                const initData = await initDriveStructure(options);
+                await assertFetchError(
+                    () => withFetchInterceptor(
+                        (url) => Promise.resolve(
+                            url.endsWith('/drive/v2/files/' + initData.transactionFile.fileId) ?
+                                errorResponse(403, 'User Rate Limit Exceeded') :
+                                undefined
+                        ),
+                        () => isTransactionTimedOut(options, initData)
+                    ),
+                    403,
+                    'User Rate Limit Exceeded'
+                );
+            });
+        });
+        describe('parseBatchResponse()', () => {
+            it('should parse a response that starts with an empty line like the real API sends it', () => {
+                const body = '\r\n--batch_abc\r\n' +
+                    'Content-Type: application/http\r\n' +
+                    'Content-ID: <response-item-0>\r\n\r\n' +
+                    'HTTP/1.1 200 OK\r\n' +
+                    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+                    '{"id":"file1"}\r\n' +
+                    '--batch_abc--\r\n';
+                const result = parseBatchResponse(body);
+                assert.strictEqual(result.length, 1);
+                assert.strictEqual(result[0].status, 200);
+                assert.deepStrictEqual(result[0].body, { id: 'file1' });
             });
         });
         describe('readFolder()', () => {
@@ -861,6 +1055,37 @@ describe('replication-google-drive.test.ts', function () {
                 );
                 assert.deepStrictEqual(notEmpty.rows, rows);
             });
+            it('readWalContent() should return an etag that is usable for If-Match', async () => {
+                const content = await readWalContent(options, options.initData);
+                const write = await fillFileIfEtagMatches(
+                    options,
+                    options.initData.walFile.fileId,
+                    content.etag,
+                    undefined
+                );
+                assert.strictEqual(write.status, 200);
+            });
+            /**
+             * In browsers, a repeated download of the same file is revalidated
+             * from the HTTP cache with If-None-Match. The 304 answer has no ETag header,
+             * so the ETag of a download is not readable there.
+             */
+            it('should read the WAL and run transactions when the same files are downloaded repeatedly', async () => {
+                const contents = [];
+                for (let i = 0; i < 3; i++) {
+                    contents.push(await readWalContent(options, options.initData));
+                }
+                const walEtag = await getFileEtag(options, options.initData.walFile.fileId);
+                contents.forEach(content => {
+                    assert.strictEqual(typeof content.rows, 'undefined');
+                    assert.strictEqual(content.etag, walEtag);
+                });
+
+                for (let i = 0; i < 3; i++) {
+                    const transaction = await startTransaction(options, options.initData);
+                    await commitTransaction(options, options.initData, transaction);
+                }
+            });
             it('should not crash processing empty wal file', async () => {
                 await processWalFile(
                     options,
@@ -1363,12 +1588,17 @@ describe('replication-google-drive.test.ts', function () {
             stayingState.close();
         });
         it('should not cause unhandled rejections when sending signaling messages fails', async () => {
+            if (!isNode) {
+                // uses process.on() and starts its own mock server
+                return;
+            }
             const unhandled: any[] = [];
             const onUnhandled = (err: any) => unhandled.push(err);
             process.on('unhandledRejection', onUnhandled);
 
-            const offlinePort = await getPort();
-            const offlineServer = startServer(offlinePort);
+            const started = await startMockServer();
+            const offlinePort = started.port;
+            const offlineServer = started.server;
             if (!offlineServer.listening) {
                 await new Promise(res => offlineServer.once('listening', res));
             }
@@ -1409,8 +1639,6 @@ describe('replication-google-drive.test.ts', function () {
             const g: any = globalThis;
             const hadWindow = Object.prototype.hasOwnProperty.call(g, 'window');
             const hadDocument = Object.prototype.hasOwnProperty.call(g, 'document');
-            const previousWindow = g.window;
-            const previousDocument = g.document;
             if (!hadWindow) {
                 g.window = new EventTarget();
             }
@@ -1435,15 +1663,15 @@ describe('replication-google-drive.test.ts', function () {
                 g.document.dispatchEvent(new Event('visibilitychange'));
                 assert.strictEqual(resetCalls, 0);
             } finally {
+                /**
+                 * Only remove what this test added.
+                 * In browsers window and document exist and cannot be reassigned.
+                 */
                 if (!hadWindow) {
                     delete g.window;
-                } else {
-                    g.window = previousWindow;
                 }
                 if (!hadDocument) {
                     delete g.document;
-                } else {
-                    g.document = previousDocument;
                 }
             }
         });

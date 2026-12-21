@@ -70,10 +70,14 @@ export function findDoubleNewline(str: string): number {
 }
 
 function detectBoundary(content: string): string {
-    const newlineIndex = content.indexOf('\n');
-    const firstLine = newlineIndex === -1
-        ? content
-        : content.slice(0, newlineIndex);
+    /**
+     * The real batch responses of Google Drive
+     * start with an empty line before the first boundary.
+     */
+    const firstLine = content
+        .split('\n')
+        .map(line => line.trim())
+        .find(line => line.length > 0) ?? '';
 
     if (firstLine.startsWith('--')) {
         return firstLine.slice(2).trim();
