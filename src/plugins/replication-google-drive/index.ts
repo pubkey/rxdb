@@ -5,8 +5,7 @@ import type {
     RxCollection,
     ReplicationPullOptions,
     ReplicationPushOptions,
-    RxReplicationWriteToMasterRow,
-    RxReplicationPullStreamItem
+    RxReplicationWriteToMasterRow
 } from '../../types/index.d.ts';
 import {
     RxReplicationState,
@@ -23,7 +22,6 @@ import type {
     GoogleDriveOptionsWithDefaults,
     SyncOptionsGoogleDrive
 } from './google-drive-types.ts';
-import { Subject } from 'rxjs';
 import { DriveStructure, initDriveStructure } from './init.ts';
 import { handleUpstreamBatch } from './upstream.ts';
 import { fetchChanges } from './downstream.ts';
@@ -128,7 +126,6 @@ export async function replicateGoogleDrive<RxDocType>(
 
     let replicationState: RxGoogleDriveReplicationState<RxDocType>;
 
-    const pullStream$: Subject<RxReplicationPullStreamItem<RxDocType, GoogleDriveCheckpointType>> = new Subject();
     let replicationPrimitivesPull: ReplicationPullOptions<RxDocType, GoogleDriveCheckpointType> | undefined;
 
     options.live = typeof options.live === 'undefined' ? true : options.live;
@@ -168,7 +165,6 @@ export async function replicateGoogleDrive<RxDocType>(
             },
             batchSize: options.pull.batchSize,
             modifier: options.pull.modifier,
-            stream$: pullStream$.asObservable(),
             initialCheckpoint: options.pull.initialCheckpoint
         };
     }
