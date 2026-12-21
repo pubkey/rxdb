@@ -3,7 +3,7 @@ import { newRxError, newRxFetchError } from '../../rx-error.ts';
 import { addUnchangedAttachmentsData, stripAllAttachmentDataForComparison } from '../../replication-protocol/helper.ts';
 import { deepEqual, ensureNotFalsy } from '../utils/index.ts';
 import { fetchDocumentContents, getDocumentFiles, insertDocumentFiles, updateDocumentFiles } from './document-handling.ts';
-import { docIdFromFileName, DRIVE_MAX_BULK_SIZE, fillFileIfEtagMatches, getFileEtag } from './google-drive-helper.ts';
+import { docIdFromFileName, DRIVE_MAX_BULK_SIZE, fillFileIfEtagMatches, getFileEtag, getFileMetadataV2 } from './google-drive-helper.ts';
 import type {
     DriveFileMetadata,
     GoogleDriveOptionsWithDefaults
@@ -155,6 +155,18 @@ export async function readWalContent<RxDocType>(
     rows: RxReplicationWriteToMasterRow<RxDocType>[] | undefined;
 }> {
     const walFileId = init.walFile.fileId;
+    // Empty-WAL fast path: one metadata read (etag plus size)
+    // replaces the media download and its hidden-etag refetch when
+    // the WAL holds no rows, which is the steady state of every
+    // collection stream's transaction. A refused metadata read
+    // throws the same fetch error the media read would have.
+    const walMeta = await getFileMetadataV2(googleDriveOptions, walFileId);
+    if (walMeta.size === 0) {
+        return {
+            etag: walMeta.etag,
+            rows: undefined
+        };
+    }
     const contentUrl =
         googleDriveOptions.apiEndpoint +
         `/drive/v2/files/${encodeURIComponent(walFileId)}?alt=media`;

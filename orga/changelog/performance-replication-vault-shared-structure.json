@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "PERFORMANCE replication-google-drive and replication-microsoft-onedrive for multi-collection vaults: concurrent collection starts now share one in-flight folder walk per path segment instead of re-searching every namespace and vault segment per collection (entries drop on settle, so no folder id is served stale after a delete-and-recreate); all signaling states in the process join one shared polling loop on one backoff schedule instead of keeping a separate timer per collection stream, while each folder keeps its own listing and resync delivery; and empty WAL and transaction files are proven by one metadata read (etag plus size) instead of a media download, with a non-empty size falling through to the previous content path. Documents, WALs and transactions stay per collection",
+    "links": [],
+    "priority": 7
+}

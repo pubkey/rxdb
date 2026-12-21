@@ -153,6 +153,27 @@ export async function readWalContent<RxDocType>(
 }> {
     const walFileId = init.walFile.fileId;
     const baseUrl = getDriveBaseUrl(oneDriveState);
+    // Empty-WAL fast path: one metadata read (etag plus size)
+    // replaces the content download when the WAL holds no rows,
+    // which is the steady state of every collection stream's
+    // transaction. A refused metadata read throws its fetch error
+    // through the content path below by falling through only on
+    // a sized response; a refusal surfaces here instead.
+    const walMetaRes = await fetch(`${baseUrl}/items/${encodeURIComponent(walFileId)}?$select=eTag,size`, {
+        headers: {
+            Authorization: `Bearer ${oneDriveState.authToken}`,
+        }
+    });
+    if (!walMetaRes.ok) {
+        throw await newRxFetchError(walMetaRes);
+    }
+    const walMeta: OneDriveItem = await walMetaRes.json();
+    if (walMeta.size === 0) {
+        return {
+            etag: ensureNotFalsy(walMeta.eTag),
+            rows: undefined
+        };
+    }
     const contentUrl = `${baseUrl}/items/${encodeURIComponent(walFileId)}/content`;
 
     const res = await fetch(contentUrl, {
