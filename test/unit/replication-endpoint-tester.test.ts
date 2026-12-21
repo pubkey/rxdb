@@ -12,7 +12,8 @@ import type { RxJsonSchema } from '../../plugins/core/index.mjs';
 import config from './config.ts';
 import {
     testReplicationEndpoint,
-    replicationEndpointTestReportToString
+    replicationEndpointTestReportToString,
+    ensureReplicationEndpointIsValid
 } from '../../plugins/replication-endpoint-tester/index.mjs';
 import type {
     ReplicationEndpointTestReport,
@@ -856,6 +857,43 @@ describe('replication-endpoint-tester.test.ts', () => {
             });
             assert.strictEqual(report.ok, false);
             assert.strictEqual(statusOf(report, 'push-conflict-update'), 'failed');
+        });
+    });
+    describe('ensureReplicationEndpointIsValid()', () => {
+        function fakeReplicationState(endpoint: ReturnType<typeof createEndpoint>): any {
+            return {
+                collection: { schema: { jsonSchema: endpoint.options.schema } },
+                deletedField: '_deleted',
+                pull: endpoint.options.pull,
+                push: endpoint.options.push
+            };
+        }
+        it('should return the report of a valid endpoint', async () => {
+            const endpoint = createEndpoint();
+            const report = await ensureReplicationEndpointIsValid<TestDoc>(fakeReplicationState(endpoint), {
+                createDocument: endpoint.options.createDocument,
+                modifyDocument: endpoint.options.modifyDocument,
+                streamTimeout: endpoint.options.streamTimeout,
+                streamWarmup: endpoint.options.streamWarmup
+            });
+            assert.strictEqual(report.ok, true);
+        });
+        it('should throw RET1 with the report when a check failed', async () => {
+            const endpoint = createEndpoint({ noConflictDetection: true });
+            let error: any;
+            try {
+                await ensureReplicationEndpointIsValid<TestDoc>(fakeReplicationState(endpoint), {
+                    createDocument: endpoint.options.createDocument,
+                    modifyDocument: endpoint.options.modifyDocument,
+                    streamTimeout: endpoint.options.streamTimeout,
+                    streamWarmup: endpoint.options.streamWarmup
+                });
+            } catch (err) {
+                error = err;
+            }
+            assert.ok(error, 'must throw');
+            assert.strictEqual(error.code, 'RET1');
+            assert.ok(error.parameters.errorText.includes('push-conflict-update'), error.parameters.errorText);
         });
     });
     describe('options', () => {

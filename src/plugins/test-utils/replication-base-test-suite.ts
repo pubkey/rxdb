@@ -16,7 +16,7 @@ import {
     awaitCollectionsHaveEqualState,
     ensureReplicationHasNoErrors
 } from './test-util.ts';
-import { ensureReplicationEndpointIsValid } from './replication.ts';
+import { ensureReplicationEndpointIsValid } from '../replication-endpoint-tester/index.ts';
 
 export type ReplicationBaseTestSuiteConfig = {
     /**

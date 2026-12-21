@@ -49,9 +49,9 @@ import {
     isBun,
     getEncryptedStorage,
     enableKeyCompression,
-    ensureReplicationHasNoErrors,
-    ensureReplicationEndpointIsValid
+    ensureReplicationHasNoErrors
 } from '../../plugins/test-utils/index.mjs';
+import { ensureReplicationEndpointIsValid } from '../../plugins/replication-endpoint-tester/index.mjs';
 import {
     GRAPHQL_PATH,
     getDocsOnServer

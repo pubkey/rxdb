@@ -466,23 +466,14 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
 
 ## Testing a Replication Plugin
 
-The RxDB test suite runs the tester in CI against the replication plugins, for example [GraphQL](./replication-graphql.md#testing-the-graphql-server), [MongoDB](./replication-mongodb.md#testing-the-mongodb-collection) and [WebSocket](./replication-websocket.md). When you already have an [RxReplicationState](./rx-replication-state.md), you can use its handlers:
+The RxDB test suite runs the tester in CI against the replication plugins, for example [GraphQL](./replication-graphql.md#testing-the-graphql-server), [MongoDB](./replication-mongodb.md#testing-the-mongodb-collection) and [WebSocket](./replication-websocket.md). When you already have an [RxReplicationState](./rx-replication-state.md), `ensureReplicationEndpointIsValid()` runs the tester against its handlers. It takes the schema, the `pull.batchSize`, the modifiers and the `deletedField` from the replication state, returns the report and throws the error [`RET1`](./errors.md#RET1) with the report text when a check failed. All other options of the tester can be passed as well.
 
 ```ts
-const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
-    schema: todoSchema,
+import { ensureReplicationEndpointIsValid } from 'rxdb/plugins/replication-endpoint-tester';
+
+const report = await ensureReplicationEndpointIsValid<TodoDocType>(replicationState, {
     createDocument,
-    modifyDocument,
-    deletedField: replicationState.deletedField,
-    pull: {
-        handler: replicationState.pull.handler,
-        stream$: replicationState.pull.stream$,
-        modifier: replicationState.pull.modifier
-    },
-    push: {
-        handler: replicationState.push.handler,
-        modifier: replicationState.push.modifier
-    }
+    modifyDocument
 });
 ```
 
