@@ -68,13 +68,6 @@ export type ReplicationBaseTestSuiteConfig = {
     waitTime?: number;
 
     /**
-     * Set this to true when the backend itself does not emit the events
-     * of the pull.stream$, like when the clients signal their writes to each other.
-     * The stream checks of the replication endpoint tester are then not run.
-     */
-    noBackendStream?: boolean;
-
-    /**
      * Ids of checks of the replication endpoint tester
      * that the backend cannot fulfill by design.
      */
@@ -265,8 +258,8 @@ export function runReplicationBaseTestSuite(config: ReplicationBaseTestSuiteConf
                     modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
                     waitAfterPush: waitTime,
                     skipChecks: config.skipEndpointChecks
-                }, config.noBackendStream);
-                if (!config.noBackendStream && replicationState.pull && replicationState.pull.stream$) {
+                });
+                if (replicationState.pull && replicationState.pull.stream$) {
                     const streamResult = report.results.find(result => result.id === 'stream-emits-writes');
                     assert.strictEqual(ensureNotFalsy(streamResult).status, 'passed');
                 }

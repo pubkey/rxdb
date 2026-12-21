@@ -1170,7 +1170,6 @@ describe('replication-google-drive.test.ts', function () {
             'push-reject-wrong-type',
             'push-reject-long-primary-key'
         ],
-        noBackendStream: true,
         cleanUpServer: async () => { /* fresh folder path from beforeEach */ },
         startReplication: async (collection: RxCollection<any>) => {
             const replicationState = await replicateGoogleDrive<any>({

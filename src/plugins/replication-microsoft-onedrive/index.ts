@@ -5,8 +5,7 @@ import type {
     RxCollection,
     ReplicationPullOptions,
     ReplicationPushOptions,
-    RxReplicationWriteToMasterRow,
-    RxReplicationPullStreamItem
+    RxReplicationWriteToMasterRow
 } from '../../types/index.d.ts';
 import {
     RxReplicationState,
@@ -22,7 +21,6 @@ import type {
     OneDriveState,
     SyncOptionsOneDrive
 } from './microsoft-onedrive-types.ts';
-import { Subject } from 'rxjs';
 import { DriveStructure, initDriveStructure } from './init.ts';
 import { handleUpstreamBatch } from './upstream.ts';
 import { fetchChanges } from './downstream.ts';
@@ -121,7 +119,6 @@ export async function replicateMicrosoftOneDrive<RxDocType>(
 
     let replicationState: RxOneDriveReplicationState<RxDocType>;
 
-    const pullStream$: Subject<RxReplicationPullStreamItem<RxDocType, OneDriveCheckpointType>> = new Subject();
     let replicationPrimitivesPull: ReplicationPullOptions<RxDocType, OneDriveCheckpointType> | undefined;
 
     options.live = typeof options.live === 'undefined' ? true : options.live;
@@ -161,7 +158,6 @@ export async function replicateMicrosoftOneDrive<RxDocType>(
             },
             batchSize: options.pull.batchSize,
             modifier: options.pull.modifier,
-            stream$: pullStream$.asObservable(),
             initialCheckpoint: options.pull.initialCheckpoint
         };
     }
