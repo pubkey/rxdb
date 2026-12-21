@@ -522,8 +522,22 @@ async function pullAll(
             );
         }
         if (deepEqual(result.checkpoint, checkpoint)) {
+            /**
+             * RxDB stops pulling at the first batch that is not full,
+             * so a server may send documents again with the same checkpoint,
+             * for example when it holds back the checkpoint for recent writes.
+             * Only a full batch would make RxDB pull the same documents in an endless loop.
+             */
+            if (result.documents.length < batchSize) {
+                const hasNewState = result.documents.some(doc => !documents.some(pulled => deepEqual(pulled, doc)));
+                if (hasNewState) {
+                    batchSizes.push(result.documents.length);
+                    result.documents.forEach(doc => documents.push(doc));
+                }
+                break;
+            }
             throw fail(
-                'The pull handler returned documents together with the same checkpoint ' + json(checkpoint) + ' that it was called with. RxDB would pull the same documents in an endless loop.',
+                'The pull handler returned a full batch of ' + result.documents.length + ' documents together with the same checkpoint ' + json(checkpoint) + ' that it was called with. RxDB would pull the same documents in an endless loop.',
                 RECOMMENDATIONS.checkpointStuck
             );
         }
@@ -933,9 +947,9 @@ const CHECKS: Check[] = [
         run: async (ctx) => {
             ctx.checkpoint = (await pullAll(ctx, undefined)).checkpoint;
             const atEnd = await pullOnce(ctx, ctx.checkpoint, ctx.batchSize);
-            if (atEnd.documents.length > 0) {
+            if (atEnd.documents.length >= ctx.batchSize) {
                 throw fail(
-                    'The pull handler returned ' + atEnd.documents.length + ' documents for the latest checkpoint ' + json(ctx.checkpoint) + ' although an empty result was returned for the same checkpoint before.',
+                    'The pull handler returned a full batch of ' + atEnd.documents.length + ' documents for the latest checkpoint ' + json(ctx.checkpoint) + '. RxDB pulls again after a full batch, so pulling never reaches the end of the data. Sending documents again is allowed, but only in a batch that is not full.',
                     RECOMMENDATIONS.duplicateDocuments
                 );
             }

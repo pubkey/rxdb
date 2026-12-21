@@ -213,7 +213,7 @@ The `documents-match-schema` check runs after all other checks and reports the d
 | Check | What the endpoint has to do |
 | --- | --- |
 | `pull-response-format` | Return `{ documents, checkpoint }` where each document has a string primary key and a boolean deleted field. |
-| `pull-iteration-ends` | Move the checkpoint forward with each batch, so that pulling reaches the end of the data. |
+| `pull-iteration-ends` | Move the checkpoint forward with each full batch, so that pulling reaches the end of the data. RxDB stops pulling at the first batch that is not full, so a server may send documents again together with the same checkpoint in such a batch, for example when it holds back the checkpoint for recent writes. |
 | `pull-deterministic` | Return the same documents in the same order when called twice with the same checkpoint. |
 | `pull-no-skipped-documents` | Return all documents that were written at the same time, also when they are pulled with a small `batchSize`. This fails when the [checkpoint](./replication.md#checkpoint-iteration) only contains `updatedAt` and no unique field. |
 | `pull-writes-during-iteration` | Return documents that are written or updated between two pulls. This fails when the checkpoint is an offset or a page number. |
