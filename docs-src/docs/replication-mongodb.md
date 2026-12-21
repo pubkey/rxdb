@@ -385,7 +385,7 @@ const report = await testReplicationEndpoint<TodoDocType, any>({
 console.log(replicationEndpointTestReportToString(report));
 ```
 
-The `_id` field is set by MongoDB and the `deletedAt` field is set by the [soft deletes](#soft-deletes-with-a-deletedat-field) of the replication, so the validator must allow both. Without `deletedAtField`, deleted documents are removed from the MongoDB collection and the `push-conflict-deleted-insert` check fails, because an insert of a document that was deleted before is then written as a new document instead of a conflict. Run the tester against a test database, because it writes test documents to the collection.
+The `_id` field is set by MongoDB and the `deletedAt` field is set by the [soft deletes](#soft-deletes-with-a-deletedat-field) of the replication, so the validator must allow both. Without `deletedAtField`, deleted documents are removed from the MongoDB collection and two checks fail. In `push-conflict-deleted-insert`, an insert of a document that was deleted before is written as a new document instead of a conflict. In `push-update-unknown-document`, a document that is missing on the server is returned as a deleted conflict, because the replication cannot tell a deleted document from a purged one. Run the tester against a test database, because it writes test documents to the collection.
 
 ## Follow Up
 

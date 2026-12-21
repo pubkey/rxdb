@@ -38,7 +38,7 @@ console.log(replicationEndpointTestReportToString(report));
 The tester does not need an [RxDatabase](./rx-database.md). It only calls the handlers, so you can run it in a unit test, in a Node.js script or in the browser.
 
 :::warning Run it against a test backend
-The tester writes documents to the endpoint. Their primary keys start with `rxdb-endpoint-test-`. After each check, the documents that the check has written are flagged as deleted, so that the checks do not affect each other. They stay on the server because the replication protocol never removes documents. When a delete is rejected, the check gets a warning. Do not run the tester against a production database.
+The tester writes documents to the endpoint. Their primary keys start with `rxdb-endpoint-test-`. After each check, the documents that the check has written are flagged as deleted, so that the checks do not affect each other. They stay on the server because the replication protocol never removes documents. When a delete is rejected, the check fails. Do not run the tester against a production database.
 :::
 
 ## Usage
@@ -144,7 +144,7 @@ console.log(replicationEndpointTestReportToString(report));
 // >         are different, do NOT write and put the current server state
 // >         into the returned array.
 // >
-// > 44 passed, 1 failed, 0 warnings, 16 skipped
+// > 44 passed, 1 failed, 16 skipped
 ```
 
 In a unit test you can assert on the report:
@@ -172,19 +172,19 @@ type ReplicationEndpointTestReport = {
         // stable identifier of the check like 'push-conflict-update'
         id: string;
         title: string;
-        status: 'passed' | 'failed' | 'warning' | 'skipped';
+        status: 'passed' | 'failed' | 'skipped';
         // what the endpoint did wrong
         message?: string;
         // how the endpoint can be fixed
         recommendation?: string;
     }[];
     // number of results per status
-    counts: { passed: number; failed: number; warning: number; skipped: number; };
+    counts: { passed: number; failed: number; skipped: number; };
 };
 ```
 
-- **failed**: The endpoint breaks the replication protocol. Clients can lose writes or miss documents.
-- **warning**: The replication works, but the endpoint does more work than required or returns documents in a different shape than they were pushed.
+- **passed**: The endpoint behaves as the replication protocol requires.
+- **failed**: The endpoint breaks the replication protocol. Clients can lose writes, miss documents, or store different data than the server.
 - **skipped**: The check needs a handler or an option that was not given, or it is listed in `skipChecks`, or the schema has nothing that the check can test, like a primary key without `maxLength`. Without `pull.stream$` the stream checks are skipped, and without `attachments: true` the attachment checks are skipped. A push-only endpoint skips the checks that need the pull handler, see [Pull-Only and Push-Only Endpoints](#pull-only-and-push-only-endpoints).
 
 ## Checks
@@ -218,11 +218,11 @@ The `documents-match-schema` check runs after all other checks and reports the d
 | `pull-no-skipped-documents` | Return all documents that were written at the same time, also when they are pulled with a small `batchSize`. This fails when the [checkpoint](./replication.md#checkpoint-iteration) only contains `updatedAt` and no unique field. |
 | `pull-writes-during-iteration` | Return documents that are written or updated between two pulls. This fails when the checkpoint is an offset or a page number. |
 | `pull-json-serializable` | Return checkpoints and documents that are plain JSON data without values like `Date` objects. |
-| `pull-special-character-ids` | Handle primary keys with characters like `&`, `?`, `/`, quotes and emojis, also when they are part of the checkpoint. This fails when the checkpoint is sent in a URL without `encodeURIComponent()`. |
-| `pull-batch-size` | Return at most `batchSize` documents, and fewer only when there are no more documents. |
+| `pull-special-character-ids` | Handle primary keys with characters like `&`, `?`, `/`, quotes and emojis, also when they are part of the checkpoint. This fails when the checkpoint is sent in a URL without `encodeURIComponent()`. Characters that the `pattern` of the primary key in the schema does not allow are not tested. |
+| `pull-batch-size` | Return full batches when pulling with a `batchSize` of 2, and fewer documents only when there are no more documents. Returning more documents than the `batchSize` is allowed. |
 | `pull-batch-size-large` | Return full batches with the `pull.batchSize` of your replication. This fails when the server has its own page limit that is smaller than the `batchSize` of the client. |
 | `pull-full-batches-with-updates-and-deletes` | Return full batches and the latest state of each document when documents were updated and deleted. This fails when the server filters out deleted or outdated rows after it has applied the limit. |
-| `pull-returns-pushed-state` | Return a document with exactly the fields that were pushed. |
+| `pull-returns-pushed-state` | Return a document with the same field values that were pushed. Additional fields are checked against the schema by `documents-match-schema`. |
 
 ### Push handler
 
@@ -282,7 +282,7 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
 | `attachment-multiple` | Store multiple attachments of one document, each with its own type, also when the attachment id contains a slash or a space. |
 | `attachment-binary` | Return binary data without changed bytes. This fails when the data is converted to a UTF-8 string. |
 | `attachment-empty` | Store an attachment with zero bytes. |
-| `attachment-large` | Store an attachment with 1 MB of data. A failure is reported as warning and mostly comes from a body size limit of the server. |
+| `attachment-large` | Store an attachment with 1 MB of data. A failure mostly comes from a body size limit of the server. |
 | `attachment-keep-on-update` | Keep the data of an attachment that is pushed without `data` because it has not changed. |
 | `attachment-add` | Add an attachment to a document that already has one. |
 | `attachment-replace` | Replace the data of an attachment and keep the other attachments. |

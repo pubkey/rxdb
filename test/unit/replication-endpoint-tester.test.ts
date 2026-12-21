@@ -1,6 +1,7 @@
 import assert from 'assert';
 import { Subject } from 'rxjs';
 import {
+    clone,
     deepEqual,
     ensureNotFalsy,
     promiseWait,
@@ -400,7 +401,7 @@ function statusOf(report: ReplicationEndpointTestReport, id: string) {
  */
 async function assertProblems(
     bugs: EndpointBugs,
-    expected: { [checkId: string]: 'failed' | 'warning'; },
+    expected: { [checkId: string]: 'failed'; },
     allowOthers = false,
     attachments = false
 ) {
@@ -418,7 +419,7 @@ async function assertProblems(
             }
         }
     });
-    assert.strictEqual(report.ok, !Object.values(expected).includes('failed'));
+    assert.strictEqual(report.ok, Object.keys(expected).length === 0);
     return report;
 }
 
@@ -442,7 +443,7 @@ describe('replication-endpoint-tester.test.ts', () => {
             const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>(endpoint.options);
             const text = replicationEndpointTestReportToString(report);
             assert.strictEqual(report.ok, true, text);
-            assert.strictEqual(report.counts.failed + report.counts.warning, 0, text);
+            assert.strictEqual(report.counts.failed, 0, text);
             assert.ok(text.includes('0 failed'));
         });
         it('should flag all test documents as deleted afterwards', async () => {
@@ -524,7 +525,7 @@ describe('replication-endpoint-tester.test.ts', () => {
                 }
             });
             assert.strictEqual(report.ok, true, replicationEndpointTestReportToString(report));
-            assert.strictEqual(report.counts.failed + report.counts.warning, 0);
+            assert.strictEqual(report.counts.failed, 0);
         });
         it('should apply the pull.modifier and the push.modifier', async () => {
             const endpoint = createEndpoint();
@@ -572,7 +573,7 @@ describe('replication-endpoint-tester.test.ts', () => {
 
             const report = await testReplicationEndpoint<any, any>(backendOptions(true));
             assert.strictEqual(report.ok, true, replicationEndpointTestReportToString(report));
-            assert.strictEqual(report.counts.failed + report.counts.warning, 0);
+            assert.strictEqual(report.counts.failed, 0);
 
             const reportWithoutModifiers = await testReplicationEndpoint<any, any>(backendOptions(false));
             assert.strictEqual(reportWithoutModifiers.ok, false);
@@ -607,7 +608,7 @@ describe('replication-endpoint-tester.test.ts', () => {
             });
             const text = replicationEndpointTestReportToString(report);
             assert.strictEqual(report.ok, true, text);
-            assert.strictEqual(report.counts.failed + report.counts.warning, 0, text);
+            assert.strictEqual(report.counts.failed, 0, text);
             await collection.database.close();
         });
         it('should pass all attachment checks', async () => {
@@ -656,12 +657,11 @@ describe('replication-endpoint-tester.test.ts', () => {
             const text = replicationEndpointTestReportToString(report);
             /**
              * Some storages have a size limit for a single value,
-             * which makes the check with the 1 MB attachment end with a warning.
+             * which makes the check with the 1 MB attachment fail.
              */
             report.results
                 .filter(result => result.id !== 'attachment-large' && result.id !== 'push-overwrites-server-fields')
                 .forEach(result => assert.strictEqual(result.status, 'passed', text));
-            assert.strictEqual(report.ok, true, text);
             await collection.database.close();
         });
         it('should skip the checks of missing handlers', async () => {
@@ -902,11 +902,10 @@ describe('replication-endpoint-tester.test.ts', () => {
                 'push-multiple-conflicts': 'failed'
             });
         });
-        it('ignored batchSize', async () => {
-            await assertProblems({ ignoreBatchSize: true }, {
-                'pull-batch-size-large': 'warning',
-                'pull-batch-size': 'warning'
-            });
+        it('ignored batchSize that returns more documents is allowed', async () => {
+            const report = await assertProblems({ ignoreBatchSize: true }, {});
+            assert.strictEqual(statusOf(report, 'pull-batch-size'), 'passed');
+            assert.strictEqual(statusOf(report, 'pull-batch-size-large'), 'passed');
         });
         it('batches smaller than the batchSize', async () => {
             await assertProblems({ halfBatches: true }, {
@@ -941,7 +940,7 @@ describe('replication-endpoint-tester.test.ts', () => {
             const report = await assertProblems({ specialIdsBreakUpdate: true }, {
                 'push-special-character-ids-update': 'failed',
                 // the check itself passes, but its test documents cannot be deleted afterwards
-                'pull-special-character-ids': 'warning'
+                'pull-special-character-ids': 'failed'
             });
             const result = ensureNotFalsy(report.results.find(r => r.id === 'pull-special-character-ids'));
             assert.ok(ensureNotFalsy(result.message).includes('could not be flagged as deleted'));
@@ -1004,15 +1003,29 @@ describe('replication-endpoint-tester.test.ts', () => {
         it('server-only fields in the pulled documents', async () => {
             const report = await assertProblems({ serverField: true, acceptUnknownFields: true }, {
                 'stream-documents-match-pull': 'failed',
-                'pull-returns-pushed-state': 'warning',
                 'push-update-assumed-from-pull': 'failed',
                 'push-reject-unknown-field': 'failed',
                 'documents-match-schema': 'failed'
             });
+            // additional fields are reported by documents-match-schema
+            assert.strictEqual(statusOf(report, 'pull-returns-pushed-state'), 'passed');
             const schemaResult = ensureNotFalsy(report.results.find(r => r.id === 'documents-match-schema'));
             assert.ok(ensureNotFalsy(schemaResult.message).includes('must NOT have additional properties "updatedAt"'));
             const result = ensureNotFalsy(report.results.find(r => r.id === 'push-update-assumed-from-pull'));
             assert.ok(ensureNotFalsy(result.recommendation).includes('strip them in the pull handler'));
+        });
+        it('special characters that the pattern of the primary key does not allow', async () => {
+            const endpoint = createEndpoint({ specialIdsBreakUpdate: true });
+            const schema = clone(TEST_SCHEMA) as any;
+            schema.properties.id.pattern = '^[a-z0-9-]+$';
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                schema
+            });
+            const text = replicationEndpointTestReportToString(report);
+            assert.strictEqual(report.ok, true, text);
+            assert.strictEqual(statusOf(report, 'pull-special-character-ids'), 'skipped', text);
+            assert.strictEqual(statusOf(report, 'push-special-character-ids-update'), 'skipped', text);
         });
         describe('attachments', () => {
             const ALL_WITH_DATA = [
@@ -1046,7 +1059,7 @@ describe('replication-endpoint-tester.test.ts', () => {
                     'attachment-conflict': 'failed',
                     'attachment-conflict-added': 'failed',
                     'attachment-stream': 'failed',
-                    'attachment-large': 'warning'
+                    'attachment-large': 'failed'
                 }, false, true);
                 assert.ok(recommendationOf(report, 'attachment-insert').includes('must be a Blob'));
             });
@@ -1086,7 +1099,7 @@ describe('replication-endpoint-tester.test.ts', () => {
             it('attachment data is converted to text', async () => {
                 const report = await assertProblems({ attachmentsAsText: true }, {
                     'attachment-binary': 'failed',
-                    'attachment-large': 'warning'
+                    'attachment-large': 'failed'
                 }, false, true);
                 assert.ok(recommendationOf(report, 'attachment-binary').includes('UTF-8'));
             });
@@ -1107,7 +1120,7 @@ describe('replication-endpoint-tester.test.ts', () => {
             });
             it('request size limit', async () => {
                 const report = await assertProblems({ attachmentsSizeLimit: true }, {
-                    'attachment-large': 'warning'
+                    'attachment-large': 'failed'
                 }, false, true);
                 assert.ok(ensureNotFalsy(report.results.find(r => r.id === 'attachment-large')).message?.includes('too large'));
             });
