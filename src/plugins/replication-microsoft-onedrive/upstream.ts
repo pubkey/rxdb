@@ -71,8 +71,22 @@ export async function fetchConflicts<RxDocType>(
                     newDocumentState: addUnchangedAttachmentsData(row.newDocumentState, fileContent)
                 });
             }
-        } else {
+        } else if (!deepEqual(
+            stripAllAttachmentDataForComparison(row.newDocumentState),
+            stripAllAttachmentDataForComparison(fileContent)
+        )) {
             conflicts.push(fileContent);
+        } else {
+            /**
+             * Identical states are not a conflict: a push retry after
+             * a partially flushed first attempt re-offers rows whose
+             * document files already hold this exact content, because
+             * the push now flushes its WAL inside its own transaction.
+             */
+            nonConflicts.push({
+                ...row,
+                newDocumentState: addUnchangedAttachmentsData(row.newDocumentState, fileContent)
+            });
         }
     });
 
@@ -102,45 +116,71 @@ export async function writeToWal<RxDocType>(
     const baseUrl = getDriveBaseUrl(oneDriveState);
 
     const metaUrl = `${baseUrl}/items/${encodeURIComponent(walFileId)}?$select=id,size,eTag`;
-    const metaRes = await fetch(metaUrl, {
-        method: "GET",
-        headers: {
-            Authorization: `Bearer ${oneDriveState.authToken}`,
-        },
+
+    /**
+     * Bounded retries on a refused (412) fill, re-reading the
+     * metadata each attempt, mirroring the Google Drive plugin's
+     * COMMIT_CLEAR_ATTEMPTS retries in its transaction.ts (the
+     * OneDrive commitTransaction has no retry loop of its own): a
+     * metadata read lagging behind the last WAL write serves the
+     * pre-write etag, so the first fill fails through no other
+     * writer. The push writes the WAL twice per transaction (rows,
+     * then clear), so a single lagged read must not stall it with
+     * ODR19. Any other refusal throws.
+     */
+    const WAL_WRITE_ATTEMPTS = 3;
+    let meta!: OneDriveItem;
+    for (let attempt = 0; attempt < WAL_WRITE_ATTEMPTS; attempt++) {
+        const metaRes = await fetch(metaUrl, {
+            method: "GET",
+            headers: {
+                Authorization: `Bearer ${oneDriveState.authToken}`,
+            },
+        });
+        if (!metaRes.ok) {
+            throw await newRxFetchError(metaRes);
+        }
+        meta = await metaRes.json();
+        const sizeNum = meta.size || 0;
+
+        if (writeRows && sizeNum > 0) {
+            throw newRxError("ODR19", {
+                args: {
+                    sizeNum,
+                    walFileId,
+                    meta,
+                    writeRows: writeRows?.length
+                }
+            });
+        }
+
+        const etag = ensureNotFalsy(meta.eTag, 'etag missing');
+        const writeResult = await fillFileIfEtagMatches(
+            oneDriveState,
+            walFileId,
+            etag,
+            writeRows
+        );
+        if (writeResult.status === 200 || writeResult.status === 201) {
+            return;
+        }
+        if (writeResult.status !== 412) {
+            throw newRxError("ODR19", {
+                args: {
+                    walFileId,
+                    meta,
+                    writeRows: writeRows?.length
+                }
+            });
+        }
+    }
+    throw newRxError("ODR19", {
+        args: {
+            walFileId,
+            meta,
+            writeRows: writeRows?.length
+        }
     });
-    if (!metaRes.ok) {
-        throw await newRxFetchError(metaRes);
-    }
-    const meta: OneDriveItem = await metaRes.json();
-    const sizeNum = meta.size || 0;
-
-    if (writeRows && sizeNum > 0) {
-        throw newRxError("ODR19", {
-            args: {
-                sizeNum,
-                walFileId,
-                meta,
-                writeRows: writeRows?.length
-            }
-        });
-    }
-
-    const etag = ensureNotFalsy(meta.eTag, 'etag missing');
-    const writeResult = await fillFileIfEtagMatches(
-        oneDriveState,
-        walFileId,
-        etag,
-        writeRows
-    );
-    if (writeResult.status !== 200 && writeResult.status !== 201) {
-        throw newRxError("ODR19", {
-            args: {
-                walFileId,
-                meta,
-                writeRows: writeRows?.length
-            }
-        });
-    }
 }
 
 
@@ -215,9 +255,31 @@ export async function processWalFile<RxDocType>(
     if (!content.rows) {
         return;
     }
+    await processWalRows(
+        oneDriveState,
+        init,
+        primaryPath,
+        content.rows
+    );
+}
 
+/**
+ * Materialize WAL rows into document files and clear the WAL, for
+ * rows already in hand. The push path flushes the rows it just wrote
+ * through here inside its own transaction, so document files stand
+ * as soon as the push returns instead of waiting for the next
+ * transaction to flush the WAL at its start. Idempotent like
+ * processWalFile: a crash here leaves rows the next transaction
+ * re-processes from the WAL before they were cleared.
+ */
+export async function processWalRows<RxDocType>(
+    oneDriveState: OneDriveState,
+    init: DriveStructure,
+    primaryPath: keyof RxDocType,
+    rows: RxReplicationWriteToMasterRow<RxDocType>[]
+) {
 
-    const docIds = content.rows.map(row => row.newDocumentState[primaryPath]);
+    const docIds = rows.map(row => row.newDocumentState[primaryPath]);
     const docFiles = await getDocumentFiles(
         oneDriveState,
         init,
@@ -232,7 +294,7 @@ export async function processWalFile<RxDocType>(
 
     const toInsert: WithDeletedAndAttachments<RxDocType>[] = [];
     const toUpdate: WithDeletedAndAttachments<RxDocType>[] = [];
-    content.rows.filter(row => {
+    rows.filter(row => {
         const docId = row.newDocumentState[primaryPath];
         const fileExists = fileIdByDocId[docId as any];
         if (!fileExists) {
@@ -284,6 +346,23 @@ export async function handleUpstreamBatch<RxDocType>(
         init,
         conflictResult.nonConflicts
     );
+
+    /**
+     * Flush the rows just written into document files inside this
+     * same transaction (still inside runInTransaction's lock), then
+     * clear the WAL, so the push does not depend on a next
+     * transaction to materialize its documents. Rows are flushed
+     * from memory, not re-read from the WAL file. Conflicts already
+     * came back above and are untouched.
+     */
+    if (conflictResult.nonConflicts.length > 0) {
+        await processWalRows(
+            oneDriveState,
+            init,
+            primaryPath as keyof RxDocType,
+            conflictResult.nonConflicts
+        );
+    }
 
     return conflictResult.conflicts;
 }
