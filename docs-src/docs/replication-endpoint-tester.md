@@ -185,7 +185,7 @@ type ReplicationEndpointTestReport = {
 
 - **failed**: The endpoint breaks the replication protocol. Clients can lose writes or miss documents.
 - **warning**: The replication works, but the endpoint does more work than required or returns documents in a different shape than they were pushed.
-- **skipped**: The check needs a handler or an option that was not given, or it is listed in `skipChecks`, or the schema has nothing that the check can test, like a primary key without `maxLength`. Without `pull.stream$` the stream checks are skipped, and without `attachments: true` the attachment checks are skipped. You can also test a pull-only or a push-only endpoint.
+- **skipped**: The check needs a handler or an option that was not given, or it is listed in `skipChecks`, or the schema has nothing that the check can test, like a primary key without `maxLength`. Without `pull.stream$` the stream checks are skipped, and without `attachments: true` the attachment checks are skipped. A pull-only or a push-only endpoint skips the checks that need the other handler, see [Pull-Only and Push-Only Endpoints](#pull-only-and-push-only-endpoints).
 
 ## Checks
 
@@ -333,6 +333,11 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
         modifier: doc => doc
     },
     /**
+     * (optional) Writes documents to the backend without the push handler.
+     * Used to test a pull-only endpoint. Not used when push is given.
+     */
+    writeDocuments: async docs => { /* ... */ },
+    /**
      * (optional) Fields that the server sets by itself. They are ignored
      * when a pushed document is compared with the server state. [default=[]]
      */
@@ -376,6 +381,45 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
     skipChecks: ['push-conflict-deleted-insert']
 });
 ```
+
+## Pull-Only and Push-Only Endpoints
+
+Not every replication runs in both directions. A client can only read data from the server, or only send data to it. Both `pull` and `push` are optional in the tester, and the checks that need a missing handler are skipped.
+
+### Push-Only Endpoints
+
+Without `pull`, the tester cannot read the server state. It runs the push checks that only look at the conflicts that the push handler returns, for example `push-conflict-update` and `push-concurrent-update`. Checks that have to read back what was written, like `push-delete` or `push-many-documents`, are skipped.
+
+```ts
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
+    createDocument,
+    modifyDocument,
+    push: { handler: myPushHandler }
+});
+```
+
+### Pull-Only Endpoints
+
+Most pull checks have to write test documents first, for example to ensure that a document is pulled after it was changed. A pull-only endpoint has no push handler to write them. So the tester can write them with the `writeDocuments` function. It gets the documents in the format of your collection, with the deleted flag in the `deletedField`, and has to store them in the backend, for example directly in the database of the server or with an admin API. A deleted document has to be stored as deleted, it must not be removed. With `cleanup: true` the test documents are flagged as deleted afterwards with the same function.
+
+```ts
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
+    createDocument,
+    modifyDocument,
+    pull: { handler: myPullHandler, stream$: myPullStream$ },
+    writeDocuments: async docs => {
+        for (const doc of docs) {
+            await serverDb.collection('todos').replaceOne(
+                { id: doc.id }, doc, { upsert: true }
+            );
+        }
+    }
+});
+```
+
+Without `writeDocuments`, the tester only reads the documents that already exist on the server and does not change them. The checks `pull-json-serializable`, `pull-no-skipped-documents` and `pull-batch-size` then run on the existing data: the tester pulls the first documents in small batches and compares them with one large batch. `pull-no-skipped-documents` and `pull-batch-size` need at least 3 documents on the server, `pull-json-serializable` needs one. All other pull and stream checks are skipped, because they need test documents.
 
 ## Server-Only Fields
 
