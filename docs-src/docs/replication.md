@@ -121,7 +121,9 @@ Then your data is always sortable by `updatedAt`. This ensures that when RxDB fe
 
 By default, the field is `_deleted`. If your remote endpoint uses a different field to mark deleted documents, you can set the [`deletedField`](./replicate-rx-collection.md#options) in the replication options which will automatically map the field on all pull and push requests.
 
+:::note
 When you build your own backend, you can run the [replication endpoint tester](./replication-endpoint-tester.md) against your handlers. It checks the sort order, the checkpoints, the deleted documents and the conflict detection of the endpoint and tells you what to fix.
+:::
 
 ## Conflict handling
 

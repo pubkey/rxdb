@@ -145,7 +145,9 @@ await mongoDatabase.collection('my-collection').createIndex(
 );
 ```
 
+:::note
 To check that the MongoDB collection rejects invalid documents and detects conflicts, [test the MongoDB collection with the replication endpoint tester](#testing-the-mongodb-collection).
+:::
 
 
 ### Create a RxDB Database and Collection
