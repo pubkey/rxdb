@@ -111,6 +111,12 @@ type EndpointBugs = Partial<{
     throwOnUnknownAssumed: boolean;
     streamAddsField: boolean;
     streamEmitsRejected: boolean;
+    /**
+     * Like a server that holds back the checkpoint for recent writes:
+     * When a batch is not full, the checkpoint stays before the last document,
+     * so that the last document is sent again with the next pull.
+     */
+    resendLastDocument: boolean;
 }>;
 
 const SCHEMA_FIELDS = ['id', 'name', 'age', 'note', '_deleted', '_attachments'];
@@ -235,7 +241,10 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                     const limit = bugs.pullLimit20 ? Math.min(20, batchSize) : batchSize;
                     rows = rows.slice(0, bugs.halfBatches ? Math.max(1, limit / 2) : limit);
                 }
-                const last = rows[rows.length - 1];
+                let last: typeof rows[number] | undefined = rows[rows.length - 1];
+                if (bugs.resendLastDocument && rows.length < batchSize) {
+                    last = rows[rows.length - 2];
+                }
                 if (bugs.dropDeletedAfterLimit) {
                     rows = rows.filter(row => !row.doc._deleted);
                 }
@@ -264,7 +273,7 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                             id: last.doc.id,
                             lwt: last.lwt,
                             ...(bugs.dateInCheckpoint ? { at: new Date(0) } : {})
-                        } : checkpoint
+                        } : (checkpoint || (bugs.resendLastDocument ? { id: '', lwt: 0 } : checkpoint))
                 });
             }
         },
@@ -853,11 +862,20 @@ describe('replication-endpoint-tester.test.ts', () => {
             });
         });
         it('checkpoint query returns the same documents again', async () => {
+            /**
+             * Sending the last document again is allowed in a batch that is not full,
+             * but with a batchSize of 1 the batch is full and RxDB would pull forever.
+             */
             const report = await assertProblems({ checkpointIncludesEqual: true }, {
-                'push-insert': 'failed'
-            }, true);
-            const result = report.results.find(r => r.id === 'push-insert');
+                'pull-special-character-ids': 'failed',
+                'pull-writes-during-iteration': 'failed'
+            });
+            const result = report.results.find(r => r.id === 'pull-writes-during-iteration');
             assert.ok(result && result.message && result.message.includes('endless loop'));
+        });
+        it('server that sends the last document again with the same checkpoint', async () => {
+            const report = await assertProblems({ resendLastDocument: true }, {});
+            assert.strictEqual(statusOf(report, 'pull-iteration-ends'), 'passed');
         });
         it('checkpoint does not move forward', async () => {
             const endpoint = createEndpoint({ staticCheckpoint: true });
@@ -865,12 +883,13 @@ describe('replication-endpoint-tester.test.ts', () => {
                 newDocumentState: { id: 'existing', name: 'bob', age: 1, _deleted: false }
             }]);
             const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>(endpoint.options);
-            assert.strictEqual(statusOf(report, 'pull-iteration-ends'), 'failed');
+            assert.strictEqual(statusOf(report, 'pull-batch-size'), 'failed');
+            const result = ensureNotFalsy(report.results.find(r => r.id === 'pull-batch-size'));
+            assert.ok(ensureNotFalsy(result.message).includes('endless loop'));
             assert.strictEqual(report.ok, false);
         });
         it('checkpoint that is not encoded in the URL', async () => {
             const report = await assertProblems({ checkpointInUrl: true }, {
-                'push-special-character-ids-update': 'failed',
                 'pull-special-character-ids': 'failed'
             });
             const result = ensureNotFalsy(report.results.find(r => r.id === 'pull-special-character-ids'));
@@ -1013,6 +1032,23 @@ describe('replication-endpoint-tester.test.ts', () => {
             assert.ok(ensureNotFalsy(schemaResult.message).includes('must NOT have additional properties "updatedAt"'));
             const result = ensureNotFalsy(report.results.find(r => r.id === 'push-update-assumed-from-pull'));
             assert.ok(ensureNotFalsy(result.recommendation).includes('strip them in the pull handler'));
+        });
+        it('should skip the primary key checks when createDocument() sets its own primary key', async () => {
+            const endpoint = createEndpoint();
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                createDocument: () => endpoint.options.createDocument('own-' + randomToken(10))
+            });
+            const text = replicationEndpointTestReportToString(report);
+            assert.strictEqual(report.ok, true, text);
+            [
+                'pull-special-character-ids',
+                'push-special-character-ids-update',
+                'push-reject-long-primary-key'
+            ].forEach(id => {
+                assert.strictEqual(statusOf(report, id), 'skipped', id + '\n' + text);
+            });
+            assert.strictEqual(statusOf(report, 'push-insert'), 'passed', text);
         });
         it('special characters that the pattern of the primary key does not allow', async () => {
             const endpoint = createEndpoint({ specialIdsBreakUpdate: true });

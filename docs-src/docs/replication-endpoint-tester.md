@@ -38,7 +38,7 @@ console.log(replicationEndpointTestReportToString(report));
 The tester does not need an [RxDatabase](./rx-database.md). It only calls the handlers, so you can run it in a unit test, in a Node.js script or in the browser.
 
 :::warning Run it against a test backend
-The tester writes documents to the endpoint. Their primary keys start with `rxdb-endpoint-test-`. After each check, the documents that the check has written are flagged as deleted, so that the checks do not affect each other. They stay on the server because the replication protocol never removes documents. When a delete is rejected, the check fails. Do not run the tester against a production database.
+The tester writes documents to the endpoint. Their primary keys start with `rxdb-endpoint-test-` unless `createDocument` sets its own primary key. After each check, the documents that the check has written are flagged as deleted, so that the checks do not affect each other. They stay on the server because the replication protocol never removes documents. When a delete is rejected, the check fails. Do not run the tester against a production database.
 :::
 
 ## Usage
@@ -76,6 +76,8 @@ const pushHandler = async (changeRows) => {
 ### Describe the test documents
 
 The tester has to write documents that are valid on your server. `createDocument` returns a new document for the given primary key. `modifyDocument` returns a changed version of a document. Each call must return a state that is different from its input.
+
+When your server only accepts its own id format, like UUIDs, `createDocument` can ignore the given id and set its own unique primary key, for example `() => ({ id: crypto.randomUUID(), name: 'Learn RxDB', done: false, priority: 1 })`. The checks that need a primary key with special characters or a primary key that is longer than `maxLength` are then skipped.
 
 ```ts
 type TodoDocType = {
@@ -213,7 +215,7 @@ The `documents-match-schema` check runs after all other checks and reports the d
 | Check | What the endpoint has to do |
 | --- | --- |
 | `pull-response-format` | Return `{ documents, checkpoint }` where each document has a string primary key and a boolean deleted field. |
-| `pull-iteration-ends` | Move the checkpoint forward with each batch, so that pulling reaches the end of the data. |
+| `pull-iteration-ends` | Move the checkpoint forward with each full batch, so that pulling reaches the end of the data. RxDB stops pulling at the first batch that is not full, so a server may send documents again together with the same checkpoint in such a batch, for example when it holds back the checkpoint for recent writes. |
 | `pull-deterministic` | Return the same documents in the same order when called twice with the same checkpoint. |
 | `pull-no-skipped-documents` | Return all documents that were written at the same time, also when they are pulled with a small `batchSize`. This fails when the [checkpoint](./replication.md#checkpoint-iteration) only contains `updatedAt` and no unique field. |
 | `pull-writes-during-iteration` | Return documents that are written or updated between two pulls. This fails when the checkpoint is an offset or a page number. |
@@ -364,8 +366,9 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
      */
     streamTimeout: 3000,
     /**
-     * (optional) Milliseconds to wait after subscribing to pull.stream$
-     * before a write is made, so that the stream can connect. [default=200]
+     * (optional) The tester subscribes to pull.stream$ once for the whole run.
+     * Milliseconds to wait after that subscription before the first write,
+     * so that the stream can connect. [default=200]
      */
     streamWarmup: 200,
     /**

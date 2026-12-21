@@ -3,7 +3,7 @@
  * and the pull stream of a replication endpoint.
  * The checks only call the handlers, so no RxDatabase is required.
  */
-import { concatMap } from 'rxjs';
+import { concatMap, type Subscription } from 'rxjs';
 import {
     blobToBase64String,
     clone,
@@ -102,6 +102,14 @@ type TesterContext = {
     idPrefix: string;
     idCounter: number;
     manyDocsSetup?: Promise<{ ids: string[]; pulled: PullAllResult; }>;
+    /**
+     * One subscription to pull.stream$ for the whole run,
+     * so that the stream only has to connect once.
+     */
+    stream?: {
+        subscription: Subscription;
+        events: any[];
+    };
 };
 
 type Check = {
@@ -385,6 +393,9 @@ async function insertAndPullAttachments(
 function newDocument(ctx: TesterContext, idSuffix: string = ''): any {
     const id = ctx.idPrefix + '-' + (ctx.idCounter++) + idSuffix;
     const doc = Object.assign({}, ctx.options.createDocument(id));
+    if (idSuffix && doc[ctx.primaryPath] !== id) {
+        throw skip('Not run because createDocument() does not use the given primary key.');
+    }
     doc[ctx.deletedField] = false;
     if (ctx.attachments) {
         doc._attachments = {};
@@ -522,8 +533,22 @@ async function pullAll(
             );
         }
         if (deepEqual(result.checkpoint, checkpoint)) {
+            /**
+             * RxDB stops pulling at the first batch that is not full,
+             * so a server may send documents again with the same checkpoint,
+             * for example when it holds back the checkpoint for recent writes.
+             * Only a full batch would make RxDB pull the same documents in an endless loop.
+             */
+            if (result.documents.length < batchSize) {
+                const hasNewState = result.documents.some(doc => !documents.some(pulled => deepEqual(pulled, doc)));
+                if (hasNewState) {
+                    batchSizes.push(result.documents.length);
+                    result.documents.forEach(doc => documents.push(doc));
+                }
+                break;
+            }
             throw fail(
-                'The pull handler returned documents together with the same checkpoint ' + json(checkpoint) + ' that it was called with. RxDB would pull the same documents in an endless loop.',
+                'The pull handler returned a full batch of ' + result.documents.length + ' documents together with the same checkpoint ' + json(checkpoint) + ' that it was called with. RxDB would pull the same documents in an endless loop.',
                 RECOMMENDATIONS.checkpointStuck
             );
         }
@@ -746,18 +771,22 @@ async function observeStream(
     action: () => Promise<any>,
     isDone: (event: any) => boolean
 ): Promise<any[]> {
-    const events: any[] = [];
-    const sub = ctx.options.pull!.stream$!.subscribe(event => events.push(event));
-    try {
+    if (!ctx.stream) {
+        const allEvents: any[] = [];
+        ctx.stream = {
+            subscription: ctx.options.pull!.stream$!.subscribe(event => allEvents.push(event)),
+            events: allEvents
+        };
         await promiseWait(ctx.options.streamWarmup ?? 200);
-        await action();
-        const endTime = Date.now() + (ctx.options.streamTimeout ?? 3000);
-        while (!events.some(isDone) && Date.now() < endTime) {
-            await promiseWait(20);
-        }
-    } finally {
-        sub.unsubscribe();
     }
+    const stream = ctx.stream;
+    const start = stream.events.length;
+    await action();
+    const endTime = Date.now() + (ctx.options.streamTimeout ?? 3000);
+    while (!stream.events.slice(start).some(isDone) && Date.now() < endTime) {
+        await promiseWait(20);
+    }
+    const events = stream.events.slice(start);
     events.forEach(event => {
         if (
             event !== 'RESYNC' &&
@@ -933,9 +962,9 @@ const CHECKS: Check[] = [
         run: async (ctx) => {
             ctx.checkpoint = (await pullAll(ctx, undefined)).checkpoint;
             const atEnd = await pullOnce(ctx, ctx.checkpoint, ctx.batchSize);
-            if (atEnd.documents.length > 0) {
+            if (atEnd.documents.length >= ctx.batchSize) {
                 throw fail(
-                    'The pull handler returned ' + atEnd.documents.length + ' documents for the latest checkpoint ' + json(ctx.checkpoint) + ' although an empty result was returned for the same checkpoint before.',
+                    'The pull handler returned a full batch of ' + atEnd.documents.length + ' documents for the latest checkpoint ' + json(ctx.checkpoint) + '. RxDB pulls again after a full batch, so pulling never reaches the end of the data. Sending documents again is allowed, but only in a batch that is not full.',
                     RECOMMENDATIONS.duplicateDocuments
                 );
             }
@@ -2475,6 +2504,10 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType>(
             result.message = 'The test documents of this check could not be flagged as deleted after the check. ' + cleanupProblem;
             result.recommendation = RECOMMENDATIONS.cleanupFailed;
         }
+    }
+
+    if (ctx.stream) {
+        ctx.stream.subscription.unsubscribe();
     }
 
     const counts: Record<ReplicationEndpointTestStatus, number> = {

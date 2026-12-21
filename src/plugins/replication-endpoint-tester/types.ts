@@ -63,6 +63,10 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
     /**
      * Creates a new valid test document with the given primary key.
      * The tester writes these documents to the endpoint.
+     * When the server only accepts its own id format, like UUIDs,
+     * the function can ignore the given id and set an own unique primary key.
+     * The checks that need a primary key with special characters
+     * or with a too long value are then skipped.
      */
     createDocument: (id: string) => RxDocType;
     /**
@@ -103,8 +107,9 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
      */
     streamTimeout?: number;
     /**
-     * Time in milliseconds to wait after subscribing to pull.stream$
-     * before a write is made, so that the stream can connect.
+     * The tester subscribes to pull.stream$ once for the whole run.
+     * Time in milliseconds to wait after that subscription
+     * before the first write is made, so that the stream can connect.
      * [default=200]
      */
     streamWarmup?: number;
