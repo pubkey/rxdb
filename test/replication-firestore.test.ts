@@ -161,6 +161,12 @@ describe('replication-firestore.test.ts', function () {
      */
     const baseFirestoreState = getFirestoreState('schema-validated');
     runReplicationBaseTestSuite({
+        /**
+         * Firestore does not allow a forward slash in a document id
+         * and the primary key of the human schema has no pattern
+         * that forbids it.
+         */
+        skipEndpointChecks: ['pull-special-character-ids'],
         startReplication(collection) {
             const replicationState = replicateFirestore({
                 replicationIdentifier: randomToken(10),

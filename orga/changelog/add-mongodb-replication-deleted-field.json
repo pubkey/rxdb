@@ -1,6 +1,6 @@
 {
     "$schema": "./schema.json",
-    "text": "ADD `deletedAtField` option to the MongoDB replication to keep deleted documents in the MongoDB collection as soft deletes",
+    "text": "ADD `deletedField` option to the MongoDB replication to keep deleted documents in the MongoDB collection with a boolean deleted flag (soft deletes)",
     "links": [
         {
             "url": "https://github.com/pubkey/rxdb/pull/10248",

@@ -81,7 +81,7 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
     const mongoClient = new MongoClient(options.mongodb.connection, MONGO_OPTIONS_DRIVER_INFO);
     const mongoDatabase = mongoClient.db(options.mongodb.databaseName);
     const mongoCollection = mongoDatabase.collection(options.mongodb.collectionName);
-    const deletedAtField = options.mongodb.deletedAtField;
+    const deletedField = options.mongodb.deletedField;
 
     let replicationPrimitivesPull: ReplicationPullOptions<RxDocType, MongoDbCheckpointType> | undefined;
     if (options.pull) {
@@ -95,7 +95,7 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                     mongoCollection,
                     batchSize,
                     lastPulledCheckpoint,
-                    deletedAtField
+                    deletedField
                 );
                 return {
                     documents: result.docs,
@@ -137,17 +137,20 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                     });
                     const promises: Promise<any>[] = [];
                     rows.forEach(row => {
-                        const toMongoDoc = rxdbDocToMongo(row.newDocumentState as any);
+                        const toMongoDoc: any = rxdbDocToMongo(row.newDocumentState as any);
+                        if (deletedField) {
+                            toMongoDoc[deletedField] = !!row.newDocumentState._deleted;
+                        }
                         const docId = (row.newDocumentState as any)[primaryPath];
                         const current = currentDocsMap.get(docId);
-                        const remoteDocState: WithDeleted<RxDocType> | undefined = current ? mongodbDocToRxDB(primaryPath, current, deletedAtField) : undefined;
+                        const remoteDocState: WithDeleted<RxDocType> | undefined = current ? mongodbDocToRxDB(primaryPath, current, deletedField) : undefined;
 
                         /**
                          * We do not want to require a deleted-flag or any RxDB specific stuff on the RxDB side.
                          * So for deletes we have to hack around this.
                          */
                         let assumedMaster = row.assumedMasterState;
-                        if (row.newDocumentState._deleted && !deletedAtField) {
+                        if (row.newDocumentState._deleted && !deletedField) {
                             if (remoteDocState) {
                                 if (!assumedMaster) {
                                     // remote exists but not assumed -> conflict
@@ -197,7 +200,7 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                                 conflicts.push(remoteDocState);
                             } else {
                                 if (current) {
-                                    if (row.newDocumentState._deleted && !deletedAtField) {
+                                    if (row.newDocumentState._deleted && !deletedField) {
                                         promises.push(
                                             mongoCollection.deleteOne(
                                                 {
@@ -214,14 +217,6 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                                             .filter(key => !Object.prototype.hasOwnProperty.call(toMongoDoc, key));
                                         if (removedFields.length > 0) {
                                             update.$unset = Object.fromEntries(removedFields.map(key => [key, '']));
-                                        }
-                                        if (deletedAtField) {
-                                            if (row.newDocumentState._deleted) {
-                                                update.$set = Object.assign({}, toMongoDoc, { [deletedAtField]: new Date() });
-                                            } else {
-                                                update.$unset = update.$unset || {};
-                                                update.$unset[deletedAtField] = '';
-                                            }
                                         }
                                         promises.push(
                                             mongoCollection.updateOne(
@@ -242,19 +237,12 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                                      * With soft deletes, deleted documents stay in the collection,
                                      * so the document was purged and is written like an insert.
                                      */
-                                    if (!deletedAtField && row.assumedMasterState && !row.assumedMasterState._deleted) {
+                                    if (!deletedField && row.assumedMasterState && !row.assumedMasterState._deleted) {
                                         const conflicting = flatClone(row.assumedMasterState);
                                         conflicting._deleted = true;
                                         conflicts.push(conflicting);
                                     } else {
-                                        if (row.newDocumentState._deleted && deletedAtField) {
-                                            promises.push(
-                                                mongoCollection.insertOne(
-                                                    Object.assign({}, toMongoDoc, { [deletedAtField]: new Date() }),
-                                                    { session }
-                                                )
-                                            );
-                                        } else if (row.newDocumentState._deleted) {
+                                        if (row.newDocumentState._deleted && !deletedField) {
                                             // inserting deleted -> do nothing
                                         } else {
                                             promises.push(

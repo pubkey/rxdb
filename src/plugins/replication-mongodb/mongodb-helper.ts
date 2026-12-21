@@ -37,13 +37,13 @@ export async function startChangeStream(
 
 
 /**
- * When deletedAtField is given, deleted documents are kept
- * in the MongoDB collection with the time of the deletion in that field.
+ * When deletedField is given, deleted documents are kept
+ * in the MongoDB collection with the value true in that field.
  */
 export function mongodbDocToRxDB<DocType>(
     primaryPath: string,
     doc: WithId<DocType>,
-    deletedAtField?: string
+    deletedField?: string
 ): WithDeleted<DocType> {
     if (primaryPath === '_id' && typeof doc._id !== 'string') {
         throw newRxError('MG1', {
@@ -52,10 +52,12 @@ export function mongodbDocToRxDB<DocType>(
     }
 
     const useDoc: any = flatClone(doc);
-    useDoc._deleted = false;
-    if (deletedAtField) {
-        useDoc._deleted = !!useDoc[deletedAtField];
-        delete useDoc[deletedAtField];
+    if (deletedField) {
+        const deleted = !!useDoc[deletedField];
+        delete useDoc[deletedField];
+        useDoc._deleted = deleted;
+    } else {
+        useDoc._deleted = false;
     }
 
     if (primaryPath === '_id') {
