@@ -4,12 +4,20 @@ service cloud.firestore {
         match /public/{document=**} {
             allow read, write: if true;
         }
-        // Rejects documents with fields that are not in the human schema of the tests.
-        match /schema-validated/{document=**} {
+        // Rejects documents that do not match the human schema of the tests.
+        match /schema-validated/{database}/{collection}/{docId} {
+            function isShortString(value) {
+                return value is string && value.size() <= 100;
+            }
+            function matchesHumanSchema(data) {
+                return data.keys().hasOnly(['firstName', 'lastName', 'age', '_deleted', 'serverTimestamp'])
+                    && isShortString(data.firstName)
+                    && isShortString(data.lastName)
+                    && (!('age' in data) || (data.age is int && data.age >= 0 && data.age <= 150))
+                    && (!('_deleted' in data) || data._deleted is bool);
+            }
             allow read, delete: if true;
-            allow create, update: if request.resource.data.keys().hasOnly(
-                ['firstName', 'lastName', 'age', '_deleted', 'serverTimestamp']
-            );
+            allow create, update: if docId.size() <= 100 && matchesHumanSchema(request.resource.data);
         }
         match /ownership/{document=**} {
             allow read, delete: if request.auth != null && (resource == null || request.auth.uid == resource.data.owner);

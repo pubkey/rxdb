@@ -157,19 +157,10 @@ describe('replication-firestore.test.ts', function () {
      */
     /**
      * The security rules of the schema-validated collection
-     * reject documents with fields that are not in the human schema.
+     * reject documents that do not match the human schema.
      */
     const baseFirestoreState = getFirestoreState('schema-validated');
     runReplicationBaseTestSuite({
-        /**
-         * The security rules only check the field names,
-         * so documents with fields of the wrong type
-         * or a primary key that is too long are accepted.
-         */
-        skipEndpointChecks: [
-            'push-reject-wrong-type',
-            'push-reject-long-primary-key'
-        ],
         startReplication(collection) {
             const replicationState = replicateFirestore({
                 replicationIdentifier: randomToken(10),
