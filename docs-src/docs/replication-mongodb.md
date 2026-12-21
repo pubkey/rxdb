@@ -206,7 +206,8 @@ const replicationState = replicateMongoDB({
   mongodb: {
     collectionName: 'my-collection',
     connection: 'mongodb://localhost:27017',
-    databaseName: 'my-database'
+    databaseName: 'my-database',
+    deletedAtField: 'deletedAt'
   },
   collection: db.todos,
   replicationIdentifier: 'todos-mongodb-sync',
@@ -226,6 +227,29 @@ observing errors or doing start/stop
 operations.
 :::
 
+### Soft Deletes with a deletedAt Field
+
+By default, a document that is deleted in RxDB is removed from the MongoDB collection. With the `deletedAtField` option the document stays in the MongoDB collection and the given field is set to the time of the deletion as a MongoDB date. This is called a **soft delete**. The example above uses `deletedAtField: 'deletedAt'`.
+
+```json
+{
+  "_id": "6650c5e2f1a2b3c4d5e6f708",
+  "id": "todo1",
+  "name": "Learn RxDB",
+  "done": false,
+  "deletedAt": "2026-01-05T08:00:00.000Z"
+}
+```
+
+When the replication pulls a document where `deletedAt` is set, the document is deleted on the RxDB side. The `deletedAt` field itself is not part of the RxDB document. When a deleted document is inserted again, the field is removed.
+
+It is recommended to use soft deletes:
+
+- A client that was offline when the document was deleted pulls the deletion later, because the deleted document is still there.
+- An insert of a document that was deleted before is detected as a conflict.
+- Other software that reads the MongoDB collection can see which documents are deleted and when.
+
+The deleted documents stay in the collection and use disk space. To remove them, run a cleanup job on the server that deletes documents with an old `deletedAt` value, for example `deleteMany({ deletedAt: { $lt: oneMonthAgo } })`. Clients that were offline longer than that time keep these documents.
 
 ### Start a RxServer
 
@@ -316,7 +340,7 @@ const replicationState = replicateServer({
 
 The settings of the MongoDB collection decide which writes the replication accepts. Without a unique index on the primary key, two concurrent inserts of the same document are both accepted. Without a validator, a client with a wrong or outdated schema can write documents that the other clients fail to store. With the [replication endpoint tester](./replication-endpoint-tester.md) you can check the MongoDB collection together with the replication plugin before the clients use it.
 
-At first, add a [$jsonSchema validator](https://www.mongodb.com/docs/manual/core/schema-validation/specify-json-schema/) that matches the schema of the RxDB collection. The `_id` field is set by MongoDB and must be allowed:
+At first, add a [$jsonSchema validator](https://www.mongodb.com/docs/manual/core/schema-validation/specify-json-schema/) that matches the schema of the RxDB collection:
 
 ```ts
 //> server.ts
@@ -331,7 +355,8 @@ await mongoDatabase.createCollection('my-collection', {
         _id: { bsonType: 'objectId' },
         id: { bsonType: 'string', maxLength: 100 },
         name: { bsonType: 'string' },
-        done: { bsonType: 'bool' }
+        done: { bsonType: 'bool' },
+        deletedAt: { bsonType: 'date' }
       }
     }
   }
@@ -355,13 +380,12 @@ const report = await testReplicationEndpoint<TodoDocType, any>({
     handler: replicationState.pull.handler,
     stream$: replicationState.pull.stream$
   },
-  push: { handler: replicationState.push.handler },
-  skipChecks: ['push-conflict-deleted-insert']
+  push: { handler: replicationState.push.handler }
 });
 console.log(replicationEndpointTestReportToString(report));
 ```
 
-The `push-conflict-deleted-insert` check is skipped because the MongoDB replication removes deleted documents from the MongoDB collection. An insert of a document that was deleted before is then written as a new document instead of a conflict. Run the tester against a test database, because it writes test documents to the collection.
+The `_id` field is set by MongoDB and the `deletedAt` field is set by the [soft deletes](#soft-deletes-with-a-deletedat-field) of the replication, so the validator must allow both. Without `deletedAtField`, deleted documents are removed from the MongoDB collection and the `push-conflict-deleted-insert` check fails, because an insert of a document that was deleted before is then written as a new document instead of a conflict. Run the tester against a test database, because it writes test documents to the collection.
 
 ## Follow Up
 
