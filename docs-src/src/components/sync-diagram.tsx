@@ -385,7 +385,6 @@ export function SyncDiagram(props: SyncDiagramProps) {
         y={r.y}
         width={r.w}
         height={r.h}
-       
         opacity={0}
       >
         <animate
