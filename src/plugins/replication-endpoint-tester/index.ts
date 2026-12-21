@@ -385,6 +385,9 @@ async function insertAndPullAttachments(
 function newDocument(ctx: TesterContext, idSuffix: string = ''): any {
     const id = ctx.idPrefix + '-' + (ctx.idCounter++) + idSuffix;
     const doc = Object.assign({}, ctx.options.createDocument(id));
+    if (idSuffix && doc[ctx.primaryPath] !== id) {
+        throw skip('Not run because createDocument() does not use the given primary key.');
+    }
     doc[ctx.deletedField] = false;
     if (ctx.attachments) {
         doc._attachments = {};

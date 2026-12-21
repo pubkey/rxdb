@@ -38,7 +38,7 @@ console.log(replicationEndpointTestReportToString(report));
 The tester does not need an [RxDatabase](./rx-database.md). It only calls the handlers, so you can run it in a unit test, in a Node.js script or in the browser.
 
 :::warning Run it against a test backend
-The tester writes documents to the endpoint. Their primary keys start with `rxdb-endpoint-test-`. After each check, the documents that the check has written are flagged as deleted, so that the checks do not affect each other. They stay on the server because the replication protocol never removes documents. When a delete is rejected, the check fails. Do not run the tester against a production database.
+The tester writes documents to the endpoint. Their primary keys start with `rxdb-endpoint-test-` unless `createDocument` sets its own primary key. After each check, the documents that the check has written are flagged as deleted, so that the checks do not affect each other. They stay on the server because the replication protocol never removes documents. When a delete is rejected, the check fails. Do not run the tester against a production database.
 :::
 
 ## Usage
@@ -76,6 +76,8 @@ const pushHandler = async (changeRows) => {
 ### Describe the test documents
 
 The tester has to write documents that are valid on your server. `createDocument` returns a new document for the given primary key. `modifyDocument` returns a changed version of a document. Each call must return a state that is different from its input.
+
+When your server only accepts its own id format, like UUIDs, `createDocument` can ignore the given id and set its own unique primary key, for example `() => ({ id: crypto.randomUUID(), name: 'Learn RxDB', done: false, priority: 1 })`. The checks that need a primary key with special characters or a primary key that is longer than `maxLength` are then skipped.
 
 ```ts
 type TodoDocType = {

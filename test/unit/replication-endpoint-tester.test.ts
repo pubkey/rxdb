@@ -1033,6 +1033,23 @@ describe('replication-endpoint-tester.test.ts', () => {
             const result = ensureNotFalsy(report.results.find(r => r.id === 'push-update-assumed-from-pull'));
             assert.ok(ensureNotFalsy(result.recommendation).includes('strip them in the pull handler'));
         });
+        it('should skip the primary key checks when createDocument() sets its own primary key', async () => {
+            const endpoint = createEndpoint();
+            const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...endpoint.options,
+                createDocument: () => endpoint.options.createDocument('own-' + randomToken(10))
+            });
+            const text = replicationEndpointTestReportToString(report);
+            assert.strictEqual(report.ok, true, text);
+            [
+                'pull-special-character-ids',
+                'push-special-character-ids-update',
+                'push-reject-long-primary-key'
+            ].forEach(id => {
+                assert.strictEqual(statusOf(report, id), 'skipped', id + '\n' + text);
+            });
+            assert.strictEqual(statusOf(report, 'push-insert'), 'passed', text);
+        });
         it('special characters that the pattern of the primary key does not allow', async () => {
             const endpoint = createEndpoint({ specialIdsBreakUpdate: true });
             const schema = clone(TEST_SCHEMA) as any;
