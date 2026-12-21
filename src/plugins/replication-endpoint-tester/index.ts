@@ -13,6 +13,8 @@ import {
     randomToken
 } from '../utils/index.ts';
 import type { HashFunction } from '../../types/index.d.ts';
+import type { RxReplicationState } from '../replication/index.ts';
+import { newRxError } from '../../rx-error.ts';
 import {
     fillWithDefaultSettings,
     getPrimaryFieldOfPrimaryKey
@@ -1449,7 +1451,7 @@ const CHECKS: Check[] = [
             try {
                 const inserted = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
                 if (inserted.length > 0) {
-                    throw new Error('conflict on insert');
+                    throw skip('Not run because the insert of these primary keys failed, which is reported by pull-special-character-ids.');
                 }
             } catch (err: any) {
                 if (err && err.isCheckProblem) {
@@ -2657,4 +2659,43 @@ export function replicationEndpointTestReportToString(
         report.counts.skipped + ' skipped'
     );
     return lines.join('\n');
+}
+
+
+/**
+ * Runs the replication endpoint tester against the handlers
+ * of a replication state and throws when the endpoint
+ * does not follow the replication protocol.
+ * The schema, the batchSize, the modifiers and the deletedField
+ * are taken from the replication state, so the handlers get
+ * the documents in the format of the backend.
+ */
+export async function ensureReplicationEndpointIsValid<RxDocType>(
+    replicationState: RxReplicationState<RxDocType, any>,
+    options: Pick<ReplicationEndpointTesterOptions<RxDocType>, 'createDocument' | 'modifyDocument'> &
+        Partial<ReplicationEndpointTesterOptions<RxDocType>>
+): Promise<ReplicationEndpointTestReport> {
+    const pull = replicationState.pull;
+    const push = replicationState.push;
+    const report = await testReplicationEndpoint<any, any>({
+        schema: replicationState.collection.schema.jsonSchema,
+        deletedField: replicationState.deletedField,
+        pull: pull ? {
+            batchSize: pull.batchSize,
+            handler: pull.handler,
+            stream$: pull.stream$,
+            modifier: pull.modifier
+        } : undefined,
+        push: push ? {
+            handler: push.handler,
+            modifier: push.modifier
+        } : undefined,
+        ...options
+    });
+    if (!report.ok) {
+        throw newRxError('RET1', {
+            errorText: replicationEndpointTestReportToString(report)
+        });
+    }
+    return report;
 }

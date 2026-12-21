@@ -9,9 +9,9 @@ import {
     humansCollection,
     isNode,
     isFastMode,
-    ensureReplicationEndpointIsValid,
     HumanWithTimestampDocumentType
 } from '../../plugins/test-utils/index.mjs';
+import { ensureReplicationEndpointIsValid } from '../../plugins/replication-endpoint-tester/index.mjs';
 import {
     startWebsocketServer,
     replicateWithWebsocketServer

@@ -1558,6 +1558,14 @@ export const ERROR_MESSAGES = {
         docs: 'https://rxdb.info/db-viewer.html'
     },
 
+    // replication-endpoint-tester errors
+    RET1: {
+        message: 'The replication endpoint does not follow the replication protocol',
+        cause: 'ensureReplicationEndpointIsValid() ran the replication endpoint tester against the handlers of the replication and at least one check failed.',
+        fix: 'Read the report in the errorText parameter. Each failed check describes what the endpoint did wrong and how to fix it.',
+        docs: 'https://rxdb.info/replication-endpoint-tester.html'
+    },
+
     // change-event-buffer errors
     COB1: {
         message: 'ChangeEventBuffer out of bounds',
