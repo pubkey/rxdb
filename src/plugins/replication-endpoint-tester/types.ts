@@ -118,7 +118,7 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
     skipChecks?: string[];
 };
 
-export type ReplicationEndpointTestStatus = 'passed' | 'failed' | 'warning' | 'skipped';
+export type ReplicationEndpointTestStatus = 'passed' | 'failed' | 'skipped';
 
 export type ReplicationEndpointTestResult = {
     /**

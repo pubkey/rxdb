@@ -237,10 +237,12 @@ export function replicateMongoDB<RxDocType>(options: SyncOptionsMongoDB<RxDocTyp
                                 } else {
                                     /**
                                      * No current but has a non-deleted assumed.
-                                     * This means the server state was deleted
-                                     * and we have a conflict.
+                                     * Without soft deletes this means the server state
+                                     * was deleted and we have a conflict.
+                                     * With soft deletes, deleted documents stay in the collection,
+                                     * so the document was purged and is written like an insert.
                                      */
-                                    if (row.assumedMasterState && !row.assumedMasterState._deleted) {
+                                    if (!deletedAtField && row.assumedMasterState && !row.assumedMasterState._deleted) {
                                         const conflicting = flatClone(row.assumedMasterState);
                                         conflicting._deleted = true;
                                         conflicts.push(conflicting);

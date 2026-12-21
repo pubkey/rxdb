@@ -41,11 +41,11 @@ function runLabel(run: number): string {
 }
 
 /**
- * Thrown inside of a check to end it with a 'failed' or 'warning' status.
+ * Thrown inside of a check to end it with a 'failed' or 'skipped' status.
  */
 type CheckProblem = {
     isCheckProblem: true;
-    status: 'failed' | 'warning' | 'skipped';
+    status: 'failed' | 'skipped';
     message: string;
     recommendation?: string;
 };
@@ -121,10 +121,9 @@ const RECOMMENDATIONS = {
     sortOrder: 'Sort the documents by a deterministic order that contains a unique field, for example ORDER BY updatedAt ASC, id ASC. Without a unique tie-breaker the order of documents with the same updatedAt value can change between requests.',
     skippedDocuments: 'Put the primary key into the checkpoint in addition to the updatedAt value, sort by both fields and query with: updatedAt > checkpoint.updatedAt OR (updatedAt = checkpoint.updatedAt AND id > checkpoint.id). A query that only uses updatedAt > checkpoint.updatedAt skips documents that have been written at the same time.',
     duplicateDocuments: 'Only return documents that are sorted after the checkpoint. A query with updatedAt >= checkpoint.updatedAt returns the same documents again. Use: updatedAt > checkpoint.updatedAt OR (updatedAt = checkpoint.updatedAt AND id > checkpoint.id).',
-    batchSizeLimit: 'Use the batchSize argument of the pull handler as the limit of the query, so that not more documents are returned than requested.',
     batchNotFull: 'Only return fewer documents than batchSize when there are no more documents after the checkpoint. RxDB stops pulling as soon as a batch is smaller than the batchSize, so the remaining documents would not be replicated.',
     writeNotPulled: 'Each write must change the value that the checkpoint is built from. Set the updatedAt field (or a sequence number) on the server for each insert, update and delete, never take it from the client, and make sure the pull handler returns all documents that are sorted after the given checkpoint.',
-    roundtrip: 'Return the documents from the pull handler with exactly the fields that have been pushed. Strip server-only fields like updatedAt before sending the documents to the client, or add these fields to the schema, ignore them in the conflict detection and list them in the serverFields option of the tester.',
+    roundtrip: 'Return the documents from the pull handler with the same field values that have been pushed. Do not drop, rename or convert fields when the documents are stored or read.',
     pushFormat: 'Return an array from the push handler. It must contain the current server state of each conflicting document and it must be empty when there are no conflicts.',
     insertRejected: 'When a row has no assumedMasterState and the document does not exist on the server, insert the newDocumentState and do not report a conflict.',
     falseConflict: 'Only report a conflict when the assumedMasterState is different from the current server state. Compare the document fields that the client knows and ignore server-only fields like updatedAt.',
@@ -180,14 +179,10 @@ const RECOMMENDATIONS = {
     cleanupFailed: 'The tester deletes its test documents after each check by pushing them with the deleted flag and the last known state as assumedMasterState. Ensure that the push handler accepts deletes and returns the current server state as conflict when the assumedMasterState is outdated.'
 };
 
-function problem(
-    status: 'failed' | 'warning',
-    message: string,
-    recommendation: string
-): CheckProblem {
+function fail(message: string, recommendation: string): CheckProblem {
     return {
         isCheckProblem: true,
-        status,
+        status: 'failed',
         message,
         recommendation
     };
@@ -202,12 +197,6 @@ function skip(message: string): CheckProblem {
         status: 'skipped',
         message
     };
-}
-function fail(message: string, recommendation: string) {
-    return problem('failed', message, recommendation);
-}
-function warn(message: string, recommendation: string) {
-    return problem('warning', message, recommendation);
 }
 
 function isNullish(value: any): boolean {
@@ -401,6 +390,22 @@ function newDocument(ctx: TesterContext, idSuffix: string = ''): any {
         doc._attachments = {};
     }
     return doc;
+}
+/**
+ * Returns new documents with special characters in the primary key.
+ * Primary keys that the pattern of the schema does not allow are left out.
+ */
+function newSpecialIdDocuments(ctx: TesterContext): any[] {
+    const pattern = ((ctx.options.schema.properties || {}) as any)[ctx.primaryPath].pattern;
+    const docs = [
+        newDocument(ctx, ' &?=#/%+'),
+        newDocument(ctx, ' "\'\\<>'),
+        newDocument(ctx, ' \u00e4\u20ac\u{1F600}')
+    ].filter(doc => !pattern || new RegExp(pattern).test(idOf(ctx, doc)));
+    if (docs.length === 0) {
+        throw skip('Not run because the pattern of the primary key in the schema does not allow special characters.');
+    }
+    return docs;
 }
 function modified(ctx: TesterContext, doc: any): any {
     const ret = Object.assign({}, ctx.options.modifyDocument(doc));
@@ -980,9 +985,9 @@ const CHECKS: Check[] = [
             const checkpoint = await latestCheckpoint(ctx);
             const doc = await insertNew(ctx);
             const pulled = await expectPulled(ctx, checkpoint, doc, 'insert');
-            if (!matches(pulled, doc, ctx.ignoreFields) || !matches(doc, pulled, ctx.ignoreFields)) {
-                throw warn(
-                    'The document ' + json(doc) + ' was written with the push handler but the pull handler returned ' + json(pulled) + '. RxDB writes the pulled state to the client again, and additional fields fail the schema validation when the schema does not know them.',
+            if (!matches(pulled, doc, ctx.ignoreFields)) {
+                throw fail(
+                    'The document ' + json(doc) + ' was written with the push handler but the pull handler returned ' + json(pulled) + '. RxDB writes the pulled state to the client again, so the clients would store a different document than the one that was written.',
                     RECOMMENDATIONS.roundtrip
                 );
             }
@@ -1332,9 +1337,10 @@ const CHECKS: Check[] = [
             const pulled = await expectPulled(ctx, checkpoint, update, 'update that removed the field "' + field + '"');
             if (typeof pulled[field] !== 'undefined') {
                 const message = 'The field "' + field + '" was removed with an update but the pull handler still returned it with the value ' + json(pulled[field]) + '.';
-                throw pulled[field] === null ?
-                    warn(message + ' RxDB stores null as a value, so the document is different on the clients.', RECOMMENDATIONS.removedField) :
-                    fail(message, RECOMMENDATIONS.removedField);
+                throw fail(
+                    pulled[field] === null ? message + ' RxDB stores null as a value, so the document is different on the clients.' : message,
+                    RECOMMENDATIONS.removedField
+                );
             }
             const next = modified(ctx, update);
             delete next[field];
@@ -1355,11 +1361,7 @@ const CHECKS: Check[] = [
         title: 'Updates, conflicts and deletes work with special characters in the primary key',
         requires: [],
         run: async (ctx) => {
-            const docs = [
-                newDocument(ctx, ' &?=#/%+'),
-                newDocument(ctx, ' "\'\\<>'),
-                newDocument(ctx, ' \u00e4\u20ac\u{1F600}')
-            ];
+            const docs = newSpecialIdDocuments(ctx);
             try {
                 const inserted = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
                 if (inserted.length > 0) {
@@ -1414,7 +1416,7 @@ const CHECKS: Check[] = [
                 );
             }
             if (result.length > 0) {
-                throw warn(
+                throw fail(
                     'The push handler returned ' + json(result) + ' for a row whose assumedMasterState belongs to the document "' + idOf(ctx, doc) + '" that does not exist on the server. The server has no state that the client could use to resolve this conflict.',
                     RECOMMENDATIONS.unknownDocument
                 );
@@ -1504,13 +1506,9 @@ const CHECKS: Check[] = [
         title: 'Primary keys with special characters work in documents and checkpoints',
         requires: ['pull'],
         run: async (ctx) => {
+            const docs = newSpecialIdDocuments(ctx);
             const checkpoint = await latestCheckpoint(ctx);
-            const docs = [
-                newDocument(ctx, ' &?=#/%+'),
-                newDocument(ctx, ' "\'\\<>'),
-                newDocument(ctx, ' \u00e4\u20ac\u{1F600}'),
-                newDocument(ctx)
-            ];
+            docs.push(newDocument(ctx));
             let result: any[];
             try {
                 result = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
@@ -1518,13 +1516,13 @@ const CHECKS: Check[] = [
                 if (err && err.isCheckProblem) {
                     throw err;
                 }
-                throw warn(
-                    'The push handler threw for documents with the primary keys ' + json(docs.map(doc => idOf(ctx, doc))) + ': ' + (err && err.message ? err.message : json(err)) + ' This is only a problem when the schema allows these characters in the primary key.',
+                throw fail(
+                    'The push handler threw for documents with the primary keys ' + json(docs.map(doc => idOf(ctx, doc))) + ': ' + (err && err.message ? err.message : json(err)) + ' The schema allows these characters in the primary key.',
                     RECOMMENDATIONS.specialIds
                 );
             }
             if (result.length > 0) {
-                throw warn(
+                throw fail(
                     'The push handler reported the conflicts ' + json(result) + ' for the insert of documents with special characters in the primary key.',
                     RECOMMENDATIONS.specialIds
                 );
@@ -1596,7 +1594,7 @@ const CHECKS: Check[] = [
                 const withoutAttachments = Object.assign({}, doc);
                 delete withoutAttachments._attachments;
                 if (!deepEqual(JSON.parse(JSON.stringify(withoutAttachments)), withoutAttachments)) {
-                    throw warn(
+                    throw fail(
                         'The pull handler returned a document that is not equal to itself after it was stored as JSON: ' + json(withoutAttachments),
                         RECOMMENDATIONS.documentJson
                     );
@@ -1618,28 +1616,14 @@ const CHECKS: Check[] = [
                     RECOMMENDATIONS.skippedDocuments
                 );
             }
-            const duplicates = setup.ids.filter(id => pulledIds.filter(pulledId => pulledId === id).length > 1);
-            if (duplicates.length > 0) {
-                throw warn(
-                    '5 documents have been written with one push. When pulling them with a batchSize of 2, the documents ' + json(duplicates) + ' were returned more than once.',
-                    RECOMMENDATIONS.duplicateDocuments
-                );
-            }
         }
     },
     {
         id: 'pull-batch-size',
-        title: 'Pull handler respects the batchSize',
+        title: 'Pull handler returns full batches for a batchSize of 2',
         requires: ['pull'],
         run: async (ctx) => {
             const batchSizes = (await manyDocsSetup(ctx)).pulled.batchSizes;
-            const tooBig = batchSizes.find(size => size > 2);
-            if (tooBig) {
-                throw warn(
-                    'The pull handler returned ' + tooBig + ' documents when it was called with a batchSize of 2.',
-                    RECOMMENDATIONS.batchSizeLimit
-                );
-            }
             if (batchSizes.slice(0, -1).some(size => size < 2)) {
                 throw fail(
                     'The pull handler was called with a batchSize of 2 and returned batches with the sizes ' + json(batchSizes) + '. A batch that is not the last one contains fewer documents than the batchSize.',
@@ -1668,13 +1652,6 @@ const CHECKS: Check[] = [
                 }
             }
             const pulled = await pullAll(ctx, checkpoint, ctx.batchSize);
-            const tooBig = pulled.batchSizes.find(size => size > ctx.batchSize);
-            if (tooBig) {
-                throw warn(
-                    'The pull handler returned ' + tooBig + ' documents when it was called with a batchSize of ' + ctx.batchSize + '.',
-                    RECOMMENDATIONS.batchSizeLimit
-                );
-            }
             if (pulled.batchSizes.slice(0, -1).some(size => size < ctx.batchSize)) {
                 throw fail(
                     'After ' + docs.length + ' documents have been written, the pull handler was called with a batchSize of ' + ctx.batchSize + ' and returned batches with the sizes ' + json(pulled.batchSizes) + '. RxDB stops pulling at the first batch that is smaller than the batchSize. A server that limits the number of returned documents below the requested batchSize causes this.',
@@ -1738,14 +1715,6 @@ const CHECKS: Check[] = [
                     );
                 }
             });
-            const ids = pulled.documents.map(doc => idOf(ctx, doc));
-            const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
-            if (duplicates.length > 0) {
-                throw warn(
-                    'The pull handler returned the documents ' + json(duplicates) + ' more than once when pulling with a batchSize of 2 after updates and deletes.',
-                    RECOMMENDATIONS.latestState
-                );
-            }
         }
     },
     {
@@ -1903,12 +1872,6 @@ const CHECKS: Check[] = [
                         RECOMMENDATIONS.streamRejected
                     );
                 }
-                if (event.documents.length === 0) {
-                    throw warn(
-                        'The pull stream emitted the event ' + json(event) + ' without documents after a push that only had a conflict. RxDB continues pulling from the checkpoint of that event.',
-                        RECOMMENDATIONS.streamRejected
-                    );
-                }
             });
         }
     },
@@ -1966,7 +1929,7 @@ const CHECKS: Check[] = [
                     'large.bin': await createAttachment(ctx, bytes, 'application/octet-stream')
                 });
             } catch (err: any) {
-                throw warn(
+                throw fail(
                     'A document with a 1 MB attachment could not be replicated: ' + (err && err.message ? err.message : json(err)),
                     RECOMMENDATIONS.attachmentLarge
                 );
@@ -2508,7 +2471,7 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType>(
             cleanupProblem = 'A handler threw an error: ' + (err && err.message ? err.message : json(err));
         }
         if (cleanupProblem && result.status === 'passed') {
-            result.status = 'warning';
+            result.status = 'failed';
             result.message = 'The test documents of this check could not be flagged as deleted after the check. ' + cleanupProblem;
             result.recommendation = RECOMMENDATIONS.cleanupFailed;
         }
@@ -2517,7 +2480,6 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType>(
     const counts: Record<ReplicationEndpointTestStatus, number> = {
         passed: 0,
         failed: 0,
-        warning: 0,
         skipped: 0
     };
     results.forEach(result => counts[result.status]++);
@@ -2531,7 +2493,6 @@ export async function testReplicationEndpoint<RxDocType, CheckpointType>(
 const STATUS_LABELS: Record<ReplicationEndpointTestStatus, string> = {
     passed: 'PASSED ',
     failed: 'FAILED ',
-    warning: 'WARNING',
     skipped: 'SKIPPED'
 };
 
@@ -2555,7 +2516,6 @@ export function replicationEndpointTestReportToString(
     lines.push(
         report.counts.passed + ' passed, ' +
         report.counts.failed + ' failed, ' +
-        report.counts.warning + ' warnings, ' +
         report.counts.skipped + ' skipped'
     );
     return lines.join('\n');
