@@ -37,6 +37,35 @@ export async function fetchChanges<DocType>(
 }
 
 
+/**
+ * A OneDrive docs-folder listing can return a just-created document
+ * file without lastModifiedDateTime, and the checkpoint below is
+ * built from the last listed entry, so the pull then fails on a
+ * falsy assert. The by-id read is not served from the listing view,
+ * so fetch the timestamps there when the listing lacks
+ * lastModifiedDateTime, and fall back to createdDateTime, which
+ * every item carries, when even that read has none.
+ */
+function fileTimestamp(file: OneDriveItem): string | undefined {
+    return file.lastModifiedDateTime ?? file.createdDateTime;
+}
+async function fetchItemTimestamps(
+    oneDriveState: OneDriveState,
+    fileId: string
+): Promise<OneDriveItem> {
+    const baseUrl = getDriveBaseUrl(oneDriveState);
+    const url = `${baseUrl}/items/${encodeURIComponent(fileId)}?$select=id,lastModifiedDateTime,createdDateTime`;
+    const res = await fetch(url, {
+        headers: {
+            Authorization: 'Bearer ' + oneDriveState.authToken
+        }
+    });
+    if (!res.ok) {
+        throw await newRxFetchError(res);
+    }
+    return await res.json();
+}
+
 export async function fetchChangesFiles(
     oneDriveState: OneDriveState,
     init: DriveStructure,
@@ -55,7 +84,7 @@ export async function fetchChangesFiles(
 
     const params = new URLSearchParams();
     params.set('$top', (batchSize + OVERFETCH_AMOUNT).toString());
-    params.set('$select', 'id,name,eTag,lastModifiedDateTime,size,file');
+    params.set('$select', 'id,name,eTag,lastModifiedDateTime,createdDateTime,size,file');
     params.set('$orderby', 'lastModifiedDateTime asc,name asc');
 
     if (checkpoint) {
@@ -83,7 +112,7 @@ export async function fetchChangesFiles(
         let pageFiles = data.value || [];
         if (checkpoint) {
             pageFiles = pageFiles.filter(file => {
-                if (file.lastModifiedDateTime === checkpoint.lastModifiedDateTime) {
+                if (fileTimestamp(file) === checkpoint.lastModifiedDateTime) {
                     // If it's the exact same time, check if we already processed it
                     const docId = docIdFromFileName(file.name);
                     return !(checkpoint as any).docIdsWithSameModifiedTime?.includes(docId);
@@ -102,12 +131,20 @@ export async function fetchChangesFiles(
     const last = lastOfArray(files);
 
     if (last) {
-        const lastModified = ensureNotFalsy(last.lastModifiedDateTime);
+        let lastModified: string | undefined = last.lastModifiedDateTime;
+        if (!lastModified) {
+            const fetched = await fetchItemTimestamps(oneDriveState, last.id);
+            if (fetched.lastModifiedDateTime) {
+                last.lastModifiedDateTime = fetched.lastModifiedDateTime;
+            }
+            lastModified = fileTimestamp(last) ?? fetched.createdDateTime;
+        }
+        lastModified = ensureNotFalsy(lastModified, 'lastModifiedDateTime missing on pulled OneDrive file ' + last.name);
         let docIdsWithSameModifiedTime = files
-            .filter(file => file.lastModifiedDateTime === lastModified)
+            .filter(file => fileTimestamp(file) === lastModified)
             .map(file => docIdFromFileName(file.name));
 
-        if (checkpoint && first && first.lastModifiedDateTime === checkpoint.lastModifiedDateTime) {
+        if (checkpoint && first && fileTimestamp(first) === checkpoint.lastModifiedDateTime) {
             const oldIds = (checkpoint as any).docIdsWithSameModifiedTime || [];
             docIdsWithSameModifiedTime = docIdsWithSameModifiedTime.concat(oldIds);
         }
