@@ -217,7 +217,7 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
     const options: ReplicationEndpointTesterOptions<TestDoc, TestCheckpoint> = {
         attachments,
         schema: TEST_SCHEMA,
-        createDocument: id => ({ id, name: 'alice', age: 1, note: 'milk', _deleted: false }),
+        createDocument: () => ({ id: 'doc-' + randomToken(10), name: 'alice', age: 1, note: 'milk', _deleted: false }),
         modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
         streamTimeout: 100,
         streamWarmup: 0,
@@ -515,7 +515,7 @@ describe('replication-endpoint-tester.test.ts', () => {
             const report = await testReplicationEndpoint<any, any>({
                 schema: TEST_SCHEMA,
                 deletedField: 'removed',
-                createDocument: id => ({ id, name: 'alice', age: 1 }),
+                createDocument: () => ({ id: 'doc-' + randomToken(10), name: 'alice', age: 1 }),
                 modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
                 pull: {
                     handler: async (checkpoint, batchSize) => {
@@ -553,7 +553,7 @@ describe('replication-endpoint-tester.test.ts', () => {
             const backendOptions = (withModifiers: boolean): ReplicationEndpointTesterOptions<any, any> => ({
                 schema: TEST_SCHEMA,
                 deletedField: 'removed',
-                createDocument: id => ({ id, name: 'alice', age: 1 }),
+                createDocument: () => ({ id: 'doc-' + randomToken(10), name: 'alice', age: 1 }),
                 modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
                 pull: {
                     handler: async (checkpoint, batchSize) => {
@@ -597,7 +597,7 @@ describe('replication-endpoint-tester.test.ts', () => {
             );
             const report = await testReplicationEndpoint<any, any>({
                 schema: collection.schema.jsonSchema,
-                createDocument: id => ({ passportId: id, firstName: 'alice', lastName: 'kelso', age: 1 }),
+                createDocument: () => ({ passportId: 'doc-' + randomToken(10), firstName: 'alice', lastName: 'kelso', age: 1 }),
                 modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
                 pull: {
                     handler: (checkpoint, batchSize) => handler.masterChangesSince(checkpoint, batchSize),
@@ -653,7 +653,7 @@ describe('replication-endpoint-tester.test.ts', () => {
                 attachments: true,
                 hashFunction: collection.database.hashFunction,
                 schema: collection.schema.jsonSchema,
-                createDocument: id => ({ passportId: id, firstName: 'alice', lastName: 'kelso', age: 1 }),
+                createDocument: () => ({ passportId: 'doc-' + randomToken(10), firstName: 'alice', lastName: 'kelso', age: 1 }),
                 modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
                 pull: {
                     handler: (checkpoint, batchSize) => handler.masterChangesSince(checkpoint, batchSize),
@@ -1033,22 +1033,15 @@ describe('replication-endpoint-tester.test.ts', () => {
             const result = ensureNotFalsy(report.results.find(r => r.id === 'push-update-assumed-from-pull'));
             assert.ok(ensureNotFalsy(result.recommendation).includes('strip them in the pull handler'));
         });
-        it('should skip the primary key checks when createDocument() sets its own primary key', async () => {
+        it('createDocument() that returns the same primary key twice', async () => {
             const endpoint = createEndpoint();
             const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
                 ...endpoint.options,
-                createDocument: () => endpoint.options.createDocument('own-' + randomToken(10))
+                createDocument: () => ({ id: 'always-the-same', name: 'alice', age: 1, _deleted: false })
             });
-            const text = replicationEndpointTestReportToString(report);
-            assert.strictEqual(report.ok, true, text);
-            [
-                'pull-special-character-ids',
-                'push-special-character-ids-update',
-                'push-reject-long-primary-key'
-            ].forEach(id => {
-                assert.strictEqual(statusOf(report, id), 'skipped', id + '\n' + text);
-            });
-            assert.strictEqual(statusOf(report, 'push-insert'), 'passed', text);
+            assert.strictEqual(statusOf(report, 'test-documents-match-schema'), 'failed');
+            const result = ensureNotFalsy(report.results.find(r => r.id === 'test-documents-match-schema'));
+            assert.ok(ensureNotFalsy(result.message).includes('two different primary keys'));
         });
         it('special characters that the pattern of the primary key does not allow', async () => {
             const endpoint = createEndpoint({ specialIdsBreakUpdate: true });
@@ -1194,7 +1187,7 @@ describe('replication-endpoint-tester.test.ts', () => {
             const endpoint = createEndpoint({ acceptUnknownFields: true });
             const report = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
                 ...endpoint.options,
-                createDocument: id => ({ id, name: 'alice', age: 'one' } as any)
+                createDocument: () => ({ id: 'doc-' + randomToken(10), name: 'alice', age: 'one' } as any)
             });
             assert.strictEqual(statusOf(report, 'test-documents-match-schema'), 'failed');
             assert.strictEqual(report.ok, false);

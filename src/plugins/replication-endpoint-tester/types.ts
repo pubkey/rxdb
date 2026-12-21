@@ -61,14 +61,12 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
      */
     deletedField?: string;
     /**
-     * Creates a new valid test document with the given primary key.
+     * Creates a new valid test document.
+     * Each call must return a document with a new unique primary key
+     * in the format that the server accepts, like a UUID.
      * The tester writes these documents to the endpoint.
-     * When the server only accepts its own id format, like UUIDs,
-     * the function can ignore the given id and set an own unique primary key.
-     * The checks that need a primary key with special characters
-     * or with a too long value are then skipped.
      */
-    createDocument: (id: string) => RxDocType;
+    createDocument: () => RxDocType;
     /**
      * Returns a changed version of the given document with the same primary key.
      * Each call must return a state that is different from the given one,

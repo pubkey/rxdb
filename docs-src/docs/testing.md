@@ -108,7 +108,12 @@ import { testReplicationEndpoint } from 'rxdb/plugins/replication-endpoint-teste
 
 const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
     schema: todoSchema,
-    createDocument: id => ({ id, name: 'Learn RxDB', done: false, priority: 1 }),
+    createDocument: () => ({
+        id: crypto.randomUUID(),
+        name: 'Learn RxDB',
+        done: false,
+        priority: 1
+    }),
     modifyDocument: doc => ({ ...doc, priority: doc.priority + 1 }),
     pull: { handler: myPullHandler },
     push: { handler: myPushHandler }

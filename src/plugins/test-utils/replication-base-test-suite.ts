@@ -9,7 +9,7 @@
 import assert from 'assert';
 import { wait } from 'async-test-util';
 import type { RxCollection } from '../../types/index.d.ts';
-import { ensureNotFalsy } from '../utils/index.ts';
+import { ensureNotFalsy, randomToken } from '../utils/index.ts';
 import * as humansCollection from './humans-collection.ts';
 import * as schemaObjects from './schema-objects.ts';
 import {
@@ -254,7 +254,7 @@ export function runReplicationBaseTestSuite(config: ReplicationBaseTestSuiteConf
                 const replicationState = await Promise.resolve(config.startReplication(collection));
                 await replicationState.awaitInitialReplication();
                 const report = await ensureReplicationEndpointIsValid<any>(replicationState, {
-                    createDocument: id => schemaObjects.humanData(id, 1),
+                    createDocument: () => schemaObjects.humanData(randomToken(12), 1),
                     modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
                     waitAfterPush: waitTime,
                     skipChecks: config.skipEndpointChecks
