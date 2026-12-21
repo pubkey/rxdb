@@ -19,6 +19,8 @@ export type ReplicationEndpointTesterOptions<RxDocType, CheckpointType = any> = 
         stream$?: Observable<RxReplicationPullStreamItem<RxDocType, CheckpointType>>;
         /**
          * Batch size that is used when the tester reads the server state.
+         * The tester never calls the pull handler with a larger batchSize,
+         * so set it when the server only accepts batch sizes up to a limit.
          * [default=100]
          */
         batchSize?: number;
