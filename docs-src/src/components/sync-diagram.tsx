@@ -385,7 +385,7 @@ export function SyncDiagram(props: SyncDiagramProps) {
         y={r.y}
         width={r.w}
         height={r.h}
-        rx={14}
+       
         opacity={0}
       >
         <animate
@@ -444,7 +444,7 @@ export function SyncDiagram(props: SyncDiagramProps) {
         }
         .sync-diagram .box {
           fill: var(--sd-box);
-          stroke-width: 1.5;
+          stroke-width: 2;
           transition: opacity 0.4s ease;
         }
         .sync-diagram .box-client { stroke: url(#${uid}-grad-client); }
@@ -712,7 +712,7 @@ export function SyncDiagram(props: SyncDiagramProps) {
           }
           return (
             <g key={`client-${i}`} className={`client${offline ? ' is-offline' : ''}`}>
-              <rect className="box box-client" x={0} y={clientY(i)} width={CLIENT_W} height={CLIENT_H} rx={14} />
+              <rect className="box box-client" x={0} y={clientY(i)} width={CLIENT_W} height={CLIENT_H} />
               <foreignObject x={0} y={clientY(i)} width={CLIENT_W} height={CLIENT_H}>
                 {renderNodeContent(client, { status })}
               </foreignObject>
@@ -723,7 +723,7 @@ export function SyncDiagram(props: SyncDiagramProps) {
         {/* Server */}
         {hasServer && (
           <g className="server">
-            <rect className="box box-server" x={serverX} y={PAD_Y} width={SERVER_W} height={innerH} rx={14} />
+            <rect className="box box-server" x={serverX} y={PAD_Y} width={SERVER_W} height={innerH} />
             <foreignObject x={serverX} y={PAD_Y} width={SERVER_W} height={innerH}>
               {renderNodeContent(server, { big: true })}
             </foreignObject>
@@ -732,7 +732,7 @@ export function SyncDiagram(props: SyncDiagramProps) {
 
         {/* Backend */}
         <g className="backend">
-          <rect className="box box-backend" x={backendX} y={PAD_Y} width={BACKEND_W} height={innerH} rx={14} />
+          <rect className="box box-backend" x={backendX} y={PAD_Y} width={BACKEND_W} height={innerH} />
           <foreignObject x={backendX} y={PAD_Y} width={BACKEND_W} height={innerH}>
             {renderNodeContent(backend, { big: true })}
           </foreignObject>
