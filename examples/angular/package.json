@@ -52,7 +52,7 @@
     "@capacitor/android": "9.2.0",
     "@capacitor/core": "9.2.0",
     "@capacitor/ios": "9.2.0",
-    "@capacitor/preferences": "8.0.1",
+    "@capacitor/preferences": "9.0.2",
     "assert": "2.1.0",
     "express": "5.3.0",
     "express-pouchdb": "4.2.0",
