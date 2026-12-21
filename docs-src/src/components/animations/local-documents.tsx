@@ -44,13 +44,13 @@ export function LocalDocuments() {
                 <LogoParts />
                 <circle className="ld-halo" cx="86.67" cy="16.67" r="14" />
                 <text className="ld-label" x="102" y="4">_local/settings</text>
-                <rect className="ld-out" x="100" y="40.3" width="10" height="6" rx="1.5" fill="#ED168F" />
-                <rect className="ld-out" x="100" y="67" width="10" height="6" rx="1.5" fill="#B2218B" style={{ animationDelay: '-.8s' }} />
-                <rect className="ld-out" x="100" y="93.7" width="10" height="6" rx="1.5" fill="#752A8A" style={{ animationDelay: '-1.6s' }} />
+                <rect className="ld-out" x="100" y="40.3" width="10" height="6" fill="#ED168F" />
+                <rect className="ld-out" x="100" y="67" width="10" height="6" fill="#B2218B" style={{ animationDelay: '-.8s' }} />
+                <rect className="ld-out" x="100" y="93.7" width="10" height="6" fill="#752A8A" style={{ animationDelay: '-1.6s' }} />
                 <g className="ld-srv">
-                    <rect x="172" y="44" width="24" height="12" rx="2" />
-                    <rect x="172" y="60" width="24" height="12" rx="2" />
-                    <rect x="172" y="76" width="24" height="12" rx="2" />
+                    <rect x="172" y="44" width="24" height="12" />
+                    <rect x="172" y="60" width="24" height="12" />
+                    <rect x="172" y="76" width="24" height="12" />
                     <circle cx="177" cy="50" r="1.5" />
                     <circle cx="177" cy="66" r="1.5" />
                     <circle cx="177" cy="82" r="1.5" />

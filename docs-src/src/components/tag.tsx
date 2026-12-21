@@ -21,7 +21,6 @@ export function Tag(props: {
                 height: props.border ? 37 : 41,
                 paddingTop: 0,
                 paddingBottom: 0,
-                borderRadius: 20,
                 textAlign: 'center',
                 color: hovered ? (props.dark ? 'var(--bg-color-dark)' : 'var(--bg-color)') : 'white',
                 width: 'auto',

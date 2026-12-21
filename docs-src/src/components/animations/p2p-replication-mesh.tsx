@@ -55,7 +55,6 @@ export function P2pReplicationMesh() {
                         y={h.y}
                         width="8"
                         height="6"
-                        rx="1.5"
                         fill={h.fill}
                         style={{ '--dx': h.dx + 'px', '--dy': h.dy + 'px', animationDelay: h.delay } as CSSProperties}
                     />
