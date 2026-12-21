@@ -45,6 +45,32 @@ export function driveSpaceQuerySuffix(
     return googleDriveOptions.space === 'appDataFolder' ? '&spaces=appDataFolder' : '';
 }
 
+/**
+ * A real Drive name search can lag behind a just-created folder or file
+ * for a few seconds, so the create-then-find sequences below retry the
+ * search a bounded number of times before giving up. Without the retry
+ * the first sync fails on a falsy assert while the created entry exists.
+ */
+const CREATE_VISIBILITY_ATTEMPTS = 10;
+function createVisibilityWait(attempt: number) {
+    return new Promise<void>(resolve => setTimeout(resolve, Math.min(200 * attempt, 1000)));
+}
+async function findFolderWithRetries(
+    googleDriveOptions: GoogleDriveOptionsWithDefaults,
+    parentId: string,
+    folderName: string
+): Promise<string | undefined> {
+    let found: string | undefined;
+    for (let attempt = 0; attempt < CREATE_VISIBILITY_ATTEMPTS; attempt++) {
+        found = await findFolder(googleDriveOptions, parentId, folderName);
+        if (found) {
+            return found;
+        }
+        await createVisibilityWait(attempt + 1);
+    }
+    return found;
+}
+
 export async function createFolder(
     googleDriveOptions: GoogleDriveOptionsWithDefaults,
     parentId: string = 'root',
@@ -71,7 +97,7 @@ export async function createFolder(
 
         if (response.status == 409) {
             // someone else created the same folder, return that one instead.
-            const found = await findFolder(googleDriveOptions, parentId, folderName);
+            const found = await findFolderWithRetries(googleDriveOptions, parentId, folderName);
             return ensureNotFalsy(found);
         }
 
@@ -81,20 +107,25 @@ export async function createFolder(
         });
     }
 
-    await response.json();
+    const createdData = await response.json();
 
     /**
-     * To make the function idempotent, we do not use the id from the creation-response.
-     * Instead after creating the folder, we search for it again so that in case
-     * some other instance created the same folder, we use the oldest one always.
+     * To make the function idempotent, we prefer the id from the search over
+     * the creation-response, so that in case some other instance created the
+     * same folder, we use the oldest one always. The search can lag behind
+     * the create on a real Drive, so it is retried; if it never surfaces the
+     * folder, the id from our own creation response is the fallback.
      */
-    const foundFolder = await findFolder(
+    const foundFolder = await findFolderWithRetries(
         googleDriveOptions,
         parentId,
         folderName
     );
+    if (foundFolder) {
+        return foundFolder;
+    }
 
-    return ensureNotFalsy(foundFolder);
+    return ensureNotFalsy(createdData?.id);
 }
 
 
@@ -185,9 +216,18 @@ export async function createEmptyFile(
         });
     }
 
+    let createdId: string | undefined;
+    try {
+        createdId = (await response.clone().json())?.id;
+    } catch {
+        createdId = undefined;
+    }
+
     /**
      * For idempotent runs, fetch the file again
-     * after creating it.
+     * after creating it. The search can lag behind the create on a real
+     * Drive, so it is retried; the creation response id is the fallback
+     * when the search never surfaces the file.
      */
     const query = [
         `name = '${escapeDriveQueryValue(fileName)}'`,
@@ -200,13 +240,20 @@ export async function createEmptyFile(
         '&orderBy=createdTime asc' +
         '&q=' + encodeURIComponent(query) +
         driveSpaceQuerySuffix(googleDriveOptions);
-    const res = await fetch(url2, {
-        headers: {
-            Authorization: 'Bearer ' + googleDriveOptions.authToken,
-        },
-    });
-    const data = await res.json();
-    const fileId = ensureNotFalsy(data.files[0]?.id);
+    let fileId: string | undefined;
+    for (let attempt = 0; attempt < CREATE_VISIBILITY_ATTEMPTS && !fileId; attempt++) {
+        const res = await fetch(url2, {
+            headers: {
+                Authorization: 'Bearer ' + googleDriveOptions.authToken,
+            },
+        });
+        const data = await res.json();
+        fileId = data.files?.[0]?.id;
+        if (!fileId) {
+            await createVisibilityWait(attempt + 1);
+        }
+    }
+    fileId = ensureNotFalsy(fileId ?? createdId);
 
     /**
      * Fetch the file metadata via v2 to get the etag (from the ETag response header)
