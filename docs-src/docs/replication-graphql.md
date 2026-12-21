@@ -534,7 +534,12 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
     schema: todoSchema,
     // must be equal to the deletedField of the replication
     deletedField: 'deleted',
-    createDocument: id => ({ id, name: 'Learn RxDB', done: false, priority: 1 }),
+    createDocument: () => ({
+        id: crypto.randomUUID(),
+        name: 'Learn RxDB',
+        done: false,
+        priority: 1
+    }),
     modifyDocument: doc => ({ ...doc, priority: doc.priority + 1 }),
     pull: {
         handler: replicationState.pull.handler,

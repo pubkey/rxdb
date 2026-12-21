@@ -374,7 +374,11 @@ import {
 
 const report = await testReplicationEndpoint<TodoDocType, any>({
   schema: db.todos.schema.jsonSchema,
-  createDocument: id => ({ id, name: 'Learn RxDB', done: false }),
+  createDocument: () => ({
+    id: crypto.randomUUID(),
+    name: 'Learn RxDB',
+    done: false
+  }),
   modifyDocument: doc => ({ ...doc, name: doc.name + '!' }),
   pull: {
     handler: replicationState.pull.handler,

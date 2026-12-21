@@ -1625,8 +1625,8 @@ describe('replication-graphql.test.ts', () => {
                      * In this test setup the clients set the updatedAt field,
                      * so it must increase with each write.
                      */
-                    createDocument: id => ({
-                        id,
+                    createDocument: () => ({
+                        id: 'doc-' + randomToken(10),
                         name: 'alice',
                         age: 1,
                         updatedAt: nextUpdatedAt()

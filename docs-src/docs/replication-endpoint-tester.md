@@ -24,7 +24,12 @@ import {
 
 const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
     schema: todoSchema,
-    createDocument: id => ({ id, name: 'Learn RxDB', done: false, priority: 1 }),
+    createDocument: () => ({
+        id: crypto.randomUUID(),
+        name: 'Learn RxDB',
+        done: false,
+        priority: 1
+    }),
     modifyDocument: doc => ({ ...doc, priority: doc.priority + 1 }),
     pull: { handler: myPullHandler },
     push: { handler: myPushHandler }
@@ -38,7 +43,7 @@ console.log(replicationEndpointTestReportToString(report));
 The tester does not need an [RxDatabase](./rx-database.md). It only calls the handlers, so you can run it in a unit test, in a Node.js script or in the browser.
 
 :::warning Run it against a test backend
-The tester writes documents to the endpoint. Their primary keys start with `rxdb-endpoint-test-` unless `createDocument` sets its own primary key. After each check, the documents that the check has written are flagged as deleted, so that the checks do not affect each other. They stay on the server because the replication protocol never removes documents. When a delete is rejected, the check fails. Do not run the tester against a production database.
+The tester writes documents to the endpoint. After each check, the documents that the check has written are flagged as deleted, so that the checks do not affect each other. They stay on the server because the replication protocol never removes documents. When a delete is rejected, the check fails. Do not run the tester against a production database.
 :::
 
 ## Usage
@@ -75,9 +80,9 @@ const pushHandler = async (changeRows) => {
 
 ### Describe the test documents
 
-The tester has to write documents that are valid on your server. `createDocument` returns a new document for the given primary key. `modifyDocument` returns a changed version of a document. Each call must return a state that is different from its input.
+The tester has to write documents that are valid on your server. `createDocument` returns a new document, and each call must return a new unique primary key in the format that your server accepts, like a UUID. `modifyDocument` returns a changed version of a document. Each call must return a state that is different from its input.
 
-When your server only accepts its own id format, like UUIDs, `createDocument` can ignore the given id and set its own unique primary key, for example `() => ({ id: crypto.randomUUID(), name: 'Learn RxDB', done: false, priority: 1 })`. The checks that need a primary key with special characters or a primary key that is longer than `maxLength` are then skipped.
+Only the checks for primary keys with special characters and for too long primary keys replace the primary key of a `createDocument` result with their own value. They leave out primary keys that the `pattern` or the `maxLength` of the primary key in the schema does not allow. When your server only accepts a specific format like UUIDs, add that `pattern` to the schema.
 
 ```ts
 type TodoDocType = {
@@ -91,8 +96,8 @@ type CheckpointType = {
     updatedAt: number;
 };
 
-const createDocument = (id: string): TodoDocType => ({
-    id,
+const createDocument = (): TodoDocType => ({
+    id: crypto.randomUUID(),
     name: 'Learn RxDB',
     done: false,
     priority: 1
@@ -220,7 +225,7 @@ The `documents-match-schema` check runs after all other checks and reports the d
 | `pull-no-skipped-documents` | Return all documents that were written at the same time, also when they are pulled with a small `batchSize`. This fails when the [checkpoint](./replication.md#checkpoint-iteration) only contains `updatedAt` and no unique field. |
 | `pull-writes-during-iteration` | Return documents that are written or updated between two pulls. This fails when the checkpoint is an offset or a page number. |
 | `pull-json-serializable` | Return checkpoints and documents that are plain JSON data without values like `Date` objects. |
-| `pull-special-character-ids` | Handle primary keys with characters like `&`, `?`, `/`, quotes and emojis, also when they are part of the checkpoint. This fails when the checkpoint is sent in a URL without `encodeURIComponent()`. Characters that the `pattern` of the primary key in the schema does not allow are not tested. |
+| `pull-special-character-ids` | Handle primary keys with characters like `&`, `?`, `/`, quotes and emojis, also when they are part of the checkpoint. This fails when the checkpoint is sent in a URL without `encodeURIComponent()`. Primary keys that the `pattern` or the `maxLength` of the primary key in the schema does not allow are not tested. |
 | `pull-batch-size` | Return full batches when pulling with a `batchSize` of 2, and fewer documents only when there are no more documents. Returning more documents than the `batchSize` is allowed. |
 | `pull-batch-size-large` | Return full batches with the `pull.batchSize` of your replication. This fails when the server has its own page limit that is smaller than the `batchSize` of the client. |
 | `pull-full-batches-with-updates-and-deletes` | Return full batches and the latest state of each document when documents were updated and deleted. This fails when the server filters out deleted or outdated rows after it has applied the limit. |
@@ -307,9 +312,14 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
      */
     schema: todoSchema,
     /**
-     * Returns a new valid document with the given primary key.
+     * Returns a new valid document with a new unique primary key.
      */
-    createDocument: id => ({ id, name: 'Learn RxDB', done: false, priority: 1 }),
+    createDocument: () => ({
+        id: crypto.randomUUID(),
+        name: 'Learn RxDB',
+        done: false,
+        priority: 1
+    }),
     /**
      * Returns a changed version of the document.
      */

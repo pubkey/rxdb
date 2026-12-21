@@ -120,8 +120,8 @@ describe('replication-websocket.test.ts', () => {
         await replicationState.pause();
 
         await ensureReplicationEndpointIsValid(replicationState, {
-            createDocument: id => ({
-                id,
+            createDocument: () => ({
+                id: 'doc-' + randomToken(10),
                 name: 'alice',
                 age: 1,
                 updatedAt: 1

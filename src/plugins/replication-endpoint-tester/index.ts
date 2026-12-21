@@ -173,7 +173,7 @@ const RECOMMENDATIONS = {
     documentJson: 'Return the documents as plain JSON data. Convert Date objects to strings or numbers and leave out fields with the value undefined.',
     attachmentSameId: 'Store the attachment data per document and attachment id. The same attachment id can be used in many documents with different data.',
     schemaViolation: 'Return the documents in the format of the schema. Do not add fields that are not defined in the schema, like server-only timestamps, and return each field with the type of the schema. Either strip server-only fields in the handler before the documents are returned, or add them to the schema.',
-    testDocumentSchema: 'The createDocument() and modifyDocument() options must return documents that match the schema, because a client can only push documents that are valid. Fix these functions or the schema that is passed to the tester.',
+    testDocumentSchema: 'The createDocument() and modifyDocument() options must return documents that match the schema and that the server accepts, because a client can only push documents that are valid. Each call of createDocument() must return a document with a new unique primary key. Fix these functions or the schema that is passed to the tester.',
     unknownField: 'Validate each pushed document against the schema on the server and reject documents with fields that are not defined in the schema. Otherwise a single client with a wrong or outdated schema can write data that the other clients fail to store. For example use a JSON Schema validator like ajv with additionalProperties: false, a $jsonSchema validator in MongoDB, a validate_doc_update function in CouchDB, or security rules in Firestore.',
     wrongType: 'Validate the type of each field of the pushed documents on the server, for example with a JSON Schema validator like ajv. A field with an unexpected type can break other clients, and an object in place of a string can be used for NoSQL operator injection like { "$ne": null }.',
     serverFieldsOverwritten: 'Set the server-only fields like updatedAt on the server for each write and ignore the values that the client sends. A client that sends an updatedAt value in the future moves its document to the end of the sort order of the pull handler, so the checkpoints of other clients jump over all documents that are written later.',
@@ -390,11 +390,14 @@ async function insertAndPullAttachments(
     return doc;
 }
 
-function newDocument(ctx: TesterContext, idSuffix: string = ''): any {
-    const id = ctx.idPrefix + '-' + (ctx.idCounter++) + idSuffix;
-    const doc = Object.assign({}, ctx.options.createDocument(id));
-    if (idSuffix && doc[ctx.primaryPath] !== id) {
-        throw skip('Not run because createDocument() does not use the given primary key.');
+/**
+ * Returns a new document of createDocument().
+ * When a primary key is given, it replaces the primary key of that document.
+ */
+function newDocument(ctx: TesterContext, primaryKey?: string): any {
+    const doc = Object.assign({}, ctx.options.createDocument());
+    if (typeof primaryKey === 'string') {
+        doc[ctx.primaryPath] = primaryKey;
     }
     doc[ctx.deletedField] = false;
     if (ctx.attachments) {
@@ -407,16 +410,24 @@ function newDocument(ctx: TesterContext, idSuffix: string = ''): any {
  * Primary keys that the pattern of the schema does not allow are left out.
  */
 function newSpecialIdDocuments(ctx: TesterContext): any[] {
-    const pattern = ((ctx.options.schema.properties || {}) as any)[ctx.primaryPath].pattern;
-    const docs = [
-        newDocument(ctx, ' &?=#/%+'),
-        newDocument(ctx, ' "\'\\<>'),
-        newDocument(ctx, ' \u00e4\u20ac\u{1F600}')
-    ].filter(doc => !pattern || new RegExp(pattern).test(idOf(ctx, doc)));
-    if (docs.length === 0) {
-        throw skip('Not run because the pattern of the primary key in the schema does not allow special characters.');
+    const primaryProperty = ((ctx.options.schema.properties || {}) as any)[ctx.primaryPath] || {};
+    const pattern = primaryProperty.pattern;
+    const maxLength = primaryProperty.maxLength;
+    const ids = [' &?=#/%+', ' "\'\\<>', ' \u00e4\u20ac\u{1F600}']
+        .map(suffix => newTestId(ctx) + suffix)
+        .filter(id => !pattern || new RegExp(pattern, 'u').test(id))
+        .filter(id => typeof maxLength !== 'number' || id.length <= maxLength);
+    if (ids.length === 0) {
+        throw skip('Not run because the pattern or the maxLength of the primary key in the schema does not allow these primary keys.');
     }
-    return docs;
+    return ids.map(id => newDocument(ctx, id));
+}
+/**
+ * Returns a new primary key that is only used by the checks
+ * which test primary keys with special characters or with a too long value.
+ */
+function newTestId(ctx: TesterContext): string {
+    return ctx.idPrefix + '-' + (ctx.idCounter++);
 }
 function modified(ctx: TesterContext, doc: any): any {
     const ret = Object.assign({}, ctx.options.modifyDocument(doc));
@@ -918,7 +929,7 @@ function errorMessage(err: any): string {
 const CHECKS: Check[] = [
     {
         id: 'test-documents-match-schema',
-        title: 'Test documents of createDocument() and modifyDocument() match the schema',
+        title: 'Test documents of createDocument() and modifyDocument() match the schema and have unique primary keys',
         requires: [],
         run: (ctx) => {
             const doc = newDocument(ctx);
@@ -926,6 +937,13 @@ const CHECKS: Check[] = [
             if (docErrors.length > 0) {
                 throw fail(
                     'The document ' + json(doc) + ' of createDocument() does not match the schema: ' + docErrors.join(', ') + '.',
+                    RECOMMENDATIONS.testDocumentSchema
+                );
+            }
+            const otherDoc = newDocument(ctx);
+            if (typeof idOf(ctx, doc) !== 'string' || idOf(ctx, doc) === idOf(ctx, otherDoc)) {
+                throw fail(
+                    'Two calls of createDocument() returned the documents ' + json(doc) + ' and ' + json(otherDoc) + ' which do not have two different primary keys.',
                     RECOMMENDATIONS.testDocumentSchema
                 );
             }
@@ -2227,8 +2245,8 @@ const CHECKS: Check[] = [
             if (typeof maxLength !== 'number') {
                 throw skip('Not run because the primary key has no maxLength in the schema.');
             }
-            const baseLength = (ctx.idPrefix + '-' + ctx.idCounter + '-').length;
-            const doc = newDocument(ctx, '-' + 'x'.repeat(Math.max(1, maxLength + 1 - baseLength)));
+            const base = newTestId(ctx) + '-';
+            const doc = newDocument(ctx, base + 'x'.repeat(Math.max(1, maxLength + 1 - base.length)));
             if (await pushIsAccepted(ctx, doc)) {
                 throw fail(
                     'The push handler accepted a document with a primary key of ' + idOf(ctx, doc).length + ' characters although the schema has a maxLength of ' + maxLength + '.',
