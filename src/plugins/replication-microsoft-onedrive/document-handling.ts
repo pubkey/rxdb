@@ -7,7 +7,7 @@ import type {
     OneDriveResponse
 } from './microsoft-onedrive-types.ts';
 import { DriveStructure } from './init.ts';
-import { getDriveBaseUrl } from './microsoft-onedrive-helper.ts';
+import { fileNameFromDocId, getDriveBaseUrl } from './microsoft-onedrive-helper.ts';
 
 export {
     serializeDocAttachments,
@@ -52,7 +52,7 @@ export async function getDocumentFiles(
             return {
                 id: index.toString(),
                 method: "GET",
-                url: `${pathPrefix}/items/${init.docsFolderId}:/${encodeURIComponent(id + '.json')}?$select=id,name,eTag,createdDateTime,lastModifiedDateTime,size,file`
+                url: `${pathPrefix}/items/${init.docsFolderId}:/${encodeURIComponent(fileNameFromDocId(id))}?$select=id,name,eTag,createdDateTime,lastModifiedDateTime,size,file`
             };
         });
 
@@ -83,9 +83,18 @@ export async function getDocumentFiles(
             if (response.status === 200) {
                 files.push(response.body);
             } else if (response.status !== 404) {
-                // If it's a 404, the file doesn't exist, which is fine for getDocumentFiles.
-                // It just returns the files that ARE found.
-                // If it's another error, we could throw, but skipping is safer to match Google Drive behavior if one fails.
+                /**
+                 * A 404 means that the document has no file yet.
+                 * Any other error must not be read as a missing file,
+                 * or the document would be inserted a second time.
+                 */
+                throw newRxError('ODR20', {
+                    args: {
+                        status: response.status,
+                        body: response.body,
+                        docId: chunk[parseInt(response.id, 10)]
+                    }
+                });
             }
         }
     }
@@ -105,8 +114,7 @@ export async function insertDocumentFiles<RxDocType>(
     // Run uploads in parallel
     await Promise.all(docs.map(async (doc) => {
         const id = (doc as any)[primaryPath];
-        const fileName = id + '.json';
-        const url = `${baseUrl}/items/${init.docsFolderId}:/${encodeURIComponent(fileName)}:/content`;
+        const url = `${baseUrl}/items/${init.docsFolderId}:/${encodeURIComponent(fileNameFromDocId(id))}:/content`;
 
         const res = await fetch(url, {
             method: 'PUT',

@@ -1497,6 +1497,12 @@ export const ERROR_MESSAGES = {
         fix: 'Try to reproduce the error in a unit test and make a PR with a test case.',
         docs: 'https://rxdb.info/replication-microsoft-onedrive.html?console=errors&code=ODR19'
     },
+    ODR20: {
+        message: 'Reading the document files failed',
+        cause: 'A request inside of the $batch request that looks up the document files returned an error other than 404.',
+        fix: 'Check the status and body in the error parameters. A 401 or 403 means the authToken is invalid or has no access to the folder.',
+        docs: 'https://rxdb.info/replication-microsoft-onedrive.html?console=errors&code=ODR20'
+    },
 
 
     FETCH: {

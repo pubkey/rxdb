@@ -126,11 +126,11 @@ Standard RxDB [replication options](./replicate-rx-collection.md#options) for ba
 
 ### File Mapping
 - Each RxDB document corresponds to **one JSON file** in the `docs` subfolder.
-- The filename is `[primaryKey].json`.
-- This simple mapping makes it easy to inspect or backup data manually.
+- The filename is the primary key with `.json` at the end. OneDrive compares names without case and does not allow some characters, so the primary key is encoded: lower case letters, digits and `-_.` stay as they are, an upper case letter `X` becomes `!x`, and any other character becomes `~` with the four hex digits of its UTF-16 code unit. For example `User-A` is stored as `!user-!a.json`.
+- Keep the primary keys short. Every encoded character makes the file name longer, and OneDrive limits the length of names and paths.
 
 ### Checkpointing
-- The replication relies on the `lastModifiedDateTime` of files in Microsoft OneDrive.
+- The replication relies on the `lastModifiedDateTime` of files in Microsoft OneDrive. It only has seconds, so the checkpoint also stores the `eTag` of the files that were already pulled at that time.
 
 ### Conflict Resolution
 - Conflicts are handled using the standard RxDB [conflict handling](./transactions-conflicts-revisions.md#replication-conflicts) strategies.
