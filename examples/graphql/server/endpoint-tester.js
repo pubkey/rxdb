@@ -3,7 +3,7 @@
  * Run it with 'npm run test:endpoint', which also starts the server.
  * @link https://rxdb.info/replication-endpoint-tester.html
  */
-import { createRxDatabase } from 'rxdb';
+import { createRxDatabase, randomToken } from 'rxdb';
 import { getRxStorageMemory } from 'rxdb/plugins/storage-memory';
 import {
     pullQueryBuilderFromRxSchema,
@@ -85,8 +85,8 @@ async function run() {
             handler: replicationState.push.handler,
             modifier: replicationState.push.modifier
         },
-        createDocument: id => ({
-            id,
+        createDocument: () => ({
+            id: randomToken(12),
             name: 'alice',
             color: 'red',
             updatedAt: 0
