@@ -1565,6 +1565,12 @@ export const ERROR_MESSAGES = {
         fix: 'Read the report in the errorText parameter. Each failed check describes what the endpoint did wrong and how to fix it.',
         docs: 'https://rxdb.info/replication-endpoint-tester.html'
     },
+    RET2: {
+        message: 'The skipChecks option contains ids that are not the ids of checks',
+        cause: 'testReplicationEndpoint() was called with an id in skipChecks that does not belong to any check of the replication endpoint tester, for example because of a typo.',
+        fix: 'Use the ids from the report or from the list of checks in the docs. The unknown ids are listed in the ids parameter.',
+        docs: 'https://rxdb.info/replication-endpoint-tester.html#checks'
+    },
 
     // change-event-buffer errors
     COB1: {

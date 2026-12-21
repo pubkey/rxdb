@@ -113,6 +113,11 @@ describe('replication-websocket.test.ts', () => {
             url: portAndUrl.url
         });
         await replicationState.awaitInSync();
+        /**
+         * The handlers are tested directly, so the client
+         * does not have to replicate the test documents.
+         */
+        await replicationState.pause();
 
         await ensureReplicationEndpointIsValid(replicationState, {
             createDocument: id => ({
