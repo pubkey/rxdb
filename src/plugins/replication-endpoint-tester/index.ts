@@ -752,13 +752,13 @@ type ExistingDataSample = {
      */
     complete: boolean;
     /**
-     * Documents of one pull with a large batchSize.
+     * Documents of one pull with the batchSize of the options.
      */
     large: any[];
 };
 
 /**
- * Reads the first documents of the server twice, in batches of 2 and in one large batch.
+ * Reads the first documents of the server twice, in batches of 2 and in one batch with the batchSize of the options.
  * It is used when the tester cannot write test documents,
  * like for a pull-only endpoint without the writeDocuments option.
  */
@@ -785,7 +785,7 @@ function existingDataSample(ctx: TesterContext): Promise<ExistingDataSample> {
                 }
                 checkpoint = result.checkpoint;
             }
-            const large = await pullOnce(ctx, undefined, Math.max(ctx.batchSize, EXISTING_DATA_BATCHES * 2));
+            const large = await pullOnce(ctx, undefined, ctx.batchSize);
             if (large.documents.length < EXISTING_DATA_MIN_DOCUMENTS) {
                 throw skip(
                     'Not run because the server has fewer than ' + EXISTING_DATA_MIN_DOCUMENTS + ' documents and the options contain no push.handler or writeDocuments to write test documents.'
@@ -1713,7 +1713,7 @@ const CHECKS: Check[] = [
                 const missingIds = expectedIds.filter(id => !smallIds.includes(id));
                 if (missingIds.length > 0) {
                     throw fail(
-                        'The documents ' + json(missingIds) + ' are returned when pulling with a batchSize of ' + Math.max(ctx.batchSize, EXISTING_DATA_BATCHES * 2) + ', but not when pulling the same documents with a batchSize of 2.',
+                        'The documents ' + json(missingIds) + ' are returned when pulling with a batchSize of ' + ctx.batchSize + ', but not when pulling the same documents with a batchSize of 2.',
                         RECOMMENDATIONS.skippedDocuments
                     );
                 }

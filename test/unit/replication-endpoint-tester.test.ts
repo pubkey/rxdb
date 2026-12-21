@@ -718,6 +718,45 @@ describe('replication-endpoint-tester.test.ts', () => {
             });
             assert.strictEqual(statusOf(report, 'pull-batch-size'), 'failed', replicationEndpointTestReportToString(report));
         });
+        it('should not pull with a larger batchSize than pull.batchSize', async () => {
+            const maxBatchSize = 10;
+            const requested: number[] = [];
+            const limitedPull = (endpoint: ReturnType<typeof createEndpoint>) => {
+                const pull = ensureNotFalsy(endpoint.options.pull);
+                return {
+                    ...pull,
+                    batchSize: maxBatchSize,
+                    handler: (checkpoint: any, batchSize: number) => {
+                        requested.push(batchSize);
+                        if (batchSize > maxBatchSize) {
+                            throw new Error('batchSize too large');
+                        }
+                        return pull.handler(checkpoint, batchSize);
+                    }
+                };
+            };
+
+            const full = createEndpoint();
+            const fullReport = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...full.options,
+                pull: limitedPull(full)
+            });
+            assert.strictEqual(fullReport.ok, true, replicationEndpointTestReportToString(fullReport));
+
+            const pullOnly = createEndpoint();
+            await seed(pullOnly);
+            const pullOnlyReport = await testReplicationEndpoint<TestDoc, TestCheckpoint>({
+                ...pullOnly.options,
+                push: undefined,
+                pull: limitedPull(pullOnly)
+            });
+            const text = replicationEndpointTestReportToString(pullOnlyReport);
+            assert.strictEqual(pullOnlyReport.ok, true, text);
+            assert.strictEqual(statusOf(pullOnlyReport, 'pull-no-skipped-documents'), 'passed', text);
+
+            assert.ok(requested.length > 0);
+            assert.ok(requested.every(size => size <= maxBatchSize), JSON.stringify(requested));
+        });
         it('should write the test documents of a pull-only endpoint with writeDocuments', async () => {
             const endpoint = createEndpoint();
             const received: any[][] = [];

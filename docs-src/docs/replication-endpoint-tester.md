@@ -315,7 +315,9 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
     /**
      * (optional) Same as in replicateRxCollection().
      * pull.batchSize is the batch size that the tester uses
-     * when it reads the server state. [default=100]
+     * when it reads the server state. The pull handler is never
+     * called with a larger batchSize, so set it when your server
+     * only accepts batch sizes up to a limit. [default=100]
      */
     pull: {
         handler: pullHandler,
