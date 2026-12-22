@@ -72,18 +72,12 @@ export async function startTransaction(
     let attempts = 0;
     while ((current as any).retry) {
         /**
-         * Wait a bit.
-         * Exponential backoff: 100, 200, 400, 800, ...
-         */
-
-        const waitTime = Math.min(
-            100 * 1000,
-            100 * Math.pow(1.5, attempts)
-        );
-        await promiseWait(waitTime);
-
-        /**
-         * Check for timeout
+         * Check for timeout first, and sleep only until the
+         * remaining time to expiry (bounded by the exponential
+         * backoff: 100, 200, 400, 800, ... capped at 100s).
+         * Sleeping the raw backoff overshoots a stale holder's
+         * expiry by up to a whole sleep, which can push a
+         * legitimate first sync past its caller's cycle bound.
          */
         const timeoutState = await isTransactionTimedOut(
             googleDriveOptions,
@@ -96,6 +90,12 @@ export async function startTransaction(
                 timeoutState.etag,
                 undefined
             );
+        } else {
+            const backoff = Math.min(
+                100 * 1000,
+                100 * Math.pow(1.5, attempts)
+            );
+            await promiseWait(Math.min(backoff, Math.max(timeoutState.timeLeft, 1)));
         }
 
 
