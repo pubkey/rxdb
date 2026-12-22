@@ -82,19 +82,19 @@ npm install rxdb rxjs
 
 ### Create the Database
 
-This example uses the trial version of the SQLite storage that ships with the open-source RxDB core. It runs in Expo Go.
+This example uses the core version of the SQLite storage that ships with the open-source RxDB core. It runs in Expo Go.
 
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     }),
     multiInstance: false
@@ -161,7 +161,9 @@ const replicationState = replicateSupabase({
 
 ## Storages for Production
 
-The trial storage is made for evaluation. It is limited to `500` non-deleted documents and runs queries in memory. For a production Expo app there are two storages in the [Premium Plugins](/premium/):
+The page [Storage per Runtime](../storage-per-runtime.md) lists what is free and what is premium on Expo and the other runtimes.
+
+For a faster Expo app there are two storages in the [Premium Plugins](/premium/):
 
 - **[SQLite RxStorage](../rx-storage-sqlite.md)**: Runs on `expo-sqlite`, uses SQLite indexes, and translates queries to SQL. You only change the import from `rxdb/plugins/storage-sqlite` to `rxdb-premium/plugins/storage-sqlite`.
 - **[Expo Filesystem RxStorage](../rx-storage-filesystem-expo.md)**: Stores the documents in plain files through `expo-file-system` and runs the query engine in JavaScript. It requires Expo SDK 54 or newer.
@@ -174,7 +176,7 @@ On Expo for web, the same RxDB code runs with a [browser storage](./browser-stor
 
 ## When expo-sqlite Alone Is Enough
 
-- **The data never leaves the device**: Without sync, plain `expo-sqlite` has fewer moving parts.
+- **The data never leaves the device**: Without sync, plain `expo-sqlite` has fewer moving parts. See [plain SQLite vs RxDB](./plain-sqlite-vs-rxdb.md) for what sync adds.
 - **Your data is relational**: When you need joins and SQL transactions, write SQL, optionally with an ORM.
 - **You only store settings**: Use the key-value `Storage` API of `expo-sqlite` or Async Storage.
 

@@ -46,14 +46,20 @@ export function couchDBDocToRxDocData<RxDocType>(
  * so the missing fields are taken from the local state of the document.
  * A tombstone of a document that is not known locally is left out
  * because there is nothing to delete.
+ * Design documents like _design/schema contain views or a validate_doc_update
+ * function of the server and are not documents of the collection,
+ * so they are left out too.
  * @link https://docs.couchdb.org/en/stable/api/document/common.html#delete--db-docid
+ * @link https://docs.couchdb.org/en/stable/ddocs/index.html
  */
 export async function couchDBChangesDocsToRxDocData<RxDocType>(
     collection: RxCollection<RxDocType, any, any, any>,
     couchDocs: any[]
 ): Promise<WithDeleted<RxDocType>[]> {
     const primaryPath = collection.schema.primaryPath;
-    const docs = couchDocs.map(couchDoc => couchDBDocToRxDocData<RxDocType>(primaryPath, couchDoc));
+    const docs = couchDocs
+        .filter(couchDoc => !couchDoc._id.startsWith('_design/'))
+        .map(couchDoc => couchDBDocToRxDocData<RxDocType>(primaryPath, couchDoc));
     const isTombstoneWithoutBody = (doc: WithDeleted<RxDocType>) => doc._deleted &&
         Object.keys(doc).every(key => key === primaryPath || key.startsWith('_'));
     const tombstoneIds: string[] = docs

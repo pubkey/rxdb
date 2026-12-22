@@ -18,6 +18,12 @@ import {
  */
 const COLLECTION_STATES = new Map();
 
+/**
+ * The free RxStorage that keeps all data in memory. Nothing is persisted
+ * and the data is gone when the process ends.
+ * Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html
+ * Documentation: https://rxdb.info/rx-storage-memory.html
+ */
 export function getRxStorageMemory(
     settings: RxStorageMemorySettings = {}
 ): RxStorageMemory {

@@ -96,6 +96,9 @@ export class RxGoogleDriveReplicationState<RxDocType> extends RxReplicationState
 
 
 
+/**
+ * Documentation: https://rxdb.info/replication-google-drive.html
+ */
 export async function replicateGoogleDrive<RxDocType>(
     options: SyncOptionsGoogleDrive<RxDocType>
 ): Promise<RxGoogleDriveReplicationState<RxDocType>> {

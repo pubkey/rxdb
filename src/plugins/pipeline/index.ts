@@ -10,6 +10,9 @@ export * from './flagged-functions.ts';
 export * from './handler-detection.ts';
 export * from './rx-pipeline.ts';
 
+/**
+ * Documentation: https://rxdb.info/rx-pipeline.html
+ */
 export const RxDBPipelinePlugin: RxPlugin = {
     name: 'pipeline',
     rxdb: true,

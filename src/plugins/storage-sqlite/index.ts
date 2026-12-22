@@ -5,7 +5,7 @@ import {
 } from '../../index.ts';
 import { RX_STORAGE_NAME_SQLITE } from './sqlite-helpers.ts';
 import {
-    createSQLiteTrialStorageInstance,
+    createSQLiteStorageInstance,
     RxStorageInstanceSQLite
 } from './sqlite-storage-instance.ts';
 import type {
@@ -21,7 +21,7 @@ export * from './sqlite-types.ts';
 export * from './sqlite-storage-instance.ts';
 export * from './sqlite-basics-helpers.ts';
 
-export class RxStorageSQLiteTrial implements RxStorage<SQLiteInternals, SQLiteInstanceCreationOptions> {
+export class RxStorageSQLite implements RxStorage<SQLiteInternals, SQLiteInstanceCreationOptions> {
     public name = RX_STORAGE_NAME_SQLITE;
     readonly rxdbVersion = RXDB_VERSION;
     constructor(
@@ -32,33 +32,35 @@ export class RxStorageSQLiteTrial implements RxStorage<SQLiteInternals, SQLiteIn
         params: RxStorageInstanceCreationParams<RxDocType, SQLiteInstanceCreationOptions>
     ): Promise<RxStorageInstanceSQLite<RxDocType>> {
         ensureRxStorageInstanceParamsAreCorrect(params);
-        return createSQLiteTrialStorageInstance(this, params, this.settings);
+        return createSQLiteStorageInstance(this, params, this.settings);
     }
 }
 
 
-let warningShown = false;
+/**
+ * The SQLite RxStorage of the RxDB core.
+ * RxDB Premium has a faster SQLite storage, getRxStoragePremiumSQLite().
+ * On node:sqlite it is 130x faster for serial inserts, 266x faster for serial reads by id
+ * and 22x faster for counts, and 1.4x to 4.5x faster for queries and bulk operations.
+ * Measurement: https://rxdb.info/rx-storage-sqlite.html#core-version-vs-premium-version
+ * Pricing and license: https://rxdb.info/premium/
+ */
+export function getRxStorageSQLite(
+    settings: SQLiteStorageSettings
+): RxStorageSQLite {
+    const storage = new RxStorageSQLite(settings);
+    return storage;
+}
 
-
+/**
+ * @deprecated Use getRxStorageSQLite() instead, it returns the same storage.
+ * This is not a trial version. The SQLite storage of the RxDB core
+ * has no limit on the number of documents or write operations
+ * and can be used in production.
+ * @link https://rxdb.info/rx-storage-sqlite.html
+ */
 export function getRxStorageSQLiteTrial(
     settings: SQLiteStorageSettings
-): RxStorageSQLiteTrial {
-    if (!warningShown) {
-        warningShown = true;
-        console.warn(
-            [
-                '-------------- RxDB SQLite Trial Version in Use -------------------------------',
-                'You are using the trial version of the SQLite RxStorage from RxDB https://rxdb.info/rx-storage-sqlite.html?console=sqlite ',
-                'While this is a great option to try out RxDB itself, notice that you should never use the trial version in production. It is way slower compared to the "real" SQLite storage',
-                'and it has several limitations like not using indexes and being limited to store a maximum of 500 documents.',
-                'For production environments, use the premium SQLite RxStorage:',
-                ' https://rxdb.info/premium/?console=sqlite ',
-                'If you already purchased premium access, ensure that you have imported the correct sqlite storage from the premium plugins.',
-                '-------------------------------------------------------------------------------'
-            ].join('\n')
-        );
-    }
-
-    const storage = new RxStorageSQLiteTrial(settings);
-    return storage;
+): RxStorageSQLite {
+    return getRxStorageSQLite(settings);
 }

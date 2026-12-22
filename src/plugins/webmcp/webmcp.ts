@@ -79,6 +79,9 @@ export function registerWebMCPCollection(this: RxCollection, options?: WebMCPOpt
     return { error$, log$ };
 }
 
+/**
+ * Documentation: https://rxdb.info/webmcp.html
+ */
 export const RxDBWebMCPPlugin: RxWebMCPPlugin = {
     name: 'webmcp',
     rxdb: true,

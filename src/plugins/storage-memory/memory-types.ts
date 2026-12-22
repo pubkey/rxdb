@@ -10,6 +10,9 @@ import type {
     RxStorageDefaultCheckpoint
 } from '../../types/index.d.ts';
 
+/**
+ * Documentation: https://rxdb.info/rx-storage-memory.html
+ */
 export type RxStorageMemorySettings = {};
 export type RxStorageMemoryInstanceCreationOptions = {};
 export type RxStorageMemory = RxStorage<MemoryStorageInternals<any>, RxStorageMemoryInstanceCreationOptions> & {

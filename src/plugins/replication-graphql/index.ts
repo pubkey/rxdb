@@ -93,6 +93,9 @@ export class RxGraphQLReplicationState<RxDocType, CheckpointType> extends RxRepl
     }
 }
 
+/**
+ * Documentation: https://rxdb.info/replication-graphql.html
+ */
 export function replicateGraphQL<RxDocType, CheckpointType>(
     {
         collection,

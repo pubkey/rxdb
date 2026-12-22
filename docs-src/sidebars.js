@@ -97,6 +97,11 @@ const sidebars = {
         },
         {
           type: 'doc',
+          id: 'storage-per-runtime',
+          label: 'Storage per Runtime'
+        },
+        {
+          type: 'doc',
           id: 'rx-storage-localstorage',
           label: 'LocalStorage (Browser)'
         },
@@ -749,6 +754,7 @@ const sidebars = {
         'articles/generic-prompts',
         'articles/electron-sqlite',
         'articles/sqlite-sync',
+        'articles/plain-sqlite-vs-rxdb',
         'articles/realm-to-rxdb-migration'
       ],
     },

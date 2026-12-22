@@ -127,7 +127,7 @@ export const SEM_PAGE_SQLITE_SYNC: SemPageData = {
             items: [
                 { question: 'How do I sync SQLite with a server?', answer: 'Use RxDB with the [SQLite storage](/rx-storage-sqlite.html) and one of the [replication plugins](/replication.html). RxDB tracks local changes, pushes them to the server and pulls remote changes with checkpoints.' },
                 { question: 'Can I sync SQLite with PostgreSQL?', answer: 'Yes. The [Supabase replication](/replication-supabase.html) syncs with a Postgres table, and the [HTTP replication](/replication-http.html) works with any Postgres backend that exposes a pull and a push endpoint.' },
-                { question: 'Is the SQLite storage free?', answer: 'There is a free trial version of the [SQLite storage](/rx-storage-sqlite.html) in the RxDB core for prototypes. It is limited to 500 documents. The production version is part of [RxDB Premium](/premium/).' },
+                { question: 'Is the SQLite storage free?', answer: 'There is a free core version of the [SQLite storage](/rx-storage-sqlite.html) in the RxDB core for prototypes. It does not use indexes. The faster version is part of [RxDB Premium](/premium/).' },
                 { question: 'Does SQLite sync work with Expo?', answer: 'Yes. RxDB uses `expo-sqlite` through the `getSQLiteBasicsExpoSQLiteAsync` adapter. See the [React Native database](/react-native-database.html) page.' },
             ]
         },
@@ -135,7 +135,7 @@ export const SEM_PAGE_SQLITE_SYNC: SemPageData = {
             id: 'final',
             type: 'final-cta',
             title: 'Sync Your SQLite Data',
-            text: 'Start with the free trial storage, switch to the premium storage for production.',
+            text: 'Start with the free core storage, switch to the premium storage for more speed.',
             primary: { label: 'Set Up SQLite Storage', href: '/rx-storage-sqlite.html' },
             secondary: { label: 'Quickstart', href: '/quickstart.html' }
         }

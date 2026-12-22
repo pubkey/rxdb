@@ -155,6 +155,13 @@ export async function readWalContent<RxDocType>(
     rows: RxReplicationWriteToMasterRow<RxDocType>[] | undefined;
 }> {
     const walFileId = init.walFile.fileId;
+
+    /**
+     * Read the etag from the metadata before downloading the content,
+     * see readJsonFileContent() for why the ETag of the download is not used.
+     */
+    const etag = await getFileEtag(googleDriveOptions, walFileId);
+
     const contentUrl =
         googleDriveOptions.apiEndpoint +
         `/drive/v2/files/${encodeURIComponent(walFileId)}?alt=media`;
@@ -169,10 +176,6 @@ export async function readWalContent<RxDocType>(
     if (!res.ok) {
         throw await newRxFetchError(res);
     }
-    const etag = ensureNotFalsy(
-        res.headers.get("etag"),
-        "etag missing on WAL read"
-    );
 
     const text = await res.text();
 

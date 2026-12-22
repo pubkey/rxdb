@@ -83,13 +83,13 @@ let storage = getRxStorageDexie();
 
 #### SQLite
 
-[SQLite](./rx-storage-sqlite.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. Use the <PremiumIcon /> premium storage for production; a trial version exists for quick experimentation.
+[SQLite](./rx-storage-sqlite.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. The core version is free, the <PremiumIcon /> premium storage is faster.
 
 **Premium SQLite (Node.js example)**
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNode
 } from 'rxdb-premium/plugins/storage-sqlite';
 
@@ -98,21 +98,21 @@ import {
 // sqliteBasics from a sqlite3-compatible library:
 import sqlite3 from 'sqlite3';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
   sqliteBasics: getSQLiteBasicsNode(sqlite3)
 });
 ```
 
-**SQLite trial storage (Node.js, free)**
+**SQLite storage (Node.js, free)**
 
 ```ts
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 
-const storage = getRxStorageSQLiteTrial({
+const storage = getRxStorageSQLite({
 sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
 });
 ```
@@ -142,7 +142,7 @@ There are many more storages such as [MongoDB](./rx-storage-mongodb.md), [Filesy
         RxDB provides a wide range of storages depending on your JavaScript runtime and performance needs.
         <ul>
     <li>In the Browser: Use the <a href="/rx-storage-localstorage.html">LocalStorage</a> storage for simple setup and small build size. For bigger datasets, use either the <a href="/rx-storage-dexie.html">dexie.js storage</a> (free) or the <a href="/rx-storage-indexeddb.html">IndexedDB RxStorage</a> if you have <a href="/premium/"><PremiumIcon /> premium access</a> which is a bit faster and has a smaller build size.</li>
-    <li>In <a href="/electron-database.html">Electron</a> and <a href="/react-native-database.html">React Native</a>: Use the <a href="./rx-storage-sqlite.html">SQLite RxStorage</a> if you have <a href="/premium/"><PremiumIcon /> premium access</a> or the <a href="/rx-storage-sqlite.html">SQLite Trial RxStorage</a> for tryouts.</li>
+    <li>In <a href="/electron-database.html">Electron</a> and <a href="/react-native-database.html">React Native</a>: Use the <a href="./rx-storage-sqlite.html">SQLite RxStorage</a> if you have <a href="/premium/"><PremiumIcon /> premium access</a> for more speed or the <a href="/rx-storage-sqlite.html">free core SQLite RxStorage</a>.</li>
     <li>In Capacitor: Use the <a href="/rx-storage-sqlite.html">SQLite RxStorage</a> if you have <a href="/premium/"><PremiumIcon /> premium access</a>, otherwise use the <a href="/rx-storage-localstorage.html">LocalStorage</a> storage.</li>
 </ul>
 
@@ -151,13 +151,15 @@ There are many more storages such as [MongoDB](./rx-storage-mongodb.md), [Filesy
 
 ### Dev-Mode
 
-When you use RxDB in development, you should always enable the [dev-mode plugin](./dev-mode.md), which adds helpful checks and validations, and tells you if you do something wrong.
+When you use RxDB in development, you should always enable the [dev-mode plugin](./dev-mode.md), which adds helpful checks and validations, and tells you if you do something wrong. The plugin adds about 90 KB to an esbuild bundle and slows down the runtime, so it must not be part of the production build. Load it with a dynamic import behind a check of `process.env.NODE_ENV`, so that bundlers can leave it out of the production bundle:
 
 ```ts
 import { addRxPlugin } from 'rxdb/plugins/core';
-import { RxDBDevModePlugin } from 'rxdb/plugins/dev-mode';
 
-addRxPlugin(RxDBDevModePlugin);
+if (process.env.NODE_ENV !== 'production') {
+    const { RxDBDevModePlugin } = await import('rxdb/plugins/dev-mode');
+    addRxPlugin(RxDBDevModePlugin);
+}
 ```
 
 ### Schema Validation

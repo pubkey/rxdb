@@ -56,7 +56,7 @@ export function SyncSection(props: {
             <p className='font-16-14 centered-mobile-p'>
               ...sync with your <b>custom server</b> by implementing only{' '}
               <a href="/replication-http.html" target="_blank">
-                three simple endpoints
+                two simple endpoints and an optional stream
               </a>
               .
             </p>

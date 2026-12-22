@@ -124,6 +124,8 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           branch: ${{ github.ref }}
+          # the release-finish workflow and the GitHub release need the version tag on the remote
+          tags: true
 
   # Creates the GitHub release and sends the notifications.
   # It can also be started by hand when it failed after the npm publish.
@@ -131,6 +133,8 @@ jobs:
     needs: build-all
     permissions:
       contents: write
+      # required to trigger the flutter-publish workflow
+      actions: write
     uses: ./.github/workflows/release-finish.yml
     with:
       version: ${{ github.event.inputs.version }}

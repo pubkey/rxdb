@@ -116,6 +116,12 @@ export async function findFolder(
             Authorization: 'Bearer ' + googleDriveOptions.authToken
         }
     });
+    if (!searchResponse.ok) {
+        throw await newRxFetchError(searchResponse, {
+            folderName,
+            parentId
+        });
+    }
     const searchData = await searchResponse.json();
 
     if (searchData.files && searchData.files.length > 0) {
@@ -205,6 +211,11 @@ export async function createEmptyFile(
             Authorization: 'Bearer ' + googleDriveOptions.authToken,
         },
     });
+    if (!res.ok) {
+        throw await newRxFetchError(res, {
+            folderName: fileName
+        });
+    }
     const data = await res.json();
     const fileId = ensureNotFalsy(data.files[0]?.id);
 
@@ -293,21 +304,38 @@ export async function fillFileIfEtagMatches<T = any>(
         },
         body: writeContent,
     });
-    if (res.status !== 412 && res.status !== 200) {
+    if (res.status === 412) {
+        /**
+         * Someone else changed the file,
+         * return its current content and etag.
+         */
+        const current = await readJsonFileContent<T>(
+            googleDriveOptions,
+            fileId
+        );
+        return {
+            content: current.content,
+            etag: current.etag,
+            status: res.status,
+            serverTime: current.serverTime
+        };
+    }
+    if (res.status !== 200) {
         throw await newRxFetchError(res);
     }
 
-    return readJsonFileContent<T>(
-        googleDriveOptions,
-        fileId
-    ).then(r => {
-        return {
-            content: r.content,
-            etag: r.etag,
-            status: res.status,
-            serverTime: r.serverTime
-        };
-    });
+    /**
+     * The response of the upload is the v2 metadata of the file
+     * after the write, so its etag belongs to exactly the content
+     * that was written here.
+     */
+    const meta = await res.json();
+    return {
+        content: writeContent.length > 0 ? JSON.parse(writeContent) as T : undefined,
+        etag: ensureNotFalsy(meta.etag ?? res.headers.get('ETag'), 'etag missing'),
+        status: res.status,
+        serverTime: Date.parse(ensureNotFalsy(res.headers.get('date')))
+    };
 }
 
 export async function deleteIfEtagMatches(
@@ -371,11 +399,42 @@ export async function deleteFile(
     }
 }
 
+/**
+ * Reads the content of a JSON file together with the etag
+ * that can be used for an If-Match on the next write.
+ *
+ * The etag is read from the file metadata BEFORE the content is downloaded.
+ * When the file is changed in between, the etag is older than the content
+ * and the next If-Match fails instead of overwriting the newer data.
+ */
 export async function readJsonFileContent<T>(
     googleDriveOptions: GoogleDriveOptionsWithDefaults,
     fileId: string
 ): Promise<{
     etag: string;
+    content: T | undefined;
+    serverTime: number;
+}> {
+    const etag = await getFileEtag(googleDriveOptions, fileId);
+    const downloaded = await downloadJsonFileContent<T>(googleDriveOptions, fileId);
+    return {
+        etag,
+        content: downloaded.content,
+        serverTime: downloaded.serverTime
+    };
+}
+
+/**
+ * Downloads the content of a JSON file.
+ * The ETag header of this download identifies the content,
+ * not the file, so it is never used for If-Match.
+ * Also a browser can answer a repeated download from its cache
+ * after a 304 response, which has no ETag header at all.
+ */
+export async function downloadJsonFileContent<T>(
+    googleDriveOptions: GoogleDriveOptionsWithDefaults,
+    fileId: string
+): Promise<{
     content: T | undefined;
     serverTime: number;
 }> {
@@ -412,9 +471,7 @@ export async function readJsonFileContent<T>(
 
     const contentText = await res.text();
     const content = contentText.length > 0 ? JSON.parse(contentText) : undefined;
-    const etag = ensureNotFalsy(res.headers.get('etag'));
     return {
-        etag,
         content: content as T,
         serverTime: unixMs
     };
@@ -438,6 +495,11 @@ export async function readFolder(
                 Authorization: 'Bearer ' + googleDriveOptions.authToken
             }
         });
+        if (!searchResponse.ok) {
+            throw await newRxFetchError(searchResponse, {
+                folderName: folderPath
+            });
+        }
         const searchData = await searchResponse.json();
         if (searchData.files && searchData.files.length > 0) {
             parentId = searchData.files[0].id;

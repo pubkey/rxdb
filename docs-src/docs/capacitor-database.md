@@ -116,7 +116,7 @@ The downside of SQLite is that it is lacking many features that are handful when
 
 Because RxDB is made for Web applications, most of the [available RxStorage](./rx-storage.md) plugins can be used to store and query data in a Capacitor app. However it is recommended to use the [SQLite RxStorage](./rx-storage-sqlite.md) because it stores the data on the filesystem of the device, not in the JavaScript runtime (like IndexedDB). Storing data on the filesystem ensures it is persistent and will not be cleaned up by any process. Also the performance of SQLite is [much faster](./rx-storage-performance.md#performance-comparison) compared to IndexedDB, because SQLite does not have to go through a browsers permission layers. For the SQLite binding you should use the [@capacitor-community/sqlite](https://github.com/capacitor-community/sqlite) package.
 
-Because the SQLite RxStorage is part of the [<PremiumIcon /> Premium Plugins](/premium/) which must be purchased, it is recommended to use the [LocalStorage RxStorage](./rx-storage-localstorage.md) while testing and prototyping your Capacitor app.
+Because the SQLite RxStorage is part of the [<PremiumIcon /> Premium Plugins](/premium/) which must be purchased, it is recommended to use the [LocalStorage RxStorage](./rx-storage-localstorage.md) while testing and prototyping your Capacitor app. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on Capacitor and the other runtimes.
 
 
 To use the SQLite RxStorage in Capacitor you have to install all dependencies via `npm install rxdb rxjs rxdb-premium @capacitor-community/sqlite`.
@@ -161,7 +161,7 @@ const sqlite = new SQLiteConnection(CapacitorSQLite);
 
 ```ts
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsCapacitor
 } from 'rxdb/plugins/storage-sqlite';
 ```
@@ -170,7 +170,7 @@ import {
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsCapacitor
 } from 'rxdb-premium/plugins/storage-sqlite';
 ```
@@ -187,7 +187,7 @@ import {
 // create database
 const myDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor)
     })
 });
@@ -199,7 +199,7 @@ const myDatabase = await createRxDatabase({
 // create database
 const myDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor)
     })
 });

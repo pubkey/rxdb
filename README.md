@@ -90,7 +90,7 @@ A write on one device shows up in the UI of all other devices, browser tabs, and
 
 ## <img height="20" src="./docs-src/static/files/icons/readme/replication.svg" alt="" />&nbsp;&nbsp;Replicate with Your Existing Infrastructure
 
-RxDB provides a **battle-tested** [Sync Engine](https://rxdb.info/replication.html?github=readme) for realtime replication with your existing infrastructure. You do not have to use a specific cloud or backend database. The protocol works by implementing [three HTTP endpoints](https://rxdb.info/replication-http.html?github=readme) on your server.
+RxDB provides a **battle-tested** [Sync Engine](https://rxdb.info/replication.html?github=readme) for realtime replication with your existing infrastructure. You do not have to use a specific cloud or backend database. The protocol works by implementing [two HTTP endpoints](https://rxdb.info/replication-http.html?github=readme) on your server, one to pull and one to push changes. A third endpoint that streams changes is optional and adds realtime updates.
 
 There are also plugins that replicate with these backends out of the box:
 
@@ -118,6 +118,8 @@ RxDB is based on a [storage interface](https://rxdb.info/rx-storage.html?github=
 | Mobile and desktop | [SQLite](https://rxdb.info/rx-storage-sqlite.html?github=readme), [Expo Filesystem](https://rxdb.info/rx-storage-filesystem-expo.html?github=readme), [Node.js Filesystem](https://rxdb.info/rx-storage-filesystem-node.html?github=readme) |
 | Server | [MongoDB](https://rxdb.info/rx-storage-mongodb.html?github=readme), [FoundationDB](https://rxdb.info/rx-storage-foundationdb.html?github=readme) |
 | Everywhere | [Memory](https://rxdb.info/rx-storage-memory.html?github=readme), [Memory Mapped](https://rxdb.info/rx-storage-memory-mapped.html?github=readme), [Remote](https://rxdb.info/rx-storage-remote.html?github=readme) |
+
+Some of these storages are part of [RxDB Premium](https://rxdb.info/premium/?github=readme). The page [Storage per Runtime](https://rxdb.info/storage-per-runtime.html?github=readme) lists for each runtime which storage is free and which is paid. The premium storages are faster than the free SQLite storage of the core.
 
 No matter what kind of runtime you have, as long as it runs JavaScript, it can run RxDB:
 
@@ -215,7 +217,7 @@ Then follow the [quickstart](https://rxdb.info/quickstart.html?github=readme), r
 - [Join the Discord](https://rxdb.info/chat?github=readme) to get help and to talk with other RxDB users.
 - [Read this when you have found a bug](./orga/bug-checklist.md).
 - [Check out how you can contribute to this project](https://rxdb.info/contribution.html?github=readme).
-- [Get RxDB Premium](https://rxdb.info/premium/?github=readme) for faster storages and more plugins. The premium plugins fund the work on the open-source core.
+- [Get RxDB Premium](https://rxdb.info/premium/?github=readme) for faster storages on all runtimes and more plugins. The premium plugins fund the work on the open-source core.
 - Follow RxDB on [LinkedIn](https://www.linkedin.com/company/rxdb/) and [Twitter](https://twitter.com/rxdbjs), or subscribe to the [newsletter](https://rxdb.info/newsletter?github=readme).
 
 ## License

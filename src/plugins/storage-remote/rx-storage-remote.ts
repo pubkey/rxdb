@@ -337,6 +337,11 @@ export class RxStorageInstanceRemote<RxDocType> implements RxStorageInstance<RxD
     }
 }
 
+/**
+ * An RxStorage that forwards all calls to a storage in another process, worker or server.
+ * Documentation: https://rxdb.info/rx-storage-remote.html
+ * Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html
+ */
 export function getRxStorageRemote(settings: RxStorageRemoteSettings): RxStorageRemote {
     const withDefaults = Object.assign({
         mode: 'storage'

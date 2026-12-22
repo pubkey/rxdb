@@ -4,7 +4,7 @@ import {
     readJsonFileContent,
     getDriveBaseUrl
 } from './microsoft-onedrive-helper.ts';
-import { newRxError } from '../../rx-error.ts';
+import { newRxError, newRxFetchError } from '../../rx-error.ts';
 import { DriveStructure } from './init.ts';
 import { ensureNotFalsy, now, promiseWait } from '../utils/index.ts';
 import { processWalFile } from './upstream.ts';
@@ -115,41 +115,48 @@ export async function isTransactionTimedOut(
     init: DriveStructure,
 ) {
     const baseUrl = getDriveBaseUrl(oneDriveState);
+    const fileId = init.transactionFile.fileId;
     const request = await fetch(
-        `${baseUrl}/items/${init.transactionFile.fileId}?$select=lastModifiedDateTime,eTag`,
+        `${baseUrl}/items/${encodeURIComponent(fileId)}?$select=eTag`,
         {
             headers: {
                 Authorization: 'Bearer ' + oneDriveState.authToken
             }
         }
     );
+    if (!request.ok) {
+        throw await newRxFetchError(request, { args: { fileId } });
+    }
     const data = await request.json();
-
-    const dateHeader = request.headers.get('date');
-    let serverTime = Date.parse(ensureNotFalsy(dateHeader, 'header time'));
-
-    const transactionCreation = Date.parse(ensureNotFalsy(data.lastModifiedDateTime, 'tx time'));
+    const etag: string = ensureNotFalsy(data.eTag, 'etag');
 
     /**
-     * By definition the HTTP Date header
-     * only has seconds precision so if
-     * the serverTime is "impossible", set it
-     * to the transaction creation time.
+     * Microsoft Graph does not expose the Date header to browsers,
+     * so the server time can not be read there.
+     * Instead the age is measured with the local clock, from the first
+     * time this eTag was seen. Any write to the transaction file
+     * changes the eTag and restarts the measurement.
+     * This does not depend on the clocks of other devices.
      */
-    if (serverTime < transactionCreation) {
-        serverTime = transactionCreation;
+    const seenAt = now();
+    let firstSeen = TRANSACTION_ETAG_FIRST_SEEN.get(fileId);
+    if (!firstSeen || firstSeen.etag !== etag) {
+        firstSeen = { etag, time: seenAt };
+        TRANSACTION_ETAG_FIRST_SEEN.set(fileId, firstSeen);
     }
 
-    const transactionAge = serverTime - transactionCreation;
+    const transactionAge = seenAt - firstSeen.time;
     const timeLeft = (oneDriveState.transactionTimeout || 10000) - transactionAge;
 
     return {
         timeLeft,
         transactionAge,
         expired: timeLeft <= 0,
-        etag: ensureNotFalsy(data.eTag, 'etag')
+        etag
     }
 }
+
+const TRANSACTION_ETAG_FIRST_SEEN = new Map<string, { etag: string; time: number; }>();
 
 export async function commitTransaction(
     oneDriveState: OneDriveState,

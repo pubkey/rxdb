@@ -14,7 +14,7 @@ import {
     applyDriveSpace,
     deleteFile,
     insertMultipartFile,
-    readJsonFileContent
+    downloadJsonFileContent
 } from './google-drive-helper.ts';
 import { newRxFetchError } from '../../rx-error.ts';
 
@@ -110,7 +110,7 @@ export async function readMessages(
 
     const filesContent = await Promise.all(
         useFiles.map(async (file) => {
-            const fileContent = await readJsonFileContent(
+            const fileContent = await downloadJsonFileContent(
                 googleDriveOptions,
                 file.id
             );

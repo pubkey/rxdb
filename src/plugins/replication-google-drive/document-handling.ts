@@ -22,6 +22,13 @@ export async function getDocumentFiles(
     init: DriveStructure,
     docIds: string[]
 ): Promise<DriveFileListResponse> {
+    /**
+     * Without ids the query would contain an empty '()',
+     * which the Drive API rejects with 400 Invalid Value.
+     */
+    if (docIds.length === 0) {
+        return { files: [] };
+    }
     const fileNames = docIds.map(id => id + '.json');
     let q = fileNames
         .map(name => `name = '${escapeDriveQueryValue(name)}'`)

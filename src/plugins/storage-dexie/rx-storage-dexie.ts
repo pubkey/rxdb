@@ -62,6 +62,13 @@ export class RxStorageDexie implements RxStorage<DexieStorageInternals, DexieSet
 }
 
 
+/**
+ * The free RxStorage that persists to IndexedDB with Dexie.js.
+ * The IndexedDB and OPFS storages of RxDB Premium are the faster options for production.
+ * Pricing and license: https://rxdb.info/premium/
+ * Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html
+ * Documentation: https://rxdb.info/rx-storage-dexie.html
+ */
 export function getRxStorageDexie(
     settings: DexieSettings = {}
 ): RxStorageDexie {

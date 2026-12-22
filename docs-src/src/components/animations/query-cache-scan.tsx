@@ -50,7 +50,7 @@ export function QueryCacheScan() {
                 <LogoParts />
                 <rect className="qcs-scan" x="4" y="30" width="95" height="2" />
                 <g className="qcs-chip">
-                    <rect x="106" y="-10" width="30" height="14" rx="3" />
+                    <rect x="106" y="-10" width="30" height="14" />
                     <text x="121" y="0" textAnchor="middle">cache</text>
                 </g>
                 <g className="qcs-readout">

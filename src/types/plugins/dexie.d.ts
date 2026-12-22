@@ -5,6 +5,9 @@ import type {
 } from 'dexie';
 import type { MaybePromise } from '../util';
 
+/**
+ * Documentation: https://rxdb.info/rx-storage-dexie.html
+ */
 export type DexieSettings = DexieOptions & {
     onCreate?: (db: Dexie, dbName: string) => MaybePromise<void>;
 };

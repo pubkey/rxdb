@@ -314,6 +314,9 @@ async function importDumpRxCollection<RxDocType>(
     return writeResult;
 }
 
+/**
+ * Documentation: https://rxdb.info/json-import-export.html
+ */
 export const RxDBJsonDumpPlugin: RxPlugin = {
     name: 'json-dump',
     rxdb: true,

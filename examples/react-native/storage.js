@@ -4,12 +4,12 @@
  * different storages.
  */
 import { wrappedValidateAjvStorage } from 'rxdb/plugins/validate-ajv';
-import { getRxStorageSQLiteTrial, getSQLiteBasicsExpoSQLiteAsync } from 'rxdb/plugins/storage-sqlite';
+import { getRxStorageSQLite, getSQLiteBasicsExpoSQLiteAsync } from 'rxdb/plugins/storage-sqlite';
 import { getRxStorageMemory } from 'rxdb/plugins/storage-memory';
 import * as SQLite from 'expo-sqlite';
 
 export const STORAGE_SQLITE = wrappedValidateAjvStorage({
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     })
 });

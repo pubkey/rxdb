@@ -1339,24 +1339,32 @@ export const ERROR_MESSAGES = {
 
     // plugins/storage-sqlite-trial/
     SQL1: {
-        message: 'The trial version of the SQLite storage does not support attachments.',
-        cause: 'You tried to use attachments with the trial SQLite storage.',
-        fix: 'Upgrade to the full version.',
+        message: 'The attachment does not exist in the SQLite storage.',
+        cause: 'The attachment was requested with a digest that does not match the stored attachment, or it was never stored or was removed.',
+        fix: 'Request the attachment with the digest from the _attachments field of the current document state.',
         docs: 'https://rxdb.info/rx-storage-sqlite.html?console=errors&code=SQL1'
     },
-    SQL2: {
-        message: 'The trial version of the SQLite storage is limited to contain 500 non-deleted documents',
-        cause: 'You reached the document limit of the trial version. Deleted documents do not count towards this limit.',
-        fix: 'Upgrade to the full version.',
-        docs: 'https://rxdb.info/rx-storage-sqlite.html?console=errors&code=SQL2'
-    },
-    SQL3: {
-        message: 'The trial version of the SQLite storage is limited to running 500 operations',
-        cause: 'You reached the operation limit of the trial version.',
-        fix: 'Upgrade to the full version.',
-        docs: 'https://rxdb.info/rx-storage-sqlite.html?console=errors&code=SQL3'
-    },
 
+
+    // plugins/flutter
+    FL1: {
+        message: 'The global __rxdbFlutterSend() function is missing',
+        cause: 'The RxDB Flutter bundle was evaluated in a JavaScript runtime that was not prepared by the rxdb Dart package.',
+        fix: 'Start the bundle through createRxDatabase() of the rxdb Dart package or define globalThis.__rxdbFlutterSend before evaluating the bundle.',
+        docs: 'https://rxdb.info/articles/flutter-database.html?console=errors&code=FL1'
+    },
+    FL2: {
+        message: 'Unknown method called over the Flutter bridge',
+        cause: 'The Dart package and the JavaScript bundle are on different versions.',
+        fix: 'Rebuild your JavaScript bundle with the same RxDB version as the rxdb Dart package.',
+        docs: 'https://rxdb.info/articles/flutter-database.html?console=errors&code=FL2'
+    },
+    FL3: {
+        message: 'Unknown id given to the Flutter bridge',
+        cause: 'The database, collection, replication or subscription with that id does not exist or was already closed.',
+        fix: 'Ensure you do not use a database, collection or replication after it was closed.',
+        docs: 'https://rxdb.info/articles/flutter-database.html?console=errors&code=FL3'
+    },
 
     // plugins/storage-remote
     RM1: {
@@ -1520,6 +1528,12 @@ export const ERROR_MESSAGES = {
         cause: 'Someone else has written to the wal file in between our transaction. This should not happen.',
         fix: 'Try to reproduce the error in a unit test and make a PR with a test case.',
         docs: 'https://rxdb.info/replication-microsoft-onedrive.html?console=errors&code=ODR19'
+    },
+    ODR20: {
+        message: 'Reading the document files failed',
+        cause: 'A request inside of the $batch request that looks up the document files returned an error other than 404.',
+        fix: 'Check the status and body in the error parameters. A 401 or 403 means the authToken is invalid or has no access to the folder.',
+        docs: 'https://rxdb.info/replication-microsoft-onedrive.html?console=errors&code=ODR20'
     },
 
 

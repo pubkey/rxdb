@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX relative links in the markdown versions of the docs pages (`.html.md`) pointed to `.md` files that do not exist on rxdb.info. They now point to the `.html.md` pages",
+    "links": [],
+    "priority": 2
+}

@@ -5,6 +5,13 @@ import { IframeFormModal } from './modal';
 import { Button } from './button';
 import { IconChevronsRight } from './icons/chevrons-right';
 
+/**
+ * Formats a yearly price in US dollars with a thousands separator, like $1,188.
+ */
+export function yearlyPrice(price: number): string {
+    return '$' + price.toLocaleString('en-US');
+}
+
 export type PricingTierId = 'free' | 'pro' | 'pro-plus' | 'corporate';
 export type PricingTier = {
     id: PricingTierId;
@@ -35,13 +42,13 @@ export const PRICING_TIERS: PricingTier[] = [
         features: [
             'RxDB core (schemas, queries, hooks)',
             'Replication & realtime sync',
-            'Default RxStorage (Dexie, Memory, LokiJS)',
+            'Default RxStorage (Dexie, Memory, localStorage)',
             'Schema validation & migration',
             <>Up to <a href="/rx-collection.html#faq" target="_blank">{NON_PREMIUM_COLLECTION_LIMIT} open collections</a> in parallel.</>,
             'Community support on GitHub & Discord',
         ],
         notIncluded: [
-            'Premium storages (OPFS, SQLite, Filesystem)',
+            'Premium storages (IndexedDB, OPFS, SQLite, Filesystem)',
             'Performance plugins (Sharding, Memory Mapped)',
         ],
         cta: 'Get started',
@@ -53,7 +60,7 @@ export const PRICING_TIERS: PricingTier[] = [
         description: 'Production-grade storage engines.',
         price: PRICE_PRO_MONTHLY,
         per: 'month',
-        priceSub: 'billed annually, unlimited developers',
+        priceSub: 'billed annually as ' + yearlyPrice(PRICE_PRO_MONTHLY * 12) + ', unlimited developers',
         features: [
             'Everything in Free',
             <><a href="/rx-storage-opfs.html" target="_blank">RxStorage OPFS</a> - newest browser storage</>,
@@ -72,7 +79,7 @@ export const PRICING_TIERS: PricingTier[] = [
         description: 'Performance plugins & server adapters.',
         price: PRICE_PRO_PLUS_MONTHLY,
         per: 'month',
-        priceSub: 'billed annually, unlimited developers',
+        priceSub: 'billed annually as ' + yearlyPrice(PRICE_PRO_PLUS_MONTHLY * 12) + ', unlimited developers',
         features: [
             'Everything in Pro',
             <><a href="/rx-storage-worker.html" target="_blank">RxStorage Worker</a> - main-thread offload</>,
@@ -90,9 +97,9 @@ export const PRICING_TIERS: PricingTier[] = [
         id: 'corporate',
         name: 'Corporate',
         description: 'Pro Plus with consulting sessions.',
-        price: PRICE_CORPORATE_YEARLY,
-        per: 'year',
-        priceSub: 'unlimited developers',
+        price: PRICE_CORPORATE_YEARLY / 12,
+        per: 'month',
+        priceSub: 'billed annually as ' + yearlyPrice(PRICE_CORPORATE_YEARLY) + ', unlimited developers',
         features: [
             'Everything in Pro Plus',
             <a href="/consulting/" target="_blank">Consulting sessions</a>,
