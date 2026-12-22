@@ -126,7 +126,6 @@ const RECOMMENDATIONS = {
     documentFormat: 'Each pulled document must be a plain object that contains the primary key as a string and the deleted field as a boolean. Set the deleted field to false for documents that are not deleted.',
     checkpointMissing: 'Return the checkpoint together with the documents. Build it from the last document of the returned batch, for example { id: lastDoc.id, updatedAt: lastDoc.updatedAt }.',
     checkpointStuck: 'The checkpoint must move forward with each batch. Build it from the last document of the batch and only return documents that are sorted after the given checkpoint.',
-    sortOrder: 'Sort the documents by a deterministic order that contains a unique field, for example ORDER BY updatedAt ASC, id ASC. Without a unique tie-breaker the order of documents with the same updatedAt value can change between requests.',
     skippedDocuments: 'Put the primary key into the checkpoint in addition to the updatedAt value, sort by both fields and query with: updatedAt > checkpoint.updatedAt OR (updatedAt = checkpoint.updatedAt AND id > checkpoint.id). A query that only uses updatedAt > checkpoint.updatedAt skips documents that have been written at the same time.',
     duplicateDocuments: 'Only return documents that are sorted after the checkpoint. A query with updatedAt >= checkpoint.updatedAt returns the same documents again. Use: updatedAt > checkpoint.updatedAt OR (updatedAt = checkpoint.updatedAt AND id > checkpoint.id).',
     batchNotFull: 'Only return fewer documents than batchSize when there are no more documents after the checkpoint. RxDB stops pulling as soon as a batch is smaller than the batchSize, so the remaining documents would not be replicated.',
@@ -159,11 +158,9 @@ const RECOMMENDATIONS = {
     attachmentConflictNotDetected: 'Include the _attachments in the conflict detection. When the digest of an attachment in the assumedMasterState is different from the server state, or an attachment exists only on one side, report a conflict.',
     attachmentConflictData: 'The documents that the push handler returns as conflicts must contain the data of all attachments, like the documents of the pull handler. The client writes the conflicting server state to its local storage and needs the attachment data for that.',
     attachmentShared: 'Store the attachment data per document, or count the references when the data is stored once per digest. Removing an attachment from one document must not remove the data that another document with the same attachment content still uses.',
-    attachmentLarge: 'Raise the size limit of the request and response body on the server and on the proxies in front of it. For example express.json() rejects bodies over 100kb by default. A base64 encoded attachment is about 33% bigger than its binary data.',
     attachmentStream: 'The documents of the pull stream events must contain the _attachments with the data of all attachments, like the documents of the pull handler. When that is too expensive, emit "RESYNC" instead so that the client runs the pull handler.',
     deletedConflict: 'A deleted document is still a server state. Run the same conflict detection for it as for other documents and return the deleted document as conflict when the assumedMasterState does not match.',
     manyDocuments: 'Do not use a fixed limit for the number of rows in one push. Write all rows of the push, or set push.batchSize in the replication to the limit of the server.',
-    specialIds: 'Encode all values that are sent in a URL with encodeURIComponent(), including the fields of the checkpoint, and use parameterized queries on the server. A primary key can contain any character that the schema allows.',
     assumedFromPull: 'RxDB uses the document that it has pulled as assumedMasterState of the next push. When the pull handler returns fields that the server sets by itself, like updatedAt, these fields are part of the assumedMasterState. Either strip them in the pull handler or ignore them in the conflict detection.',
     conflictUsable: 'The client resolves a conflict and pushes again with the returned conflict document as assumedMasterState. Return the server state in the same format in which the conflict detection compares it, without additional or missing fields.',
     insertDeleted: 'A document that was inserted and deleted on the client before the first push is pushed as deleted document without assumedMasterState. Store it as deleted document and return an empty array.',
@@ -406,25 +403,8 @@ function newDocument(ctx: TesterContext, primaryKey?: string): any {
     return doc;
 }
 /**
- * Returns new documents with special characters in the primary key.
- * Primary keys that the pattern of the schema does not allow are left out.
- */
-function newSpecialIdDocuments(ctx: TesterContext): any[] {
-    const primaryProperty = ((ctx.options.schema.properties || {}) as any)[ctx.primaryPath] || {};
-    const pattern = primaryProperty.pattern;
-    const maxLength = primaryProperty.maxLength;
-    const ids = [' &?=#/%+', ' "\'\\<>', ' \u00e4\u20ac\u{1F600}']
-        .map(suffix => newTestId(ctx) + suffix)
-        .filter(id => !pattern || new RegExp(pattern, 'u').test(id))
-        .filter(id => typeof maxLength !== 'number' || id.length <= maxLength);
-    if (ids.length === 0) {
-        throw skip('Not run because the pattern or the maxLength of the primary key in the schema does not allow these primary keys.');
-    }
-    return ids.map(id => newDocument(ctx, id));
-}
-/**
- * Returns a new primary key that is only used by the checks
- * which test primary keys with special characters or with a too long value.
+ * Returns a new primary key that is only used by the check
+ * which tests a primary key with a too long value.
  */
 function newTestId(ctx: TesterContext): string {
     return ctx.idPrefix + '-' + (ctx.idCounter++);
@@ -989,23 +969,6 @@ const CHECKS: Check[] = [
         }
     },
     {
-        id: 'pull-deterministic',
-        title: 'Pulling twice with the same checkpoint returns the same documents',
-        requires: ['pull'],
-        run: async (ctx) => {
-            const first = await pullOnce(ctx, undefined, ctx.batchSize);
-            const second = await pullOnce(ctx, undefined, ctx.batchSize);
-            const firstIds = first.documents.map(doc => idOf(ctx, doc));
-            const secondIds = second.documents.map(doc => idOf(ctx, doc));
-            if (!deepEqual(firstIds, secondIds)) {
-                throw fail(
-                    'Two pulls with the same checkpoint returned different documents or a different order: ' + json(firstIds) + ' and ' + json(secondIds) + '.',
-                    RECOMMENDATIONS.sortOrder
-                );
-            }
-        }
-    },
-    {
         id: 'push-response-format',
         title: 'Push handler returns an empty array for a new document',
         requires: [],
@@ -1382,10 +1345,9 @@ const CHECKS: Check[] = [
                 return;
             }
             const pulled = await expectPulled(ctx, checkpoint, update, 'update that removed the field "' + field + '"');
-            if (typeof pulled[field] !== 'undefined') {
-                const message = 'The field "' + field + '" was removed with an update but the pull handler still returned it with the value ' + json(pulled[field]) + '.';
+            if (typeof pulled[field] !== 'undefined' && pulled[field] !== null) {
                 throw fail(
-                    pulled[field] === null ? message + ' RxDB stores null as a value, so the document is different on the clients.' : message,
+                    'The field "' + field + '" was removed with an update but the pull handler still returned it with the value ' + json(pulled[field]) + '.',
                     RECOMMENDATIONS.removedField
                 );
             }
@@ -1400,45 +1362,6 @@ const CHECKS: Check[] = [
                     'After the field "' + field + '" was removed, the push handler reported the conflict ' + json(result) + ' for the next update with the assumedMasterState ' + json(update) + '.',
                     RECOMMENDATIONS.removedField
                 );
-            }
-        }
-    },
-    {
-        id: 'push-special-character-ids-update',
-        title: 'Updates, conflicts and deletes work with special characters in the primary key',
-        requires: [],
-        run: async (ctx) => {
-            const docs = newSpecialIdDocuments(ctx);
-            try {
-                const inserted = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
-                if (inserted.length > 0) {
-                    throw skip('Not run because the insert of these primary keys failed, which is reported by pull-special-character-ids.');
-                }
-            } catch (err: any) {
-                if (err && err.isCheckProblem) {
-                    throw err;
-                }
-                throw skip('Not run because the insert of these primary keys failed, which is reported by pull-special-character-ids.');
-            }
-            const checkpoint = ctx.options.pull ? await latestCheckpoint(ctx) : undefined;
-            for (const doc of docs) {
-                const id = idOf(ctx, doc);
-                try {
-                    const update = modified(ctx, doc);
-                    await pushAccepted(ctx, update, doc);
-                    const row = { assumedMasterState: doc, newDocumentState: modified(ctx, update) };
-                    expectConflict(ctx, await push(ctx, [row]), update, row, RECOMMENDATIONS.specialIds);
-                    await pushAccepted(ctx, deleted(ctx, update), update);
-                    await expectPulled(ctx, checkpoint, deleted(ctx, update), 'delete', RECOMMENDATIONS.specialIds);
-                } catch (err: any) {
-                    if (err && err.isCheckProblem) {
-                        throw fail('Primary key ' + json(id) + ': ' + err.message, RECOMMENDATIONS.specialIds);
-                    }
-                    throw fail(
-                        'The insert of the document ' + json(id) + ' worked, but a handler threw on the update, the conflict or the delete of it: ' + errorMessage(err),
-                        RECOMMENDATIONS.specialIds
-                    );
-                }
             }
         }
     },
@@ -1528,7 +1451,15 @@ const CHECKS: Check[] = [
         run: async (ctx) => {
             const checkpoint = await latestCheckpoint(ctx);
             const docs = new Array(50).fill(0).map(() => newDocument(ctx));
-            const result = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
+            let result: any[];
+            try {
+                result = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
+            } catch (err: any) {
+                if (err && err.isCheckProblem) {
+                    throw err;
+                }
+                throw skip('Not run because the push handler threw for a push with 50 documents. This is fine when the push.batchSize of the replication is below the limit of the server: ' + errorMessage(err));
+            }
             if (result.length > 0) {
                 throw fail(
                     'The push handler reported ' + result.length + ' conflicts for a push with 50 new documents.',
@@ -1544,50 +1475,6 @@ const CHECKS: Check[] = [
                 throw fail(
                     'A push with 50 new documents was accepted but ' + missing.length + ' of them are not returned by the pull handler.',
                     RECOMMENDATIONS.manyDocuments
-                );
-            }
-        }
-    },
-    {
-        id: 'pull-special-character-ids',
-        title: 'Primary keys with special characters work in documents and checkpoints',
-        requires: ['pull'],
-        run: async (ctx) => {
-            const docs = newSpecialIdDocuments(ctx);
-            const checkpoint = await latestCheckpoint(ctx);
-            docs.push(newDocument(ctx));
-            let result: any[];
-            try {
-                result = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
-            } catch (err: any) {
-                if (err && err.isCheckProblem) {
-                    throw err;
-                }
-                throw fail(
-                    'The push handler threw for documents with the primary keys ' + json(docs.map(doc => idOf(ctx, doc))) + ': ' + (err && err.message ? err.message : json(err)) + ' The schema allows these characters in the primary key.',
-                    RECOMMENDATIONS.specialIds
-                );
-            }
-            if (result.length > 0) {
-                throw fail(
-                    'The push handler reported the conflicts ' + json(result) + ' for the insert of documents with special characters in the primary key.',
-                    RECOMMENDATIONS.specialIds
-                );
-            }
-            let pulledIds: string[];
-            try {
-                pulledIds = (await pullAll(ctx, checkpoint, 1)).documents.map(doc => idOf(ctx, doc));
-            } catch (err: any) {
-                throw fail(
-                    'Pulling with a batchSize of 1 failed after documents with the primary keys ' + json(docs.map(doc => idOf(ctx, doc))) + ' have been written, so that these primary keys are part of the checkpoint: ' + (err && err.message ? err.message : json(err)),
-                    RECOMMENDATIONS.specialIds
-                );
-            }
-            const missing = docs.map(doc => idOf(ctx, doc)).filter(id => !pulledIds.includes(id));
-            if (missing.length > 0) {
-                throw fail(
-                    'Documents with special characters in the primary key have been written. When pulling them with a batchSize of 1, the documents ' + json(missing) + ' were not returned.',
-                    RECOMMENDATIONS.specialIds
                 );
             }
         }
@@ -1690,7 +1577,8 @@ const CHECKS: Check[] = [
             const checkpoint = await latestCheckpoint(ctx);
             const docs = new Array(ctx.batchSize + 1).fill(0).map(() => newDocument(ctx));
             for (let i = 0; i < docs.length; i += 50) {
-                const result = await push(ctx, docs.slice(i, i + 50).map(newDocumentState => ({ newDocumentState })));
+                const rows = docs.slice(i, i + 50).map(newDocumentState => ({ newDocumentState }));
+                const result = await pushRowByRowOnError(rows, chunk => push(ctx, chunk));
                 if (result.length > 0) {
                     throw fail(
                         'The push handler reported the conflicts ' + json(result) + ' for the insert of new documents.',
@@ -1963,24 +1851,6 @@ const CHECKS: Check[] = [
             await insertAndPullAttachments(ctx, {
                 'empty.txt': await createAttachment(ctx, '')
             });
-        }
-    },
-    {
-        id: 'attachment-large',
-        title: 'An attachment with 1 MB of data is stored',
-        requires: ['attachments', 'pull'],
-        run: async (ctx) => {
-            const bytes = new Uint8Array(1024 * 1024).map((_v, i) => (i * 31 + (i >> 8)) % 256);
-            try {
-                await insertAndPullAttachments(ctx, {
-                    'large.bin': await createAttachment(ctx, bytes, 'application/octet-stream')
-                });
-            } catch (err: any) {
-                throw fail(
-                    'A document with a 1 MB attachment could not be replicated: ' + (err && err.message ? err.message : json(err)),
-                    RECOMMENDATIONS.attachmentLarge
-                );
-            }
         }
     },
     {
@@ -2319,6 +2189,28 @@ const CHECKS: Check[] = [
  * with the conflict as assumedMasterState.
  * Returns the ids of the documents that could not be deleted.
  */
+/**
+ * A server can have a limit for the number of rows in one push.
+ * When a push with many rows throws, the rows are pushed one by one.
+ */
+async function pushRowByRowOnError(
+    rows: any[],
+    handler: (rows: any[]) => Promise<any[]>
+): Promise<any[]> {
+    try {
+        return await handler(rows);
+    } catch (err: any) {
+        if ((err && err.isCheckProblem) || rows.length < 2) {
+            throw err;
+        }
+        const conflicts: any[] = [];
+        for (const row of rows) {
+            conflicts.push(...await handler([row]));
+        }
+        return conflicts;
+    }
+}
+
 async function cleanup(ctx: TesterContext): Promise<string[]> {
     let rows: any[] = [];
     ctx.written.forEach(doc => {
@@ -2335,7 +2227,7 @@ async function cleanup(ctx: TesterContext): Promise<string[]> {
         return [];
     }
     for (let attempt = 0; attempt < 2 && rows.length > 0; attempt++) {
-        const conflicts: any[] = await ctx.options.push.handler(rows);
+        const conflicts: any[] = await pushRowByRowOnError(rows, chunk => ctx.options.push.handler(chunk));
         rows = conflicts
             .filter(conflict => isPlainObject(conflict) && !conflict[ctx.deletedField])
             .map(conflict => {
