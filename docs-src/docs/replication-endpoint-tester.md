@@ -239,7 +239,7 @@ The `documents-match-schema` check runs after all other checks and reports the d
 | `push-update-assumed-from-pull` | Accept a write that uses a pulled document as `assumedMasterState`. This fails when the pull handler returns server-only fields that the conflict detection does not expect. |
 | `push-update-key-order` | Detect conflicts independent of the order of the object keys. |
 | `push-update-removes-field` | Remove a field from the stored document when the pushed update does not contain it. This fails when the server merges the update into the stored document instead of replacing it. Returning the field with `null` is allowed. |
-| `push-update-unknown-document` | Write a document that has an `assumedMasterState` but does not exist on the server. RxDB pushes this when the server data was reset. |
+| `push-update-unknown-document` | Write a document that has an `assumedMasterState` but does not exist on the server like an insert. A missing document means that the server has already removed its tombstone. |
 | `push-conflict-update` | Reject an update with an outdated `assumedMasterState`, return the server state and keep it unchanged. |
 | `push-conflict-insert` | Reject a row without `assumedMasterState` when the document already exists. |
 | `push-conflict-delete` | Reject a delete with an outdated `assumedMasterState`. |
