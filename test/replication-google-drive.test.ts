@@ -62,7 +62,10 @@ import { RxDBDevModePlugin } from '../plugins/dev-mode/index.mjs';
 import { RxDBLeaderElectionPlugin } from '../plugins/leader-election/index.mjs';
 import { RxDBAttachmentsPlugin } from '../plugins/attachments/index.mjs';
 
-import { GOOGLE_DRIVE_MOCK_BROWSER_PORT } from './helper/google-drive-mock-port.ts';
+import {
+    GOOGLE_DRIVE_MOCK_BROWSER_PORT,
+    startGoogleDriveMockServer
+} from './helper/cloud-mock-servers.ts';
 import { assertThrows, wait, waitUntil } from 'async-test-util';
 import type {
     RxReplicationWriteToMasterRow,
@@ -141,21 +144,6 @@ async function assertFetchError(fn: () => Promise<any>, status: number, bodyPart
 }
 
 /**
- * Starts a google-drive-mock server on a free port.
- * Only works in Node.js, the string concatenation keeps webpack
- * from bundling these Node.js modules into the browser tests.
- */
-async function startMockServer() {
-    const getPort = (await import('' + 'get-port' + '')).default;
-    const { startServer } = await import('' + 'google-drive-mock' + '');
-    const port: number = await getPort();
-    return {
-        port,
-        server: startServer(port)
-    };
-}
-
-/**
  * Whenever you change something in this file, run `npm run test:replication-google-drive` to verify that the changes are correct.
  */
 describe('replication-google-drive.test.ts', function () {
@@ -209,7 +197,7 @@ describe('replication-google-drive.test.ts', function () {
 
     before(async () => {
         if (isNode) {
-            const started = await startMockServer();
+            const started = await startGoogleDriveMockServer();
             port = started.port;
             server = started.server;
         } else {
@@ -1606,7 +1594,7 @@ describe('replication-google-drive.test.ts', function () {
             const onUnhandled = (err: any) => unhandled.push(err);
             process.on('unhandledRejection', onUnhandled);
 
-            const started = await startMockServer();
+            const started = await startGoogleDriveMockServer();
             const offlinePort = started.port;
             const offlineServer = started.server;
             if (!offlineServer.listening) {

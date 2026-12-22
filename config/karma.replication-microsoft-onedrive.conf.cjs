@@ -13,8 +13,8 @@ module.exports = async function (config) {
     const {
         MICROSOFT_ONEDRIVE_MOCK_BROWSER_PORT,
         startMicrosoftOneDriveMockServer
-    } = await import('../test_tmp/helper/microsoft-onedrive-mock-server.js');
-    startMicrosoftOneDriveMockServer(MICROSOFT_ONEDRIVE_MOCK_BROWSER_PORT);
+    } = await import('../test_tmp/helper/cloud-mock-servers.js');
+    await startMicrosoftOneDriveMockServer(MICROSOFT_ONEDRIVE_MOCK_BROWSER_PORT);
 
     const testFile = '../test_tmp/replication-microsoft-onedrive.test.js';
     config.set({

@@ -13,8 +13,8 @@ module.exports = async function (config) {
     const {
         GOOGLE_DRIVE_MOCK_BROWSER_PORT,
         startGoogleDriveMockServer
-    } = await import('../test_tmp/helper/google-drive-mock-server.js');
-    startGoogleDriveMockServer(GOOGLE_DRIVE_MOCK_BROWSER_PORT);
+    } = await import('../test_tmp/helper/cloud-mock-servers.js');
+    await startGoogleDriveMockServer(GOOGLE_DRIVE_MOCK_BROWSER_PORT);
 
     const testFile = '../test_tmp/replication-google-drive.test.js';
     config.set({

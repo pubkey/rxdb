@@ -58,7 +58,10 @@ import { RxDBDevModePlugin } from '../plugins/dev-mode/index.mjs';
 import { RxDBLeaderElectionPlugin } from '../plugins/leader-election/index.mjs';
 import { RxDBAttachmentsPlugin } from '../plugins/attachments/index.mjs';
 
-import { MICROSOFT_ONEDRIVE_MOCK_BROWSER_PORT } from './helper/microsoft-onedrive-mock-port.ts';
+import {
+    MICROSOFT_ONEDRIVE_MOCK_BROWSER_PORT,
+    startMicrosoftOneDriveMockServer
+} from './helper/cloud-mock-servers.ts';
 import { assertThrows, wait, waitUntil } from 'async-test-util';
 import type {
     RxReplicationWriteToMasterRow,
@@ -127,21 +130,6 @@ function hasAuthorizationHeader(init: RequestInit | undefined): boolean {
 }
 
 /**
- * Starts a microsoft-onedrive-mock server on a free port.
- * Only works in Node.js, the imports are hidden from webpack.
- */
-async function startMockServer() {
-    const getPort = (await import('' + 'get-port' + '')).default;
-    const { startServer } = await import('' + 'microsoft-onedrive-mock' + '');
-    const port: number = await getPort();
-    const server = startServer(port);
-    if (!server.listening) {
-        await new Promise(res => server.once('listening', res));
-    }
-    return { port, server };
-}
-
-/**
  * Whenever you change something in this file, run `npm run test:replication-microsoft-onedrive` to verify that the changes are correct.
  */
 describe('replication-microsoft-onedrive.test.ts', function () {
@@ -194,7 +182,7 @@ describe('replication-microsoft-onedrive.test.ts', function () {
 
     before(async () => {
         if (isNode) {
-            const started = await startMockServer();
+            const started = await startMicrosoftOneDriveMockServer();
             port = started.port;
             server = started.server;
         } else {
@@ -1488,7 +1476,7 @@ describe('replication-microsoft-onedrive.test.ts', function () {
             const onUnhandled = (err: any) => unhandled.push(err);
             process.on('unhandledRejection', onUnhandled);
 
-            const started = await startMockServer();
+            const started = await startMicrosoftOneDriveMockServer();
             const offlinePort = started.port;
             const offlineServer = started.server;
             const offlineOptions = Object.assign({}, options, {
