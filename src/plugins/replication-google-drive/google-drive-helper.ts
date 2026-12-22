@@ -135,6 +135,28 @@ export async function findFolder(
     }
 }
 
+/**
+ * In-flight folder ensures, keyed by space, endpoint and path (or
+ * parent id plus segment): concurrent starts for the collections of
+ * one vault all walk the same namespace and vault segments, so they
+ * share one walk instead of re-searching every segment per
+ * collection. Entries drop on settle, so no folder id is ever
+ * served stale after a delete-and-recreate.
+ */
+const inFlightFolderEnsures = new Map<string, Promise<string>>();
+
+function dedupeFolderEnsure(key: string, run: () => Promise<string>): Promise<string> {
+    const pending = inFlightFolderEnsures.get(key);
+    if (pending) {
+        return pending;
+    }
+    const promise = run().finally(() => {
+        inFlightFolderEnsures.delete(key);
+    });
+    inFlightFolderEnsures.set(key, promise);
+    return promise;
+}
+
 export async function ensureFolderExists(
     googleDriveOptions: GoogleDriveOptionsWithDefaults,
     folderPath: string
@@ -142,12 +164,15 @@ export async function ensureFolderExists(
     const parts = folderPath.split('/').filter(p => p.length > 0);
     let parentId = driveRootParentId(googleDriveOptions);
     for (const part of parts) {
-        const newParentId = await findFolder(googleDriveOptions, parentId, part);
-        if (newParentId) {
-            parentId = newParentId
-        } else {
-            parentId = await createFolder(googleDriveOptions, parentId, part);
-        }
+        const currentParentId = parentId;
+        const key = `${googleDriveOptions.space}:${googleDriveOptions.apiEndpoint}:${currentParentId}/${part}`;
+        parentId = await dedupeFolderEnsure(key, async () => {
+            const newParentId = await findFolder(googleDriveOptions, currentParentId, part);
+            if (newParentId) {
+                return newParentId;
+            }
+            return createFolder(googleDriveOptions, currentParentId, part);
+        });
     }
     return parentId;
 }
@@ -234,7 +259,7 @@ export async function createEmptyFile(
  * this function maps them to "createdTime" and "size" for consistency
  * with the rest of the codebase.
  */
-async function getFileMetadataV2(
+export async function getFileMetadataV2(
     googleDriveOptions: GoogleDriveOptionsWithDefaults,
     fileId: string
 ): Promise<{ etag: string; size: number; createdTime: string }> {

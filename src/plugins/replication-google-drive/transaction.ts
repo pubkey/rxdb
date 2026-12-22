@@ -4,6 +4,7 @@ import {
     deleteIfEtagMatches,
     ensureFolderExists,
     fillFileIfEtagMatches,
+    getFileMetadataV2,
     readJsonFileContent
 } from './google-drive-helper.ts';
 import { newRxError } from '../../rx-error.ts';
@@ -27,10 +28,21 @@ export async function startTransactionTryOnce(
     googleDriveOptions: GoogleDriveOptionsWithDefaults,
     init: DriveStructure,
 ): Promise<typeof TRANSACTION_BLOCKED_FLAG | DriveTransaction> {
-    const txFileContent = await readJsonFileContent(
+    // Empty-transaction fast path: one metadata read (etag plus
+    // size) proves the file empty without downloading its body,
+    // which is the uncontended case every collection stream hits
+    // on every transaction. A non-empty size falls through to the
+    // content read that distinguishes our marker from a peer's.
+    const txMeta = await getFileMetadataV2(
         googleDriveOptions,
         init.transactionFile.fileId
     );
+    const txFileContent = txMeta.size === 0
+        ? { content: undefined, etag: txMeta.etag }
+        : await readJsonFileContent(
+            googleDriveOptions,
+            init.transactionFile.fileId
+        );
 
 
     if (!isEmpty(txFileContent.content)) {

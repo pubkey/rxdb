@@ -94,6 +94,31 @@ export async function findFolder(
     return item.id;
 }
 
+/**
+ * In-flight folder ensures, keyed by endpoint and path: concurrent
+ * starts for the collections of one vault all walk the same
+ * namespace and vault segments, so they share one walk instead of
+ * re-listing every segment per collection. Entries drop on settle,
+ * so no folder id is ever served stale after a
+ * delete-and-recreate.
+ */
+const inFlightFolderEnsures = new Map<string, Promise<string>>();
+
+function dedupeSegment(
+    key: string,
+    run: () => Promise<string>
+): Promise<string> {
+    const pending = inFlightFolderEnsures.get(key);
+    if (pending) {
+        return pending;
+    }
+    const promise = run().finally(() => {
+        inFlightFolderEnsures.delete(key);
+    });
+    inFlightFolderEnsures.set(key, promise);
+    return promise;
+}
+
 export async function ensureFolderExists(
     oneDriveState: OneDriveState,
     folderPath: string
@@ -101,12 +126,15 @@ export async function ensureFolderExists(
     const parts = folderPath.split('/').filter(p => p.length > 0);
     let parentId = 'root';
     for (const part of parts) {
-        const newParentId = await findFolder(oneDriveState, parentId, part);
-        if (newParentId) {
-            parentId = newParentId
-        } else {
-            parentId = await createFolder(oneDriveState, parentId, part);
-        }
+        const currentParentId = parentId;
+        const key = `${oneDriveState.apiEndpoint}:${currentParentId}/${part}`;
+        parentId = await dedupeSegment(key, async () => {
+            const newParentId = await findFolder(oneDriveState, currentParentId, part);
+            if (newParentId) {
+                return newParentId;
+            }
+            return createFolder(oneDriveState, currentParentId, part);
+        });
     }
     return parentId;
 }
@@ -275,8 +303,10 @@ export async function readJsonFileContent<T>(
 
     // Fetch metadata FIRST to reliably get the ETag, preventing race conditions
     // where old content is fetched via /content and arbitrarily paired with a newer ETag fallback.
+    // The size is selected so an empty file returns after this one
+    // read instead of also downloading an empty body.
     const metaResponse = await fetch(
-        `${baseUrl}/items/${encodeURIComponent(fileId)}?$select=id,eTag,@microsoft.graph.downloadUrl`,
+        `${baseUrl}/items/${encodeURIComponent(fileId)}?$select=id,eTag,size,@microsoft.graph.downloadUrl`,
         {
             headers: {
                 Authorization: `Bearer ${oneDriveState.authToken}`,
@@ -298,6 +328,12 @@ export async function readJsonFileContent<T>(
 
     const meta = await metaResponse.json();
     const etag = ensureNotFalsy(meta.eTag, 'eTag missing from metadata');
+    if (meta.size === 0) {
+        return {
+            etag,
+            content: undefined as T | undefined
+        };
+    }
     let contentText = '';
 
     // Some mock servers or endpoints may omit the downloadUrl. Fallback to /content if necessary.
