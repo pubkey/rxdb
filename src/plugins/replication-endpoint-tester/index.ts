@@ -1480,6 +1480,32 @@ const CHECKS: Check[] = [
         }
     },
     {
+        id: 'pull-same-push-one-by-one',
+        title: 'Two documents of one push are both pulled with a batchSize of 1',
+        requires: ['pull'],
+        run: async (ctx) => {
+            const checkpoint = await latestCheckpoint(ctx);
+            const docs = [newDocument(ctx), newDocument(ctx)];
+            const result = await push(ctx, docs.map(newDocumentState => ({ newDocumentState })));
+            if (result.length > 0) {
+                throw fail(
+                    'The push handler reported the conflicts ' + json(result) + ' for the insert of 2 new documents.',
+                    RECOMMENDATIONS.insertRejected
+                );
+            }
+            const pulled = await pullAll(ctx, checkpoint, 1);
+            const missing = docs
+                .map(doc => idOf(ctx, doc))
+                .filter(id => !findById(ctx, pulled.documents, id));
+            if (missing.length > 0) {
+                throw fail(
+                    '2 documents have been written with one push. When pulling with a batchSize of 1, the documents ' + json(missing) + ' were never returned.',
+                    RECOMMENDATIONS.skippedDocuments
+                );
+            }
+        }
+    },
+    {
         id: 'pull-writes-during-iteration',
         title: 'Writes that happen between two pulls are not skipped',
         requires: ['pull'],

@@ -63,6 +63,7 @@ type EndpointBugs = Partial<{
     conflictReturnsNewState: boolean;
     hardDeletes: boolean;
     checkpointWithoutId: boolean;
+    tieBreakWrongDirection: boolean;
     checkpointIncludesEqual: boolean;
     ignoreBatchSize: boolean;
     halfBatches: boolean;
@@ -229,7 +230,7 @@ function createEndpoint(bugs: EndpointBugs = {}, attachments = false) {
                     rows = rows.filter(row => row.lwt > checkpoint.lwt || (
                         !bugs.checkpointWithoutId &&
                         row.lwt === checkpoint.lwt &&
-                        (bugs.checkpointIncludesEqual ? row.doc.id >= checkpoint.id : row.doc.id > checkpoint.id)
+                        (bugs.checkpointIncludesEqual ? row.doc.id >= checkpoint.id : (bugs.tieBreakWrongDirection ? row.doc.id < checkpoint.id : row.doc.id > checkpoint.id))
                     ));
                 }
                 if (!bugs.ignoreBatchSize) {
@@ -844,8 +845,16 @@ describe('replication-endpoint-tester.test.ts', () => {
         it('checkpoint without a unique field', async () => {
             await assertProblems({ checkpointWithoutId: true }, {
                 'pull-full-batches-with-updates-and-deletes': 'failed',
-                'pull-no-skipped-documents': 'failed'
+                'pull-no-skipped-documents': 'failed',
+                'pull-same-push-one-by-one': 'failed'
             });
+        });
+        it('checkpoint that compares the tie-breaker in the wrong direction', async () => {
+            const report = await assertProblems({ tieBreakWrongDirection: true }, {
+                'pull-same-push-one-by-one': 'failed'
+            }, true);
+            const result = ensureNotFalsy(report.results.find(r => r.id === 'pull-same-push-one-by-one'));
+            assert.ok(ensureNotFalsy(result.message).includes('batchSize of 1'));
         });
         it('checkpoint query returns the same documents again', async () => {
             /**
@@ -853,6 +862,7 @@ describe('replication-endpoint-tester.test.ts', () => {
              * but with a batchSize of 1 the batch is full and RxDB would pull forever.
              */
             const report = await assertProblems({ checkpointIncludesEqual: true }, {
+                'pull-same-push-one-by-one': 'failed',
                 'pull-writes-during-iteration': 'failed'
             });
             const result = report.results.find(r => r.id === 'pull-writes-during-iteration');
