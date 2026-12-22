@@ -166,9 +166,18 @@ describe('replication-graphql.test.ts', () => {
         }
         let SpawnServer: any;
         const ERROR_URL = 'http://localhost:15898/foobar';
+        /**
+         * Each document must have a higher updatedAt than the one before.
+         * With an equal updatedAt, the server sorts by the random id, so a document
+         * that is written later could be sorted before the current pull checkpoint
+         * and a RESYNC would never return it.
+         */
         function getTestData(amount: number): WithDeleted<HumanWithTimestampDocumentType>[] {
+            const lastUpdatedAt = Date.now();
             return new Array(amount).fill(0)
-                .map(() => schemaObjects.humanWithTimestampData())
+                .map((_, index) => schemaObjects.humanWithTimestampData({
+                    updatedAt: lastUpdatedAt - (amount - 1 - index)
+                }))
                 .map((doc: any) => {
                     doc['deleted'] = false;
                     return doc;

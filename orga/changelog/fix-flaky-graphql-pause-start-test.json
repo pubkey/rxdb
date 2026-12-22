@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX randomly failing GraphQL replication test for `pause()` and `start()` because the test documents could have an equal `updatedAt`",
+    "links": [],
+    "priority": 1
+}
