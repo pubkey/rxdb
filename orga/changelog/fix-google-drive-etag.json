@@ -1,6 +1,6 @@
 {
     "$schema": "./schema.json",
-    "text": "FIX Google Drive replication used the ETag of a file download for If-Match, which the real API answers with 412 and which is missing on a cached 304 response in browsers. Failing search requests now throw instead of being treated as empty results, and the batch response parser skips leading empty lines",
+    "text": "FIX Google Drive replication used the ETag of a file download for If-Match, which the real API answers with 412 and which is missing on a cached 304 response in browsers. Failing search requests now throw instead of being treated as empty results, and the batch response parser skips leading empty lines. Processing a WAL without rows no longer sends an empty search query, which the real API rejects with 400",
     "links": [],
     "priority": 6
 }

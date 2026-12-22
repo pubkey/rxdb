@@ -152,9 +152,9 @@ export async function readWalContent<RxDocType>(
     rows: RxReplicationWriteToMasterRow<RxDocType>[] | undefined;
 }> {
     /**
-     * The ETag of a download belongs to the content, not to the item,
-     * so it is not usable for If-Match. readJsonFileContent() reads
-     * the eTag of the item before the content.
+     * readJsonFileContent() reads the eTag of the item before the content,
+     * so a write in between makes the next If-Match fail
+     * instead of being overwritten.
      */
     const result = await readJsonFileContent<RxReplicationWriteToMasterRow<RxDocType>[]>(
         oneDriveState,

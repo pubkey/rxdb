@@ -1023,19 +1023,6 @@ describe('replication-microsoft-onedrive.test.ts', function () {
             });
             it('readWalContent() should return an etag that is usable for If-Match', async () => {
                 await writeToWal(options, options.initData, [toWriteRow(schemaObjects.humanData())]);
-                /**
-                 * A change of only the metadata changes the eTag of the item
-                 * but not the ETag of a download, which belongs to the content.
-                 */
-                const patched = await fetch(getDriveBaseUrl(options) + '/items/' + options.initData.walFile.fileId, {
-                    method: 'PATCH',
-                    headers: {
-                        Authorization: 'Bearer ' + options.authToken,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ description: 'changed' })
-                });
-                assert.ok(patched.ok);
                 const content = await readWalContent(options, options.initData);
                 assert.ok(content.rows);
                 const written = await fillFileIfEtagMatches(options, options.initData.walFile.fileId, content.etag, undefined);

@@ -1,6 +1,6 @@
 {
     "$schema": "./schema.json",
-    "text": "FIX Microsoft OneDrive replication did not work with the real Microsoft Graph API: pulling with a checkpoint failed with 400 because $filter on lastModifiedDateTime is not supported, documents whose primary key contains characters like * : ? or only differs in case could not be stored, the transaction lock could not time out in browsers because the Date header is not readable there, the WAL was read with the ETag of the download which fails with 412, updates in the same second as the checkpoint were not pulled, and failed lookups inside of the $batch request were ignored. BREAKING (beta plugin): document files with upper case letters or special characters in the primary key are now stored under an encoded file name",
+    "text": "FIX Microsoft OneDrive replication did not work with the real Microsoft Graph API: pulling with a checkpoint failed with 400 because $filter on lastModifiedDateTime is not supported, documents whose primary key contains characters like * : ? or only differs in case could not be stored, the transaction lock could not time out in browsers because the Date header is not readable there, updates in the same second as the checkpoint were not pulled, and failed lookups inside of the $batch request were ignored. BREAKING (beta plugin): document files with upper case letters or special characters in the primary key are now stored under an encoded file name",
     "links": [],
     "priority": 6
 }

@@ -667,6 +667,16 @@ describe('replication-google-drive.test.ts', function () {
             );
             assert.strictEqual(found.files.length, 10);
         });
+        it('getDocumentFiles() without ids should return no files', async () => {
+            const found = await getDocumentFiles(options, options.initData, []);
+            assert.deepStrictEqual(found.files, []);
+        });
+        it('processWalFile() should process a WAL that contains an empty array', async () => {
+            await writeToWal(options, options.initData, []);
+            await processWalFile(options, options.initData, PRIMARY_PATH);
+            const content = await readWalContent(options, options.initData);
+            assert.strictEqual(content.rows, undefined);
+        });
         it('getDocumentFiles() with quotes, backslashes and query keywords in the ids', async () => {
             const ids = ['a\'b\'c', 'a\\b', 'ab\\', 'a\\\'b', 'x or y', 'x and y', 'a(b', 'a)b'];
             await insertDocumentFiles(
