@@ -82,7 +82,7 @@ const pushHandler = async (changeRows) => {
 
 The tester has to write documents that are valid on your server. `createDocument` returns a new document, and each call must return a new unique primary key in the format that your server accepts, like a UUID. `modifyDocument` returns a changed version of a document. Each call must return a state that is different from its input.
 
-Only the checks for primary keys with special characters and for too long primary keys replace the primary key of a `createDocument` result with their own value. They leave out primary keys that the `pattern` or the `maxLength` of the primary key in the schema does not allow. When your server only accepts a specific format like UUIDs, add that `pattern` to the schema.
+The tester never assumes which primary keys your server accepts. Only the `push-reject-long-primary-key` check sets its own primary key, which is longer than the `maxLength` of the schema and must be rejected.
 
 ```ts
 type TodoDocType = {
@@ -191,7 +191,7 @@ type ReplicationEndpointTestReport = {
 ```
 
 - **passed**: The endpoint behaves as the replication protocol requires.
-- **failed**: The endpoint breaks the replication protocol. Clients can lose writes, miss documents, or store different data than the server.
+- **failed**: The endpoint breaks the replication protocol. Clients can lose writes, miss documents, or store different data than the server. A check only fails when the behavior is wrong for every app. Choices that depend on your app, like the format of the primary key or a size limit for requests, are not reported.
 - **skipped**: The check needs a handler or an option that was not given, or it is listed in `skipChecks`, or the schema has nothing that the check can test, like a primary key without `maxLength`. Without `pull.stream$` the stream checks are skipped, and without `attachments: true` the attachment checks are skipped. A push-only endpoint skips the checks that need the pull handler, see [Pull-Only and Push-Only Endpoints](#pull-only-and-push-only-endpoints).
 
 ## Checks
@@ -221,11 +221,9 @@ The `documents-match-schema` check runs after all other checks and reports the d
 | --- | --- |
 | `pull-response-format` | Return `{ documents, checkpoint }` where each document has a string primary key and a boolean deleted field. |
 | `pull-iteration-ends` | Move the checkpoint forward with each full batch, so that pulling reaches the end of the data. RxDB stops pulling at the first batch that is not full, so a server may send documents again together with the same checkpoint in such a batch, for example when it holds back the checkpoint for recent writes. |
-| `pull-deterministic` | Return the same documents in the same order when called twice with the same checkpoint. |
 | `pull-no-skipped-documents` | Return all documents that were written at the same time, also when they are pulled with a small `batchSize`. This fails when the [checkpoint](./replication.md#checkpoint-iteration) only contains `updatedAt` and no unique field. |
 | `pull-writes-during-iteration` | Return documents that are written or updated between two pulls. This fails when the checkpoint is an offset or a page number. |
 | `pull-json-serializable` | Return checkpoints and documents that are plain JSON data without values like `Date` objects. |
-| `pull-special-character-ids` | Handle primary keys with characters like `&`, `?`, `/`, quotes and emojis, also when they are part of the checkpoint. This fails when the checkpoint is sent in a URL without `encodeURIComponent()`. Primary keys that the `pattern` or the `maxLength` of the primary key in the schema does not allow are not tested. |
 | `pull-batch-size` | Return full batches when pulling with a `batchSize` of 2, and fewer documents only when there are no more documents. Returning more documents than the `batchSize` is allowed. |
 | `pull-batch-size-large` | Return full batches with the `pull.batchSize` of your replication. This fails when the server has its own page limit that is smaller than the `batchSize` of the client. |
 | `pull-full-batches-with-updates-and-deletes` | Return full batches and the latest state of each document when documents were updated and deleted. This fails when the server filters out deleted or outdated rows after it has applied the limit. |
@@ -240,7 +238,7 @@ The `documents-match-schema` check runs after all other checks and reports the d
 | `push-update` | Write an update when the `assumedMasterState` is equal to the server state. |
 | `push-update-assumed-from-pull` | Accept a write that uses a pulled document as `assumedMasterState`. This fails when the pull handler returns server-only fields that the conflict detection does not expect. |
 | `push-update-key-order` | Detect conflicts independent of the order of the object keys. |
-| `push-update-removes-field` | Remove a field from the stored document when the pushed update does not contain it. This fails when the server merges the update into the stored document instead of replacing it. |
+| `push-update-removes-field` | Remove a field from the stored document when the pushed update does not contain it. This fails when the server merges the update into the stored document instead of replacing it. Returning the field with `null` is allowed. |
 | `push-update-unknown-document` | Write a document that has an `assumedMasterState` but does not exist on the server. RxDB pushes this when the server data was reset. |
 | `push-conflict-update` | Reject an update with an outdated `assumedMasterState`, return the server state and keep it unchanged. |
 | `push-conflict-insert` | Reject a row without `assumedMasterState` when the document already exists. |
@@ -253,9 +251,8 @@ The `documents-match-schema` check runs after all other checks and reports the d
 | `push-mixed-batch` | Write the rows without a conflict and return only the conflicts. |
 | `push-delete` | Keep deleted documents and return them from the pull handler with the deleted flag. |
 | `push-insert-after-delete` | Accept a write on a deleted document. |
-| `push-many-documents` | Write all rows of a push with 50 documents. |
+| `push-many-documents` | Write all rows of a push with 50 documents. When the push handler throws, the check is skipped because the `push.batchSize` of your replication can be below the limit of the server. |
 | `push-retry` | Not throw when the same insert, update or delete is pushed a second time. RxDB does this when the response of the first request got lost. |
-| `push-special-character-ids-update` | Update, delete and detect conflicts on documents with primary keys like `a&b`, `a#b` and `a%20b`. This fails when the primary key is sent in a URL without `encodeURIComponent()`. |
 | `push-concurrent-update` | Accept exactly one of two updates that arrive at the same time with the same `assumedMasterState`. |
 | `push-concurrent-insert` | Accept exactly one of two inserts of the same primary key that arrive at the same time. |
 
@@ -289,7 +286,6 @@ const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
 | `attachment-multiple` | Store multiple attachments of one document, each with its own type, also when the attachment id contains a slash or a space. |
 | `attachment-binary` | Return binary data without changed bytes. This fails when the data is converted to a UTF-8 string. |
 | `attachment-empty` | Store an attachment with zero bytes. |
-| `attachment-large` | Store an attachment with 1 MB of data. A failure mostly comes from a body size limit of the server. |
 | `attachment-keep-on-update` | Keep the data of an attachment that is pushed without `data` because it has not changed. |
 | `attachment-add` | Add an attachment to a document that already has one. |
 | `attachment-replace` | Replace the data of an attachment and keep the other attachments. |
