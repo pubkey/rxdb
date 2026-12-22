@@ -86,6 +86,48 @@ import {
 
 export const REPLICATION_STATE_BY_COLLECTION: WeakMap<RxCollection, RxReplicationState<any, any>[]> = new WeakMap();
 
+/**
+ * Cap for the exponential pull/push retry backoff: consecutive
+ * rate-limited handler failures wait retryTime, 2x, 4x, ... up to this
+ * bound, so a provider quota refusal is retried at most once a minute
+ * per replication instead of every retryTime forever.
+ */
+const RETRY_MAX_MS = 60_000;
+
+/**
+ * Whether a handler failure is a provider rate limit: a FETCH error
+ * with status 429, or status 403 whose recorded error text names a
+ * quota reason (the regex matches `rateLimitExceeded` and
+ * `quotaExceeded` case-insensitively, which also covers Drive's
+ * `userRateLimitExceeded` spelling). Other failures keep the flat
+ * retryTime wait, so ordinary transient errors recover as before.
+ * Exported so downstream suites can pin the predicate directly.
+ */
+export function isRateLimitedHandlerError(err: unknown): boolean {
+    const parameters = (err as RxError | undefined)?.parameters;
+    const status: unknown = parameters?.status;
+    if (status === 429) {
+        return true;
+    }
+    if (status !== 403) {
+        return false;
+    }
+    const errorText: unknown = parameters?.errorText;
+    return typeof errorText === 'string' &&
+        /rateLimitExceeded|quotaExceeded/i.test(errorText);
+}
+
+/**
+ * The wait before the next handler attempt in the pull and push retry
+ * loops: exponential across consecutive rate-limited failures (see
+ * RETRY_MAX_MS), flat retryTime for every other failure.
+ */
+function handlerRetryDelayMs(retryTime: number, retryAttempt: number, rateLimited: boolean): number {
+    return rateLimited
+        ? Math.min(retryTime * Math.pow(2, retryAttempt), RETRY_MAX_MS)
+        : retryTime;
+}
+
 export class RxReplicationState<RxDocType, CheckpointType> {
     public readonly subs: Subscription[] = [];
     public readonly subjects = {
@@ -379,6 +421,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                      */
                     let done = false;
                     let result: ReplicationPullHandlerResult<RxDocType, CheckpointType> = {} as any;
+                    let retryAttempt = 0;
                     while (!done && !this.isStoppedOrPaused()) {
                         try {
                             result = await this.pull.handler(
@@ -393,7 +436,34 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                                 direction: 'pull'
                             });
                             this.subjects.error.next(emitError);
-                            await awaitRetry(this.collection, ensureNotFalsy(this.retryTime));
+                            /**
+                             * Rate-limited failures back off
+                             * exponentially (see handlerRetryDelayMs)
+                             * instead of re-issuing the whole pull
+                             * every retryTime, so a quota refusal stops
+                             * feeding itself with a fresh request round
+                             * per collection; a success ends the loop,
+                             * so the next pull starts from retryTime
+                             * again. awaitRetry still wakes early when
+                             * the browser comes back online.
+                             */
+                            const rateLimited = isRateLimitedHandlerError(err);
+                            const retryDelay = handlerRetryDelayMs(
+                                ensureNotFalsy(this.retryTime),
+                                retryAttempt,
+                                rateLimited
+                            );
+                            /**
+                             * Only rate-limited failures advance the
+                             * exponent, so the first quota refusal
+                             * after flat failures still waits just
+                             * retryTime, and interleaved flat failures
+                             * do not inflate the next backoff.
+                             */
+                            if (rateLimited) {
+                                retryAttempt++;
+                            }
+                            await awaitRetry(this.collection, retryDelay);
                         }
                     }
 
@@ -470,6 +540,7 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                         result = [];
                     }
 
+                    let retryAttempt = 0;
                     while (!done && !this.isStoppedOrPaused()) {
                         try {
                             result = await this.push.handler(useRows);
@@ -497,7 +568,29 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                                 direction: 'push'
                             });
                             this.subjects.error.next(emitError);
-                            await awaitRetry(this.collection, ensureNotFalsy(this.retryTime));
+                            /**
+                             * Same retry delay as the pull loop above:
+                             * rate-limited pushes back off
+                             * exponentially, other failures wait the
+                             * flat retryTime.
+                             */
+                            const rateLimited = isRateLimitedHandlerError(err);
+                            const retryDelay = handlerRetryDelayMs(
+                                ensureNotFalsy(this.retryTime),
+                                retryAttempt,
+                                rateLimited
+                            );
+                            /**
+                             * Only rate-limited failures advance the
+                             * exponent, so the first quota refusal
+                             * after flat failures still waits just
+                             * retryTime, and interleaved flat failures
+                             * do not inflate the next backoff.
+                             */
+                            if (rateLimited) {
+                                retryAttempt++;
+                            }
+                            await awaitRetry(this.collection, retryDelay);
                         }
                     }
                     if (!done || this.isStopped()) {

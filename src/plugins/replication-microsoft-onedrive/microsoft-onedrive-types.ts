@@ -28,6 +28,16 @@ export interface OneDriveItem {
 
 export interface OneDriveState {
     oauthClientId?: string; // Kept for config compatibility, maybe used if graph API client library is added later
+    /**
+     * A static Microsoft Graph access token. Access tokens expire
+     * (typically after about one hour) and there is no refresh
+     * callback in this plugin: a long-lived replication state
+     * keeps sending the token it was created with. Recreate the
+     * replication state with a fresh token before it expires (or
+     * on an auth error) and cancel the old state; schedule that
+     * recreation for any handle that stays alive longer than the
+     * token lifetime, live replication included.
+     */
     authToken: string;
     /**
      * Microsoft Graph API Endpoint.
