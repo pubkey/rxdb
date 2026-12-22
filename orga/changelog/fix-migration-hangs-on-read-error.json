@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX A schema migration never finished nor failed when a read from the old collection's storage failed during the upstream initial sync of the replication protocol. The error was only thrown as an unhandled rejection. It now goes to `events.error` and the migration fails with it.",
+    "links": [],
+    "priority": 5
+}

@@ -73,6 +73,14 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
     state.streamQueue.up = state.streamQueue.up.then(() => {
         return upstreamInitialSync().then(() => {
             return processTasks();
+        }).catch(unhandledError => {
+            /**
+             * A read from the forkInstance or the metaInstance failed.
+             * Errors of persistToMaster() already go to events.error,
+             * this one must go there too, or nothing hears of it and
+             * the first sync is never done.
+             */
+            state.events.error.next(unhandledError);
         });
     });
 

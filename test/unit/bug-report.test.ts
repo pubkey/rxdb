@@ -10,132 +10,117 @@
  */
 import assert from 'assert';
 import AsyncTestUtil from 'async-test-util';
-import config from './config.ts';
 
 import {
     createRxDatabase,
-    randomToken
+    randomToken,
+    addRxPlugin
 } from '../../plugins/core/index.mjs';
 import {
     isNode
 } from '../../plugins/test-utils/index.mjs';
+import { getRxStorageMemory } from '../../plugins/storage-memory/index.mjs';
+import { RxDBMigrationSchemaPlugin } from '../../plugins/migration-schema/index.mjs';
+
+addRxPlugin(RxDBMigrationSchemaPlugin);
+
 describe('bug-report.test.js', () => {
-    it('should fail because it reproduces the bug', async function () {
-
-        /**
-         * If your test should only run in nodejs or only run in the browser,
-         * you should comment in the return operator and adapt the if statement.
-         */
-        if (
-            !isNode // runs only in node
-            // isNode // runs only in the browser
-        ) {
-            // return;
-        }
-
-        if (!config.storage.hasMultiInstance) {
+    /**
+     * A read error in the upstream initial sync of the replication protocol
+     * (upstreamInitialSync() in src/replication-protocol/upstream.ts) is never
+     * caught. getLastCheckpointDoc() and getChangedDocumentsSince() reject the
+     * streamQueue.up chain, which nothing handles, so firstSyncDone.up never
+     * emits and state.events.error never gets the error.
+     *
+     * A schema migration runs on that replication. When one read of the old
+     * collection fails (for example an SQLite "disk I/O error"), migratePromise()
+     * neither resolves nor rejects, and the only trace is an unhandled rejection.
+     * Write errors are fine: persistToMaster() routes them to events.error.
+     */
+    it('should fail the migration when a read of the old collection fails, not wait forever', async function () {
+        this.timeout(20 * 1000);
+        if (!isNode) {
             return;
         }
 
-        // create a schema
-        const mySchema = {
+        let failNextRead = false;
+        const memory = getRxStorageMemory();
+        const storage = Object.assign({}, memory, {
+            async createStorageInstance(params: any) {
+                const instance: any = await memory.createStorageInstance(params);
+                // The upstream initial sync reads the changes with a query
+                // sorted by _meta.lwt (getChangedDocumentsSince()).
+                const query = instance.query.bind(instance);
+                instance.query = (prepared: any) => {
+                    const sortsByLwt = JSON.stringify(prepared.query.sort || []).includes('_meta.lwt');
+                    if (
+                        failNextRead &&
+                        sortsByLwt &&
+                        params.collectionName === 'heroes' &&
+                        params.schema.version === 0
+                    ) {
+                        failNextRead = false;
+                        return Promise.reject(new Error('disk I/O error (simulated read failure)'));
+                    }
+                    return query(prepared);
+                };
+                return instance;
+            }
+        });
+
+        const schemaV0 = {
             version: 0,
-            primaryKey: 'passportId',
+            primaryKey: 'id',
             type: 'object',
             properties: {
-                passportId: {
-                    type: 'string',
-                    maxLength: 100
-                },
-                firstName: {
-                    type: 'string'
-                },
-                lastName: {
-                    type: 'string'
-                },
-                age: {
-                    type: 'integer',
-                    minimum: 0,
-                    maximum: 150
-                }
-            }
+                id: { type: 'string', maxLength: 100 },
+                name: { type: 'string' }
+            },
+            required: ['id', 'name']
         };
+        const schemaV1 = Object.assign({}, schemaV0, {
+            version: 1,
+            properties: Object.assign({}, schemaV0.properties, { level: { type: 'number' } })
+        });
 
-        /**
-         * Always generate a random database-name
-         * to ensure that different test runs do not affect each other.
-         */
         const name = randomToken(10);
+        const db = await createRxDatabase({ name, storage });
+        await db.addCollections({ heroes: { schema: schemaV0 } });
+        await db.heroes.bulkInsert(
+            new Array(10).fill(0).map((_, i) => ({ id: 'h' + i, name: 'Hero ' + i }))
+        );
+        await db.close();
 
-        // create a database
-        const db = await createRxDatabase({
-            name,
-            /**
-             * By calling config.storage.getStorage(),
-             * we can ensure that all variations of RxStorage are tested in the CI.
-             */
-            storage: config.storage.getStorage(),
-            eventReduce: true,
-            ignoreDuplicate: true
-        });
-        // create a collection
-        const collections = await db.addCollections({
-            mycollection: {
-                schema: mySchema
+        const unhandled: any[] = [];
+        const onUnhandled = (err: any) => unhandled.push(err);
+        process.on('unhandledRejection', onUnhandled);
+
+        const db2 = await createRxDatabase({ name, storage });
+        await db2.addCollections({
+            heroes: {
+                schema: schemaV1,
+                autoMigrate: false,
+                migrationStrategies: { 1: (doc: any) => Object.assign({}, doc, { level: 1 }) }
             }
         });
+        failNextRead = true;
+        const outcome = await Promise.race([
+            db2.heroes.getMigrationState().migratePromise().then(
+                () => 'resolved',
+                () => 'rejected'
+            ),
+            AsyncTestUtil.wait(5000).then(() => 'pending')
+        ]);
+        process.off('unhandledRejection', onUnhandled);
 
-        // insert a document
-        await collections.mycollection.insert({
-            passportId: 'foobar',
-            firstName: 'Bob',
-            lastName: 'Kelso',
-            age: 56
-        });
+        // The migration must settle: finish, or fail with the read error.
+        assert.notStrictEqual(
+            outcome,
+            'pending',
+            'migratePromise() did not settle within 5s; unhandled rejections: ' +
+            unhandled.map(e => e && e.message).join(', ')
+        );
 
-        /**
-         * to simulate the event-propagation over multiple browser-tabs,
-         * we create the same database again
-         */
-        const dbInOtherTab = await createRxDatabase({
-            name,
-            storage: config.storage.getStorage(),
-            eventReduce: true,
-            ignoreDuplicate: true
-        });
-        // create a collection
-        const collectionInOtherTab = await dbInOtherTab.addCollections({
-            mycollection: {
-                schema: mySchema
-            }
-        });
-
-        // find the document in the other tab
-        const myDocument = await collectionInOtherTab.mycollection
-            .findOne()
-            .where('firstName')
-            .eq('Bob')
-            .exec();
-
-        /*
-         * assert things,
-         * here your tests should fail to show that there is a bug
-         */
-        assert.strictEqual(myDocument.age, 56);
-
-
-        // you can also wait for events
-        const emitted: any[] = [];
-        const sub = collectionInOtherTab.mycollection
-            .findOne().$
-            .subscribe(doc => {
-                emitted.push(doc);
-            });
-        await AsyncTestUtil.waitUntil(() => emitted.length === 1);
-
-        // clean up afterwards
-        sub.unsubscribe();
-        db.close();
-        dbInOtherTab.close();
+        await db2.close();
     });
 });

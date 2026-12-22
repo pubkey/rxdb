@@ -887,6 +887,8 @@ export class RxMigrationState {
         /**
          * A canceled replication never reaches the in-sync state,
          * so waiting for it must end when the migration is canceled.
+         * The same goes for a replication that errored,
+         * for example because a read from the old storage failed.
          */
         await Promise.race([
             awaitRxStorageReplicationFirstInSync(replicationState),
@@ -894,12 +896,15 @@ export class RxMigrationState {
                 replicationState.events.canceled.pipe(
                     filter((canceled: boolean) => !!canceled)
                 )
-            )
+            ),
+            firstValueFrom(replicationState.events.error)
         ]);
         if (this.canceled) {
             return;
         }
-        await awaitRxStorageReplicationInSync(replicationState);
+        if (!hasError) {
+            await awaitRxStorageReplicationInSync(replicationState);
+        }
 
         await this.updateStatusQueue;
         if (hasError) {
