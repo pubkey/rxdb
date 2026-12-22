@@ -70,7 +70,7 @@ export async function findFolder(
     folderName: string
 ): Promise<string | undefined> {
     const items = await listFilesInFolder(oneDriveState, parentId);
-    const matchingItems = items.filter(i => i.name === folderName);
+    const matchingItems = items.filter(i => isSameItemName(i.name, folderName));
 
     if (matchingItems.length === 0) {
         return undefined;
@@ -145,7 +145,7 @@ export async function createEmptyFile(
     // This ensures that when two instances concurrently create the same filename,
     // they both converge on the same file afterwards.
     const items = await listFilesInFolder(oneDriveState, parentId);
-    const matchingFiles = items.filter(i => i.name === fileName);
+    const matchingFiles = items.filter(i => isSameItemName(i.name, fileName));
     const file = ensureNotFalsy(
         matchingFiles.sort((a, b) =>
             (a.createdDateTime ? new Date(a.createdDateTime).getTime() : 0) -
@@ -273,10 +273,15 @@ export async function readJsonFileContent<T>(
 }> {
     const baseUrl = getDriveBaseUrl(oneDriveState);
 
-    // Fetch metadata FIRST to reliably get the ETag, preventing race conditions
-    // where old content is fetched via /content and arbitrarily paired with a newer ETag fallback.
+    /**
+     * The eTag is read before the content, so that a write
+     * in between makes the next If-Match fail instead of
+     * pairing old content with a newer eTag.
+     * The download url is only returned for $select=content.downloadUrl,
+     * not for $select=@microsoft.graph.downloadUrl.
+     */
     const metaResponse = await fetch(
-        `${baseUrl}/items/${encodeURIComponent(fileId)}?$select=id,eTag,@microsoft.graph.downloadUrl`,
+        `${baseUrl}/items/${encodeURIComponent(fileId)}?$select=id,eTag,content.downloadUrl`,
         {
             headers: {
                 Authorization: `Bearer ${oneDriveState.authToken}`,
@@ -300,11 +305,15 @@ export async function readJsonFileContent<T>(
     const etag = ensureNotFalsy(meta.eTag, 'eTag missing from metadata');
     let contentText = '';
 
-    // Some mock servers or endpoints may omit the downloadUrl. Fallback to /content if necessary.
-    const downloadUrl = meta['@microsoft.graph.downloadUrl'] || `${baseUrl}/items/${encodeURIComponent(fileId)}/content`;
-
-    const contentRes = await fetch(downloadUrl, {
-        method: "GET",
+    /**
+     * The download url is pre-authenticated and returns 401
+     * when the request has an Authorization header.
+     * Without a download url, /content redirects to it.
+     */
+    const metaDownloadUrl: string | undefined = meta['@microsoft.graph.downloadUrl'];
+    const downloadUrl = metaDownloadUrl || `${baseUrl}/items/${encodeURIComponent(fileId)}/content`;
+    const contentRes = await fetch(downloadUrl, metaDownloadUrl ? { method: 'GET' } : {
+        method: 'GET',
         headers: {
             Authorization: `Bearer ${oneDriveState.authToken}`,
         }
@@ -357,10 +366,55 @@ export async function listFilesInFolder(
 }
 
 /**
- * Document files are named '<docId>.json'.
- * The docId itself can contain dots,
- * so only the '.json' suffix must be removed.
+ * OneDrive compares names without case, does not allow
+ * the chars " * : < > ? / \ | in names and rejects requests with
+ * the chars * < > ? % & : \ in the path, even when they are url encoded.
+ * So the document id is encoded into a file name that only contains
+ * lower case letters, digits and the chars - _ .
+ * An upper case letter X becomes '!x', any other char becomes '~' and
+ * the four hex digits of its UTF-16 code unit.
  */
+const FILE_NAME_PLAIN_CHAR = /^[a-z0-9\-_.]$/;
+const FILE_NAME_UPPER_CASE_CHAR = /^[A-Z]$/;
+export function fileNameFromDocId(docId: string): string {
+    let ret = '';
+    for (let i = 0; i < docId.length; i++) {
+        const char = docId[i];
+        if (FILE_NAME_PLAIN_CHAR.test(char)) {
+            ret += char;
+        } else if (FILE_NAME_UPPER_CASE_CHAR.test(char)) {
+            ret += '!' + char.toLowerCase();
+        } else {
+            ret += '~' + char.charCodeAt(0).toString(16).padStart(4, '0');
+        }
+    }
+    return ret + '.json';
+}
+
 export function docIdFromFileName(fileName: string): string {
-    return fileName.endsWith('.json') ? fileName.slice(0, -'.json'.length) : fileName;
+    const encoded = fileName.endsWith('.json') ? fileName.slice(0, -'.json'.length) : fileName;
+    let ret = '';
+    let i = 0;
+    while (i < encoded.length) {
+        const char = encoded[i];
+        if (char === '!') {
+            ret += encoded.charAt(i + 1).toUpperCase();
+            i += 2;
+        } else if (char === '~') {
+            ret += String.fromCharCode(parseInt(encoded.slice(i + 1, i + 5), 16));
+            i += 5;
+        } else {
+            ret += char;
+            i += 1;
+        }
+    }
+    return ret;
+}
+
+/**
+ * OneDrive compares names without case,
+ * so a name lookup must do the same.
+ */
+export function isSameItemName(a: string, b: string): boolean {
+    return a.toLowerCase() === b.toLowerCase();
 }

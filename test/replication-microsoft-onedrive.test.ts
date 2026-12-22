@@ -38,8 +38,11 @@ import {
     readMessages,
     getDriveBaseUrl,
     cleanupOldSignalingMessages,
-    SignalingOptions
-} from '../src/plugins/replication-microsoft-onedrive/index.ts';
+    SignalingOptions,
+    readJsonFileContent,
+    fileNameFromDocId,
+    docIdFromFileName
+} from '../plugins/replication-microsoft-onedrive/index.mjs';
 import config from './unit/config.ts';
 import {
     schemaObjects,
@@ -48,22 +51,20 @@ import {
     humansCollection,
     awaitCollectionsHaveEqualState,
     isNode,
-    runReplicationBaseTestSuite
+    runReplicationBaseTestSuite,
+    TEST_DATA_CHARSET
 } from '../plugins/test-utils/index.mjs';
 import { RxDBDevModePlugin } from '../plugins/dev-mode/index.mjs';
 import { RxDBLeaderElectionPlugin } from '../plugins/leader-election/index.mjs';
 import { RxDBAttachmentsPlugin } from '../plugins/attachments/index.mjs';
 
-import {
-    startServer
-} from 'microsoft-onedrive-mock';
-import getPort from 'get-port';
+import { MICROSOFT_ONEDRIVE_MOCK_BROWSER_PORT } from './helper/microsoft-onedrive-mock-port.ts';
 import { assertThrows, wait, waitUntil } from 'async-test-util';
-import {
+import type {
     RxReplicationWriteToMasterRow,
     WithDeletedAndAttachments
-} from '../src/index.ts';
-import { SimplePeerWrtc, createSimplePeerWrtc } from '../src/plugins/replication-webrtc/index.ts';
+} from '../plugins/core/index.mjs';
+import { SimplePeerWrtc, createSimplePeerWrtc } from '../plugins/replication-webrtc/index.mjs';
 import Peer from 'simple-peer';
 
 
@@ -91,6 +92,54 @@ function toWriteRow<RxDocType>(doc: RxDocType, assumedMasterState?: RxDocType): 
 }
 
 let wrtc: SimplePeerWrtc = 'not loaded' as any;
+
+/**
+ * Replaces globalThis.fetch while fn() runs.
+ * The interceptor can return a response, or undefined
+ * to let the request go to the server.
+ */
+async function withFetchInterceptor<T>(
+    interceptor: (url: string, init: RequestInit | undefined, originalFetch: typeof fetch) => Promise<Response | undefined>,
+    fn: () => Promise<T>
+): Promise<T> {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: any, init?: RequestInit) => {
+        const url: string = typeof input === 'string' ? input : input.url;
+        const response = await interceptor(url, init, originalFetch);
+        return response ?? originalFetch(input, init);
+    }) as any;
+    try {
+        return await fn();
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+}
+
+function hasAuthorizationHeader(init: RequestInit | undefined): boolean {
+    const headers: any = init?.headers;
+    if (!headers) {
+        return false;
+    }
+    if (typeof headers.has === 'function') {
+        return headers.has('Authorization');
+    }
+    return Object.keys(headers).some(key => key.toLowerCase() === 'authorization');
+}
+
+/**
+ * Starts a microsoft-onedrive-mock server on a free port.
+ * Only works in Node.js, the imports are hidden from webpack.
+ */
+async function startMockServer() {
+    const getPort = (await import('' + 'get-port' + '')).default;
+    const { startServer } = await import('' + 'microsoft-onedrive-mock' + '');
+    const port: number = await getPort();
+    const server = startServer(port);
+    if (!server.listening) {
+        await new Promise(res => server.once('listening', res));
+    }
+    return { port, server };
+}
 
 /**
  * Whenever you change something in this file, run `npm run test:replication-microsoft-onedrive` to verify that the changes are correct.
@@ -144,8 +193,13 @@ describe('replication-microsoft-onedrive.test.ts', function () {
     }
 
     before(async () => {
-        port = await getPort();
-        server = startServer(port);
+        if (isNode) {
+            const started = await startMockServer();
+            port = started.port;
+            server = started.server;
+        } else {
+            port = MICROSOFT_ONEDRIVE_MOCK_BROWSER_PORT;
+        }
         serverUrl = 'http://localhost:' + port + '/v1.0';
     });
 
@@ -177,9 +231,10 @@ describe('replication-microsoft-onedrive.test.ts', function () {
     describe('init', () => {
         it('import WebRTC polyfills on Node.js', async () => {
             if (isNode) {
-                // @ts-ignore
-                const wrtcModule = await import('node-datachannel/polyfill');
+                const wrtcModule = await import('' + 'node-datachannel/polyfill' + '');
                 wrtc = createSimplePeerWrtc(wrtcModule.default) as any;
+            } else {
+                wrtc = undefined as any;
             }
         });
     });
@@ -265,6 +320,70 @@ describe('replication-microsoft-onedrive.test.ts', function () {
                     }
                 );
                 assert.strictEqual(content.content.foo, 'bar');
+            });
+        });
+        describe('fileNameFromDocId()', () => {
+            const specialIds = [
+                TEST_DATA_CHARSET,
+                'abc',
+                'ABC',
+                'aBc.json',
+                '!a~0041',
+                'a/b\\c?d<e>f|g"h',
+                '😊💩🏳️‍🌈',
+                'constructor',
+                'ends.with.dot.'
+            ];
+            it('should only use chars that are allowed in OneDrive names and paths', () => {
+                specialIds.forEach(id => {
+                    const fileName = fileNameFromDocId(id);
+                    assert.ok(/^[a-z0-9\-_.!~]+\.json$/.test(fileName), 'invalid file name ' + fileName);
+                });
+            });
+            it('should decode back to the same document id', () => {
+                specialIds.forEach(id => {
+                    assert.strictEqual(docIdFromFileName(fileNameFromDocId(id)), id);
+                });
+            });
+            it('should give ids that only differ in case different file names', () => {
+                const names = ['abc', 'ABC', 'Abc', 'aBC', 'ä', 'Ä'].map(id => fileNameFromDocId(id).toLowerCase());
+                assert.strictEqual(new Set(names).size, names.length);
+            });
+        });
+        describe('findFolder()', () => {
+            it('should find a folder whose name differs in case, like OneDrive does', async () => {
+                const parentId = await ensureFolderExists(options, options.folderPath);
+                const folderId = await ensureFolderExists(options, options.folderPath + '/CaseFolder');
+                const sameFolderId = await ensureFolderExists(options, options.folderPath + '/casefolder');
+                assert.strictEqual(sameFolderId, folderId);
+                const children = await listFilesInFolder(options, parentId);
+                assert.strictEqual(children.length, 1);
+            });
+        });
+        describe('readJsonFileContent()', () => {
+            it('should download the content from the downloadUrl without an Authorization header', async () => {
+                const parentId = await ensureFolderExists(options, options.folderPath);
+                const file = await createEmptyFile(options, parentId, 'download.json');
+                await fillFileIfEtagMatches(options, file.fileId, file.etag, { foo: 'bar' });
+
+                const downloadRequests: boolean[] = [];
+                const read = await withFetchInterceptor((url, init) => {
+                    if (url.includes('/download/')) {
+                        downloadRequests.push(hasAuthorizationHeader(init));
+                    }
+                    return Promise.resolve(undefined);
+                }, () => readJsonFileContent<any>(options, file.fileId));
+
+                assert.deepStrictEqual(read.content, { foo: 'bar' });
+                assert.deepStrictEqual(downloadRequests, [false]);
+            });
+            it('the returned etag must be usable for If-Match', async () => {
+                const parentId = await ensureFolderExists(options, options.folderPath);
+                const file = await createEmptyFile(options, parentId, 'etag.json');
+                await fillFileIfEtagMatches(options, file.fileId, file.etag, { v: 1 });
+                const read = await readJsonFileContent<any>(options, file.fileId);
+                const written = await fillFileIfEtagMatches(options, file.fileId, read.etag, { v: 2 });
+                assert.strictEqual(written.status, 200);
             });
         });
         describe('listFilesInFolder()', () => {
@@ -394,6 +513,35 @@ describe('replication-microsoft-onedrive.test.ts', function () {
                 return result.expired;
             }, 40000, 100);
         });
+        it('isTransactionTimedOut() must work without a readable Date header, like in browsers', async () => {
+            options.transactionTimeout = 100;
+            await startTransactionTryOnce(options, options.initData);
+            await withFetchInterceptor(async (url, init, originalFetch) => {
+                const res = await originalFetch(url, init);
+                const headers = new Headers(res.headers);
+                headers.delete('date');
+                return new Response(await res.arrayBuffer(), { status: res.status, headers });
+            }, async () => {
+                const first = await isTransactionTimedOut(options, options.initData);
+                assert.strictEqual(first.expired, false);
+                await waitUntil(async () => {
+                    const result = await isTransactionTimedOut(options, options.initData);
+                    return result.expired;
+                }, 5000, 50);
+            });
+        });
+        it('isTransactionTimedOut() should throw when the request fails', async () => {
+            const err: any = await withFetchInterceptor(() => {
+                return Promise.resolve(new Response(
+                    JSON.stringify({ error: { code: 'activityLimitReached', message: 'Too many requests' } }),
+                    { status: 429, headers: { 'Content-Type': 'application/json' } }
+                ));
+            }, () => isTransactionTimedOut(options, options.initData)).then(() => undefined, e => e);
+            assert.ok(err, 'must throw');
+            assert.strictEqual(err.code, 'FETCH');
+            assert.strictEqual(err.parameters.status, 429);
+            assert.ok(String(err.parameters.errorText).includes('activityLimitReached'));
+        });
         it('should close expired transaction from other instance', async () => {
             options.transactionTimeout = 100;
             await startTransactionTryOnce(options, options.initData);
@@ -485,6 +633,52 @@ describe('replication-microsoft-onedrive.test.ts', function () {
             fileIds.forEach(fileId => {
                 assert.ok(batchResult.byId[fileId].passportId);
             });
+        });
+        it('should store documents whose ids contain any special char or only differ in case', async () => {
+            const ids = [
+                TEST_DATA_CHARSET,
+                'abc',
+                'ABC',
+                'Abc',
+                'ä',
+                'Ä',
+                'with*star',
+                'with:colon',
+                'with%percent&amp',
+                '😊💩'
+            ];
+            const docs = ids.map(id => schemaObjects.humanData(id));
+            await insertDocumentFiles(options, options.initData, PRIMARY_PATH, docs);
+            const found = await getDocumentFiles(options, options.initData, ids);
+            assert.deepStrictEqual(
+                found.files.map(f => docIdFromFileName(f.name)).sort(),
+                ids.slice(0).sort()
+            );
+            const contents = await fetchDocumentContents<HumanDocumentType>(options, found.files.map(f => f.id));
+            assert.deepStrictEqual(
+                contents.ordered.map(d => d.passportId).sort(),
+                ids.slice(0).sort()
+            );
+        });
+        it('getDocumentFiles() should throw when a request inside of the batch fails', async () => {
+            const docs = new Array(2).fill(0).map(() => schemaObjects.humanData());
+            await insertDocumentFiles(options, options.initData, PRIMARY_PATH, docs);
+            const err: any = await withFetchInterceptor(async (url, init, originalFetch) => {
+                if (!url.endsWith('/$batch')) {
+                    return undefined;
+                }
+                const res = await originalFetch(url, init);
+                const data = await res.json();
+                data.responses[0] = {
+                    id: data.responses[0].id,
+                    status: 403,
+                    body: { error: { code: 'accessDenied', message: 'Access denied' } }
+                };
+                return new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } });
+            }, () => getDocumentFiles(options, options.initData, docs.map(d => d.passportId))).then(() => undefined, e => e);
+            assert.ok(err, 'must throw');
+            assert.strictEqual(err.code, 'ODR20');
+            assert.strictEqual(err.parameters.args.status, 403);
         });
         it('fetchDocumentContents() after updateDocumentFiles()', async () => {
             const docs = new Array(3).fill(0).map(() => schemaObjects.humanData());
@@ -649,6 +843,43 @@ describe('replication-microsoft-onedrive.test.ts', function () {
                 assert.strictEqual(changesAfterUpdate.documents.length, 1, 'one more change after update');
             });
         });
+        it('fetchChanges() should pull a document that was updated again in the same second as the checkpoint', async () => {
+            /**
+             * OneDrive stores lastModifiedDateTime with seconds only,
+             * so an update right after a pull can keep the time of the checkpoint.
+             */
+            const sameModifiedTime = new Date().toISOString().split('.')[0] + 'Z';
+            async function setModifiedTime(itemId: string) {
+                const res = await fetch(getDriveBaseUrl(options) + '/items/' + itemId, {
+                    method: 'PATCH',
+                    headers: {
+                        Authorization: 'Bearer ' + options.authToken,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ lastModifiedDateTime: sameModifiedTime })
+                });
+                assert.ok(res.ok);
+            }
+            const docs = new Array(2).fill(0).map((_, i) => schemaObjects.humanData('same-second-' + i));
+            await insertDocumentFiles(options, options.initData, PRIMARY_PATH, docs);
+            const docFiles = await getDocumentFiles(options, options.initData, docs.map(d => d.passportId));
+            for (const file of docFiles.files) {
+                await setModifiedTime(file.id);
+            }
+            const firstPull = await fetchChanges<HumanDocumentType>(options, options.initData, undefined, 10);
+            assert.strictEqual(firstPull.documents.length, 2);
+
+            const updated = Object.assign({}, docs[0], { firstName: 'updated-in-same-second' });
+            const fileId = ensureNotFalsy(docFiles.files.find(f => docIdFromFileName(f.name) === updated.passportId)).id;
+            await updateDocumentFiles(options, PRIMARY_PATH, [updated], { [updated.passportId]: fileId });
+            await setModifiedTime(fileId);
+
+            const secondPull = await fetchChanges<HumanDocumentType>(options, options.initData, firstPull.checkpoint, 10);
+            assert.deepStrictEqual(secondPull.documents.map(d => d.firstName), ['updated-in-same-second']);
+
+            const thirdPull = await fetchChanges<HumanDocumentType>(options, options.initData, secondPull.checkpoint, 10);
+            assert.strictEqual(thirdPull.documents.length, 0);
+        });
         it('fetchChanges() should iterate over more documents with the same lastModifiedDateTime than fit into one page', async () => {
             const insertAmount = 10;
             const docs = new Array(insertAmount).fill(0).map((_, i) => schemaObjects.humanData('doc-' + i));
@@ -789,6 +1020,13 @@ describe('replication-microsoft-onedrive.test.ts', function () {
                     options.initData
                 );
                 assert.deepStrictEqual(notEmpty.rows, rows);
+            });
+            it('readWalContent() should return an etag that is usable for If-Match', async () => {
+                await writeToWal(options, options.initData, [toWriteRow(schemaObjects.humanData())]);
+                const content = await readWalContent(options, options.initData);
+                assert.ok(content.rows);
+                const written = await fillFileIfEtagMatches(options, options.initData.walFile.fileId, content.etag, undefined);
+                assert.strictEqual(written.status, 200);
             });
             it('should not crash processing empty wal file', async () => {
                 await processWalFile(
@@ -1201,11 +1439,15 @@ describe('replication-microsoft-onedrive.test.ts', function () {
             await state.sendMessage({ x: 'old1' });
             await state.sendMessage({ x: 'old2' });
             await waitUntil(async () => (await listFilesInFolder(options, folderId)).length === 3);
-            await wait(500);
+            /**
+             * OneDrive stores lastModifiedDateTime with seconds only,
+             * so a file can look up to one second older than it is.
+             */
+            await wait(3000);
             await state.sendMessage({ x: 'new' });
             state.close();
 
-            const deleted = await cleanupOldSignalingMessages(options, folderId, 300);
+            const deleted = await cleanupOldSignalingMessages(options, folderId, 1500);
             assert.strictEqual(deleted, 3);
             const files = await listFilesInFolder(options, folderId);
             assert.strictEqual(files.length, 1);
@@ -1238,15 +1480,17 @@ describe('replication-microsoft-onedrive.test.ts', function () {
             stayingState.close();
         });
         it('should not cause unhandled rejections when sending signaling messages fails', async () => {
+            if (!isNode) {
+                // uses process.on() and starts its own mock server
+                return;
+            }
             const unhandled: any[] = [];
             const onUnhandled = (err: any) => unhandled.push(err);
             process.on('unhandledRejection', onUnhandled);
 
-            const offlinePort = await getPort();
-            const offlineServer = startServer(offlinePort);
-            if (!offlineServer.listening) {
-                await new Promise(res => offlineServer.once('listening', res));
-            }
+            const started = await startMockServer();
+            const offlinePort = started.port;
+            const offlineServer = started.server;
             const offlineOptions = Object.assign({}, options, {
                 apiEndpoint: 'http://localhost:' + offlinePort + '/v1.0'
             });
@@ -1291,8 +1535,6 @@ describe('replication-microsoft-onedrive.test.ts', function () {
             const g: any = globalThis;
             const hadWindow = Object.prototype.hasOwnProperty.call(g, 'window');
             const hadDocument = Object.prototype.hasOwnProperty.call(g, 'document');
-            const previousWindow = g.window;
-            const previousDocument = g.document;
             if (!hadWindow) {
                 g.window = new EventTarget();
             }
@@ -1317,15 +1559,15 @@ describe('replication-microsoft-onedrive.test.ts', function () {
                 g.document.dispatchEvent(new Event('visibilitychange'));
                 assert.strictEqual(resetCalls, 0);
             } finally {
+                /**
+                 * Only remove what this test added.
+                 * In browsers window and document exist and cannot be reassigned.
+                 */
                 if (!hadWindow) {
                     delete g.window;
-                } else {
-                    g.window = previousWindow;
                 }
                 if (!hadDocument) {
                     delete g.document;
-                } else {
-                    g.document = previousDocument;
                 }
             }
         });
