@@ -1,0 +1,56 @@
+name: Setup RxDB
+description: Installs Node.js and the npm dependencies of the repository root and builds RxDB.
+
+inputs:
+  build:
+    description: Run "npm run build" after the dependencies are installed.
+    default: 'true'
+  prime-cache:
+    description: >
+      Only ensure that the node_modules cache exists, so that the jobs that run afterwards can restore it.
+      On a cache hit nothing is downloaded or installed.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Set node version
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: ".nvmrc"
+
+    # The repository has no lockfile. The week is part of the cache key
+    # so that new versions of transitive dependencies are picked up regularly.
+    - name: get cache key
+      id: key
+      shell: bash
+      env:
+        HASH: ${{ hashFiles('package.json', '.npmrc', '.nvmrc') }}
+      run: echo "key=${{ runner.os }}-node-modules-v1-$(date -u +%G-%V)-$HASH" >> "$GITHUB_OUTPUT"
+
+    - name: Reuse node_modules
+      id: cache
+      uses: actions/cache/restore@v6
+      with:
+        path: node_modules
+        key: ${{ steps.key.outputs.key }}
+        lookup-only: ${{ inputs.prime-cache }}
+
+    - name: install npm dependencies
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
+
+    # Only one job saves the cache, otherwise all jobs would
+    # compress and upload the same folder at the same time.
+    - name: Save node_modules
+      if: inputs.prime-cache == 'true' && steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: node_modules
+        key: ${{ steps.key.outputs.key }}
+
+    - name: build
+      if: inputs.build == 'true' && inputs.prime-cache != 'true'
+      shell: bash
+      run: npm run build

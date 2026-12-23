@@ -17,7 +17,7 @@ jobs:
           script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
-            const cacheKeyNeedle = 'npm-root-v1-';
+            const cacheKeyNeedles = ['npm-root-v1-', 'node-modules-v1-'];
 
             let page = 1;
             const perPage = 100;
@@ -39,7 +39,7 @@ jobs:
 
               for (const cache of caches) {
                 scannedCount++;
-                if (!cache.key.includes(cacheKeyNeedle)) {
+                if (!cacheKeyNeedles.some(needle => cache.key.includes(needle))) {
                   continue;
                 }
 
