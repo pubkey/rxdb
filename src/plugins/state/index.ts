@@ -29,6 +29,9 @@ export async function addState<T>(
     return state as any;
 }
 
+/**
+ * Documentation: https://rxdb.info/rx-state.html
+ */
 export const RxDBStatePlugin: RxPlugin = {
     name: 'state',
     rxdb: true,

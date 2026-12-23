@@ -7,7 +7,7 @@
     "prestart": "node ../scripts/docs-download-video-thumbnails.mjs",
     "start": "docusaurus start",
     "prebuild": "node ../scripts/docs-download-video-thumbnails.mjs",
-    "build": "docusaurus build && node ../scripts/fix-markdown-links.mjs",
+    "build": "docusaurus build",
     "typecheck": "tsc --noEmit -p .",
     "swizzle": "docusaurus swizzle",
     "deploy": "docusaurus deploy",
@@ -24,18 +24,18 @@
     "@docusaurus/preset-classic": "3.10.2",
     "@mdx-js/react": "3.1.1",
     "clsx": "2.1.1",
-    "react": "19.2.9",
-    "react-dom": "19.2.9",
-    "recharts": "3.10.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "3.11.3",
     "rehype-pretty-code": "0.14.6",
-    "shiki": "4.6.0",
-    "vanilla-cookieconsent": "3.3.0"
+    "shiki": "4.6.1",
+    "vanilla-cookieconsent": "3.3.1"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "3.10.2",
     "@docusaurus/tsconfig": "3.10.2",
     "@docusaurus/types": "3.10.2",
-    "docusaurus-plugin-llms": "0.6.1",
+    "docusaurus-plugin-llms": "0.7.0",
     "typescript": "6.0.3"
   },
   "browserslist": {

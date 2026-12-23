@@ -74,7 +74,7 @@ export function PartialSyncChunks() {
                 const y = GRID.y + r * GRID.pitch;
                 const g = document.createElementNS(SVGNS, 'g');
                 g.setAttribute('class', 'psc-chunk');
-                let html = '<rect class="psc-base" x="' + x + '" y="' + y + '" width="' + GRID.size + '" height="' + GRID.size + '" rx="2"/>';
+                let html = '<rect class="psc-base" x="' + x + '" y="' + y + '" width="' + GRID.size + '" height="' + GRID.size + '"/>';
                 for (let k = 0; k < 3; k++) {
                     html += '<rect class="psc-px" x="' + (x + 3 + Math.floor(rnd() * 5) * 3.6) + '" y="' + (y + 3 + Math.floor(rnd() * 5) * 3.6) + '" width="3.6" height="3.6"/>';
                 }
@@ -142,7 +142,6 @@ export function PartialSyncChunks() {
             rect.setAttribute('y', String(p.y - 2));
             rect.setAttribute('width', '5');
             rect.setAttribute('height', '4');
-            rect.setAttribute('rx', '1');
             rect.setAttribute('fill', color);
             pkts.appendChild(rect);
             const d = 'translate(' + (TARGET.x - p.x) + 'px, ' + (TARGET.y - p.y) + 'px)';

@@ -41,7 +41,6 @@ export const Cloud: FC<CloudProps> = ({ darkMode = false, style, className, hasI
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
     WebkitBackfaceVisibility: 'hidden',
     backfaceVisibility: 'hidden',
     // keep composited

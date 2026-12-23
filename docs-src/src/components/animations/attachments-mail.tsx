@@ -8,7 +8,7 @@ function createChip(index: number) {
     const x = 76 + index * 58;
     const g = document.createElementNS(SVGNS, 'g');
     g.setAttribute('class', 'attachments-mail-chip');
-    g.innerHTML = '<rect class="box" x="' + x + '" y="102" width="55" height="22" rx="3"/>' +
+    g.innerHTML = '<rect class="box" x="' + x + '" y="102" width="55" height="22"/>' +
         '<path class="ficon" d="M' + (x + 5) + ' 107h6l3 3v9h-9z"/>' +
         '<rect x="' + (x + 6) + '" y="113" width="6" height="3" fill="' + color + '"/>' +
         '<text x="' + (x + 16) + '" y="116">' + name + '</text>';
@@ -102,14 +102,14 @@ export function AttachmentsMail() {
                 aria-label="Files get attached to an RxDocument like attachments to an email, one putAttachment call after another."
             >
                 <svg x="24" y="43" width="352" height="188" viewBox="0 0 300 160" overflow="visible">
-                    <rect className="mail" x="50" y="10" width="200" height="140" rx="6" />
+                    <rect className="mail" x="50" y="10" width="200" height="140" />
                     <svg x="62" y="20" width="16" height="21.7" viewBox="0 0 103.33 140">
                         <LogoParts />
                     </svg>
                     <text className="hd" x="86" y="35">RxDocument alice</text>
                     <line className="rule" x1="58" y1="50" x2="242" y2="50" />
-                    <rect className="line" x="64" y="62" width="120" height="5" rx="2.5" />
-                    <rect className="line" x="64" y="74" width="90" height="5" rx="2.5" />
+                    <rect className="line" x="64" y="62" width="120" height="5" />
+                    <rect className="line" x="64" y="74" width="90" height="5" />
                     <line className="rule" x1="58" y1="92" x2="242" y2="92" />
                     <path className="paperclip" d="M66 116v-10a3 3 0 0 1 6 0v12a4.6 4.6 0 0 1-9.2 0v-8" />
                     <g className="attachments-mail-chips"></g>

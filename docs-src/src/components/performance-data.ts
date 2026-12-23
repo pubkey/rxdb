@@ -219,6 +219,36 @@ export const PERFORMANCE_DATA_SERVER: RxStoragePerformanceMeasurement[] = [
     }
 ];
 
+/**
+ * Core SQLite storage and RxDB Premium SQLite storage on the same machine,
+ * both on node:sqlite (Node.js 22.23.5, 4 vCPU Intel Xeon 2.30GHz),
+ * `runPerformanceTests()` with 40 runs, mean of two executions per storage, December 17, 2026.
+ */
+export const PERFORMANCE_DATA_SQLITE_CORE_VS_PREMIUM: RxStoragePerformanceMeasurement[] = [
+    {
+        name: 'SQLite Core',
+        'time-to-first-insert': 12.33,
+        'insert-documents-500': 8.29,
+        'find-by-ids-3000': 36.83,
+        'serial-inserts-50': 644.79,
+        'serial-find-by-id-50': 481.4,
+        'find-by-query': 16.48,
+        'find-by-query-parallel-4': 47.25,
+        '4x-count': 44.04
+    },
+    {
+        name: 'SQLite Premium',
+        'time-to-first-insert': 2.74,
+        'insert-documents-500': 5.2,
+        'find-by-ids-3000': 15.71,
+        'serial-inserts-50': 4.98,
+        'serial-find-by-id-50': 1.81,
+        'find-by-query': 11.54,
+        'find-by-query-parallel-4': 12.39,
+        '4x-count': 2.04
+    }
+];
+
 export const PERFORMANCE_DATA_NODE: RxStoragePerformanceMeasurement[] = [
     PERFORMANCE_NODE_FILESYSTEM,
     PERFORMANCE_NODE_SQLITE_NATIVE,

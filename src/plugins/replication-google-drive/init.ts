@@ -4,7 +4,7 @@ import {
     readFolder,
     createEmptyFile,
     fillFileIfEtagMatches,
-    readJsonFileContent
+    downloadJsonFileContent
 } from './google-drive-helper.ts';
 import { newRxError } from '../../rx-error.ts';
 import { randomToken } from '../utils/utils-string.ts';
@@ -74,7 +74,7 @@ export async function initDriveStructure(
         );
         replicationIdentifier = ensureNotFalsy(rxdbJsonData.content).replicationIdentifier;
     } else {
-        const rxdbJsonData = await readJsonFileContent<{ replicationIdentifier: string }>(
+        const rxdbJsonData = await downloadJsonFileContent<{ replicationIdentifier: string }>(
             googleDriveOptions,
             rxdbJson.fileId
         );

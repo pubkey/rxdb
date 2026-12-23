@@ -3,7 +3,7 @@ import type {
     SQLiteQueryWithParams
 } from '../storage-sqlite/sqlite-types.ts';
 import { boolParamsToInt } from '../storage-sqlite/sqlite-helpers.ts';
-import { getRxStorageSQLiteTrial } from '../storage-sqlite/index.ts';
+import { getRxStorageSQLite } from '../storage-sqlite/index.ts';
 import type { RxStorage } from '../../types/index.d.ts';
 import { callDart } from './flutter-bridge.ts';
 
@@ -21,7 +21,7 @@ const HANDLE_OBJECTS = new Map<number, FlutterSQLiteDatabaseHandle>();
 /**
  * SQLiteBasics that run the SQL queries in Dart
  * with the sqlite3 package.
- * Works with the SQLite trial storage and the premium SQLite storage.
+ * Works with the core SQLite storage and the premium SQLite storage.
  */
 export function getSQLiteBasicsFlutter(): SQLiteBasics<FlutterSQLiteDatabaseHandle> {
     return {
@@ -66,7 +66,7 @@ export function getSQLiteBasicsFlutter(): SQLiteBasics<FlutterSQLiteDatabaseHand
 let defaultStorage: RxStorage<any, any> | undefined;
 export function getRxStorageFlutterDefault(): RxStorage<any, any> {
     if (!defaultStorage) {
-        defaultStorage = getRxStorageSQLiteTrial({
+        defaultStorage = getRxStorageSQLite({
             sqliteBasics: getSQLiteBasicsFlutter()
         });
     }

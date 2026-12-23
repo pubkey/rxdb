@@ -52,7 +52,7 @@ Future<RxDatabase> createTestDatabase({
     databaseDirectory: directory,
     localDocuments: localDocuments,
     onLog: (level, message) {
-      if (!message.contains('trial')) {
+      if (!message.contains('RxDB SQLite Storage')) {
         // ignore: avoid_print
         print('[js:$level] $message');
       }

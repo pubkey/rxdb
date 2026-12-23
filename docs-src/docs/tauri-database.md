@@ -164,14 +164,14 @@ Import the SQL plugin and pass it to `getSQLiteBasicsTauri()`. This function wra
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsTauri
 } from 'rxdb/plugins/storage-sqlite';
 import sqlite3 from '@tauri-apps/plugin-sql';
 
 const myDatabase = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsTauri(sqlite3)
     })
 });
@@ -206,18 +206,18 @@ const openTodos = await myDatabase.todos.find({
 
 ### Switch to the Premium SQLite Storage for Production
 
-The example above uses the trial version of the SQLite RxStorage that ships with RxDB Core. The trial version is made for evaluation. It does not use indexes, has no [attachment support](./rx-attachment.md), stores at most `500` non-deleted documents, runs at most `500` operations per collection instance, and runs queries in memory.
+The example above uses the core version of the SQLite RxStorage that ships with RxDB Core. [Attachments](./rx-attachment.md) are supported.
 
 For production, use the SQLite RxStorage from [RxDB Premium <PremiumIcon />](/premium/). It [translates the query operators into SQL](./rx-storage-sqlite.md#query-operators) so that SQLite uses its indexes and only returns the matching rows. Only the import changes:
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsTauri
 } from 'rxdb-premium/plugins/storage-sqlite';
 import sqlite3 from '@tauri-apps/plugin-sql';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsTauri(sqlite3)
 });
 ```
@@ -262,7 +262,7 @@ The full handlers are explained in the [HTTP replication tutorial](./replication
 - **RxDB runs in the webview, not in Rust**: RxDB is a JavaScript library. There is no Rust API. When a Rust command needs data from the database, pass that data as an argument when you invoke the command.
 - **Do not write to the RxDB tables from Rust**: RxDB emits its change events in JavaScript. A row that is changed directly in the SQLite file is not noticed by RxDB, so reactive queries and the replication do not see it.
 - **Each storage call crosses the IPC**: With the SQLite RxStorage every read and write is sent from the webview to the Rust core and the result comes back as JSON. Prefer [bulk operations](./rx-collection.md#bulkinsert) like `bulkInsert()` over many single writes.
-- **The trial storage is not made for production**: It is limited to `500` documents and `500` operations per collection instance and runs queries in memory.
+- **The premium storage is faster**: See the [measurement](./rx-storage-sqlite.md#core-version-vs-premium-version) of the core and the premium SQLite storage.
 
 ## FAQ
 
@@ -294,7 +294,7 @@ No. **[RxDB](./rx-database.md)** is a JavaScript library and runs in the webview
 </FaqItem>
 <FaqItem question="Is the Tauri SQLite storage of RxDB free?">
 
-Yes, for evaluation. The trial version of the [SQLite RxStorage](./rx-storage-sqlite.md) is part of the open source **[RxDB](./rx-database.md)** Core and includes `getSQLiteBasicsTauri()`. It is limited to `500` documents and `500` operations per collection instance and does not use indexes. The production version is part of [RxDB Premium <PremiumIcon />](/premium/).
+Yes. The core version of the [SQLite RxStorage](./rx-storage-sqlite.md) is part of the open source **[RxDB](./rx-database.md)** Core and includes `getSQLiteBasicsTauri()`. The faster version is part of [RxDB Premium <PremiumIcon />](/premium/).
 
 </FaqItem>
 <FaqItem question="Does a Tauri app with RxDB work offline?">

@@ -15,6 +15,9 @@ import type {
 export type MongoDBConnectionString = string | 'mongodb://localhost:27017';
 
 export type MongoQuerySelector<RxDocType> = MongoQueryFilter<RxDocType | any>;
+/**
+ * Documentation: https://rxdb.info/rx-storage-mongodb.html
+ */
 export type MongoDBDatabaseSettings = {
     connection: MongoDBConnectionString;
     transactionOptions?: TransactionOptions;

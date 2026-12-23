@@ -80,7 +80,7 @@ In all three cases SQLite answers a query once. It does not tell a component whe
 | **Storage in the browser** | A WebAssembly build on top of OPFS or IndexedDB | [localStorage](../rx-storage-localstorage.md), [IndexedDB](../rx-storage-indexeddb.md), or [OPFS](../rx-storage-opfs.md) |
 | **Storage in a hybrid app** | Native SQLite through a plugin | The same native SQLite, through the [SQLite storage](../rx-storage-sqlite.md) |
 
-Use SQLite directly when your data is relational and you want to write SQL with joins. Use RxDB when the Angular app has to show live data, work offline, and sync with a backend. In a hybrid app this is not an either-or decision, because RxDB can store its documents in SQLite.
+[Use SQLite directly](./plain-sqlite-vs-rxdb.md) when your data is relational and you want to write SQL with joins. Use RxDB when the Angular app has to show live data, work offline, and sync with a backend. In a hybrid app this is not an either-or decision, because RxDB can store its documents in SQLite.
 
 ## Using RxDB in an Angular Application
 Now that we have a good understanding of RxDB and its features, let's explore how to integrate it into an Angular application.

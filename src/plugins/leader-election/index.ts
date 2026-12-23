@@ -149,6 +149,9 @@ export const prototypes = {
     }
 };
 
+/**
+ * Documentation: https://rxdb.info/leader-election.html
+ */
 export const RxDBLeaderElectionPlugin: RxPlugin = {
     name: 'leader-election',
     rxdb,

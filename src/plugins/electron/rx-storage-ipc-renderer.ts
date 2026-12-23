@@ -24,6 +24,11 @@ export type RxStorageIpcRendererSettings = {
 };
 
 export type RxStorageIpcRenderer = RxStorageRemote;
+/**
+ * An RxStorage for the renderer process of Electron that forwards all calls to a storage in the main process.
+ * Documentation: https://rxdb.info/electron.html
+ * Free and paid storages for each runtime: https://rxdb.info/storage-per-runtime.html
+ */
 export function getRxStorageIpcRenderer(
     settings: RxStorageIpcRendererSettings
 ): RxStorageIpcRenderer {

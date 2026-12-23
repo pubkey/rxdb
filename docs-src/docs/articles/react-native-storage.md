@@ -38,7 +38,7 @@ It is made for small values. The Expo docs warn that "large payloads can be reje
 
 ## AsyncStorage
 
-[AsyncStorage](https://react-native-async-storage.github.io/async-storage/) is the storage that most React Native tutorials start with. It stores strings under string keys, so objects have to be serialized to JSON.
+[AsyncStorage](https://react-native-async-storage.github.io/latest/) is the storage that most React Native tutorials start with. It stores strings under string keys, so objects have to be serialized to JSON.
 
 ```ts
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -106,14 +106,14 @@ SQLite gives you queries, indexes, and transactions. What it does not give you:
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     }),
     multiInstance: false
@@ -160,7 +160,7 @@ function TodoList() {
 }
 ```
 
-The trial storage in this sample is part of the open source RxDB core. It is limited to `500` non-deleted documents and `500` operations per collection instance and is made for evaluation. Production apps use the [SQLite storage](../rx-storage-sqlite.md) or the [Expo Filesystem storage](../rx-storage-filesystem-expo.md) from [RxDB Premium <PremiumIcon />](/premium/). The [React Native database](../react-native-database.md) page has the setup for both, and the guide on [how to build an offline-first React Native app](./offline-first-react-native-app.md) adds the sync.
+The SQLite storage in this sample is part of the open source RxDB core. For a faster storage use the [SQLite storage](../rx-storage-sqlite.md) or the [Expo Filesystem storage](../rx-storage-filesystem-expo.md) from [RxDB Premium <PremiumIcon />](/premium/). The [React Native database](../react-native-database.md) page has the setup for both, and the guide on [how to build an offline-first React Native app](./offline-first-react-native-app.md) adds the sync.
 
 ## Which Storage to Use
 
@@ -176,7 +176,7 @@ Many apps combine them: the token in SecureStore, the settings in MMKV, and the 
 
 - **You only store settings.** A key-value store is enough.
 - **You want to write SQL with joins.** Use SQLite directly.
-- **You need a fully free production storage.** The free trial storage is limited to `500` documents and `500` operations per collection instance.
+- **You need the fastest storage.** The premium storages are faster than the free core SQLite storage, see the [measurement](../rx-storage-sqlite.md#core-version-vs-premium-version).
 
 ## FAQ
 

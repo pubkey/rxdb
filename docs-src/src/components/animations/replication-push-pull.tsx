@@ -69,10 +69,10 @@ export function ReplicationPushPull() {
                         <LogoParts />
                     </svg>
                     <g className="rpp-srv">
-                        <rect className="rpp-box" x="222" y="22" width="62" height="88" rx="4" />
-                        <rect className="rpp-unit" x="228" y="30" width="50" height="22" rx="2" />
-                        <rect className="rpp-unit" x="228" y="56" width="50" height="22" rx="2" />
-                        <rect className="rpp-unit" x="228" y="82" width="50" height="22" rx="2" />
+                        <rect className="rpp-box" x="222" y="22" width="62" height="88" />
+                        <rect className="rpp-unit" x="228" y="30" width="50" height="22" />
+                        <rect className="rpp-unit" x="228" y="56" width="50" height="22" />
+                        <rect className="rpp-unit" x="228" y="82" width="50" height="22" />
                         <path className="rpp-vent" d="M234 36v10M238 36v10M242 36v10M234 62v10M238 62v10M242 62v10M234 88v10M238 88v10M242 88v10" />
                         <circle className="rpp-led rpp-led-in" cx="270" cy="41" r="2.6" />
                         <circle className="rpp-led" cx="270" cy="67" r="2.6" />
@@ -88,12 +88,12 @@ export function ReplicationPushPull() {
                         {ARROW_RIGHT_PIXEL_PATHS.map(d => <path key={d} d={d} />)}
                     </g>
                     <text className="rpp-lbl" x="157" y="94" textAnchor="middle">pull</text>
-                    <rect className="rpp-pk rpp-d0" x="86" y="50" width="10" height="6" rx="1.5" fill="#ED168F" />
-                    <rect className="rpp-pk rpp-d1" x="86" y="50" width="10" height="6" rx="1.5" fill="#B2218B" />
-                    <rect className="rpp-pk rpp-d2" x="86" y="50" width="10" height="6" rx="1.5" fill="#ED168F" />
-                    <rect className="rpp-pl rpp-d0" x="204" y="72" width="10" height="6" rx="1.5" fill="#752A8A" />
-                    <rect className="rpp-pl rpp-d1" x="204" y="72" width="10" height="6" rx="1.5" fill="#B2218B" />
-                    <rect className="rpp-pl rpp-d2" x="204" y="72" width="10" height="6" rx="1.5" fill="#752A8A" />
+                    <rect className="rpp-pk rpp-d0" x="86" y="50" width="10" height="6" fill="#ED168F" />
+                    <rect className="rpp-pk rpp-d1" x="86" y="50" width="10" height="6" fill="#B2218B" />
+                    <rect className="rpp-pk rpp-d2" x="86" y="50" width="10" height="6" fill="#ED168F" />
+                    <rect className="rpp-pl rpp-d0" x="204" y="72" width="10" height="6" fill="#752A8A" />
+                    <rect className="rpp-pl rpp-d1" x="204" y="72" width="10" height="6" fill="#B2218B" />
+                    <rect className="rpp-pl rpp-d2" x="204" y="72" width="10" height="6" fill="#752A8A" />
                     <text className="rpp-lbl" x="47" y="134" textAnchor="middle">client</text>
                     <text className="rpp-lbl" x="253" y="134" textAnchor="middle">server</text>
                 </g>

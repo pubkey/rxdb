@@ -6,7 +6,7 @@ image: /headers/rx-storage-sqlite.jpg
 ---
 
 import { PerformanceChart } from '@site/src/components/performance-chart';
-import { PERFORMANCE_DATA_NODE, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
+import { PERFORMANCE_DATA_NODE, PERFORMANCE_DATA_SQLITE_CORE_VS_PREMIUM, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
 
 import {Steps} from '@site/src/components/steps';
 import {Tabs} from '@site/src/components/tabs';
@@ -24,46 +24,42 @@ The SQLite storage is a bit slower compared to other Node.js based storages like
 
 <PerformanceChart title="Node/Native Storages" data={PERFORMANCE_DATA_NODE} metrics={PERFORMANCE_METRICS} />
 
+### Core Version vs Premium Version
+
+The [RxDB Premium <PremiumIcon />](/premium/) version is faster than the core version in every operation. The following measurement runs `runPerformanceTests()` of the RxDB repository against both storages on the same machine with `node:sqlite` (Node.js 22.23.5, 4 vCPUs, 40 runs, mean of two executions, December 17, 2026, 4 collections with 3000 documents each).
+
+<PerformanceChart title="SQLite Core vs SQLite Premium" data={PERFORMANCE_DATA_SQLITE_CORE_VS_PREMIUM} metrics={PERFORMANCE_METRICS} />
+
+| Operation | Core (ms) | Premium (ms) | Premium is faster by |
+| --- | --- | --- | --- |
+| Time to first insert | 12.33 | 2.74 | 4.5x |
+| Insert 500 docs (bulk) | 8.29 | 5.2 | 1.6x |
+| Find 3000 docs by ID (bulk) | 36.83 | 15.71 | 2.3x |
+| Insert 50 docs (serial) | 644.79 | 4.98 | 129.5x |
+| Find 50 docs by ID (serial) | 481.4 | 1.81 | 266x |
+| Find 3000 docs by query | 16.48 | 11.54 | 1.4x |
+| Find 3000 docs by query (parallel) | 47.25 | 12.39 | 3.8x |
+| Count 3000 docs (4x) | 44.04 | 2.04 | 21.6x |
+
+Both storages ran on the same `node:sqlite` module, so the differences come from the storage implementation and not from the SQLite engine. Other runtimes and devices have other absolute numbers.
+
 ## Using the SQLite RxStorage
 
 There are two versions of the SQLite storage available for RxDB:
 
-- The **trial version** which comes directly shipped with RxDB Core. It contains an SQLite storage that allows you to try out RxDB on devices that support SQLite, like React Native or Electron. While the trial version does pass the full RxDB storage test-suite, it is not made for production. It is not using indexes, has no [attachment support](./rx-attachment.md), is limited to store 500 non-deleted documents, runs at most 500 operations per collection until the collection is closed, and fetches the whole storage state to run queries in memory. Each query, count, read by id, and cleanup run counts as one operation, and each write counts as one operation plus one for every inserted document. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on each runtime. When a limit is reached, the storage throws the error [`SQL2`](./errors.md#SQL2) or [`SQL3`](./errors.md#SQL3). **Use it for evaluation and prototypes only!**
+- The **core version** which comes directly shipped with RxDB Core as `getRxStorageSQLite()`. It contains an SQLite storage that works on devices that support SQLite, like React Native or Electron. It passes the full RxDB storage test-suite. [Attachments](./rx-attachment.md) are supported and stored as base64 strings. See [Storage per Runtime](./storage-per-runtime.md) for what is free and what is premium on each runtime.
 
-- The **[RxDB Premium <PremiumIcon />](/premium/) version** which contains the full production-ready SQLite storage. It contains a full load of performance optimizations and full query support. To use the SQLite storage you have to import `getRxStorageSQLite` from the [RxDB Premium <PremiumIcon />](/premium/) package and then add the correct `sqliteBasics` adapter depending on which sqlite module you want to use. This can then be used as storage when creating the [RxDatabase](./rx-database.md). In the following you can see some examples for some of the most common SQLite packages.
+- The **[RxDB Premium <PremiumIcon />](/premium/) version** which contains the full production-ready SQLite storage. It contains a full load of performance optimizations and full query support. To use the SQLite storage you have to import `getRxStoragePremiumSQLite` from the [RxDB Premium <PremiumIcon />](/premium/) package and then add the correct `sqliteBasics` adapter depending on which sqlite module you want to use. This can then be used as storage when creating the [RxDatabase](./rx-database.md). In the following you can see some examples for some of the most common SQLite packages.
 
 <Tabs>
 
-## Trial Version
+## Core Version
 ```ts
-// Import the Trial SQLite Storage
-import {
-    getRxStorageSQLiteTrial,
-    getSQLiteBasicsNodeNative
-} from 'rxdb/plugins/storage-sqlite';
-
-// Create a Storage for it, here we use the nodejs-native SQLite module
-// other SQLite modules can be used with a different sqliteBasics adapter
-import { DatabaseSync } from 'node:sqlite';
-const storage = getRxStorageSQLiteTrial({
-    sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
-});
-
-// Create a Database with the Storage
-const myRxDatabase = await createRxDatabase({
-    name: 'exampledb',
-    storage: storage
-});
-```
-
-## RxDB Premium <PremiumIcon />
-
-```ts
-// Import the SQLite Storage from the premium plugins.
+// Import the core SQLite Storage
 import {
     getRxStorageSQLite,
     getSQLiteBasicsNodeNative
-} from 'rxdb-premium/plugins/storage-sqlite';
+} from 'rxdb/plugins/storage-sqlite';
 
 // Create a Storage for it, here we use the nodejs-native SQLite module
 // other SQLite modules can be used with a different sqliteBasics adapter
@@ -79,9 +75,34 @@ const myRxDatabase = await createRxDatabase({
 });
 ```
 
+The function was named `getRxStorageSQLiteTrial()` before. That name is deprecated, still exported and returns the same storage. It is not a trial version. RxDB 17.7.2 and older limited this storage to 500 documents and 500 operations per collection. These limits no longer exist, so the storage has no limit on the number of documents or write operations, with either function name. The premium function `getRxStoragePremiumSQLite()` exists and is faster. The production storage of the [RxDB Premium <PremiumIcon />](/premium/) package is named `getRxStoragePremiumSQLite()`. The older name `getRxStorageSQLite()` of that package is deprecated as well.
+
+## RxDB Premium <PremiumIcon />
+
+```ts
+// Import the SQLite Storage from the premium plugins.
+import {
+    getRxStoragePremiumSQLite,
+    getSQLiteBasicsNodeNative
+} from 'rxdb-premium/plugins/storage-sqlite';
+
+// Create a Storage for it, here we use the nodejs-native SQLite module
+// other SQLite modules can be used with a different sqliteBasics adapter
+import { DatabaseSync } from 'node:sqlite';
+const storage = getRxStoragePremiumSQLite({
+    sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
+});
+
+// Create a Database with the Storage
+const myRxDatabase = await createRxDatabase({
+    name: 'exampledb',
+    storage: storage
+});
+```
+
 </Tabs>
 
-In the following, all examples are shown with the premium SQLite storage. Still they work the same with the trial version.
+In the following, all examples are shown with the premium SQLite storage. Still they work the same with the core version, imported as `getRxStorageSQLite` from `rxdb/plugins/storage-sqlite`.
 
 ## SQLiteBasics
 
@@ -98,7 +119,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNode
 } from 'rxdb-premium/plugins/storage-sqlite';
 
@@ -111,7 +132,7 @@ import sqlite3 from 'sqlite3';
 
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         /**
          * Different runtimes have different interfaces to SQLite.
          * For example in node.js we have a callback API,
@@ -131,13 +152,13 @@ With Node.js version 22 and newer, you can use the "native" [sqlite module](http
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
     })
 });
@@ -152,7 +173,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsWasm
 } from 'rxdb-premium/plugins/storage-sqlite';
 
@@ -169,7 +190,7 @@ const sqlite3 = SQLite.Factory(sqliteModule);
 
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsWasm(sqlite3)
     })
 });
@@ -190,7 +211,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsQuickSQLite
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { open } from 'react-native-nitro-sqlite';
@@ -200,7 +221,7 @@ const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
     // Set multiInstance to false for React Native
     multiInstance: false,
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsQuickSQLite(open)
     })
 });
@@ -210,11 +231,11 @@ If `react-native-nitro-sqlite` does not work for you, as alternative you can use
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsWebSQL
 } from 'rxdb-premium/plugins/storage-sqlite';
 import SQLite from 'react-native-sqlite-2';
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
   sqliteBasics: getSQLiteBasicsWebSQL(SQLite.openDatabase)
 });
 ```
@@ -236,7 +257,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb-premium/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
@@ -244,7 +265,7 @@ import * as SQLite from 'expo-sqlite';
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
     multiInstance: false,
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     })
 });
@@ -257,7 +278,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLite
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { openDatabase } from 'expo-sqlite';
@@ -265,7 +286,7 @@ import { openDatabase } from 'expo-sqlite';
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
     multiInstance: false,
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLite(openDatabase)
     })
 });
@@ -299,7 +320,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsCapacitor
 } from 'rxdb-premium/plugins/storage-sqlite';
 
@@ -316,7 +337,7 @@ const sqlite = new SQLiteConnection(CapacitorSQLite);
 
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         /**
          * Different runtimes have different interfaces to SQLite.
          * For example in node.js we have a callback API,
@@ -349,14 +370,14 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsTauri
 } from 'rxdb-premium/plugins/storage-sqlite';
 import sqlite3 from '@tauri-apps/plugin-sql';
 
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsTauri(sqlite3)
     })
 });
@@ -422,27 +443,25 @@ Keep in mind that a query with an operator that is run in memory has to read and
 
 Also notice that `count()` cannot run in SQL when the selector contains an operator that is run in memory. The storage then counts the rows in memory and reports a slow count, which throws the error [`QU14`](./errors.md#QU14) unless you set [`allowSlowCount`](./rx-query.md#allowslowcount) when creating the database.
 
-The trial version of the SQLite storage does not translate any operator to SQL. It always fetches all documents and runs the query in memory.
-
 ## Known Problems of SQLite in JavaScript apps
 
 - Some JavaScript runtimes do not contain a `Buffer` API which is used by SQLite to store binary attachments data as `BLOB`. You can set `storeAttachmentsAsBase64String: true` if you want to store the attachments data as base64 string instead. This increases the database size but makes it work even without having a `Buffer`.
 
 - The SQlite RxStorage works on SQLite libraries that use SQLite in version `3.38.0 (2022-02-22)` or newer, because it uses the [SQLite JSON](https://www.sqlite.org/json1.html) methods like `JSON_EXTRACT`. If you get an error like `[Error: no such function: JSON_EXTRACT (code 1 SQLITE_ERROR[1])`, you might have a too old version of SQLite.
 
-- To debug all SQL operations, you can pass a log function to `getRxStorageSQLite()` like this. This does not work with the trial version:
+- To debug all SQL operations, you can pass a log function to `getRxStoragePremiumSQLite()` like this. This does not work with the core version:
 ```ts
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor),
     // pass log function
     log: console.log.bind(console)
 });
 ```
 
-- By default, all tables will be created with the `WITHOUT ROWID` flag. Some tools like drizzle do not support tables with that option. You can disable it by setting `withoutRowId: false` when calling `getRxStorageSQLite()`:
+- By default, all tables will be created with the `WITHOUT ROWID` flag. Some tools like drizzle do not support tables with that option. You can disable it by setting `withoutRowId: false` when calling `getRxStoragePremiumSQLite()`:
 
 ```ts
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor),
     withoutRowId: false
 });

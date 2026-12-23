@@ -77,6 +77,9 @@ export class RxCouchDBReplicationState<RxDocType> extends RxReplicationState<RxD
     }
 }
 
+/**
+ * Documentation: https://rxdb.info/replication-couchdb.html
+ */
 export function replicateCouchDB<RxDocType>(
     options: SyncOptionsCouchDB<RxDocType>
 ) {

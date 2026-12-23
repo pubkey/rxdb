@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import sqlite3 from "@tauri-apps/plugin-sql";
 import {
-  getRxStorageSQLiteTrial,
+  getRxStorageSQLite,
   getSQLiteBasicsTauri,
 } from "rxdb/plugins/storage-sqlite";
 import { wrappedValidateAjvStorage } from "rxdb/plugins/validate-ajv";
@@ -18,7 +18,7 @@ async function run() {
 
   const dbSuffix = await invoke("get_db_suffix", {});
 
-  const storage = getRxStorageSQLiteTrial({
+  const storage = getRxStorageSQLite({
     sqliteBasics: getSQLiteBasicsTauri(sqlite3),
   });
   console.log("GET DATABASE");

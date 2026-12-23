@@ -12,7 +12,7 @@ import {CenteredImage} from '@site/src/components/centered-image';
 
 [Electron](https://www.electronjs.org/) apps run on the user's device, so storing data locally is the natural way to build them. [SQLite](https://www.sqlite.org/) is the most proven embedded database and a great fit for Electron because it runs inside the app process, needs no server and stores everything in a single file.
 
-But plain SQLite alone is not enough for a modern desktop application. It has no way to observe queries, no sync to a backend, no encryption and it can only run in the Electron **main** process, not in the **renderer** where your UI lives. This article shows how to combine SQLite with [RxDB](https://rxdb.info/) to get the reliability of SQLite together with reactive queries, [replication](../replication.md) and [encryption](../encryption.md), while keeping all heavy database work out of the UI process.
+But [plain SQLite](./plain-sqlite-vs-rxdb.md) alone is not enough for a modern desktop application. It has no way to observe queries, no sync to a backend, no encryption and it can only run in the Electron **main** process, not in the **renderer** where your UI lives. This article shows how to combine SQLite with [RxDB](https://rxdb.info/) to get the reliability of SQLite together with reactive queries, [replication](../replication.md) and [encryption](../encryption.md), while keeping all heavy database work out of the UI process.
 
 <p align="center"><img src="../files/icons/electron.svg" alt="Electron SQLite" width="70" />&nbsp;&nbsp;&nbsp;<img src="../files/icons/sqlite_text.svg" alt="SQLite Electron" width="110" /></p>
 
@@ -101,7 +101,7 @@ Each row of the left column is code you would write and maintain yourself. The I
 
 The recommended architecture runs the SQLite storage in the main process and connects each renderer window to it with the [RxDB Electron plugin](../electron.md). The renderer creates a normal `RxDatabase`, while all SQLite operations happen in the main process and never block the UI.
 
-RxDB ships a free **trial version** of the SQLite storage that you can use to evaluate the setup. For production apps, the full [SQLite RxStorage](../rx-storage-sqlite.md) is part of the [RxDB Premium <PremiumIcon />](/premium/) plugins.
+RxDB ships a free SQLite storage in the core. The faster [SQLite RxStorage](../rx-storage-sqlite.md) is part of the [RxDB Premium <PremiumIcon />](/premium/) plugins.
 
 ### 1. Install RxDB
 
@@ -118,7 +118,7 @@ Create the SQLite storage with the `node:sqlite` module and expose it to the ren
 import { app, ipcMain } from 'electron';
 import { exposeIpcMainRxStorage } from 'rxdb/plugins/electron';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
@@ -126,7 +126,7 @@ import { DatabaseSync } from 'node:sqlite';
 app.on('ready', () => {
     exposeIpcMainRxStorage({
         key: 'main-storage',
-        storage: getRxStorageSQLiteTrial({
+        storage: getRxStorageSQLite({
             sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
         }),
         ipcMain
@@ -205,16 +205,16 @@ This last snippet is the reason RxDB and SQLite work so well together in Electro
 
 ## Production: the Premium SQLite storage
 
-The trial storage passes the full RxDB test suite but is limited to 500 non-deleted documents and 500 operations per collection instance, skips indexes and runs queries in memory. For production, switch to the [Premium SQLite RxStorage](../rx-storage-sqlite.md), which uses real SQLite indexes and runs the queries inside SQLite with its JSON functions. The switch is a two-line change:
+The core storage passes the full RxDB test suite. For more speed, switch to the [Premium SQLite RxStorage](../rx-storage-sqlite.md), which is faster in every operation of the [measurement](../rx-storage-sqlite.md#core-version-vs-premium-version). The switch is a two-line change:
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
 });
 ```

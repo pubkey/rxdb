@@ -1072,7 +1072,6 @@ body {
     display: flex;
     box-sizing: content-box;
 
-    border-radius: 10px;
     border-style: solid;
     border-width: 2px;
     color: #eac54f;
@@ -2091,7 +2090,9 @@ pre[data-theme] code {
     border: 2px solid #666;
 }
 
-.theme-code-block {
+.theme-code-block,
+.theme-code-block pre > code,
+.theme-code-block button {
     border-radius: 0px !important;
 }
 

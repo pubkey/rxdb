@@ -81,6 +81,11 @@ export type OneDriveCheckpointType = {
      * The last 'lastModifiedDateTime' of a document.
      */
     lastModifiedDateTime: string;
+    /**
+     * The eTags of the document files with exactly that
+     * lastModifiedDateTime which were already pulled.
+     */
+    eTagsWithSameModifiedTime?: string[];
 };
 
 
