@@ -310,6 +310,7 @@ Topic-specific documentation files:
                     // Replication
                     'replication.md',
                     'replication-http.md',
+                    'replication-endpoint-tester.md',
                     'replication-server.md',
                     'replication-graphql.md',
                     'replication-websocket.md',

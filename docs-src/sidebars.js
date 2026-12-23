@@ -346,6 +346,11 @@ const sidebars = {
         },
         {
           type: 'doc',
+          id: 'replication-endpoint-tester',
+          label: 'Endpoint Tester'
+        },
+        {
+          type: 'doc',
           id: 'partial-sync',
           label: 'Partial Sync'
         },

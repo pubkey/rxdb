@@ -9,13 +9,14 @@
 import assert from 'assert';
 import { wait } from 'async-test-util';
 import type { RxCollection } from '../../types/index.d.ts';
-import { ensureNotFalsy } from '../utils/index.ts';
+import { ensureNotFalsy, randomToken } from '../utils/index.ts';
 import * as humansCollection from './humans-collection.ts';
 import * as schemaObjects from './schema-objects.ts';
 import {
     awaitCollectionsHaveEqualState,
     ensureReplicationHasNoErrors
 } from './test-util.ts';
+import { ensureReplicationEndpointIsValid } from '../replication-endpoint-tester/index.ts';
 
 export type ReplicationBaseTestSuiteConfig = {
     /**
@@ -65,6 +66,12 @@ export type ReplicationBaseTestSuiteConfig = {
      * Additional wait time for eventually consistent backends (ms).
      */
     waitTime?: number;
+
+    /**
+     * Ids of checks of the replication endpoint tester
+     * that the backend cannot fulfill by design.
+     */
+    skipEndpointChecks?: string[];
 
     /**
      * When provided, attachment replication tests are run.
@@ -239,6 +246,31 @@ export function runReplicationBaseTestSuite(config: ReplicationBaseTestSuiteConf
             });
         });
 
+        describe('replication protocol', () => {
+            it('handlers must be valid according to the replication endpoint tester', async function () {
+                this.timeout(1000 * 300);
+                await config.cleanUpServer();
+                const collection = await humansCollection.create(0, undefined, false);
+                const replicationState = await Promise.resolve(config.startReplication(collection));
+                await replicationState.awaitInitialReplication();
+                const report = await ensureReplicationEndpointIsValid<any>(replicationState, {
+                    createDocument: () => schemaObjects.humanData(randomToken(12), 1),
+                    modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
+                    waitAfterPush: waitTime,
+                    skipChecks: config.skipEndpointChecks
+                });
+                if (
+                    replicationState.pull &&
+                    replicationState.pull.stream$ &&
+                    !(config.skipEndpointChecks || []).includes('stream-emits-writes')
+                ) {
+                    const streamResult = report.results.find(result => result.id === 'stream-emits-writes');
+                    assert.strictEqual(ensureNotFalsy(streamResult).status, 'passed');
+                }
+                await collection.database.close();
+                await config.cleanUpServer();
+            });
+        });
         describe('conflict handling', () => {
             it('should keep the master state as default conflict handler', async () => {
                 await config.cleanUpServer();

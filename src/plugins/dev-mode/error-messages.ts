@@ -1552,6 +1552,26 @@ export const ERROR_MESSAGES = {
         docs: 'https://rxdb.info/db-viewer.html'
     },
 
+    // replication-endpoint-tester errors
+    RET1: {
+        message: 'The replication endpoint does not follow the replication protocol',
+        cause: 'ensureReplicationEndpointIsValid() ran the replication endpoint tester against the handlers of the replication and at least one check failed.',
+        fix: 'Read the report in the errorText parameter. Each failed check describes what the endpoint did wrong and how to fix it.',
+        docs: 'https://rxdb.info/replication-endpoint-tester.html'
+    },
+    RET2: {
+        message: 'The skipChecks option contains ids that are not the ids of checks',
+        cause: 'testReplicationEndpoint() was called with an id in skipChecks that does not belong to any check of the replication endpoint tester, for example because of a typo.',
+        fix: 'Use the ids from the report or from the list of checks in the docs. The unknown ids are listed in the ids parameter.',
+        docs: 'https://rxdb.info/replication-endpoint-tester.html#checks'
+    },
+    RET3: {
+        message: 'The replication endpoint tester needs a push handler',
+        cause: 'testReplicationEndpoint() was called without push.handler. Most checks have to write test documents to know what the pull handler must return, so a pull-only endpoint cannot be tested in a meaningful way.',
+        fix: 'Add a push handler to your server that is only used by the tests, even when the clients only pull in production.',
+        docs: 'https://rxdb.info/replication-endpoint-tester.html#pull-only-endpoints'
+    },
+
     // change-event-buffer errors
     COB1: {
         message: 'ChangeEventBuffer out of bounds',

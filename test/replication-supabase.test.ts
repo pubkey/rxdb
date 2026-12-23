@@ -494,6 +494,11 @@ describe('replication-supabase.test.ts', function () {
      * across all replication plugins.
      */
     runReplicationBaseTestSuite({
+        /**
+         * PostgREST converts a JSON number into the text columns,
+         * so a field of the wrong type is accepted.
+         */
+        skipEndpointChecks: ['push-reject-wrong-type'],
         startReplication(collection) {
             const replicationState = replicateSupabase({
                 tableName,

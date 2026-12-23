@@ -1,4 +1,4 @@
-import { Observable } from 'rxjs';
+import { Observable, concatMap } from 'rxjs';
 import { rxStorageInstanceToReplicationHandler } from '../../replication-protocol/index.ts';
 import type {
     DeepReadonly,
@@ -93,3 +93,4 @@ export async function ensureEqualState<RxDocType>(
         }
     });
 }
+

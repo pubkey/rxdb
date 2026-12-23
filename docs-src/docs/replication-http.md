@@ -153,6 +153,12 @@ To send client side writes to the server, we have to implement the `push.handler
 
 For [conflict detection](./transactions-conflicts-revisions.md), on the server we first have to detect if the `assumedMasterState` is correct for each row. If yes, we have to write the new document state to the database, otherwise we have to return the "real" master state in the conflict array.
 
+When a row has an `assumedMasterState` but the document does not exist on the server, the server has already removed the tombstone of the deleted document, for example to free disk space. In that case, write the `newDocumentState` like an insert and do not return a conflict.
+
+:::note
+The conflict detection is the part of a custom server where most bugs happen. After you have implemented both handlers, you can [test the push and pull handlers with the replication endpoint tester](./replication-endpoint-tester.md), which also covers concurrent writes and retried requests.
+:::
+
 The server also creates an `event` that is emitted to the `pullStream$` which is later used in the [pull.stream$](#implement-the-pullstream-endpoint).
 
 ```ts

@@ -57,7 +57,7 @@ When document states are transferred, all handlers use batches of documents for 
 The server **must** implement the following methods to be compatible with the replication:
 
 - **pullHandler** Get the last checkpoint (or null) as input. Returns all documents that have been written **after** the given checkpoint. Also returns the checkpoint of the latest written returned document.
-- **pushHandler** a method that can be called by the client to send client-side writes to the master. It gets an array with the `assumedMasterState` and the `newForkState` of each document write as input. It must return an array that contains the master document states of all conflicts. If there are no conflicts, it must return an empty array.
+- **pushHandler** a method that can be called by the client to send client-side writes to the master. It gets an array with the `assumedMasterState` and the `newForkState` of each document write as input. It must return an array that contains the master document states of all conflicts. If there are no conflicts, it must return an empty array. When the master does not have a document that a row has an `assumedMasterState` for, it has already removed the tombstone of that document and writes the row like an insert.
 - **pullStream** an observable that emits batches of all master writes and the latest checkpoint of the write batches.
 
 
@@ -120,6 +120,10 @@ const docData = {
 Then your data is always sortable by `updatedAt`. This ensures that when RxDB fetches 'new' changes via `pullHandler()`, it can send the latest `updatedAt+id` checkpoint to the remote endpoint and then receive all newer documents.
 
 By default, the field is `_deleted`. If your remote endpoint uses a different field to mark deleted documents, you can set the [`deletedField`](./replicate-rx-collection.md#options) in the replication options which will automatically map the field on all pull and push requests.
+
+:::note
+When you build your own backend, you can run the [replication endpoint tester](./replication-endpoint-tester.md) against your handlers. It checks the sort order, the checkpoints, the deleted documents and the conflict detection of the endpoint and tells you what to fix.
+:::
 
 ## Conflict handling
 

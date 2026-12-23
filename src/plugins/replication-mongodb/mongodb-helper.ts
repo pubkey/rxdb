@@ -36,7 +36,15 @@ export async function startChangeStream(
 }
 
 
-export function mongodbDocToRxDB<DocType>(primaryPath: string, doc: WithId<DocType>): WithDeleted<DocType> {
+/**
+ * When deletedField is given, deleted documents are kept
+ * in the MongoDB collection with the value true in that field.
+ */
+export function mongodbDocToRxDB<DocType>(
+    primaryPath: string,
+    doc: WithId<DocType>,
+    deletedField?: string
+): WithDeleted<DocType> {
     if (primaryPath === '_id' && typeof doc._id !== 'string') {
         throw newRxError('MG1', {
             document: doc
@@ -44,7 +52,13 @@ export function mongodbDocToRxDB<DocType>(primaryPath: string, doc: WithId<DocTy
     }
 
     const useDoc: any = flatClone(doc);
-    useDoc._deleted = false;
+    if (deletedField) {
+        const deleted = !!useDoc[deletedField];
+        delete useDoc[deletedField];
+        useDoc._deleted = deleted;
+    } else {
+        useDoc._deleted = false;
+    }
 
     if (primaryPath === '_id') {
         return useDoc;

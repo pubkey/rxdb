@@ -51,6 +51,7 @@ import {
     enableKeyCompression,
     ensureReplicationHasNoErrors
 } from '../../plugins/test-utils/index.mjs';
+import { ensureReplicationEndpointIsValid } from '../../plugins/replication-endpoint-tester/index.mjs';
 import {
     GRAPHQL_PATH,
     getDocsOnServer
@@ -1601,6 +1602,51 @@ describe('replication-graphql.test.ts', () => {
         });
 
         describe('live:true with pull.stream$', () => {
+            it('the endpoint must be valid according to the replication endpoint tester', async function () {
+                this.timeout(1000 * 120);
+                const [c, server] = await Promise.all([
+                    humansCollection.createHumanWithTimestamp(0),
+                    SpawnServer.spawn()
+                ]);
+                const replicationState = replicateGraphQL({
+                    replicationIdentifier: randomToken(10),
+                    collection: c,
+                    url: server.url,
+                    push: {
+                        batchSize,
+                        queryBuilder: pushQueryBuilder
+                    },
+                    pull: {
+                        batchSize,
+                        queryBuilder: pullQueryBuilder,
+                        streamQueryBuilder: pullStreamQueryBuilder
+                    },
+                    live: true,
+                    deletedField: 'deleted'
+                });
+                ensureReplicationHasNoErrors(replicationState);
+                await replicationState.awaitInSync();
+
+                let lastUpdatedAt = Date.now();
+                const nextUpdatedAt = () => ++lastUpdatedAt;
+                await ensureReplicationEndpointIsValid<any>(replicationState as any, {
+                    /**
+                     * In this test setup the clients set the updatedAt field,
+                     * so it must increase with each write.
+                     */
+                    createDocument: () => ({
+                        id: 'doc-' + randomToken(10),
+                        name: 'alice',
+                        age: 1,
+                        updatedAt: nextUpdatedAt()
+                    }),
+                    modifyDocument: doc => ({ ...doc, age: doc.age + 1, updatedAt: nextUpdatedAt() }),
+                    serverFields: ['updatedAt']
+                });
+
+                server.close();
+                c.database.close();
+            });
             it('should pull all ongoing document writes from the server', async () => {
                 const [c, server] = await Promise.all([
                     humansCollection.createHumanWithTimestamp(0),
