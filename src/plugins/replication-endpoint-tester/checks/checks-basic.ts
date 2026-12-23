@@ -17,11 +17,9 @@ import {
     latestCheckpoint,
     insertNew,
     expectPulled,
-    checkDocumentFormat
-} from '../helpers.ts';
-import {
+    checkDocumentFormat,
     withoutAttachmentData
-} from '../attachment-helpers.ts';
+} from '../helpers.ts';
 
 export const BASIC_CHECKS: Check[] = [
     {

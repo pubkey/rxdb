@@ -26,11 +26,9 @@ import {
     expectUnchanged,
     expectConflict,
     findOptionalField,
-    errorMessage
-} from '../helpers.ts';
-import {
+    errorMessage,
     withoutAttachmentData
-} from '../attachment-helpers.ts';
+} from '../helpers.ts';
 
 export const PUSH_CHECKS: Check[] = [
     {
