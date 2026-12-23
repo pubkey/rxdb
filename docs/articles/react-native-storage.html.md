@@ -101,14 +101,14 @@ SQLite gives you queries, indexes, and transactions. What it does not give you:
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     }),
     multiInstance: false
@@ -155,7 +155,7 @@ function TodoList() {
 }
 ```
 
-The trial storage in this sample is part of the open source RxDB core. It is limited to `500` non-deleted documents and `500` operations per collection instance and is made for evaluation. Production apps use the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) or the [Expo Filesystem storage](https://rxdb.info/rx-storage-filesystem-expo.html.md) from [RxDB Premium ](/premium/). The [React Native database](https://rxdb.info/react-native-database.html.md) page has the setup for both, and the guide on [how to build an offline-first React Native app](https://rxdb.info/articles/offline-first-react-native-app.html.md) adds the sync.
+The SQLite storage in this sample is part of the open source RxDB core. For a faster storage use the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) or the [Expo Filesystem storage](https://rxdb.info/rx-storage-filesystem-expo.html.md) from [RxDB Premium ](/premium/). The [React Native database](https://rxdb.info/react-native-database.html.md) page has the setup for both, and the guide on [how to build an offline-first React Native app](https://rxdb.info/articles/offline-first-react-native-app.html.md) adds the sync.
 
 ## Which Storage to Use
 
@@ -171,7 +171,7 @@ Many apps combine them: the token in SecureStore, the settings in MMKV, and the 
 
 - **You only store settings.** A key-value store is enough.
 - **You want to write SQL with joins.** Use SQLite directly.
-- **You need a fully free production storage.** The free trial storage is limited to `500` documents and `500` operations per collection instance.
+- **You need the fastest storage.** The premium storages are faster than the free core SQLite storage, see the [measurement](https://rxdb.info/rx-storage-sqlite.html.md#core-version-vs-premium-version).
 
 ## FAQ
 

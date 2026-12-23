@@ -232,10 +232,10 @@ const myDatabase = await createRxDatabase({
 });
 
 // React Native with SQLite
-import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';
+import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';
 const myDatabase = await createRxDatabase({
     name: 'myapp',
-    storage: getRxStorageSQLite({ sqliteBasics })
+    storage: getRxStoragePremiumSQLite({ sqliteBasics })
 });
 ```
 

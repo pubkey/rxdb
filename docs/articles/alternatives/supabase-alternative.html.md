@@ -344,12 +344,12 @@ Switching storage is a one-line change:
 import { createRxDatabase } from 'rxdb/plugins/core';
 import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
 // For React Native:
-// import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';
+// import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';
 
 const db = await createRxDatabase({
     name: 'myapp',
     storage: getRxStorageIndexedDB()
-    // React Native: storage: getRxStorageSQLite({ sqliteBasics })
+    // React Native: storage: getRxStoragePremiumSQLite({ sqliteBasics })
 });
 ```
 

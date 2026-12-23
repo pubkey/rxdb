@@ -68,14 +68,14 @@ A database on a phone works under conditions that a server database does not hav
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-  getRxStorageSQLiteTrial,
+  getRxStorageSQLite,
   getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
   name: 'mobiledb',
-  storage: getRxStorageSQLiteTrial({
+  storage: getRxStorageSQLite({
     sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
   })
 });
@@ -115,8 +115,8 @@ What RxDB adds on top of the storage:
 
 - **Native Swift or Kotlin apps.** RxDB is a JavaScript database. Use SwiftData, Core Data, or Room.
 - **Only settings.** A key-value store is enough.
-- **Heavy relational queries on the device.** RxDB is a document database. When the app needs joins over many tables, use SQLite directly.
-- **Free production storage on mobile.** The SQLite trial storage in the RxDB core is made for evaluation. The production storages for React Native and Capacitor are part of the paid [Premium Plugins](/premium/) .
+- **Heavy relational queries on the device.** RxDB is a document database. When the app needs joins over many tables, [use SQLite directly](https://rxdb.info/articles/plain-sqlite-vs-rxdb.html.md).
+- **Faster storages on mobile.** The SQLite storage in the RxDB core is free. The faster storages for React Native and Capacitor are part of the paid [Premium Plugins](/premium/) .
 
 ## FAQ
 

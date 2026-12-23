@@ -217,7 +217,7 @@ CouchDB stores all conflicting revisions and picks one as the winner. Your app h
 
 No. The plugin uses the RxDB Sync Engine over the normal CouchDB HTTP API. This is why the client stores only the newest version of a document. It also means that the plugin does not replicate attachments.
 
-The RxDB core, including the CouchDB replication and the localStorage storage, is open source under Apache 2.0. Faster storages like IndexedDB, OPFS, and SQLite are part of [RxDB Premium](/premium/).
+The RxDB core, including the CouchDB replication, the localStorage storage, and a [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md), is open source under Apache 2.0. Faster storages like IndexedDB, OPFS, and Premium SQLite are part of [RxDB Premium](/premium/).
 
 ## Comparison Table
 

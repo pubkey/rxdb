@@ -87,7 +87,7 @@ async function initDB() {
 
 3. **Ready to Upgrade Later?**
 
-When you need the best performance on mobile devices, purchase the RxDB [Premium](/premium/) [SQLite Storage](https://rxdb.info/rx-storage-sqlite.html.md) and replace `getRxStorageLocalstorage()` with `getRxStorageSQLite()` - your app logic remains largely the same. You only have to change the configuration.
+When you need the best performance on mobile devices, purchase the RxDB [Premium](/premium/) [SQLite Storage](https://rxdb.info/rx-storage-sqlite.html.md) and replace `getRxStorageLocalstorage()` with `getRxStoragePremiumSQLite()` - your app logic remains largely the same. You only have to change the configuration.
 
 ## Encryption Example
 

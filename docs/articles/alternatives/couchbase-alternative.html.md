@@ -193,7 +193,7 @@ import { createRxDatabase } from 'rxdb/plugins/core';
 import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
 // swap for any other storage without changing application code:
 // import { getRxStorageOPFSMainThread } from 'rxdb-premium/plugins/storage-opfs';
-// import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';
+// import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';
 
 const db = await createRxDatabase({
     name: 'myapp',
@@ -504,4 +504,4 @@ Yes. RxDB works in React Native using the [SQLite storage plugin](https://rxdb.i
 
 Yes. Couchbase Lite stores data as JSON documents, and RxDB stores data as JSON documents. A migration involves reading documents from the Couchbase Lite database (using the Couchbase Lite query API), defining a matching schema in RxDB, and inserting the documents into RxDB. The primary work is defining the schema and setting up RxDB's replication to replace the Sync Gateway connection. If the backend is Couchbase Server, you would also add a new API layer (HTTP, GraphQL, or WebSocket) that RxDB can replicate with.
 
-Couchbase has a Community Edition (open source) and an Enterprise Edition (commercial). Some features, including advanced encryption and certain enterprise security options, are only available in the Enterprise Edition. Sync Gateway has its own licensing terms. RxDB's core is open source. Advanced storage plugins like IndexedDB, OPFS, and SQLite are available under a commercial [premium license](https://rxdb.info/premium/). The premium license is a one-time purchase and does not require ongoing cloud service fees.
+Couchbase has a Community Edition (open source) and an Enterprise Edition (commercial). Some features, including advanced encryption and certain enterprise security options, are only available in the Enterprise Edition. Sync Gateway has its own licensing terms. RxDB's core is open source and includes a free [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md). Advanced storage plugins like IndexedDB, OPFS, and Premium SQLite are available under a commercial [premium license](https://rxdb.info/premium/). The premium license is a one-time purchase and does not require ongoing cloud service fees.

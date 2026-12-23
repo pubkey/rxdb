@@ -7,7 +7,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 
 
-**TanStack DB in Electron** gives your desktop app live queries and optimistic mutations, but TanStack DB itself is an in-memory store: persistence and sync belong to the collection implementation you choose. The official `@tanstack/rxdb-db-collection` package puts [RxDB](https://rxdb.info/) underneath, a [local-first](https://rxdb.info/articles/local-first-future.html.md) NoSQL database with [storage engines](https://rxdb.info/rx-storage.html.md) for SQLite and the Node.js filesystem and a [Sync Engine](https://rxdb.info/replication.html.md) for any backend. The combination is described in the [TanStack DB + RxDB](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md) hub article. This page explains where the database belongs in Electron's process model, which storages the repo recommends for desktop, and how to wire a complete example with the free SQLite trial storage and `useLiveQuery` in the renderer.
+**TanStack DB in Electron** gives your desktop app live queries and optimistic mutations, but TanStack DB itself is an in-memory store: persistence and sync belong to the collection implementation you choose. The official `@tanstack/rxdb-db-collection` package puts [RxDB](https://rxdb.info/) underneath, a [local-first](https://rxdb.info/articles/local-first-future.html.md) NoSQL database with [storage engines](https://rxdb.info/rx-storage.html.md) for SQLite and the Node.js filesystem and a [Sync Engine](https://rxdb.info/replication.html.md) for any backend. The combination is described in the [TanStack DB + RxDB](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md) hub article. This page explains where the database belongs in Electron's process model, which storages the repo recommends for desktop, and how to wire a complete example with the free core SQLite storage and `useLiveQuery` in the renderer.
 
 ## The Two Electron Processes and Where the Database Belongs
 
@@ -21,7 +21,7 @@ This is exactly the shape of the TanStack DB integration. RxDB persists document
 
 RxDB abstracts persistence behind the [RxStorage](https://rxdb.info/rx-storage.html.md) interface, and several storages fit the Electron main process:
 
-- **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)**: The recommended production option. It stores everything in a single `.sqlite` file, and since Node.js version 22 the `node:sqlite` module ships with Node itself, which recent Electron versions include. No native module rebuilds needed. A free **trial version** (`getRxStorageSQLiteTrial`) comes with RxDB Core for evaluation. It is limited to 500 non-deleted documents and 500 operations per collection instance, skips indexes, and runs queries in memory. The full version is part of [RxDB Premium ](/premium/).
+- **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)**: The recommended production option. It stores everything in a single `.sqlite` file, and since Node.js version 22 the `node:sqlite` module ships with Node itself, which recent Electron versions include. No native module rebuilds needed. A free **core version** (`getRxStorageSQLite`) comes with RxDB Core. The faster premium version is part of [RxDB Premium ](/premium/).
 - **[Filesystem Node RxStorage](https://rxdb.info/rx-storage-filesystem-node.html.md)** : Stores documents as plain JSON files through the Node.js filesystem API. It is a bit faster than the SQLite storage because it skips the boundary between the JavaScript process and the SQLite engine, and its setup is less complex.
 - **[LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) or [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) in the renderer**: Good for a quick prototype without any main-process code, slower for large datasets.
 - **[Memory RxStorage](https://rxdb.info/rx-storage-memory.html.md)**: Keeps everything in RAM, useful for tests.
@@ -43,7 +43,7 @@ The renderer then creates a normal [RxDatabase](https://rxdb.info/rx-database.ht
 
 ## Example: TanStack DB on RxDB with SQLite in Electron
 
-The following example uses the free SQLite trial storage in the main process and a React renderer. The TanStack DB parts are identical to the [hub setup](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md), only the storage wiring is Electron-specific.
+The following example uses the free core SQLite storage in the main process and a React renderer. The TanStack DB parts are identical to the [hub setup](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md), only the storage wiring is Electron-specific.
 
 ### Install the Packages
 
@@ -53,14 +53,14 @@ npm install rxdb rxjs @tanstack/react-db @tanstack/rxdb-db-collection
 
 ### Expose the SQLite Storage in the Main Process
 
-The trial storage ships with RxDB Core. The `sqliteBasics` adapter tells RxDB how to talk to the `node:sqlite` module that comes with Node.js 22 and newer.
+The core storage ships with RxDB Core. The `sqliteBasics` adapter tells RxDB how to talk to the `node:sqlite` module that comes with Node.js 22 and newer.
 
 ```ts
 // main.js (Electron main process)
 import { app, ipcMain } from 'electron';
 import { exposeIpcMainRxStorage } from 'rxdb/plugins/electron';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
@@ -68,7 +68,7 @@ import { DatabaseSync } from 'node:sqlite';
 app.on('ready', () => {
     exposeIpcMainRxStorage({
         key: 'main-storage',
-        storage: getRxStorageSQLiteTrial({
+        storage: getRxStorageSQLite({
             sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
         }),
         ipcMain
@@ -172,17 +172,17 @@ The mutation applies to the in-memory state instantly, travels over IPC into SQL
 
 ### Switch to a Production Storage
 
-The trial storage is for evaluation and prototypes only. For production, exchange the storage in the main process for the [Premium SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)  or the [Filesystem Node RxStorage](https://rxdb.info/rx-storage-filesystem-node.html.md) . Nothing else changes.
+For more speed, exchange the storage in the main process for the [Premium SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)  or the [Filesystem Node RxStorage](https://rxdb.info/rx-storage-filesystem-node.html.md) . Nothing else changes.
 
 ```ts
 // main.js, production variant
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
 });
 ```
@@ -197,7 +197,7 @@ TanStack also ships a first-party persistence adapter for Electron, the `@tansta
 
 ## FAQ
 
-Yes. The `@tanstack/rxdb-db-collection` package connects TanStack DB to an RxDB collection, and the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** persists that collection to a single `.sqlite` file in the Electron main process. A free trial version of the storage ships with RxDB Core for evaluation.
+Yes. The `@tanstack/rxdb-db-collection` package connects TanStack DB to an RxDB collection, and the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** persists that collection to a single `.sqlite` file in the Electron main process. A free version of the storage ships with RxDB Core.
 
 The storage runs in the main process and the RxDatabase runs in the renderer. The **[Electron plugin](https://rxdb.info/electron.html.md)** connects them with `exposeIpcMainRxStorage` and `getRxStorageIpcRenderer`, so database work never blocks the UI and SQLite stays where Node.js can reach it.
 
@@ -205,7 +205,7 @@ Yes. Each `BrowserWindow` connects to the same main-process storage through `get
 
 No, not when you use the `node:sqlite` module that ships with Node.js 22 and newer, which recent Electron versions include. The `getSQLiteBasicsNodeNative()` adapter of the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** wraps it directly. Third-party packages like `sqlite3` are native addons and must be rebuilt with @electron/rebuild on every Electron upgrade.
 
-Yes. The SQLite trial storage comes with RxDB Core and passes the full storage test suite, limited to 500 non-deleted documents and 500 operations per collection instance and without indexes. You can also run the free **[localStorage-based storage](https://rxdb.info/rx-storage-localstorage.html.md)** in the renderer for a prototype. For production, the full SQLite and filesystem storages are part of [RxDB Premium ](/premium/).
+Yes. The SQLite storage comes with RxDB Core and passes the full storage test suite. You can also run the free **[localStorage-based storage](https://rxdb.info/rx-storage-localstorage.html.md)** in the renderer for a prototype. The faster SQLite and filesystem storages are part of [RxDB Premium ](/premium/).
 
 ## Follow Up
 

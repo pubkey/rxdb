@@ -38,7 +38,7 @@ Create the database in its own file. The schema has an `updatedAt` field, which 
 // database.ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
@@ -46,7 +46,7 @@ import * as SQLite from 'expo-sqlite';
 export async function getDatabase() {
     const db = await createRxDatabase({
         name: 'todoapp',
-        storage: getRxStorageSQLiteTrial({
+        storage: getRxStorageSQLite({
             sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
         }),
         multiInstance: false
@@ -73,7 +73,7 @@ export async function getDatabase() {
 }
 ```
 
-The trial storage is part of the open source RxDB core and is limited to `500` non-deleted documents and `500` operations per collection instance. For production, change the import to the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) or the [Expo Filesystem storage](https://rxdb.info/rx-storage-filesystem-expo.html.md) of [RxDB Premium ](/premium/). The rest of the code stays the same.
+The SQLite storage is part of the open source RxDB core. For a faster storage, change the import to the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) or the [Expo Filesystem storage](https://rxdb.info/rx-storage-filesystem-expo.html.md) of [RxDB Premium ](/premium/). The rest of the code stays the same.
 
 ### Provide the Database to the App
 
@@ -228,7 +228,7 @@ When two phones change the same to-do while one of them is offline, the server r
 
 ## What to Add for Production
 
-- **A production storage.** The trial storage is limited to `500` documents and `500` operations per collection instance and runs queries in memory.
+- **A faster storage.** The premium storages are faster than the core SQLite storage, see the [measurement](https://rxdb.info/rx-storage-sqlite.html.md#core-version-vs-premium-version).
 - **Authentication.** Send the token of the user in the `headers` of both `fetch()` calls and check it on the server. Store the token in [secure storage](https://rxdb.info/articles/react-native-storage.html.md#secure-storage-for-tokens), not in the database.
 - **Partial sync.** Pull only the documents of the current user or team, as described in [partial sync](https://rxdb.info/partial-sync.html.md).
 - **Schema migration.** Each installed app migrates its own data after an update with the [migration plugin](https://rxdb.info/migration-schema.html.md). Old app versions stay in use for months, so the server has to accept them for a while.

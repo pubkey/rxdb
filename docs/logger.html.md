@@ -9,7 +9,7 @@ import {Steps} from '@site/src/components/steps';
 
 With the logger plugin you can log all operations to the [storage layer](https://rxdb.info/rx-storage.html.md) of your [RxDatabase](https://rxdb.info/rx-database.html.md).
 
-This is useful to debug performance problems and for monitoring with Application Performance Monitoring (APM) tools like **Bugsnag**, **Datadog**, **Elastic**, **Sentry** and others. When you want to browse and edit the stored documents instead of logging operations, use the [database viewer](https://rxdb.info/db-viewer.html.md).
+This is useful to debug performance problems and for monitoring with Application Performance Monitoring (APM) tools like **Bugsnag**, **Datadog**, **Elastic**, **[Sentry](https://rxdb.info/articles/sentry.html.md)** and others. When you want to browse and edit the stored documents instead of logging operations, use the [database viewer](https://rxdb.info/db-viewer.html.md).
 
   ![RxDB logger example](./files/logger.png)
 
@@ -87,7 +87,7 @@ const loggingStorage = wrappedLoggerStorage({
 
 ## Using custom logging functions
 
-With the logger plugin you can also run custom log functions for all operations.
+With the logger plugin you can also run custom log functions for all operations. For example you can use them to [create Sentry spans for the storage operations](https://rxdb.info/articles/sentry.html.md#measure-storage-operations).
 
 ```ts
 const loggingStorage = wrappedLoggerStorage({

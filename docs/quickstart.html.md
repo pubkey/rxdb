@@ -65,13 +65,13 @@ let storage = getRxStorageDexie();
 
 #### SQLite
 
-[SQLite](https://rxdb.info/rx-storage-sqlite.html.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. Use the  premium storage for production; a trial version exists for quick experimentation.
+[SQLite](https://rxdb.info/rx-storage-sqlite.html.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. The core version is free, the  premium storage is faster.
 
 **Premium SQLite (Node.js example)**
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNode
 } from 'rxdb-premium/plugins/storage-sqlite';
 
@@ -80,21 +80,21 @@ import {
 // sqliteBasics from a sqlite3-compatible library:
 import sqlite3 from 'sqlite3';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
   sqliteBasics: getSQLiteBasicsNode(sqlite3)
 });
 ```
 
-**SQLite trial storage (Node.js, free)**
+**SQLite storage (Node.js, free)**
 
 ```ts
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 
-const storage = getRxStorageSQLiteTrial({
+const storage = getRxStorageSQLite({
 sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
 });
 ```
@@ -121,7 +121,7 @@ There are many more storages such as [MongoDB](https://rxdb.info/rx-storage-mong
         RxDB provides a wide range of storages depending on your JavaScript runtime and performance needs.
 
 In the Browser: Use the LocalStorage storage for simple setup and small build size. For bigger datasets, use either the dexie.js storage (free) or the IndexedDB RxStorage if you have  premium access which is a bit faster and has a smaller build size.
-In Electron and React Native: Use the SQLite RxStorage if you have  premium access or the SQLite Trial RxStorage for tryouts.
+In Electron and React Native: Use the SQLite RxStorage if you have  premium access for more speed or the free core SQLite RxStorage.
 In Capacitor: Use the SQLite RxStorage if you have  premium access, otherwise use the LocalStorage storage.
 
 </details>

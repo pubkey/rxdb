@@ -135,13 +135,13 @@ If you want SQLite as the engine but still need durability, reactivity, and repl
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsWasm
 } from 'rxdb/plugins/storage-sqlite';
 import sqliteWasm from '@vlcn.io/wa-sqlite';
 
 // Browser: SQLite compiled to WASM, persisted via OPFS
-const storage = getRxStorageSQLiteTrial({
+const storage = getRxStorageSQLite({
   sqliteBasics: getSQLiteBasicsWasm(sqliteWasm)
 });
 

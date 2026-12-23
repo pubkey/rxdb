@@ -183,7 +183,7 @@ How to combine these types is shown in the [TypeScript tutorial](https://rxdb.in
 | [Memory](https://rxdb.info/rx-storage-memory.html.md) | `import { getRxStorageMemory } from 'rxdb/plugins/storage-memory';` |
 | [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) | `import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';` |
 | [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) | `import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';` |
-| [SQLite Trial](https://rxdb.info/rx-storage-sqlite.html.md) | `import { getRxStorageSQLiteTrial } from 'rxdb/plugins/storage-sqlite';` |
+| [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) | `import { getRxStorageSQLite } from 'rxdb/plugins/storage-sqlite';` |
 | [MongoDB](https://rxdb.info/rx-storage-mongodb.html.md) | `import { getRxStorageMongoDB } from 'rxdb/plugins/storage-mongodb';` |
 | [DenoKV](https://rxdb.info/rx-storage-denokv.html.md) (deprecated) | `import { getRxStorageDenoKV } from 'rxdb/plugins/storage-denokv';` |
 | [FoundationDB](https://rxdb.info/rx-storage-foundationdb.html.md) | `import { getRxStorageFoundationDB } from 'rxdb/plugins/storage-foundationdb';` |
@@ -191,7 +191,7 @@ How to combine these types is shown in the [TypeScript tutorial](https://rxdb.in
 | [Electron IpcRenderer](https://rxdb.info/electron.html.md) | `import { getRxStorageIpcRenderer } from 'rxdb/plugins/electron';` |
 | [IndexedDB ](https://rxdb.info/rx-storage-indexeddb.html.md) | `import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';` |
 | [OPFS ](https://rxdb.info/rx-storage-opfs.html.md) | `import { getRxStorageOPFS, getRxStorageOPFSMainThread } from 'rxdb-premium/plugins/storage-opfs';` |
-| [SQLite ](https://rxdb.info/rx-storage-sqlite.html.md) | `import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';` |
+| [SQLite ](https://rxdb.info/rx-storage-sqlite.html.md) | `import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';` |
 | [Expo Filesystem ](https://rxdb.info/rx-storage-filesystem-expo.html.md) | `import { getRxStorageExpoAsync } from 'rxdb-premium/plugins/storage-filesystem-expo';` |
 | [Node.js Filesystem ](https://rxdb.info/rx-storage-filesystem-node.html.md) | `import { getRxStorageFilesystemNode } from 'rxdb-premium/plugins/storage-filesystem-node';` |
 | [Worker ](https://rxdb.info/rx-storage-worker.html.md) | `import { getRxStorageWorker } from 'rxdb-premium/plugins/storage-worker';` |
@@ -294,13 +294,13 @@ let storage = getRxStorageDexie();
 
 ##### SQLite
 
-[SQLite](https://rxdb.info/rx-storage-sqlite.html.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. Use the  premium storage for production; a trial version exists for quick experimentation.
+[SQLite](https://rxdb.info/rx-storage-sqlite.html.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. The core version is free, the  premium storage is faster.
 
 **Premium SQLite (Node.js example)**
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNode
 } from 'rxdb-premium/plugins/storage-sqlite';
 
@@ -309,21 +309,21 @@ import {
 // sqliteBasics from a sqlite3-compatible library:
 import sqlite3 from 'sqlite3';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
   sqliteBasics: getSQLiteBasicsNode(sqlite3)
 });
 ```
 
-**SQLite trial storage (Node.js, free)**
+**SQLite storage (Node.js, free)**
 
 ```ts
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 
-const storage = getRxStorageSQLiteTrial({
+const storage = getRxStorageSQLite({
 sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
 });
 ```
@@ -350,7 +350,7 @@ There are many more storages such as [MongoDB](https://rxdb.info/rx-storage-mong
         RxDB provides a wide range of storages depending on your JavaScript runtime and performance needs.
 
 In the Browser: Use the LocalStorage storage for simple setup and small build size. For bigger datasets, use either the dexie.js storage (free) or the IndexedDB RxStorage if you have  premium access which is a bit faster and has a smaller build size.
-In Electron and React Native: Use the SQLite RxStorage if you have  premium access or the SQLite Trial RxStorage for tryouts.
+In Electron and React Native: Use the SQLite RxStorage if you have  premium access for more speed or the free core SQLite RxStorage.
 In Capacitor: Use the SQLite RxStorage if you have  premium access, otherwise use the LocalStorage storage.
 
 </details>
@@ -3808,7 +3808,7 @@ RxDB is not a self-contained database. Instead the data is stored in an implemen
 The page [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) lists for the browser, Node.js, React Native, Expo, Capacitor, Electron, and Tauri which storage is free, which is limited, and which is part of [ RxDB Premium](/premium/).
 
 - In the Browser: Use the [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) storage for simple setup and small build size. For bigger datasets, use either the [dexie.js storage](https://rxdb.info/rx-storage-dexie.html.md) (free) or the [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) if you have [ premium access](/premium/) which is a bit faster and has a smaller build size.
-- In [Electron](https://rxdb.info/electron-database.html.md) and [ReactNative](https://rxdb.info/react-native-database.html.md): Use the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) if you have [ premium access](/premium/) or the [trial-SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) for tryouts. For ultimate performance in Expo and React Native, use the [Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md).
+- In [Electron](https://rxdb.info/electron-database.html.md) and [ReactNative](https://rxdb.info/react-native-database.html.md): Use the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) if you have [ premium access](/premium/) for more speed, or the free core [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md). For ultimate performance in Expo and React Native, use the [Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md).
 - In Capacitor: Use the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) if you have [ premium access](/premium/), otherwise use the [localStorage](https://rxdb.info/rx-storage-localstorage.html.md) storage.
 
 ### Configuration Examples

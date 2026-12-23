@@ -258,7 +258,7 @@ RxCollectionCreator(
 
 Keep these points in mind before you build on RxDB in Flutter:
 
-- **Trial storage by default**: The package uses the free SQLite trial storage. It stores at most `500` documents, runs at most `500` operations per collection instance, does not use indexes, and does not support attachments. Reaching a limit throws the error [`SQL2`](https://rxdb.info/errors.html.md#SQL2) or [`SQL3`](https://rxdb.info/errors.html.md#SQL3). For production, switch to the premium storage as shown [below](#switching-to-the-rxdb-premium-sqlite-storage).
+- **Core storage by default**: The package uses the free core SQLite storage. For a faster storage, switch to the premium storage as shown [below](#switching-to-the-rxdb-premium-sqlite-storage).
 - **Two runtimes**: Each call crosses from Dart to JavaScript and back, and the documents are serialized to JSON on the way. Reading thousands of documents at once is slower than in a pure JavaScript app or with a database that is written for Dart. Use `limit` and observe only the data that is on screen.
 - **No Flutter Web**: The package uses the native sqlite3 library and QuickJS through FFI. In a browser, use RxDB directly with the [IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md).
 - **Plugins need a custom bundle**: The prebuilt bundle contains the RxDB core with local documents, migration, JSON import and export, and the update plugin. Other plugins like [encryption](https://rxdb.info/encryption.html.md) require you to build your own bundle, see [adding plugins to the bundle](#adding-plugins-to-the-bundle).
@@ -281,7 +281,7 @@ final db = await createRxDatabase(
 
 ### Switching to the RxDB Premium SQLite Storage
 
-For production apps, switch to the [RxDB Premium ](/premium/) SQLite storage. Because the SQL is executed in Dart, the premium storage uses the same `getSQLiteBasicsFlutter()` adapter as the trial storage. The premium code cannot ship inside the public Dart package, so you build a small JavaScript bundle that contains it and point `createRxDatabase()` to that bundle. Everything else in your Dart code stays the same: schemas, queries, and replication handlers do not change. Switching storages is a configuration change, not a rewrite.
+For production apps, switch to the [RxDB Premium ](/premium/) SQLite storage. Because the SQL is executed in Dart, the premium storage uses the same `getSQLiteBasicsFlutter()` adapter as the core storage. The premium code cannot ship inside the public Dart package, so you build a small JavaScript bundle that contains it and point `createRxDatabase()` to that bundle. Everything else in your Dart code stays the same: schemas, queries, and replication handlers do not change. Switching storages is a configuration change, not a rewrite.
 
 ### Install RxDB and RxDB Premium
 
@@ -289,22 +289,22 @@ Create a folder like `rxdb-bundle/` next to your Flutter project and install the
 
 ```bash
 npm init -y
-npm install rxdb@17.7.2 rxdb-premium@17.7.2 esbuild --save-exact
+npm install rxdb@17.8.0 rxdb-premium@17.8.0 esbuild --save-exact
 ```
 
 ### Start the bridge with the premium storage
 
-Create `rxdb-bundle/index.js`. The `storage` option replaces the trial storage, all other database options are still set from Dart.
+Create `rxdb-bundle/index.js`. The `storage` option replaces the core storage, all other database options are still set from Dart.
 
 ```ts
 import {
     startRxDBFlutterBridge,
     getSQLiteBasicsFlutter
 } from 'rxdb/plugins/flutter';
-import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';
+import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';
 
 startRxDBFlutterBridge({
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsFlutter()
     })
 });
@@ -353,7 +353,7 @@ Yes. The [rxdb package on pub.dev](https://pub.dev/packages/rxdb) has a Dart API
 
 Yes. The rxdb Dart package ships a prebuilt JavaScript bundle and all APIs are available in Dart. Schemas, queries, migration strategies, and the [replication](https://rxdb.info/replication.html.md) handlers are written in Dart. You only need JavaScript when you want to add plugins or use the premium SQLite storage.
 
-Yes. Build a JavaScript bundle that calls `startRxDBFlutterBridge()` with the premium `getRxStorageSQLite()` storage and pass it to `createRxDatabase()` with `jsBundleAsset`. The premium storage uses the same `getSQLiteBasicsFlutter()` adapter, so the data is still stored with the sqlite3 package in Dart. Your **[RxDB](https://rxdb.info/rx-database.html.md)** code in Dart does not change.
+Yes. Build a JavaScript bundle that calls `startRxDBFlutterBridge()` with the premium `getRxStoragePremiumSQLite()` storage and pass it to `createRxDatabase()` with `jsBundleAsset`. The premium storage uses the same `getSQLiteBasicsFlutter()` adapter, so the data is still stored with the sqlite3 package in Dart. Your **[RxDB](https://rxdb.info/rx-database.html.md)** code in Dart does not change.
 
 Android, iOS, macOS, Linux, and Windows. Flutter Web is not supported because the package uses the native sqlite3 library and QuickJS through FFI. In a browser you can use **[RxDB](https://rxdb.info/rx-database.html.md)** directly with the [IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md).
 

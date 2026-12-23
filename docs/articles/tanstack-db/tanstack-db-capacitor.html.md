@@ -17,14 +17,14 @@ For production hybrid apps the recommended option is the [SQLite RxStorage](http
 
 Two versions of the SQLite storage exist:
 
-- **Trial version**: ships free with RxDB core as `getRxStorageSQLiteTrial`. It passes the full storage test suite but uses no indexes, is limited to `500` non-deleted documents and `500` operations per collection instance, and runs queries in memory. Use it for evaluation and prototypes only.
-- **[RxDB Premium ](/premium/) version**: the production-ready `getRxStorageSQLite` with full query support and performance optimizations.
+- **Core version**: ships free with RxDB core as `getRxStorageSQLite`. It passes the full storage test suite. The premium version is faster.
+- **[RxDB Premium ](/premium/) version**: the production-ready `getRxStoragePremiumSQLite` with full query support and performance optimizations.
 
 While testing and prototyping you can also use the free [localStorage-based storage](https://rxdb.info/rx-storage-localstorage.html.md) inside the webview and switch to SQLite later. Switching storages is a configuration change, not a rewrite. Your TanStack DB code does not change at all.
 
 ## Example: Todo App with Capacitor, SQLite, and TanStack DB
 
-The following example wires up an Ionic React todo list. RxDB owns durability through SQLite, TanStack DB sits on top as the reactive query layer. Every write on the TanStack DB collection is persisted to disk, and every change in RxDB streams back into memory through the change feed. The example uses the free trial storage so that you can run it without a license. For production you swap in the [premium ](/premium/) storage with the same `sqliteBasics` adapter.
+The following example wires up an Ionic React todo list. RxDB owns durability through SQLite, TanStack DB sits on top as the reactive query layer. Every write on the TanStack DB collection is persisted to disk, and every change in RxDB streams back into memory through the change feed. The example uses the free core storage so that you can run it without a license. For production you swap in the [premium ](/premium/) storage with the same `sqliteBasics` adapter.
 
 ### Install the Packages
 
@@ -54,7 +54,7 @@ For iOS apps, set the database location in your Capacitor config:
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsCapacitor
 } from 'rxdb/plugins/storage-sqlite';
 import {
@@ -67,7 +67,7 @@ const sqlite = new SQLiteConnection(CapacitorSQLite);
 
 const db = await createRxDatabase({
     name: 'todosdb',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         // The sqliteBasics adapter bridges the capacitor
         // sqlite API into the RxDB SQLite storage.
         sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor)
@@ -92,7 +92,7 @@ await db.addCollections({
 });
 ```
 
-For production, import `getRxStorageSQLite` and `getSQLiteBasicsCapacitor` from `rxdb-premium/plugins/storage-sqlite` and replace `getRxStorageSQLiteTrial` with `getRxStorageSQLite`. Everything else stays the same.
+For production, import `getRxStoragePremiumSQLite` and `getSQLiteBasicsCapacitor` from `rxdb-premium/plugins/storage-sqlite` and replace `getRxStorageSQLite` with `getRxStoragePremiumSQLite`. Everything else stays the same.
 
 ### Wrap the RxCollection in a TanStack DB Collection
 
@@ -168,7 +168,7 @@ Yes. TanStack DB is plain JavaScript and runs in the Capacitor webview with Reac
 
 Yes, but only for prototyping. Webview storages work inside Capacitor, and the OS can delete them when the device runs low on space. For production, use the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** which writes to the device filesystem and is not subject to webview cleanup.
 
-No, not the full version. The production SQLite storage is part of the **[RxDB Premium ](/premium/)** plugins. A free trial version (`getRxStorageSQLiteTrial`) ships with RxDB core and is limited to `500` documents and `500` operations per collection instance without indexes, and the free localStorage-based storage works for testing inside the webview.
+Yes. The core version (`getRxStorageSQLite`) ships with the free RxDB core. The faster version (`getRxStoragePremiumSQLite`) is part of the **[RxDB Premium ](/premium/)** plugins. Also the free localStorage-based storage works for testing inside the webview.
 
 Yes. The `rxdbCollectionOptions()` function targets the framework-independent `createCollection()` API, so it works with `@tanstack/angular-db`, `@tanstack/vue-db`, and the other official bindings. **[RxDB](https://rxdb.info/rx-database.html.md)** itself is framework-agnostic as well.
 

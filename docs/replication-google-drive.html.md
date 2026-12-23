@@ -26,6 +26,21 @@ The replication uses the Google Drive API v3 and v2.
 
 You need to enable the Google Drive API in the [Google Cloud Console](https://console.cloud.google.com/) and create credentials (OAuth 2.0 Client ID) for your application.
 
+1. **Create a project.** Open the [Google Cloud Console](https://console.cloud.google.com/), click the project picker in the top bar > **New project**, enter a name and click **Create**. Make sure the new project is selected in the project picker afterwards.
+2. **Enable the API.** Open the navigation menu (☰) > **APIs & Services** > **Library**, search for `Google Drive API`, open it and click **Enable**.
+3. **Configure the consent screen.** Open ☰ > **APIs & Services** > **OAuth consent screen** (this opens the **Google Auth Platform**). If the project has no consent screen yet, click **Get started** and fill in:
+    - **App Information**: app name and user support email.
+    - **Audience**: choose **External** if users with any Google account should be able to sign in.
+    - **Contact Information**: your email address.
+    - Accept the policy and click **Create**.
+4. **Add the scope.** In the Google Auth Platform click **Data Access** > **Add or remove scopes**, filter for `drive`, check `https://www.googleapis.com/auth/drive.file` (or `https://www.googleapis.com/auth/drive.appdata` when you use the [appDataFolder](#using-the-appdatafolder)), click **Update** and then **Save**.
+5. **Add test users.** While the app's publishing status is **Testing**, only listed users can sign in. Go to **Audience** > **Test users** > **Add users**, enter the Google accounts you want to test with and click **Save**. Click **Publish app** on the same page once you go live.
+6. **Create the OAuth client.** Go to **Clients** > **Create client** (or ☰ > **APIs & Services** > **Credentials** > **Create credentials** > **OAuth client ID**) and set:
+    - **Application type**: **Web application**.
+    - **Authorized JavaScript origins**: every origin your app runs on, for example `http://localhost:8080` and `https://example.com`.
+    - **Authorized redirect URIs**: the page Google redirects back to after login when you use a redirect or popup based flow, for example `http://localhost:8080/index.html`. It must match the `redirect_uri` your app sends exactly.
+7. Click **Create** and copy the **Client ID** (it ends with `.apps.googleusercontent.com`). This is the `oauthClientId` you pass to the replication. Changes to origins and redirect URIs can take a few minutes to take effect. Notice that Google renames these menu entries from time to time, so the labels in your console can differ slightly.
+
 ### Authenticate the User
 
 Your application must handle the OAuth flow to get an `accessToken` from Google. You can use libraries like [`@react-oauth/google`](https://www.npmjs.com/package/@react-oauth/google) or the Google Identity Services SDK.

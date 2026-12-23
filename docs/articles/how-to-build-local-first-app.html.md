@@ -224,7 +224,7 @@ const replicationState = replicateRxCollection({
 replicationState.error$.subscribe(error => console.error(error));
 ```
 
-From now on the replication runs in the background. It pushes each local write to the server, pulls the changes of other clients, and with `live: true` it keeps doing that. When a request fails because the device is offline, the replication retries. The writes that were made offline stay in the local database and are pushed when the connection is back.
+From now on the replication runs in the background. It pushes each local write to the server, pulls the changes of other clients, and with `live: true` it keeps doing that. When a request fails because the device is offline, the replication retries. The writes that were made offline stay in the local database and are pushed when the connection is back. In production you can [send the replication errors to Sentry](https://rxdb.info/articles/sentry.html.md) instead of the console.
 
 ### Handle Conflicts
 

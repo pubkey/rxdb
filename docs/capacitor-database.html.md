@@ -99,9 +99,9 @@ The downside of SQLite is that it is lacking many features that are handful when
 
 Because RxDB is made for Web applications, most of the [available RxStorage](https://rxdb.info/rx-storage.html.md) plugins can be used to store and query data in a Capacitor app. However it is recommended to use the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) because it stores the data on the filesystem of the device, not in the JavaScript runtime (like IndexedDB). Storing data on the filesystem ensures it is persistent and will not be cleaned up by any process. Also the performance of SQLite is [much faster](https://rxdb.info/rx-storage-performance.html.md#performance-comparison) compared to IndexedDB, because SQLite does not have to go through a browsers permission layers. For the SQLite binding you should use the [@capacitor-community/sqlite](https://github.com/capacitor-community/sqlite) package.
 
-Because the SQLite RxStorage is part of the [ Premium Plugins](/premium/) which must be purchased, it is recommended to use the [LocalStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md) while testing and prototyping your Capacitor app. See [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) for what is free and what is premium on Capacitor and the other runtimes.
+The RxDB core contains a free [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) that works in Capacitor. The faster [premium version](https://rxdb.info/rx-storage-sqlite.html.md#core-version-vs-premium-version) is part of the [ Premium Plugins](/premium/). See [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) for what is free and what is premium on Capacitor and the other runtimes.
 
-To use the SQLite RxStorage in Capacitor you have to install all dependencies via `npm install rxdb rxjs rxdb-premium @capacitor-community/sqlite`.
+To use the premium SQLite RxStorage in Capacitor you have to install all dependencies via `npm install rxdb rxjs rxdb-premium @capacitor-community/sqlite`.
 
 For iOS apps you should add a database location in your Capacitor settings:
 
@@ -137,7 +137,7 @@ const sqlite = new SQLiteConnection(CapacitorSQLite);
 
 ```ts
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsCapacitor
 } from 'rxdb/plugins/storage-sqlite';
 ```
@@ -146,7 +146,7 @@ import {
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsCapacitor
 } from 'rxdb-premium/plugins/storage-sqlite';
 ```
@@ -159,7 +159,7 @@ import {
 // create database
 const myDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor)
     })
 });
@@ -171,7 +171,7 @@ const myDatabase = await createRxDatabase({
 // create database
 const myDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor)
     })
 });

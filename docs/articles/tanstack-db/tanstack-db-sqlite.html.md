@@ -15,14 +15,14 @@ SQLite is already there on most platforms where your app runs. Android and iOS s
 
 TanStack DB keeps its collections in memory. When you combine it with the RxDB collection, every optimistic mutation is persisted through RxDB into SQLite, and on the next app start the TanStack DB collection loads its initial state back from the SQLite file. Changes that reach RxDB from [replication](https://rxdb.info/replication.html.md) or from direct RxDB code stream into the TanStack DB collection automatically. The [how it works](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md) section of the hub article describes the two loops in detail.
 
-## Trial Version and Premium Version
+## Core Version and Premium Version
 
 The SQLite storage exists in two versions:
 
-- **Trial version**: Shipped for free with the RxDB core package. Import `getRxStorageSQLiteTrial` from `rxdb/plugins/storage-sqlite`. It passes the full RxDB storage test suite, but it is limited to `500` non-deleted documents and `500` operations per collection instance, does not use indexes, has no [attachment](https://rxdb.info/rx-attachment.html.md) support, and fetches the whole storage state to run queries in memory. Use it for evaluation and prototypes only.
-- **[RxDB Premium ](/premium/) version**: The production-ready storage. Import `getRxStorageSQLite` from `rxdb-premium/plugins/storage-sqlite`. It has full query support with indexes and a load of performance optimizations.
+- **Core version**: Shipped for free with the RxDB core package. Import `getRxStorageSQLite` from `rxdb/plugins/storage-sqlite`. It passes the full RxDB storage test suite. The premium version `getRxStoragePremiumSQLite()` is faster.
+- **[RxDB Premium ](/premium/) version**: The production-ready storage. Import `getRxStoragePremiumSQLite` from `rxdb-premium/plugins/storage-sqlite`. It has full query support with indexes and a load of performance optimizations.
 
-Both versions share the same API. Moving from the trial to the premium storage is an import change, not a rewrite, so you can build your whole TanStack DB integration on the trial version first.
+Both versions share the same API. Moving from the core to the premium storage is an import change, not a rewrite, so you can build your whole TanStack DB integration on the core version first.
 
 ## The sqliteBasics Adapters
 
@@ -41,7 +41,7 @@ Notice that the storage requires SQLite version `3.38.0` or newer because it use
 
 ## Example: TanStack DB on SQLite in Node.js
 
-The following example runs on plain Node.js 22 or newer with the free trial storage and the built-in `node:sqlite` module. No native compilation step is needed.
+The following example runs on plain Node.js 22 or newer with the free core storage and the built-in `node:sqlite` module. No native compilation step is needed.
 
 ### Install the Packages
 
@@ -56,14 +56,14 @@ The `@tanstack/react-db` package exports the framework-independent `createCollec
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 
 const db = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
     })
 });
@@ -124,12 +124,12 @@ To go to production, swap the storage import for the premium version:
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
 });
 ```
@@ -145,7 +145,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsWasm
 } from 'rxdb-premium/plugins/storage-sqlite';
 
@@ -156,7 +156,7 @@ const sqlite3 = SQLite.Factory(sqliteModule);
 
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsWasm(sqlite3)
     })
 });
@@ -179,7 +179,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb-premium/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
@@ -187,7 +187,7 @@ import * as SQLite from 'expo-sqlite';
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
     multiInstance: false,
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     })
 });
@@ -209,7 +209,7 @@ The RxDB SQLite storage covers a different scope. It puts a full database under 
 
 ## FAQ
 
-Yes. The trial version of the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** ships with the free RxDB core package as `getRxStorageSQLiteTrial`. It is limited to `500` non-deleted documents and `500` operations per collection instance and is meant for evaluation and prototypes. The production version with indexes and full query support is part of [RxDB Premium ](/premium/).
+Yes. The core version of the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** ships with the free RxDB core package as `getRxStorageSQLite`. The faster version is part of [RxDB Premium ](/premium/).
 
 Yes. The premium SQLite storage supports `wa-sqlite` through the `getSQLiteBasicsWasm()` adapter, so your TanStack DB collections persist into WebAssembly SQLite. In most browser apps the **[IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md)** or [OPFS storage](https://rxdb.info/rx-storage-opfs.html.md) is the faster choice, and your TanStack DB code stays identical when you switch.
 

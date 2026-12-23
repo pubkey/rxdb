@@ -132,7 +132,7 @@ import { createRxDatabase } from 'rxdb/plugins/core';
 // Change this import to switch storage engines
 import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
 // import { getRxStorageOPFSMainThread } from 'rxdb-premium/plugins/storage-opfs';
-// import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';
+// import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';
 
 const db = await createRxDatabase({
     name: 'myapp',

@@ -77,13 +77,13 @@ let storage = getRxStorageDexie();
 
 ##### SQLite
 
-[SQLite](https://rxdb.info/rx-storage-sqlite.html.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. Use the  premium storage for production; a trial version exists for quick experimentation.
+[SQLite](https://rxdb.info/rx-storage-sqlite.html.md) is ideal for React Native, Capacitor, Electron, Node.js and other hybrid or native environments. It gives you a fast, durable database on disk. The core version is free, the  premium storage is faster.
 
 **Premium SQLite (Node.js example)**
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNode
 } from 'rxdb-premium/plugins/storage-sqlite';
 
@@ -92,21 +92,21 @@ import {
 // sqliteBasics from a sqlite3-compatible library:
 import sqlite3 from 'sqlite3';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
   sqliteBasics: getSQLiteBasicsNode(sqlite3)
 });
 ```
 
-**SQLite trial storage (Node.js, free)**
+**SQLite storage (Node.js, free)**
 
 ```ts
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 
-const storage = getRxStorageSQLiteTrial({
+const storage = getRxStorageSQLite({
 sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
 });
 ```
@@ -133,7 +133,7 @@ There are many more storages such as [MongoDB](https://rxdb.info/rx-storage-mong
         RxDB provides a wide range of storages depending on your JavaScript runtime and performance needs.
 
 In the Browser: Use the LocalStorage storage for simple setup and small build size. For bigger datasets, use either the dexie.js storage (free) or the IndexedDB RxStorage if you have  premium access which is a bit faster and has a smaller build size.
-In Electron and React Native: Use the SQLite RxStorage if you have  premium access or the SQLite Trial RxStorage for tryouts.
+In Electron and React Native: Use the SQLite RxStorage if you have  premium access for more speed or the free core SQLite RxStorage.
 In Capacitor: Use the SQLite RxStorage if you have  premium access, otherwise use the LocalStorage storage.
 
 </details>
@@ -564,7 +564,7 @@ How to combine these types is shown in the [TypeScript tutorial](https://rxdb.in
 | [Memory](https://rxdb.info/rx-storage-memory.html.md) | `import { getRxStorageMemory } from 'rxdb/plugins/storage-memory';` |
 | [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) | `import { getRxStorageLocalstorage } from 'rxdb/plugins/storage-localstorage';` |
 | [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) | `import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';` |
-| [SQLite Trial](https://rxdb.info/rx-storage-sqlite.html.md) | `import { getRxStorageSQLiteTrial } from 'rxdb/plugins/storage-sqlite';` |
+| [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) | `import { getRxStorageSQLite } from 'rxdb/plugins/storage-sqlite';` |
 | [MongoDB](https://rxdb.info/rx-storage-mongodb.html.md) | `import { getRxStorageMongoDB } from 'rxdb/plugins/storage-mongodb';` |
 | [DenoKV](https://rxdb.info/rx-storage-denokv.html.md) (deprecated) | `import { getRxStorageDenoKV } from 'rxdb/plugins/storage-denokv';` |
 | [FoundationDB](https://rxdb.info/rx-storage-foundationdb.html.md) | `import { getRxStorageFoundationDB } from 'rxdb/plugins/storage-foundationdb';` |
@@ -572,7 +572,7 @@ How to combine these types is shown in the [TypeScript tutorial](https://rxdb.in
 | [Electron IpcRenderer](https://rxdb.info/electron.html.md) | `import { getRxStorageIpcRenderer } from 'rxdb/plugins/electron';` |
 | [IndexedDB ](https://rxdb.info/rx-storage-indexeddb.html.md) | `import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';` |
 | [OPFS ](https://rxdb.info/rx-storage-opfs.html.md) | `import { getRxStorageOPFS, getRxStorageOPFSMainThread } from 'rxdb-premium/plugins/storage-opfs';` |
-| [SQLite ](https://rxdb.info/rx-storage-sqlite.html.md) | `import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';` |
+| [SQLite ](https://rxdb.info/rx-storage-sqlite.html.md) | `import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';` |
 | [Expo Filesystem ](https://rxdb.info/rx-storage-filesystem-expo.html.md) | `import { getRxStorageExpoAsync } from 'rxdb-premium/plugins/storage-filesystem-expo';` |
 | [Node.js Filesystem ](https://rxdb.info/rx-storage-filesystem-node.html.md) | `import { getRxStorageFilesystemNode } from 'rxdb-premium/plugins/storage-filesystem-node';` |
 | [Worker ](https://rxdb.info/rx-storage-worker.html.md) | `import { getRxStorageWorker } from 'rxdb-premium/plugins/storage-worker';` |
@@ -3281,7 +3281,7 @@ RxDB is not a self-contained database. Instead the data is stored in an implemen
 The page [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) lists for the browser, Node.js, React Native, Expo, Capacitor, Electron, and Tauri which storage is free, which is limited, and which is part of [ RxDB Premium](/premium/).
 
 - In the Browser: Use the [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) storage for simple setup and small build size. For bigger datasets, use either the [dexie.js storage](https://rxdb.info/rx-storage-dexie.html.md) (free) or the [IndexedDB RxStorage](https://rxdb.info/rx-storage-indexeddb.html.md) if you have [ premium access](/premium/) which is a bit faster and has a smaller build size.
-- In [Electron](https://rxdb.info/electron-database.html.md) and [ReactNative](https://rxdb.info/react-native-database.html.md): Use the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) if you have [ premium access](/premium/) or the [trial-SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) for tryouts. For ultimate performance in Expo and React Native, use the [Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md).
+- In [Electron](https://rxdb.info/electron-database.html.md) and [ReactNative](https://rxdb.info/react-native-database.html.md): Use the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) if you have [ premium access](/premium/) for more speed, or the free core [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md). For ultimate performance in Expo and React Native, use the [Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md).
 - In Capacitor: Use the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) if you have [ premium access](/premium/), otherwise use the [localStorage](https://rxdb.info/rx-storage-localstorage.html.md) storage.
 
 ### Configuration Examples
@@ -3444,46 +3444,39 @@ To use RxDB on the server side, the FoundationDB RxStorage provides a way of hav
 
 ## Storage per Runtime: What Is Free and What Is Premium
 
-The **RxDB core** is open source under the Apache 2.0 license. It includes the [replication plugins](https://rxdb.info/replication.html.md), the [reactive queries](https://rxdb.info/rx-query.html.md), and several [RxStorage](https://rxdb.info/rx-storage.html.md) implementations. Some storages that are made for production on a specific runtime are part of [RxDB Premium ](/premium/). This page lists for each runtime what is free, what is limited, and what is paid, so that you can see before you start where a paid storage becomes necessary. Pricing and license are described on the [premium page](/premium/).
+The **RxDB core** is open source under the Apache 2.0 license. It includes the [replication plugins](https://rxdb.info/replication.html.md), the [reactive queries](https://rxdb.info/rx-query.html.md), and several [RxStorage](https://rxdb.info/rx-storage.html.md) implementations. Some storages that are made for production on a specific runtime are part of [RxDB Premium ](/premium/). This page lists for each runtime what is free and what is paid. Pricing and license are described on the [premium page](/premium/).
 
 The table is correct for RxDB `17.7.2` (December 16, 2026). Each cell links to the page that describes the storage.
 
 ### The Table
 
-| Runtime | Free and persistent | Free, but limited | Premium  | Free storage for production |
-| --- | --- | --- | --- | --- |
-| **Browser** | [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md), [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) (IndexedDB) | | [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [OPFS](https://rxdb.info/rx-storage-opfs.html.md) | Optional, see [performance](https://rxdb.info/rx-storage-performance.html.md). |
-| **Node.js** | [MongoDB](https://rxdb.info/rx-storage-mongodb.html.md) and [FoundationDB](https://rxdb.info/rx-storage-foundationdb.html.md) (both need a database server), [LocalStorage](https://rxdb.info/nodejs-database.html.md#free-persistence-for-small-data) with the Node.js web storage flags (small data only) | [SQLite trial](https://rxdb.info/rx-storage-sqlite.html.md) | [Filesystem Node](https://rxdb.info/rx-storage-filesystem-node.html.md), [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) | ❌ No embedded storage without limits. |
-| **React Native** | None | [SQLite trial](https://rxdb.info/rx-storage-sqlite.html.md) | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [Expo Filesystem](https://rxdb.info/rx-storage-filesystem-expo.html.md) | ❌ No. |
-| **Expo** | None | [SQLite trial](https://rxdb.info/rx-storage-sqlite.html.md) | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) with `expo-sqlite`, [Expo Filesystem](https://rxdb.info/rx-storage-filesystem-expo.html.md) | ❌ No. |
-| **Capacitor** | [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) and [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) in the WebView, which the operating system can clear | [SQLite trial](https://rxdb.info/rx-storage-sqlite.html.md) | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) | ⚠️ Only in the WebView. The [Capacitor guide](https://rxdb.info/capacitor-database.html.md) says you cannot fully rely on it. |
-| **Electron** | [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) and [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) in the renderer process | [SQLite trial](https://rxdb.info/rx-storage-sqlite.html.md) | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [Filesystem Node](https://rxdb.info/rx-storage-filesystem-node.html.md), [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) | ⚠️ Only in the renderer process. The [Electron guide](https://rxdb.info/electron-database.html.md) recommends running the storage in the main process in production, where the free option is the SQLite trial. |
-| **Tauri** | [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) in the WebView | [SQLite trial](https://rxdb.info/rx-storage-sqlite.html.md) | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) | ⚠️ Only in the WebView. The [Tauri guide](https://rxdb.info/tauri-database.html.md) calls it suitable for prototypes and small datasets. |
+| Runtime | Free and persistent | Premium  | Free storage for production |
+| --- | --- | --- | --- |
+| **Browser** | [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md), [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) (IndexedDB) | [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), [OPFS](https://rxdb.info/rx-storage-opfs.html.md) | Yes, see [performance](https://rxdb.info/rx-storage-performance.html.md) for the faster premium storages. |
+| **Node.js** | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) with `node:sqlite`, [MongoDB](https://rxdb.info/rx-storage-mongodb.html.md) and [FoundationDB](https://rxdb.info/rx-storage-foundationdb.html.md) (both need a database server), [LocalStorage](https://rxdb.info/nodejs-database.html.md#free-persistence-for-small-data) with the Node.js web storage flags (small data only) | [Filesystem Node](https://rxdb.info/rx-storage-filesystem-node.html.md), [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) | Yes, the SQLite storage of the core. |
+| **React Native** | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [Expo Filesystem](https://rxdb.info/rx-storage-filesystem-expo.html.md) | Yes, the SQLite storage of the core. |
+| **Expo** | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) with `expo-sqlite` | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) with `expo-sqlite`, [Expo Filesystem](https://rxdb.info/rx-storage-filesystem-expo.html.md) | Yes, the SQLite storage of the core. |
+| **Capacitor** | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) and [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) in the WebView, which the operating system can clear | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) | Yes, the SQLite storage of the core. |
+| **Electron** | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md) in the main process, [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) and [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) in the renderer process | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [Filesystem Node](https://rxdb.info/rx-storage-filesystem-node.html.md), [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) | Yes, the SQLite storage of the core in the main process, as the [Electron guide](https://rxdb.info/electron-database.html.md) recommends. |
+| **Tauri** | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) in the WebView | [SQLite](https://rxdb.info/rx-storage-sqlite.html.md), [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) | Yes, the SQLite storage of the core. |
 
 The [Memory storage](https://rxdb.info/rx-storage-memory.html.md) is free on every runtime, but it does not persist data. It is made for tests and server-side rendering.
 
-### The SQLite Trial Storage
+### The Core SQLite Storage
 
-The trial version of the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) is part of the free core and runs on every runtime that has SQLite. It is made for evaluation and prototypes, not for production. These are its limits:
+The [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) of the free core runs on every runtime that has SQLite. It is exported as `getRxStorageSQLite()`. The older name `getRxStorageSQLiteTrial()` is deprecated and returns the same storage. It has these properties:
 
-- It stores at most `500` non-deleted documents per collection instance.
-- It runs at most `500` operations per collection instance until the collection is closed. Queries, reads, and writes all count, so `250` single inserts reach the limit.
-- It has no indexes and no [attachments](https://rxdb.info/rx-attachment.html.md), and it runs queries in memory.
-- When a limit is reached, it throws the error `SQL2` (documents) or `SQL3` (operations). See the [error page](https://rxdb.info/errors.html.md).
+- It has no limit on the number of documents or write operations. RxDB 17.7.2 and older limited it to 500 documents and 500 operations per collection.
+- [Attachments](https://rxdb.info/rx-attachment.html.md) are supported and stored as base64 strings.
+- It prints one message to the console on the first write that points to the premium storage.
 
-The production [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) has none of these limits. It is the storage that [RxDB Premium ](/premium/) provides for React Native, Expo, Capacitor, Electron, Tauri, and Node.js.
+The SQLite storage of [RxDB Premium ](/premium/) is named `getRxStoragePremiumSQLite()` and is faster, see the [measurement](https://rxdb.info/rx-storage-sqlite.html.md#core-version-vs-premium-version).
 
-### Where a Paid Storage Becomes Necessary
+### Where a Premium Storage Is Faster
 
-- **Browser**: Not necessary. Start with the [LocalStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md) for small data and switch to [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md) when the data grows. The premium [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) and [OPFS](https://rxdb.info/rx-storage-opfs.html.md) storages are faster, see [RxStorage Performance](https://rxdb.info/rx-storage-performance.html.md) for the numbers.
-- **Node.js**: When you need an embedded database that stores more than fits into the [small localStorage](https://rxdb.info/nodejs-database.html.md#free-persistence-for-small-data). The other free options are a database server and the trial storage with its limits.
-- **React Native and Expo**: In production. The [React Native guide](https://rxdb.info/react-native-database.html.md) states that a production app needs one of the two premium storages.
-- **Capacitor and Tauri**: When the data must survive for sure on the device. The free storages live in the WebView.
-- **Electron**: In production. The [Electron guide](https://rxdb.info/electron-database.html.md) recommends running the storage in the main process, where the free option is the SQLite trial.
-
-### Alternatives for Runtimes Without a Free Production Storage
-
-When a paid storage is not an option on a runtime where RxDB has no free production storage, the [React Native guide](https://rxdb.info/react-native-database.html.md#when-rxdb-is-not-the-right-choice) lists libraries that are fully free. Compare them in the [alternatives overview](https://rxdb.info/alternatives.html.md).
+- **Browser**: The premium [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) and [OPFS](https://rxdb.info/rx-storage-opfs.html.md) storages are faster than [Dexie.js](https://rxdb.info/rx-storage-dexie.html.md), see [RxStorage Performance](https://rxdb.info/rx-storage-performance.html.md) for the numbers. The free storages work as well, start with the [LocalStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md) for small data and switch to Dexie.js when the data grows.
+- **Node.js, React Native, Expo, Capacitor, Tauri, and Electron**: The premium SQLite storage uses indexes and runs queries inside SQLite instead of in memory. On React Native and Expo, the [Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md) is the other premium option.
+- **Capacitor and Tauri**: The free LocalStorage and Dexie.js storages live in the WebView, which the operating system can clear. The SQLite storage writes to a file.
 
 ### Follow Up
 
@@ -4138,7 +4131,7 @@ Use an [offline-first](https://rxdb.info/offline-first.html.md) database like Rx
 ## RxDB SQLite RxStorage for Hybrid Apps
 
 import { PerformanceChart } from '@site/src/components/performance-chart';
-import { PERFORMANCE_DATA_NODE, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
+import { PERFORMANCE_DATA_NODE, PERFORMANCE_DATA_SQLITE_CORE_VS_PREMIUM, PERFORMANCE_METRICS } from '@site/src/components/performance-data';
 
 import {Steps} from '@site/src/components/steps';
 import {Tabs} from '@site/src/components/tabs';
@@ -4154,44 +4147,38 @@ SQLite fits RxDB because most platforms already ship with it. Android and iOS ha
 
 The SQLite storage is a bit slower compared to other Node.js based storages like the [Filesystem Storage](https://rxdb.info/rx-storage-filesystem-node.html.md) because wrapping SQLite has a bit of overhead and sending data from the JavaScript process to SQLite and backwards increases the latency. However for most hybrid apps the SQLite storage is the best option because it can leverage the SQLite version that comes already installed on the smartphone's OS (iOS and android). Also for desktop Electron apps it can be a viable solution because it is easy to ship SQLite together inside of the Electron bundle.
 
+#### Core Version vs Premium Version
+
+The [RxDB Premium ](/premium/) version is faster than the core version in every operation. The following measurement runs `runPerformanceTests()` of the RxDB repository against both storages on the same machine with `node:sqlite` (Node.js 22.23.5, 4 vCPUs, 40 runs, mean of two executions, December 17, 2026, 4 collections with 3000 documents each).
+
+| Operation | Core (ms) | Premium (ms) | Premium is faster by |
+| --- | --- | --- | --- |
+| Time to first insert | 12.33 | 2.74 | 4.5x |
+| Insert 500 docs (bulk) | 8.29 | 5.2 | 1.6x |
+| Find 3000 docs by ID (bulk) | 36.83 | 15.71 | 2.3x |
+| Insert 50 docs (serial) | 644.79 | 4.98 | 129.5x |
+| Find 50 docs by ID (serial) | 481.4 | 1.81 | 266x |
+| Find 3000 docs by query | 16.48 | 11.54 | 1.4x |
+| Find 3000 docs by query (parallel) | 47.25 | 12.39 | 3.8x |
+| Count 3000 docs (4x) | 44.04 | 2.04 | 21.6x |
+
+Both storages ran on the same `node:sqlite` module, so the differences come from the storage implementation and not from the SQLite engine. Other runtimes and devices have other absolute numbers.
+
 ### Using the SQLite RxStorage
 
 There are two versions of the SQLite storage available for RxDB:
 
-- The **trial version** which comes directly shipped with RxDB Core. It contains an SQLite storage that allows you to try out RxDB on devices that support SQLite, like React Native or Electron. While the trial version does pass the full RxDB storage test-suite, it is not made for production. It is not using indexes, has no [attachment support](https://rxdb.info/rx-attachment.html.md), is limited to store 500 non-deleted documents, runs at most 500 operations per collection until the collection is closed, and fetches the whole storage state to run queries in memory. Each query, count, read by id, and cleanup run counts as one operation, and each write counts as one operation plus one for every inserted document. See [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) for what is free and what is premium on each runtime. When a limit is reached, the storage throws the error [`SQL2`](https://rxdb.info/errors.html.md#SQL2) or [`SQL3`](https://rxdb.info/errors.html.md#SQL3). **Use it for evaluation and prototypes only!**
+- The **core version** which comes directly shipped with RxDB Core as `getRxStorageSQLite()`. It contains an SQLite storage that works on devices that support SQLite, like React Native or Electron. It passes the full RxDB storage test-suite. [Attachments](https://rxdb.info/rx-attachment.html.md) are supported and stored as base64 strings. See [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) for what is free and what is premium on each runtime.
 
-- The **[RxDB Premium ](/premium/) version** which contains the full production-ready SQLite storage. It contains a full load of performance optimizations and full query support. To use the SQLite storage you have to import `getRxStorageSQLite` from the [RxDB Premium ](/premium/) package and then add the correct `sqliteBasics` adapter depending on which sqlite module you want to use. This can then be used as storage when creating the [RxDatabase](https://rxdb.info/rx-database.html.md). In the following you can see some examples for some of the most common SQLite packages.
+- The **[RxDB Premium ](/premium/) version** which contains the full production-ready SQLite storage. It contains a full load of performance optimizations and full query support. To use the SQLite storage you have to import `getRxStoragePremiumSQLite` from the [RxDB Premium ](/premium/) package and then add the correct `sqliteBasics` adapter depending on which sqlite module you want to use. This can then be used as storage when creating the [RxDatabase](https://rxdb.info/rx-database.html.md). In the following you can see some examples for some of the most common SQLite packages.
 
-### Trial Version
+### Core Version
 ```ts
-// Import the Trial SQLite Storage
-import {
-    getRxStorageSQLiteTrial,
-    getSQLiteBasicsNodeNative
-} from 'rxdb/plugins/storage-sqlite';
-
-// Create a Storage for it, here we use the nodejs-native SQLite module
-// other SQLite modules can be used with a different sqliteBasics adapter
-import { DatabaseSync } from 'node:sqlite';
-const storage = getRxStorageSQLiteTrial({
-    sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
-});
-
-// Create a Database with the Storage
-const myRxDatabase = await createRxDatabase({
-    name: 'exampledb',
-    storage: storage
-});
-```
-
-### RxDB Premium 
-
-```ts
-// Import the SQLite Storage from the premium plugins.
+// Import the core SQLite Storage
 import {
     getRxStorageSQLite,
     getSQLiteBasicsNodeNative
-} from 'rxdb-premium/plugins/storage-sqlite';
+} from 'rxdb/plugins/storage-sqlite';
 
 // Create a Storage for it, here we use the nodejs-native SQLite module
 // other SQLite modules can be used with a different sqliteBasics adapter
@@ -4207,7 +4194,32 @@ const myRxDatabase = await createRxDatabase({
 });
 ```
 
-In the following, all examples are shown with the premium SQLite storage. Still they work the same with the trial version.
+The function was named `getRxStorageSQLiteTrial()` before. That name is deprecated, still exported and returns the same storage. It is not a trial version. RxDB 17.7.2 and older limited this storage to 500 documents and 500 operations per collection. These limits no longer exist, so the storage has no limit on the number of documents or write operations, with either function name. The premium function `getRxStoragePremiumSQLite()` exists and is faster. The production storage of the [RxDB Premium ](/premium/) package is named `getRxStoragePremiumSQLite()`. The older name `getRxStorageSQLite()` of that package is deprecated as well.
+
+### RxDB Premium 
+
+```ts
+// Import the SQLite Storage from the premium plugins.
+import {
+    getRxStoragePremiumSQLite,
+    getSQLiteBasicsNodeNative
+} from 'rxdb-premium/plugins/storage-sqlite';
+
+// Create a Storage for it, here we use the nodejs-native SQLite module
+// other SQLite modules can be used with a different sqliteBasics adapter
+import { DatabaseSync } from 'node:sqlite';
+const storage = getRxStoragePremiumSQLite({
+    sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
+});
+
+// Create a Database with the Storage
+const myRxDatabase = await createRxDatabase({
+    name: 'exampledb',
+    storage: storage
+});
+```
+
+In the following, all examples are shown with the premium SQLite storage. Still they work the same with the core version, imported as `getRxStorageSQLite` from `rxdb/plugins/storage-sqlite`.
 
 ### SQLiteBasics
 
@@ -4224,7 +4236,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNode
 } from 'rxdb-premium/plugins/storage-sqlite';
 
@@ -4237,7 +4249,7 @@ import sqlite3 from 'sqlite3';
 
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         /**
          * Different runtimes have different interfaces to SQLite.
          * For example in node.js we have a callback API,
@@ -4257,13 +4269,13 @@ With Node.js version 22 and newer, you can use the "native" [sqlite module](http
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
     })
 });
@@ -4278,7 +4290,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsWasm
 } from 'rxdb-premium/plugins/storage-sqlite';
 
@@ -4295,7 +4307,7 @@ const sqlite3 = SQLite.Factory(sqliteModule);
 
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsWasm(sqlite3)
     })
 });
@@ -4314,7 +4326,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsQuickSQLite
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { open } from 'react-native-nitro-sqlite';
@@ -4324,7 +4336,7 @@ const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
     // Set multiInstance to false for React Native
     multiInstance: false,
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsQuickSQLite(open)
     })
 });
@@ -4334,11 +4346,11 @@ If `react-native-nitro-sqlite` does not work for you, as alternative you can use
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsWebSQL
 } from 'rxdb-premium/plugins/storage-sqlite';
 import SQLite from 'react-native-sqlite-2';
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
   sqliteBasics: getSQLiteBasicsWebSQL(SQLite.openDatabase)
 });
 ```
@@ -4358,7 +4370,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb-premium/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
@@ -4366,7 +4378,7 @@ import * as SQLite from 'expo-sqlite';
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
     multiInstance: false,
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     })
 });
@@ -4379,7 +4391,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLite
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { openDatabase } from 'expo-sqlite';
@@ -4387,7 +4399,7 @@ import { openDatabase } from 'expo-sqlite';
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
     multiInstance: false,
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLite(openDatabase)
     })
 });
@@ -4419,7 +4431,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsCapacitor
 } from 'rxdb-premium/plugins/storage-sqlite';
 
@@ -4436,7 +4448,7 @@ const sqlite = new SQLiteConnection(CapacitorSQLite);
 
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         /**
          * Different runtimes have different interfaces to SQLite.
          * For example in node.js we have a callback API,
@@ -4465,14 +4477,14 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsTauri
 } from 'rxdb-premium/plugins/storage-sqlite';
 import sqlite3 from '@tauri-apps/plugin-sql';
 
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsTauri(sqlite3)
     })
 });
@@ -4536,27 +4548,25 @@ Keep in mind that a query with an operator that is run in memory has to read and
 
 Also notice that `count()` cannot run in SQL when the selector contains an operator that is run in memory. The storage then counts the rows in memory and reports a slow count, which throws the error [`QU14`](https://rxdb.info/errors.html.md#QU14) unless you set [`allowSlowCount`](https://rxdb.info/rx-query.html.md#allowslowcount) when creating the database.
 
-The trial version of the SQLite storage does not translate any operator to SQL. It always fetches all documents and runs the query in memory.
-
 ### Known Problems of SQLite in JavaScript apps
 
 - Some JavaScript runtimes do not contain a `Buffer` API which is used by SQLite to store binary attachments data as `BLOB`. You can set `storeAttachmentsAsBase64String: true` if you want to store the attachments data as base64 string instead. This increases the database size but makes it work even without having a `Buffer`.
 
 - The SQlite RxStorage works on SQLite libraries that use SQLite in version `3.38.0 (2022-02-22)` or newer, because it uses the [SQLite JSON](https://www.sqlite.org/json1.html) methods like `JSON_EXTRACT`. If you get an error like `[Error: no such function: JSON_EXTRACT (code 1 SQLITE_ERROR[1])`, you might have a too old version of SQLite.
 
-- To debug all SQL operations, you can pass a log function to `getRxStorageSQLite()` like this. This does not work with the trial version:
+- To debug all SQL operations, you can pass a log function to `getRxStoragePremiumSQLite()` like this. This does not work with the core version:
 ```ts
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor),
     // pass log function
     log: console.log.bind(console)
 });
 ```
 
-- By default, all tables will be created with the `WITHOUT ROWID` flag. Some tools like drizzle do not support tables with that option. You can disable it by setting `withoutRowId: false` when calling `getRxStorageSQLite()`:
+- By default, all tables will be created with the `WITHOUT ROWID` flag. Some tools like drizzle do not support tables with that option. You can disable it by setting `withoutRowId: false` when calling `getRxStoragePremiumSQLite()`:
 
 ```ts
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor),
     withoutRowId: false
 });
@@ -5568,7 +5578,7 @@ import {Steps} from '@site/src/components/steps';
 
 With the logger plugin you can log all operations to the [storage layer](https://rxdb.info/rx-storage.html.md) of your [RxDatabase](https://rxdb.info/rx-database.html.md).
 
-This is useful to debug performance problems and for monitoring with Application Performance Monitoring (APM) tools like **Bugsnag**, **Datadog**, **Elastic**, **Sentry** and others. When you want to browse and edit the stored documents instead of logging operations, use the [database viewer](https://rxdb.info/db-viewer.html.md).
+This is useful to debug performance problems and for monitoring with Application Performance Monitoring (APM) tools like **Bugsnag**, **Datadog**, **Elastic**, **[Sentry](https://rxdb.info/articles/sentry.html.md)** and others. When you want to browse and edit the stored documents instead of logging operations, use the [database viewer](https://rxdb.info/db-viewer.html.md).
 
   ![RxDB logger example](./files/logger.png)
 
@@ -5646,7 +5656,7 @@ const loggingStorage = wrappedLoggerStorage({
 
 ### Using custom logging functions
 
-With the logger plugin you can also run custom log functions for all operations.
+With the logger plugin you can also run custom log functions for all operations. For example you can use them to [create Sentry spans for the storage operations](https://rxdb.info/articles/sentry.html.md#measure-storage-operations).
 
 ```ts
 const loggingStorage = wrappedLoggerStorage({
@@ -6769,14 +6779,14 @@ Import the SQL plugin and pass it to `getSQLiteBasicsTauri()`. This function wra
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsTauri
 } from 'rxdb/plugins/storage-sqlite';
 import sqlite3 from '@tauri-apps/plugin-sql';
 
 const myDatabase = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsTauri(sqlite3)
     })
 });
@@ -6809,18 +6819,18 @@ const openTodos = await myDatabase.todos.find({
 
 #### Switch to the Premium SQLite Storage for Production
 
-The example above uses the trial version of the SQLite RxStorage that ships with RxDB Core. The trial version is made for evaluation. It does not use indexes, has no [attachment support](https://rxdb.info/rx-attachment.html.md), stores at most `500` non-deleted documents, runs at most `500` operations per collection instance, and runs queries in memory.
+The example above uses the core version of the SQLite RxStorage that ships with RxDB Core. [Attachments](https://rxdb.info/rx-attachment.html.md) are supported.
 
 For production, use the SQLite RxStorage from [RxDB Premium ](/premium/). It [translates the query operators into SQL](https://rxdb.info/rx-storage-sqlite.html.md#query-operators) so that SQLite uses its indexes and only returns the matching rows. Only the import changes:
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsTauri
 } from 'rxdb-premium/plugins/storage-sqlite';
 import sqlite3 from '@tauri-apps/plugin-sql';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsTauri(sqlite3)
 });
 ```
@@ -6865,7 +6875,7 @@ The full handlers are explained in the [HTTP replication tutorial](https://rxdb.
 - **RxDB runs in the webview, not in Rust**: RxDB is a JavaScript library. There is no Rust API. When a Rust command needs data from the database, pass that data as an argument when you invoke the command.
 - **Do not write to the RxDB tables from Rust**: RxDB emits its change events in JavaScript. A row that is changed directly in the SQLite file is not noticed by RxDB, so reactive queries and the replication do not see it.
 - **Each storage call crosses the IPC**: With the SQLite RxStorage every read and write is sent from the webview to the Rust core and the result comes back as JSON. Prefer [bulk operations](https://rxdb.info/rx-collection.html.md#bulkinsert) like `bulkInsert()` over many single writes.
-- **The trial storage is not made for production**: It is limited to `500` documents and `500` operations per collection instance and runs queries in memory.
+- **The premium storage is faster**: See the [measurement](https://rxdb.info/rx-storage-sqlite.html.md#core-version-vs-premium-version) of the core and the premium SQLite storage.
 
 ### FAQ
 
@@ -6879,7 +6889,7 @@ Yes. The Tauri frontend runs in the webview of the operating system, which provi
 
 No. **[RxDB](https://rxdb.info/rx-database.html.md)** is a JavaScript library and runs in the webview of your Tauri app. Your Rust code can still take part in the data flow: a Rust server can implement the endpoints of the [HTTP replication](https://rxdb.info/replication-http.html.md), and Rust commands can receive documents as JSON arguments.
 
-Yes, for evaluation. The trial version of the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) is part of the open source **[RxDB](https://rxdb.info/rx-database.html.md)** Core and includes `getSQLiteBasicsTauri()`. It is limited to `500` documents and `500` operations per collection instance and does not use indexes. The production version is part of [RxDB Premium ](/premium/).
+Yes. The core version of the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) is part of the open source **[RxDB](https://rxdb.info/rx-database.html.md)** Core and includes `getSQLiteBasicsTauri()`. The faster version is part of [RxDB Premium ](/premium/).
 
 Yes. All reads and writes go to the local database on the device, so the app does not need a connection to work. When you use the [Sync Engine](https://rxdb.info/replication.html.md), the changes that were made offline are replicated as soon as the device is online again. Read more about this in the [offline-first](https://rxdb.info/offline-first.html.md) guide.
 
@@ -6940,7 +6950,7 @@ When document states are transferred, all handlers use batches of documents for 
 The server **must** implement the following methods to be compatible with the replication:
 
 - **pullHandler** Get the last checkpoint (or null) as input. Returns all documents that have been written **after** the given checkpoint. Also returns the checkpoint of the latest written returned document.
-- **pushHandler** a method that can be called by the client to send client-side writes to the master. It gets an array with the `assumedMasterState` and the `newForkState` of each document write as input. It must return an array that contains the master document states of all conflicts. If there are no conflicts, it must return an empty array.
+- **pushHandler** a method that can be called by the client to send client-side writes to the master. It gets an array with the `assumedMasterState` and the `newForkState` of each document write as input. It must return an array that contains the master document states of all conflicts. If there are no conflicts, it must return an empty array. When the master does not have a document that a row has an `assumedMasterState` for, it has already removed the tombstone of that document and writes the row like an insert.
 - **pullStream** an observable that emits batches of all master writes and the latest checkpoint of the write batches.
 
   ![RxDB replication on the transfer level with pullHandler, pushHandler and pullStream](./files/replication-transfer-level.svg)
@@ -6999,6 +7009,10 @@ const docData = {
 Then your data is always sortable by `updatedAt`. This ensures that when RxDB fetches 'new' changes via `pullHandler()`, it can send the latest `updatedAt+id` checkpoint to the remote endpoint and then receive all newer documents.
 
 By default, the field is `_deleted`. If your remote endpoint uses a different field to mark deleted documents, you can set the [`deletedField`](https://rxdb.info/replicate-rx-collection.html.md#options) in the replication options which will automatically map the field on all pull and push requests.
+
+:::note
+When you build your own backend, you can run the [replication endpoint tester](https://rxdb.info/replication-endpoint-tester.html.md) against your handlers. It checks the sort order, the checkpoints, the deleted documents and the conflict detection of the endpoint and tells you what to fix.
+:::
 
 ### Conflict handling
 
@@ -7205,6 +7219,12 @@ const replicationState = await replicateRxCollection({
 To send client side writes to the server, we have to implement the `push.handler`. It gets an array of change rows as input and has to return only the conflicting documents that have not been written to the server. Each change row contains a `newDocumentState` and an optional `assumedMasterState`.
 
 For [conflict detection](https://rxdb.info/transactions-conflicts-revisions.html.md), on the server we first have to detect if the `assumedMasterState` is correct for each row. If yes, we have to write the new document state to the database, otherwise we have to return the "real" master state in the conflict array.
+
+When a row has an `assumedMasterState` but the document does not exist on the server, the server has already removed the tombstone of the deleted document, for example to free disk space. In that case, write the `newDocumentState` like an insert and do not return a conflict.
+
+:::note
+The conflict detection is the part of a custom server where most bugs happen. After you have implemented both handlers, you can [test the push and pull handlers with the replication endpoint tester](https://rxdb.info/replication-endpoint-tester.html.md), which also covers concurrent writes and retried requests.
+:::
 
 The server also creates an `event` that is emitted to the `pullStream$` which is later used in the [pull.stream$](#implement-the-pullstream-endpoint).
 
@@ -7439,6 +7459,473 @@ In this tutorial we only covered the basics of doing a HTTP replication between 
 
 ---
 
+## Replication Endpoint Tester - Verify a Custom Sync Backend
+
+import {Steps} from '@site/src/components/steps';
+import {BetaBlock} from '@site/src/components/beta-block';
+
+## Replication Endpoint Tester
+
+With the `replication-endpoint-tester` plugin you can verify that a custom backend implements the [RxDB replication protocol](https://rxdb.info/replication.html.md) correctly. You give it the same `pull.handler`, `push.handler` and `pull.stream$` that you pass to [replicateRxCollection()](https://rxdb.info/replicate-rx-collection.html.md). The **replication endpoint tester** then calls these handlers with a suite of edge cases, reports each case where the endpoint behaves wrong and recommends how to fix it.
+
+Bugs in a replication endpoint are hard to find by hand because most of them only show up under specific conditions, like two clients that write at the same time or two documents with the same `updatedAt` value. The tester triggers these conditions on purpose.
+
+```ts
+import {
+    testReplicationEndpoint,
+    replicationEndpointTestReportToString
+} from 'rxdb/plugins/replication-endpoint-tester';
+
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
+    createDocument: () => ({
+        id: crypto.randomUUID(),
+        name: 'Learn RxDB',
+        done: false,
+        priority: 1
+    }),
+    modifyDocument: doc => ({ ...doc, priority: doc.priority + 1 }),
+    pull: { handler: myPullHandler },
+    push: { handler: myPushHandler }
+});
+
+console.log(replicationEndpointTestReportToString(report));
+```
+
+`todoSchema` is the [schema](https://rxdb.info/rx-schema.html.md) of the collection that you replicate, `TodoDocType` is its document type and `CheckpointType` is the type of your [checkpoint](https://rxdb.info/replication.html.md#checkpoint-iteration).
+
+The tester does not need an [RxDatabase](https://rxdb.info/rx-database.html.md). It only calls the handlers, so you can run it in a unit test, in a Node.js script or in the browser.
+
+:::warning Run it against a test backend
+The tester writes documents to the endpoint. After each check, the documents that the check has written are flagged as deleted, so that the checks do not affect each other. They stay on the server because the replication protocol never removes documents. When a delete is rejected, the check fails. Do not run the tester against a production database.
+:::
+
+### Usage
+
+#### Reuse the handlers of your replication
+
+Put the handlers into variables so that the tester and the replication use the same code. The examples use the handlers from the [HTTP replication tutorial](https://rxdb.info/replication-http.html.md).
+
+```ts
+const pullHandler = async (checkpoint, batchSize) => {
+    const updatedAt = checkpoint ? checkpoint.updatedAt : 0;
+    const id = checkpoint ? checkpoint.id : '';
+    const response = await fetch(
+        `https://localhost/pull?updatedAt=${updatedAt}&id=${id}&limit=${batchSize}`
+    );
+    const data = await response.json();
+    return {
+        documents: data.documents,
+        checkpoint: data.checkpoint
+    };
+};
+
+const pushHandler = async (changeRows) => {
+    const response = await fetch('https://localhost/push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(changeRows)
+    });
+    return await response.json();
+};
+```
+
+#### Describe the test documents
+
+The tester has to write documents that are valid on your server. `createDocument` returns a new document, and each call must return a new unique primary key in the format that your server accepts, like a UUID. `modifyDocument` returns a changed version of a document. Each call must return a state that is different from its input.
+
+The tester never assumes which primary keys your server accepts. Only the `push-reject-long-primary-key` check sets its own primary key, which is longer than the `maxLength` of the schema and must be rejected.
+
+```ts
+type TodoDocType = {
+    id: string;
+    name: string;
+    done: boolean;
+    priority: number;
+};
+type CheckpointType = {
+    id: string;
+    updatedAt: number;
+};
+
+const createDocument = (): TodoDocType => ({
+    id: crypto.randomUUID(),
+    name: 'Learn RxDB',
+    done: false,
+    priority: 1
+});
+const modifyDocument = (doc: TodoDocType): TodoDocType => ({
+    ...doc,
+    priority: doc.priority + 1
+});
+```
+
+#### Run the tester
+
+```ts
+import {
+    testReplicationEndpoint,
+    replicationEndpointTestReportToString
+} from 'rxdb/plugins/replication-endpoint-tester';
+
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
+    createDocument,
+    modifyDocument,
+    pull: {
+        handler: pullHandler,
+        stream$: myPullStream$ // (optional)
+    },
+    push: {
+        handler: pushHandler
+    }
+});
+```
+
+The document type and the checkpoint type must be given as generics. TypeScript then ensures that `createDocument`, `modifyDocument` and the handlers all work with the documents and the checkpoints of your replication. `schema` is the [RxJsonSchema](https://rxdb.info/rx-schema.html.md) of the collection that you replicate. The tester reads the primary key from it and validates all documents against it with the [ajv validator](https://rxdb.info/schema-validation.html.md): the documents of `createDocument` and `modifyDocument`, the pulled documents, the documents of the pull stream and the conflicts that the push handler returns.
+
+#### Read the report
+
+`report.ok` is `true` when no check has failed. Each entry of `report.results` has a `status`, and for each problem a `message` that describes what the endpoint did and a `recommendation` that describes the fix.
+
+```ts
+console.log(replicationEndpointTestReportToString(report));
+
+// > PASSED  push-update: An update with the correct assumedMasterState is written
+// > FAILED  push-conflict-update: An update with an outdated
+// >         assumedMasterState returns the server state as conflict
+// >     Problem: The push handler accepted a write with the outdated
+// >         assumedMasterState {...} although the server state is {...}.
+// >         The server state was overwritten and the change of another
+// >         client is lost.
+// >     Fix: Before writing a row, read the current server state of the
+// >         document and compare it with row.assumedMasterState. When they
+// >         are different, do NOT write and put the current server state
+// >         into the returned array.
+// >
+// > 44 passed, 1 failed, 16 skipped
+```
+
+In a unit test you can assert on the report:
+
+```ts
+import assert from 'assert';
+
+it('endpoint must follow the replication protocol', async () => {
+    const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+        /* ... */
+    });
+    assert.ok(report.ok, replicationEndpointTestReportToString(report));
+});
+```
+
+### The Report
+
+```ts
+type ReplicationEndpointTestReport = {
+    // true when no check has failed
+    ok: boolean;
+    results: {
+        // stable identifier of the check like 'push-conflict-update'
+        id: string;
+        title: string;
+        status: 'passed' | 'failed' | 'skipped';
+        // what the endpoint did wrong
+        message?: string;
+        // how the endpoint can be fixed
+        recommendation?: string;
+    }[];
+    // number of results per status
+    counts: { passed: number; failed: number; skipped: number; };
+};
+```
+
+- **passed**: The endpoint behaves as the replication protocol requires.
+- **failed**: The endpoint breaks the replication protocol. Clients can lose writes, miss documents, or store different data than the server. A check only fails when the behavior is wrong for every app. Choices that depend on your app, like the format of the primary key or a size limit for requests, are not reported.
+- **skipped**: The check needs a handler or an option that was not given, or it is listed in `skipChecks`, or the schema has nothing that the check can test, like a primary key without `maxLength`. Without `pull.stream$` the stream checks are skipped, and without `attachments: true` the attachment checks are skipped. A push-only endpoint skips the checks that need the pull handler, see [Pull-Only and Push-Only Endpoints](#pull-only-and-push-only-endpoints).
+
+### Checks
+
+#### Schema and Security
+
+| Check | What the endpoint has to do |
+| --- | --- |
+| `test-documents-match-schema` | Nothing. This check ensures that `createDocument` and `modifyDocument` return documents that match the schema, so that the other checks push valid data. |
+| `push-reject-unknown-field` | Reject a pushed document that has a top-level field which is not defined in the schema. The push handler can throw or return a conflict. The check fails when the document is written. |
+| `push-reject-wrong-type` | Reject a pushed document where a field has a different type than in the schema, for example the number `12345` in a `string` field. The tester takes the first top-level field with a single type and skips the check when the schema has no such field. |
+| `push-reject-long-primary-key` | Reject a pushed document with a primary key that is longer than the `maxLength` of the schema. |
+| `push-overwrites-server-fields` | Overwrite the `serverFields` with server values when the client sends them. The check runs when `serverFields` is set. |
+| `documents-match-schema` | Return documents that match the schema from the pull handler, the pull stream and in the conflicts of the push handler. RxDB stores pulled documents in the local database, which rejects documents that do not match the schema. |
+
+`push-reject-unknown-field` pushes a document with a random field name like `rxdbEndpointTest4kd9xmqa`. When the server stores it, a single client with a wrong or outdated schema can write data that all other clients fail to store. The fix is a schema validation on the server, for example with [ajv](https://ajv.js.org/) and `additionalProperties: false`, a [`$jsonSchema` validator](https://www.mongodb.com/docs/manual/core/schema-validation/) in MongoDB, a `validate_doc_update` function in CouchDB or [security rules](https://firebase.google.com/docs/firestore/security/get-started) in Firestore.
+
+A field with the wrong type is also how NoSQL operator injection works: a value like `{ "$ne": null }` in a `string` field turns into a query operator when the server puts it into a MongoDB query. A primary key that is longer than the `maxLength` is stored by the server, but each client fails to store it on the next pull.
+
+The `push-overwrites-server-fields` check pushes a document where each field of `serverFields` has a value in the future, like `9999-12-31T23:59:59.999Z`. When the server stores that value as `updatedAt`, the document is sorted after all documents that are written later, so the checkpoints of the other clients jump over these documents.
+
+The `documents-match-schema` check runs after all other checks and reports the documents that did not match the schema during these checks. A wrong field then does not make each other check fail.
+
+#### Pull handler
+
+| Check | What the endpoint has to do |
+| --- | --- |
+| `pull-response-format` | Return `{ documents, checkpoint }` where each document has a string primary key and a boolean deleted field. |
+| `pull-iteration-ends` | Move the checkpoint forward with each full batch, so that pulling reaches the end of the data. RxDB stops pulling at the first batch that is not full, so a server may send documents again together with the same checkpoint in such a batch, for example when it holds back the checkpoint for recent writes. |
+| `pull-no-skipped-documents` | Return all documents that were written at the same time, also when they are pulled with a small `batchSize`. This fails when the [checkpoint](https://rxdb.info/replication.html.md#checkpoint-iteration) only contains `updatedAt` and no unique value like the primary key or a sequence number. |
+| `pull-same-push-one-by-one` | Return both documents of one push when they are pulled with a `batchSize` of 1. The check does not depend on the sort order of the server. It fails when the checkpoint of the first document makes the pull skip the second one. |
+| `pull-writes-during-iteration` | Return documents that are written or updated between two pulls. This fails when the checkpoint is an offset or a page number. |
+| `pull-json-serializable` | Return checkpoints and documents that are plain JSON data without values like `Date` objects. |
+| `pull-batch-size` | Return full batches when pulling with a `batchSize` of 2, and fewer documents only when there are no more documents. Returning more documents than the `batchSize` is allowed. |
+| `pull-batch-size-large` | Return full batches with the `pull.batchSize` of your replication. This fails when the server has its own page limit that is smaller than the `batchSize` of the client. |
+| `pull-full-batches-with-updates-and-deletes` | Return full batches and the latest state of each document when documents were updated and deleted. This fails when the server filters out deleted or outdated rows after it has applied the limit. |
+| `pull-returns-pushed-state` | Return a document with the same field values that were pushed. Additional fields are checked against the schema by `documents-match-schema`. |
+
+#### Push handler
+
+| Check | What the endpoint has to do |
+| --- | --- |
+| `push-response-format` | Return an array that is empty when there is no conflict. |
+| `push-insert` | Return an inserted document from the pull handler. |
+| `push-update` | Write an update when the `assumedMasterState` is equal to the server state. |
+| `push-update-assumed-from-pull` | Accept a write that uses a pulled document as `assumedMasterState`. This fails when the pull handler returns server-only fields that the conflict detection does not expect. |
+| `push-update-key-order` | Detect conflicts independent of the order of the object keys. |
+| `push-update-removes-field` | Remove a field from the stored document when the pushed update does not contain it. This fails when the server merges the update into the stored document instead of replacing it. Returning the field with `null` is allowed. |
+| `push-update-unknown-document` | Write a document that has an `assumedMasterState` but does not exist on the server like an insert. A missing document means that the server has already removed its tombstone. |
+| `push-conflict-update` | Reject an update with an outdated `assumedMasterState`, return the server state and keep it unchanged. |
+| `push-conflict-insert` | Reject a row without `assumedMasterState` when the document already exists. |
+| `push-conflict-delete` | Reject a delete with an outdated `assumedMasterState`. |
+| `push-conflict-deleted` | Reject a write with an outdated `assumedMasterState` when the document is deleted on the server, and return the deleted state. |
+| `push-conflict-deleted-insert` | Reject a row without `assumedMasterState` when the document is deleted on the server, and return the deleted state. |
+| `push-update-after-conflict` | Accept a write that uses a returned conflict document as `assumedMasterState`, so that the client can resolve the conflict. |
+| `push-multiple-conflicts` | Return the server state of each conflicting row of a push. |
+| `push-insert-deleted` | Accept a deleted document without `assumedMasterState`. RxDB pushes this when a document was inserted and deleted before the first push. |
+| `push-mixed-batch` | Write the rows without a conflict and return only the conflicts. |
+| `push-delete` | Keep deleted documents and return them from the pull handler with the deleted flag. |
+| `push-insert-after-delete` | Accept a write on a deleted document. |
+| `push-many-documents` | Write all rows of a push with 50 documents. When the push handler throws, the check is skipped because the `push.batchSize` of your replication can be below the limit of the server. |
+| `push-retry` | Not throw when the same insert, update or delete is pushed a second time. RxDB does this when the response of the first request got lost. |
+| `push-concurrent-update` | Accept exactly one of two updates that arrive at the same time with the same `assumedMasterState`. |
+| `push-concurrent-insert` | Accept exactly one of two inserts of the same primary key that arrive at the same time. |
+
+The two `push-concurrent-*` checks detect a conflict detection that is not atomic. When the server reads the current state, compares it and then writes in separate steps, two requests can both pass the comparison and one write is lost. A race condition does not show on each request, so each of these checks runs 4 times and fails as soon as one run has the wrong result. The fix is a transaction with a row lock or a conditional write. [Read more about conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md).
+
+#### Pull stream
+
+| Check | What the endpoint has to do |
+| --- | --- |
+| `stream-emits-writes` | Emit `{ documents, checkpoint }` or `'RESYNC'` after a document was written. |
+| `stream-emits-updates` | Emit updated documents with their new state. |
+| `stream-emits-deletes` | Emit deleted documents with the deleted flag. |
+| `stream-checkpoint` | Emit a checkpoint that the pull handler accepts and continues from. |
+| `stream-documents-match-pull` | Emit documents in the same format as the pull handler. |
+| `stream-no-rejected-writes` | Not emit the state of a pushed row that was rejected as a conflict. |
+
+#### Attachments
+
+The attachment checks run when you set `attachments: true`. Use this when your collection has [attachments](https://rxdb.info/rx-attachment.html.md) and your endpoint replicates them. The tester then sends documents in the same format as the [attachment replication](https://rxdb.info/replicate-rx-collection.html.md#attachment-replication) of RxDB: Each pushed document has an `_attachments` object, and only the attachments that have been added or changed contain the `data` as a `Blob`. Pulled documents must contain the `data` of all attachments.
+
+```ts
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    attachments: true,
+    /* ... */
+});
+```
+
+| Check | What the endpoint has to do |
+| --- | --- |
+| `attachment-insert` | Store a pushed attachment and return it from the pull handler with the same `digest`, `length`, `type` and with its `data` as a `Blob`. |
+| `attachment-multiple` | Store multiple attachments of one document, each with its own type, also when the attachment id contains a slash or a space. |
+| `attachment-binary` | Return binary data without changed bytes. This fails when the data is converted to a UTF-8 string. |
+| `attachment-empty` | Store an attachment with zero bytes. |
+| `attachment-keep-on-update` | Keep the data of an attachment that is pushed without `data` because it has not changed. |
+| `attachment-add` | Add an attachment to a document that already has one. |
+| `attachment-replace` | Replace the data of an attachment and keep the other attachments. |
+| `attachment-remove` | Remove an attachment that is missing in the pushed `_attachments`. |
+| `attachment-after-delete` | Not return the old attachments when a deleted document is written again. |
+| `attachment-shared-data` | Keep the attachment data of a document when another document with the same attachment content is deleted. |
+| `attachment-same-id` | Store attachments with the same id and different data on two documents. |
+| `attachment-conflict-added` | Report a conflict when the server state has an attachment that the `assumedMasterState` does not have. |
+| `attachment-conflict` | Report a conflict when only the `digest` of an attachment differs from the `assumedMasterState`, and return the server state with its attachment data. |
+| `attachment-stream` | Emit documents with their attachment data on `pull.stream$`. |
+
+### Options
+
+```ts
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    /**
+     * The RxJsonSchema of the replicated collection.
+     * The tester reads the primary key from it and validates
+     * all pushed and pulled documents against it.
+     */
+    schema: todoSchema,
+    /**
+     * Returns a new valid document with a new unique primary key.
+     */
+    createDocument: () => ({
+        id: crypto.randomUUID(),
+        name: 'Learn RxDB',
+        done: false,
+        priority: 1
+    }),
+    /**
+     * Returns a changed version of the document.
+     */
+    modifyDocument: doc => ({ ...doc, priority: doc.priority + 1 }),
+    /**
+     * (optional) Same as in replicateRxCollection().
+     * pull.batchSize is the batch size that the tester uses
+     * when it reads the server state. The pull handler is never
+     * called with a larger batchSize, so set it when your server
+     * only accepts batch sizes up to a limit. [default=100]
+     */
+    pull: {
+        handler: pullHandler,
+        stream$: myPullStream$,
+        batchSize: 100,
+        // (optional) the pull.modifier of your replication
+        modifier: doc => doc
+    },
+    /**
+     * Same as in replicateRxCollection(). The push handler is required,
+     * because the checks write their test documents with it.
+     */
+    push: {
+        handler: pushHandler,
+        // (optional) the push.modifier of your replication
+        modifier: doc => doc
+    },
+    /**
+     * (optional) Fields that the server sets by itself. They are ignored
+     * when a pushed document is compared with the server state. [default=[]]
+     */
+    serverFields: ['updatedAt'],
+    /**
+     * (optional) Run the attachment checks. [default=false]
+     */
+    attachments: false,
+    /**
+     * (optional) Creates the digest of the attachment data. Must be equal
+     * to the hashFunction of your RxDatabase. [default=sha256]
+     */
+    hashFunction: myHashFunction,
+    /**
+     * (optional) Must be equal to the deletedField of your replication.
+     * [default='_deleted']
+     */
+    deletedField: '_deleted',
+    /**
+     * (optional) Milliseconds to wait after each push before the state is pulled.
+     * Use this for eventually consistent backends. [default=0]
+     */
+    waitAfterPush: 0,
+    /**
+     * (optional) Milliseconds to wait for an event on pull.stream$. [default=3000]
+     */
+    streamTimeout: 3000,
+    /**
+     * (optional) The tester subscribes to pull.stream$ once for the whole run.
+     * Milliseconds to wait after that subscription before the first write,
+     * so that the stream can connect. [default=200]
+     */
+    streamWarmup: 200,
+    /**
+     * (optional) Ids of checks that are not run. Use this when the endpoint
+     * cannot fulfill a check by design. The tester throws the error RET2
+     * when an id is not the id of a check. [default=[]]
+     */
+    skipChecks: ['push-conflict-deleted-insert']
+});
+```
+
+### Pull-Only and Push-Only Endpoints
+
+Not every replication runs in both directions. A client can only read data from the server, or only send data to it. The tester supports push-only endpoints, but it needs a push handler in any case.
+
+#### Push-Only Endpoints
+
+Without `pull`, the tester cannot read the server state. It runs the push checks that only look at the conflicts that the push handler returns, for example `push-conflict-update` and `push-concurrent-update`. Checks that have to read back what was written, like `push-delete` or `push-many-documents`, are skipped.
+
+```ts
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
+    createDocument,
+    modifyDocument,
+    push: { handler: myPushHandler }
+});
+```
+
+#### Pull-Only Endpoints
+
+A pull-only endpoint cannot be tested in a meaningful way. Most pull checks have to write test documents first, so that they know which documents the pull handler must return, for example after an update, a delete or many writes with the same `updatedAt` value. Without a push handler, the tester only sees whatever data the server already has, and a check that passes on that data says little about the cases where the replication breaks. Therefore `testReplicationEndpoint()` throws the error [`RET3`](https://rxdb.info/errors.html.md#RET3) when the options contain no push handler.
+
+To test a pull-only replication, add a push handler to your server that is only used by the tests, for example an endpoint that is only enabled in the test environment. The clients in production keep using only the pull handler.
+
+### Server-Only Fields
+
+Many backends store a field like `updatedAt` in the document and overwrite it on each write. The tester then pulls a different value than it has pushed. List these fields in `serverFields` so that they are ignored when a pushed document is compared with the server state:
+
+```ts
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    serverFields: ['updatedAt'],
+    /* ... */
+});
+```
+
+Server-only fields must also be defined in the schema, because the local database of the client rejects documents with fields that are not in the schema. Otherwise the `documents-match-schema` check fails. The `push-update-assumed-from-pull` check still ensures that the conflict detection of your endpoint works when the client sends such a field back in the `assumedMasterState`.
+
+### Modifiers
+
+When your replication has a `pull.modifier` or a `push.modifier`, pass the same functions to the tester. The tester then applies them like the [replication](https://rxdb.info/replicate-rx-collection.html.md) does:
+
+- The `push.modifier` runs on the `newDocumentState` and the `assumedMasterState` of each row before the row is sent to the push handler. A row is not sent when the modifier returns `null`.
+- The `pull.modifier` runs on the documents of the pull handler, on the events of `pull.stream$` and on the conflicts that the push handler returns.
+- The `deletedField` is swapped to `_deleted` before the `pull.modifier` runs and back after the `push.modifier` has run.
+
+So `createDocument()`, `modifyDocument()` and `serverFields` work with documents in the format of your collection, and the checks validate the documents after the `pull.modifier` against the schema.
+
+```ts
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
+    createDocument,
+    modifyDocument,
+    deletedField: 'removed',
+    pull: {
+        handler: myPullHandler,
+        // the backend stores the name in the field "title"
+        modifier: ({ title, ...doc }) => ({ ...doc, name: title })
+    },
+    push: {
+        handler: myPushHandler,
+        modifier: ({ name, ...doc }) => ({ ...doc, title: name })
+    }
+});
+```
+
+### Testing a Replication Plugin
+
+The RxDB test suite runs the tester in CI against the replication plugins, for example [GraphQL](https://rxdb.info/replication-graphql.html.md#testing-the-graphql-server), [MongoDB](https://rxdb.info/replication-mongodb.html.md#testing-the-mongodb-collection) and [WebSocket](https://rxdb.info/replication-websocket.html.md). When you already have an [RxReplicationState](https://rxdb.info/rx-replication-state.html.md), `ensureReplicationEndpointIsValid()` runs the tester against its handlers. It takes the schema, the `pull.batchSize`, the modifiers and the `deletedField` from the replication state, returns the report and throws the error [`RET1`](https://rxdb.info/errors.html.md#RET1) with the report text when a check failed. All other options of the tester can be passed as well.
+
+```ts
+import {
+    ensureReplicationEndpointIsValid
+} from 'rxdb/plugins/replication-endpoint-tester';
+
+const report = await ensureReplicationEndpointIsValid<TodoDocType>(replicationState, {
+    createDocument,
+    modifyDocument
+});
+```
+
+### Limitations
+
+- It only finds problems that are visible through the handlers. It does not check authentication, permissions or the performance of the endpoint.
+- Other clients must not write to the endpoint while the tester runs, because some checks compare the results of two pulls.
+- The two concurrency checks send two requests at the same time, 4 times each. A race condition on the server does not show on each run. When these checks pass, the endpoint can still have a race condition with a smaller time window.
+- The schema checks only test an unknown field, the type of one field and the `maxLength` of the primary key. Other schema rules like `minimum` or `enum` are not tested on the server side.
+- The tester writes about 200 documents to the endpoint. With `attachments: true` one of them has an attachment with 1 MB of data.
+
+---
+
 ## RxDB Server Replication
 
 import {HeadlineWithIcon} from '@site/src/components/headline-with-icon';
@@ -7646,6 +8133,8 @@ const rootValue = {
 ```
 
 For examples for the other resolvers, consult the [GraphQL Example Project](https://github.com/pubkey/rxdb/blob/master/examples/graphql/server/index.js).
+
+Most bugs of a GraphQL server are in the conflict detection of the push resolver and in the sort order of the pull resolver. After you have implemented the resolvers, [test the GraphQL server with the replication endpoint tester](#testing-the-graphql-server).
 
 #### RxDB Client
 
@@ -8016,6 +8505,62 @@ const replicationState: RxGraphQLReplicationState<RxDocType> = replicateGraphQL(
 RxDB provides the helper functions `graphQLSchemaFromRxSchema()`, `pullQueryBuilderFromRxSchema()`, `pullStreamBuilderFromRxSchema()` and `pushQueryBuilderFromRxSchema()` that can be used to generate handlers and schemas from the [RxJsonSchema](https://rxdb.info/rx-schema.html.md). To learn how to use them, please inspect the [GraphQL Example](https://github.com/pubkey/rxdb/tree/master/examples/graphql).
 
 `graphQLSchemaFromRxSchema()` can only generate GraphQL types for fields with a fully described structure. When a field is an object without `properties` or an array without `items`, the [dev-mode plugin](https://rxdb.info/dev-mode.html.md) makes it throw a [`GQL5`](https://rxdb.info/errors.html.md#GQL5) error that contains the `collection` and the `field` path. Without dev-mode this check does not run and the error of the `get-graphql-from-jsonschema` dependency is thrown instead. The `GQL5` error is also thrown for a field without `type` (for example a field that only has `enum`), a field with `type: 'null'`, and a `type` list that combines `object` or `array` with another type. To fix this, define the `properties`, `items`, or `type` of that field, or add the top-level field to `ignoreInputKeys` and `ignoreOutputKeys`. A `type` list with `null` like `['string', 'null']` is supported and becomes a nullable GraphQL field, which means the field is not marked as required with `!`.
+
+#### Testing the GraphQL Server
+
+With the [replication endpoint tester](https://rxdb.info/replication-endpoint-tester.html.md) you can check that your GraphQL server follows the [replication protocol](https://rxdb.info/replication.html.md). The tester calls the pull handler, the push handler and the `pull.stream$` of a `RxGraphQLReplicationState` with edge cases, like two clients that write the same document at the same time or many documents with the same `updatedAt` value. For each failed check it reports what the server did wrong and how to fix it.
+
+```ts
+import {
+    testReplicationEndpoint,
+    replicationEndpointTestReportToString
+} from 'rxdb/plugins/replication-endpoint-tester';
+
+const replicationState = replicateGraphQL({
+    collection: myDatabase.todos,
+    replicationIdentifier: 'my-graphql-replication',
+    url: {
+        http: 'http://example.com/graphql',
+        ws: 'ws://example.com/subscriptions'
+    },
+    pull: {
+        queryBuilder: pullQueryBuilder,
+        streamQueryBuilder: pullStreamQueryBuilder
+    },
+    push: { queryBuilder: pushQueryBuilder },
+    deletedField: 'deleted',
+    live: true
+});
+// wait until the websocket of the pull.stream$ is connected
+await replicationState.awaitInitialReplication();
+
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
+    // must be equal to the deletedField of the replication
+    deletedField: 'deleted',
+    createDocument: () => ({
+        id: crypto.randomUUID(),
+        name: 'Learn RxDB',
+        done: false,
+        priority: 1
+    }),
+    modifyDocument: doc => ({ ...doc, priority: doc.priority + 1 }),
+    pull: {
+        handler: replicationState.pull.handler,
+        stream$: replicationState.pull.stream$
+    },
+    push: { handler: replicationState.push.handler },
+    // the server sets updatedAt on each write
+    serverFields: ['updatedAt']
+});
+console.log(replicationEndpointTestReportToString(report));
+```
+
+Run the tester against a test or staging server, not against production data. It writes test documents and flags them as deleted when it is done.
+
+The `push-reject-unknown-field` check can be skipped with `skipChecks` when you use `pushQueryBuilderFromRxSchema()`. That query builder only sends the fields of the schema, so a field that is not in the schema never reaches the server. The GraphQL input type of the push mutation also rejects unknown fields.
+
+The [GraphQL example project](https://github.com/pubkey/rxdb/tree/master/examples/graphql) runs the tester against its server in the CI with `npm run test:endpoint`.
 
 #### RxGraphQLReplicationState
 
@@ -8877,6 +9422,18 @@ To observe and cancel the replication, you can use any other methods from the [R
 
 RxDB requires you to never [fully delete documents](https://rxdb.info/replication.html.md#data-layout-on-the-server). This is needed to be able to replicate the deletion state of a document to other instances. The firestore replication will set a boolean `_deleted` field to all documents to indicate the deletion state. You can change this by setting a different `deletedField` in the sync options.
 
+### Primary Keys
+
+The primary key of an RxDB document is used as the Firestore document id. Firestore does not allow a forward slash `/` in a document id, and the id must not be `.` or `..` (see the [Firestore limits](https://firebase.google.com/docs/firestore/quotas#collections_documents_and_fields)). A push of a document with such a primary key fails. Add a `pattern` to the primary key in your [schema](https://rxdb.info/rx-schema.html.md) so that these ids cannot be inserted:
+
+```ts
+id: {
+    type: 'string',
+    maxLength: 100,
+    pattern: '^(?!\\.\\.?$)[^/]+$'
+}
+```
+
 ### Do not set `enableIndexedDbPersistence()`
 
 Firestore has the `enableIndexedDbPersistence()` feature which caches document states locally to [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md). This is not needed when you replicate your Firestore with RxDB because RxDB itself will store the data locally already.
@@ -9062,6 +9619,10 @@ await mongoDatabase.collection('my-collection').createIndex(
 );
 ```
 
+:::note
+To check that the MongoDB collection rejects invalid documents and detects conflicts, [test the MongoDB collection with the replication endpoint tester](#testing-the-mongodb-collection).
+:::
+
 #### Create a RxDB Database and Collection
 
 Now we create an RxDB
@@ -9118,7 +9679,8 @@ const replicationState = replicateMongoDB({
   mongodb: {
     collectionName: 'my-collection',
     connection: 'mongodb://localhost:27017',
-    databaseName: 'my-database'
+    databaseName: 'my-database',
+    deletedField: '_deleted'
   },
   collection: db.todos,
   replicationIdentifier: 'todos-mongodb-sync',
@@ -9137,6 +9699,30 @@ you to run all functionality of the normal
 observing errors or doing start/stop
 operations.
 :::
+
+#### Soft Deletes with a Deleted Field
+
+By default, a document that is deleted in RxDB is removed from the MongoDB collection. With the `deletedField` option the replication writes a boolean field to every document instead, and a deleted document stays in the MongoDB collection with the value `true`. This is called a **soft delete**. The example above uses `deletedField: '_deleted'`.
+
+```json
+{
+  "_id": "6650c5e2f1a2b3c4d5e6f708",
+  "id": "todo1",
+  "name": "Learn RxDB",
+  "done": false,
+  "_deleted": true
+}
+```
+
+When the replication pulls a document where the field is `true`, the document is deleted on the RxDB side. When a deleted document is inserted again, the field is set back to `false`.
+
+It is recommended to use soft deletes:
+
+- A client that was offline when the document was deleted pulls the deletion later, because the deleted document is still there.
+- An insert of a document that was deleted before is detected as a conflict.
+- Other software that reads the MongoDB collection can see which documents are deleted, for example with the query `{ _deleted: { $ne: true } }`.
+
+The deleted documents stay in the collection and use disk space. When you remove them from the server later with `deleteMany({ _deleted: true })`, clients that have not pulled the deletion before keep these documents.
 
 #### Start a RxServer
 
@@ -9216,6 +9802,61 @@ const replicationState = replicateServer({
 });
 
 ```
+
+### Testing the MongoDB Collection
+
+The settings of the MongoDB collection decide which writes the replication accepts. Without a unique index on the primary key, two concurrent inserts of the same document are both accepted. Without a validator, a client with a wrong or outdated schema can write documents that the other clients fail to store. With the [replication endpoint tester](https://rxdb.info/replication-endpoint-tester.html.md) you can check the MongoDB collection together with the replication plugin before the clients use it.
+
+At first, add a [$jsonSchema validator](https://www.mongodb.com/docs/manual/core/schema-validation/specify-json-schema/) that matches the schema of the RxDB collection:
+
+```ts
+//> server.ts
+await mongoDatabase.createCollection('my-collection', {
+  changeStreamPreAndPostImages: { enabled: true },
+  validator: {
+    $jsonSchema: {
+      bsonType: 'object',
+      required: ['id', 'name', 'done'],
+      additionalProperties: false,
+      properties: {
+        _id: { bsonType: 'objectId' },
+        id: { bsonType: 'string', maxLength: 100 },
+        name: { bsonType: 'string' },
+        done: { bsonType: 'bool' },
+        _deleted: { bsonType: 'bool' }
+      }
+    }
+  }
+});
+```
+
+Then run the tester with the handlers of the `RxMongoDBReplicationState`:
+
+```ts
+//> server.ts
+import {
+  testReplicationEndpoint,
+  replicationEndpointTestReportToString
+} from 'rxdb/plugins/replication-endpoint-tester';
+
+const report = await testReplicationEndpoint<TodoDocType, any>({
+  schema: db.todos.schema.jsonSchema,
+  createDocument: () => ({
+    id: crypto.randomUUID(),
+    name: 'Learn RxDB',
+    done: false
+  }),
+  modifyDocument: doc => ({ ...doc, name: doc.name + '!' }),
+  pull: {
+    handler: replicationState.pull.handler,
+    stream$: replicationState.pull.stream$
+  },
+  push: { handler: replicationState.push.handler }
+});
+console.log(replicationEndpointTestReportToString(report));
+```
+
+The `_id` field is set by MongoDB and the `_deleted` field is set by the [soft deletes](#soft-deletes-with-a-deleted-field) of the replication, so the validator must allow both. Without `deletedField`, deleted documents are removed from the MongoDB collection and two checks fail. In `push-conflict-deleted-insert`, an insert of a document that was deleted before is written as a new document instead of a conflict. In `push-update-unknown-document`, a document that is missing on the server is returned as a deleted conflict, because the replication cannot tell a deleted document from a purged one. Run the tester against a test database, because it writes test documents to the collection.
 
 ### Follow Up
 
@@ -9506,6 +10147,21 @@ The replication uses the Google Drive API v3 and v2.
 
 You need to enable the Google Drive API in the [Google Cloud Console](https://console.cloud.google.com/) and create credentials (OAuth 2.0 Client ID) for your application.
 
+1. **Create a project.** Open the [Google Cloud Console](https://console.cloud.google.com/), click the project picker in the top bar > **New project**, enter a name and click **Create**. Make sure the new project is selected in the project picker afterwards.
+2. **Enable the API.** Open the navigation menu (☰) > **APIs & Services** > **Library**, search for `Google Drive API`, open it and click **Enable**.
+3. **Configure the consent screen.** Open ☰ > **APIs & Services** > **OAuth consent screen** (this opens the **Google Auth Platform**). If the project has no consent screen yet, click **Get started** and fill in:
+    - **App Information**: app name and user support email.
+    - **Audience**: choose **External** if users with any Google account should be able to sign in.
+    - **Contact Information**: your email address.
+    - Accept the policy and click **Create**.
+4. **Add the scope.** In the Google Auth Platform click **Data Access** > **Add or remove scopes**, filter for `drive`, check `https://www.googleapis.com/auth/drive.file` (or `https://www.googleapis.com/auth/drive.appdata` when you use the [appDataFolder](#using-the-appdatafolder)), click **Update** and then **Save**.
+5. **Add test users.** While the app's publishing status is **Testing**, only listed users can sign in. Go to **Audience** > **Test users** > **Add users**, enter the Google accounts you want to test with and click **Save**. Click **Publish app** on the same page once you go live.
+6. **Create the OAuth client.** Go to **Clients** > **Create client** (or ☰ > **APIs & Services** > **Credentials** > **Create credentials** > **OAuth client ID**) and set:
+    - **Application type**: **Web application**.
+    - **Authorized JavaScript origins**: every origin your app runs on, for example `http://localhost:8080` and `https://example.com`.
+    - **Authorized redirect URIs**: the page Google redirects back to after login when you use a redirect or popup based flow, for example `http://localhost:8080/index.html`. It must match the `redirect_uri` your app sends exactly.
+7. Click **Create** and copy the **Client ID** (it ends with `.apps.googleusercontent.com`). This is the `oauthClientId` you pass to the replication. Changes to origins and redirect URIs can take a few minutes to take effect. Notice that Google renames these menu entries from time to time, so the labels in your console can differ slightly.
+
 #### Authenticate the User
 
 Your application must handle the OAuth flow to get an `accessToken` from Google. You can use libraries like [`@react-oauth/google`](https://www.npmjs.com/package/@react-oauth/google) or the Google Identity Services SDK.
@@ -9708,7 +10364,18 @@ The replication uses the Microsoft Graph API.
 
 #### Enable Microsoft Graph API
 
-You need to register your application in the [Azure portal](https://portal.azure.com/) and create credentials (OAuth 2.0 Client ID) with `Files.ReadWrite` permissions for your application.
+You need to register your application in the [Microsoft Entra admin center](https://entra.microsoft.com/) (or the [Azure portal](https://portal.azure.com/)) and give it the `Files.ReadWrite` permission. The registration gives you the **Application (client) ID** that your app uses to sign in the user.
+
+1. **Open the app registrations.** In the [Microsoft Entra admin center](https://entra.microsoft.com/) go to **Entra ID** > **App registrations** and click **New registration**. In the Azure portal the same page is at **Microsoft Entra ID** > **App registrations** > **New registration**.
+2. **Register the app.** Fill in the form and click **Register**:
+    - **Name**: the name users see on the Microsoft sign-in page.
+    - **Supported account types**: choose **Accounts in any organizational directory and personal Microsoft accounts** so that users of personal OneDrive and OneDrive for Business can sign in.
+    - **Redirect URI**: select the platform **Single-page application (SPA)** and enter the page Microsoft redirects back to after login, for example `http://localhost:8080/index.html`. It must match the `redirect_uri` your app sends exactly.
+3. **Copy the client ID.** The **Overview** page of the new registration shows the **Application (client) ID**, a GUID like `00000000-0000-0000-0000-000000000000`. Pass it as `clientId` to `@azure/msal-browser`, or as `client_id` when you build the authorize URL yourself.
+4. **Add the permission.** Go to **API permissions** > **Add a permission** > **Microsoft Graph** > **Delegated permissions**, search for `Files.ReadWrite`, check it and click **Add permissions**. Users consent to it on their first sign-in. In organizations that block user consent, an admin has to click **Grant admin consent** on the same page.
+5. **Add more redirect URIs.** Go to **Authentication** and add every page your app signs in from, for example the URL of your production site, under the **Single-page application** platform. When you use the implicit flow (`response_type=token`) instead of MSAL, also check **Access tokens (used for implicit flows)** under **Implicit grant and hybrid flows** and click **Save**. MSAL uses the authorization code flow with PKCE and does not need this setting.
+
+Changes to the registration can take a few minutes to take effect. Notice that Microsoft renames these menu entries from time to time, so the labels in your portal can differ slightly.
 
 #### Authenticate the User
 
@@ -9801,11 +10468,11 @@ Standard RxDB [replication options](https://rxdb.info/replicate-rx-collection.ht
 
 #### File Mapping
 - Each RxDB document corresponds to **one JSON file** in the `docs` subfolder.
-- The filename is `[primaryKey].json`.
-- This simple mapping makes it easy to inspect or backup data manually.
+- The filename is the primary key with `.json` at the end. OneDrive compares names without case and does not allow some characters, so the primary key is encoded: lower case letters, digits and `-_.` stay as they are, an upper case letter `X` becomes `!x`, and any other character becomes `~` with the four hex digits of its UTF-16 code unit. For example `User-A` is stored as `!user-!a.json`.
+- Keep the primary keys short. Every encoded character makes the file name longer, and OneDrive limits the length of names and paths.
 
 #### Checkpointing
-- The replication relies on the `lastModifiedDateTime` of files in Microsoft OneDrive.
+- The replication relies on the `lastModifiedDateTime` of files in Microsoft OneDrive. It only has seconds, so the checkpoint also stores the `eTag` of the files that were already pulled at that time.
 
 #### Conflict Resolution
 - Conflicts are handled using the standard RxDB [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md#replication-conflicts) strategies.
@@ -10870,6 +11537,8 @@ collection.options.foo(); // 'bar'
 When RxDB has an error, an `RxError` object is thrown instead of a normal JavaScript `Error`. This `RxError` contains additional properties such as a `code` field and `parameters`. By default the full human readable error messages are not included into the RxDB build. This is because error messages have a high entropy and cannot be compressed well. Therefore only an error message with the correct error-code and parameters is thrown but without the full text.
 When you enable the [DevMode Plugin](https://rxdb.info/dev-mode.html.md) the full error messages are added to the `RxError`. This should only be done in development, not in production builds to keep a small build size.
 
+The `parameters` are also part of the error message and can contain document data. Remove them before you send errors to a monitoring service, like shown in [monitor RxDB with Sentry](https://rxdb.info/articles/sentry.html.md#report-replication-errors).
+
 ### All RxDB error messages
 
 import { ErrorMessages } from '@site/src/components/error-messages';
@@ -10969,6 +11638,28 @@ assert.ok(doc);
 ```
 
 This works because the `memory` storage (and others) are shared within the same JavaScript process.
+
+### Testing a Replication Endpoint
+
+When your app syncs with a custom backend, the backend has to be tested too. The [replication endpoint tester](https://rxdb.info/replication-endpoint-tester.html.md) runs a suite of checks against your push and pull handlers and reports each case where the endpoint does not follow the [replication protocol](https://rxdb.info/replication.html.md).
+
+```ts
+import { testReplicationEndpoint } from 'rxdb/plugins/replication-endpoint-tester';
+
+const report = await testReplicationEndpoint<TodoDocType, CheckpointType>({
+    schema: todoSchema,
+    createDocument: () => ({
+        id: crypto.randomUUID(),
+        name: 'Learn RxDB',
+        done: false,
+        priority: 1
+    }),
+    modifyDocument: doc => ({ ...doc, priority: doc.priority + 1 }),
+    pull: { handler: myPullHandler },
+    push: { handler: myPushHandler }
+});
+assert.ok(report.ok);
+```
 
 ---
 
@@ -17261,7 +17952,7 @@ import { createRxDatabase } from 'rxdb/plugins/core';
 import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
 // swap for any other storage without changing application code:
 // import { getRxStorageOPFSMainThread } from 'rxdb-premium/plugins/storage-opfs';
-// import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';
+// import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';
 
 const db = await createRxDatabase({
     name: 'myapp',
@@ -17572,7 +18263,7 @@ Yes. RxDB works in React Native using the [SQLite storage plugin](https://rxdb.i
 
 Yes. Couchbase Lite stores data as JSON documents, and RxDB stores data as JSON documents. A migration involves reading documents from the Couchbase Lite database (using the Couchbase Lite query API), defining a matching schema in RxDB, and inserting the documents into RxDB. The primary work is defining the schema and setting up RxDB's replication to replace the Sync Gateway connection. If the backend is Couchbase Server, you would also add a new API layer (HTTP, GraphQL, or WebSocket) that RxDB can replicate with.
 
-Couchbase has a Community Edition (open source) and an Enterprise Edition (commercial). Some features, including advanced encryption and certain enterprise security options, are only available in the Enterprise Edition. Sync Gateway has its own licensing terms. RxDB's core is open source. Advanced storage plugins like IndexedDB, OPFS, and SQLite are available under a commercial [premium license](https://rxdb.info/premium/). The premium license is a one-time purchase and does not require ongoing cloud service fees.
+Couchbase has a Community Edition (open source) and an Enterprise Edition (commercial). Some features, including advanced encryption and certain enterprise security options, are only available in the Enterprise Edition. Sync Gateway has its own licensing terms. RxDB's core is open source and includes a free [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md). Advanced storage plugins like IndexedDB, OPFS, and Premium SQLite are available under a commercial [premium license](https://rxdb.info/premium/). The premium license is a one-time purchase and does not require ongoing cloud service fees.
 
 ---
 
@@ -17793,7 +18484,7 @@ CouchDB stores all conflicting revisions and picks one as the winner. Your app h
 
 No. The plugin uses the RxDB Sync Engine over the normal CouchDB HTTP API. This is why the client stores only the newest version of a document. It also means that the plugin does not replicate attachments.
 
-The RxDB core, including the CouchDB replication and the localStorage storage, is open source under Apache 2.0. Faster storages like IndexedDB, OPFS, and SQLite are part of [RxDB Premium](/premium/).
+The RxDB core, including the CouchDB replication, the localStorage storage, and a [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md), is open source under Apache 2.0. Faster storages like IndexedDB, OPFS, and Premium SQLite are part of [RxDB Premium](/premium/).
 
 ### Comparison Table
 
@@ -20521,10 +21212,10 @@ const myDatabase = await createRxDatabase({
 });
 
 // React Native with SQLite
-import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';
+import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';
 const myDatabase = await createRxDatabase({
     name: 'myapp',
-    storage: getRxStorageSQLite({ sqliteBasics })
+    storage: getRxStoragePremiumSQLite({ sqliteBasics })
 });
 ```
 
@@ -21739,7 +22430,7 @@ import { createRxDatabase } from 'rxdb/plugins/core';
 // Change this import to switch storage engines
 import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
 // import { getRxStorageOPFSMainThread } from 'rxdb-premium/plugins/storage-opfs';
-// import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';
+// import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';
 
 const db = await createRxDatabase({
     name: 'myapp',
@@ -23448,13 +24139,13 @@ If you want SQLite as the engine but still need durability, reactivity, and repl
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsWasm
 } from 'rxdb/plugins/storage-sqlite';
 import sqliteWasm from '@vlcn.io/wa-sqlite';
 
 // Browser: SQLite compiled to WASM, persisted via OPFS
-const storage = getRxStorageSQLiteTrial({
+const storage = getRxStorageSQLite({
   sqliteBasics: getSQLiteBasicsWasm(sqliteWasm)
 });
 
@@ -23878,12 +24569,12 @@ Switching storage is a one-line change:
 import { createRxDatabase } from 'rxdb/plugins/core';
 import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
 // For React Native:
-// import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';
+// import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';
 
 const db = await createRxDatabase({
     name: 'myapp',
     storage: getRxStorageIndexedDB()
-    // React Native: storage: getRxStorageSQLite({ sqliteBasics })
+    // React Native: storage: getRxStoragePremiumSQLite({ sqliteBasics })
 });
 ```
 
@@ -24617,12 +25308,12 @@ Switching storage is a one-line change to the `storage` parameter when creating 
 import { createRxDatabase } from 'rxdb/plugins/core';
 import { getRxStorageIndexedDB } from 'rxdb-premium/plugins/storage-indexeddb';
 // Or for React Native:
-// import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';
+// import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';
 
 const db = await createRxDatabase({
     name: 'myapp',
     storage: getRxStorageIndexedDB()
-    // storage: getRxStorageSQLite({ sqliteBasics: sqliteBasics })
+    // storage: getRxStoragePremiumSQLite({ sqliteBasics: sqliteBasics })
 });
 
 await db.addCollections({
@@ -24708,14 +25399,14 @@ RxDB on React Native uses the [SQLite storage plugin](https://rxdb.info/rx-stora
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb-premium/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
     name: 'myapp',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     })
 });
@@ -25200,7 +25891,7 @@ In all three cases SQLite answers a query once. It does not tell a component whe
 | **Storage in the browser** | A WebAssembly build on top of OPFS or IndexedDB | [localStorage](https://rxdb.info/rx-storage-localstorage.html.md), [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md), or [OPFS](https://rxdb.info/rx-storage-opfs.html.md) |
 | **Storage in a hybrid app** | Native SQLite through a plugin | The same native SQLite, through the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) |
 
-Use SQLite directly when your data is relational and you want to write SQL with joins. Use RxDB when the Angular app has to show live data, work offline, and sync with a backend. In a hybrid app this is not an either-or decision, because RxDB can store its documents in SQLite.
+[Use SQLite directly](https://rxdb.info/articles/plain-sqlite-vs-rxdb.html.md) when your data is relational and you want to write SQL with joins. Use RxDB when the Angular app has to show live data, work offline, and sync with a backend. In a hybrid app this is not an either-or decision, because RxDB can store its documents in SQLite.
 
 ### Using RxDB in an Angular Application
 Now that we have a good understanding of RxDB and its features, let's explore how to integrate it into an Angular application.
@@ -26358,7 +27049,7 @@ import {CenteredImage} from '@site/src/components/centered-image';
 
 [Electron](https://www.electronjs.org/) apps run on the user's device, so storing data locally is the natural way to build them. [SQLite](https://www.sqlite.org/) is the most proven embedded database and a great fit for Electron because it runs inside the app process, needs no server and stores everything in a single file.
 
-But plain SQLite alone is not enough for a modern desktop application. It has no way to observe queries, no sync to a backend, no encryption and it can only run in the Electron **main** process, not in the **renderer** where your UI lives. This article shows how to combine SQLite with [RxDB](https://rxdb.info/) to get the reliability of SQLite together with reactive queries, [replication](https://rxdb.info/replication.html.md) and [encryption](https://rxdb.info/encryption.html.md), while keeping all heavy database work out of the UI process.
+But [plain SQLite](https://rxdb.info/articles/plain-sqlite-vs-rxdb.html.md) alone is not enough for a modern desktop application. It has no way to observe queries, no sync to a backend, no encryption and it can only run in the Electron **main** process, not in the **renderer** where your UI lives. This article shows how to combine SQLite with [RxDB](https://rxdb.info/) to get the reliability of SQLite together with reactive queries, [replication](https://rxdb.info/replication.html.md) and [encryption](https://rxdb.info/encryption.html.md), while keeping all heavy database work out of the UI process.
 
 ![Electron SQLite](../files/icons/electron.svg)&nbsp;&nbsp;&nbsp;![SQLite Electron](../files/icons/sqlite_text.svg)
 
@@ -26445,7 +27136,7 @@ Each row of the left column is code you would write and maintain yourself. The I
 
 The recommended architecture runs the SQLite storage in the main process and connects each renderer window to it with the [RxDB Electron plugin](https://rxdb.info/electron.html.md). The renderer creates a normal `RxDatabase`, while all SQLite operations happen in the main process and never block the UI.
 
-RxDB ships a free **trial version** of the SQLite storage that you can use to evaluate the setup. For production apps, the full [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) is part of the [RxDB Premium ](/premium/) plugins.
+RxDB ships a free SQLite storage in the core. The faster [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) is part of the [RxDB Premium ](/premium/) plugins.
 
 #### 1. Install RxDB
 
@@ -26462,7 +27153,7 @@ Create the SQLite storage with the `node:sqlite` module and expose it to the ren
 import { app, ipcMain } from 'electron';
 import { exposeIpcMainRxStorage } from 'rxdb/plugins/electron';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
@@ -26470,7 +27161,7 @@ import { DatabaseSync } from 'node:sqlite';
 app.on('ready', () => {
     exposeIpcMainRxStorage({
         key: 'main-storage',
-        storage: getRxStorageSQLiteTrial({
+        storage: getRxStorageSQLite({
             sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
         }),
         ipcMain
@@ -26549,16 +27240,16 @@ This last snippet is the reason RxDB and SQLite work so well together in Electro
 
 ### Production: the Premium SQLite storage
 
-The trial storage passes the full RxDB test suite but is limited to 500 non-deleted documents and 500 operations per collection instance, skips indexes and runs queries in memory. For production, switch to the [Premium SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md), which uses real SQLite indexes and runs the queries inside SQLite with its JSON functions. The switch is a two-line change:
+The core storage passes the full RxDB test suite. For more speed, switch to the [Premium SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md), which is faster in every operation of the [measurement](https://rxdb.info/rx-storage-sqlite.html.md#core-version-vs-premium-version). The switch is a two-line change:
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
 });
 ```
@@ -27113,19 +27804,19 @@ npm install rxdb rxjs
 
 #### Create the Database
 
-This example uses the trial version of the SQLite storage that ships with the open-source RxDB core. It runs in Expo Go.
+This example uses the core version of the SQLite storage that ships with the open-source RxDB core. It runs in Expo Go.
 
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     }),
     multiInstance: false
@@ -27192,7 +27883,7 @@ const replicationState = replicateSupabase({
 
 The page [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) lists what is free and what is premium on Expo and the other runtimes.
 
-The trial storage is made for evaluation. It is limited to `500` non-deleted documents and `500` operations per collection instance and runs queries in memory. For a production Expo app there are two storages in the [Premium Plugins](/premium/):
+For a faster Expo app there are two storages in the [Premium Plugins](/premium/):
 
 - **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)**: Runs on `expo-sqlite`, uses SQLite indexes, and translates queries to SQL. You only change the import from `rxdb/plugins/storage-sqlite` to `rxdb-premium/plugins/storage-sqlite`.
 - **[Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md)**: Stores the documents in plain files through `expo-file-system` and runs the query engine in JavaScript. It requires Expo SDK 54 or newer.
@@ -27203,7 +27894,7 @@ On Expo for web, the same RxDB code runs with a [browser storage](https://rxdb.i
 
 ### When expo-sqlite Alone Is Enough
 
-- **The data never leaves the device**: Without sync, plain `expo-sqlite` has fewer moving parts.
+- **The data never leaves the device**: Without sync, plain `expo-sqlite` has fewer moving parts. See [plain SQLite vs RxDB](https://rxdb.info/articles/plain-sqlite-vs-rxdb.html.md) for what sync adds.
 - **Your data is relational**: When you need joins and SQL transactions, write SQL, optionally with an ORM.
 - **You only store settings**: Use the key-value `Storage` API of `expo-sqlite` or Async Storage.
 
@@ -27976,7 +28667,7 @@ RxCollectionCreator(
 
 Keep these points in mind before you build on RxDB in Flutter:
 
-- **Trial storage by default**: The package uses the free SQLite trial storage. It stores at most `500` documents, runs at most `500` operations per collection instance, does not use indexes, and does not support attachments. Reaching a limit throws the error [`SQL2`](https://rxdb.info/errors.html.md#SQL2) or [`SQL3`](https://rxdb.info/errors.html.md#SQL3). For production, switch to the premium storage as shown [below](#switching-to-the-rxdb-premium-sqlite-storage).
+- **Core storage by default**: The package uses the free core SQLite storage. For a faster storage, switch to the premium storage as shown [below](#switching-to-the-rxdb-premium-sqlite-storage).
 - **Two runtimes**: Each call crosses from Dart to JavaScript and back, and the documents are serialized to JSON on the way. Reading thousands of documents at once is slower than in a pure JavaScript app or with a database that is written for Dart. Use `limit` and observe only the data that is on screen.
 - **No Flutter Web**: The package uses the native sqlite3 library and QuickJS through FFI. In a browser, use RxDB directly with the [IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md).
 - **Plugins need a custom bundle**: The prebuilt bundle contains the RxDB core with local documents, migration, JSON import and export, and the update plugin. Other plugins like [encryption](https://rxdb.info/encryption.html.md) require you to build your own bundle, see [adding plugins to the bundle](#adding-plugins-to-the-bundle).
@@ -27999,7 +28690,7 @@ final db = await createRxDatabase(
 
 #### Switching to the RxDB Premium SQLite Storage
 
-For production apps, switch to the [RxDB Premium ](/premium/) SQLite storage. Because the SQL is executed in Dart, the premium storage uses the same `getSQLiteBasicsFlutter()` adapter as the trial storage. The premium code cannot ship inside the public Dart package, so you build a small JavaScript bundle that contains it and point `createRxDatabase()` to that bundle. Everything else in your Dart code stays the same: schemas, queries, and replication handlers do not change. Switching storages is a configuration change, not a rewrite.
+For production apps, switch to the [RxDB Premium ](/premium/) SQLite storage. Because the SQL is executed in Dart, the premium storage uses the same `getSQLiteBasicsFlutter()` adapter as the core storage. The premium code cannot ship inside the public Dart package, so you build a small JavaScript bundle that contains it and point `createRxDatabase()` to that bundle. Everything else in your Dart code stays the same: schemas, queries, and replication handlers do not change. Switching storages is a configuration change, not a rewrite.
 
 #### Install RxDB and RxDB Premium
 
@@ -28007,22 +28698,22 @@ Create a folder like `rxdb-bundle/` next to your Flutter project and install the
 
 ```bash
 npm init -y
-npm install rxdb@17.7.2 rxdb-premium@17.7.2 esbuild --save-exact
+npm install rxdb@17.8.0 rxdb-premium@17.8.0 esbuild --save-exact
 ```
 
 #### Start the bridge with the premium storage
 
-Create `rxdb-bundle/index.js`. The `storage` option replaces the trial storage, all other database options are still set from Dart.
+Create `rxdb-bundle/index.js`. The `storage` option replaces the core storage, all other database options are still set from Dart.
 
 ```ts
 import {
     startRxDBFlutterBridge,
     getSQLiteBasicsFlutter
 } from 'rxdb/plugins/flutter';
-import { getRxStorageSQLite } from 'rxdb-premium/plugins/storage-sqlite';
+import { getRxStoragePremiumSQLite } from 'rxdb-premium/plugins/storage-sqlite';
 
 startRxDBFlutterBridge({
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsFlutter()
     })
 });
@@ -28071,7 +28762,7 @@ Yes. The [rxdb package on pub.dev](https://pub.dev/packages/rxdb) has a Dart API
 
 Yes. The rxdb Dart package ships a prebuilt JavaScript bundle and all APIs are available in Dart. Schemas, queries, migration strategies, and the [replication](https://rxdb.info/replication.html.md) handlers are written in Dart. You only need JavaScript when you want to add plugins or use the premium SQLite storage.
 
-Yes. Build a JavaScript bundle that calls `startRxDBFlutterBridge()` with the premium `getRxStorageSQLite()` storage and pass it to `createRxDatabase()` with `jsBundleAsset`. The premium storage uses the same `getSQLiteBasicsFlutter()` adapter, so the data is still stored with the sqlite3 package in Dart. Your **[RxDB](https://rxdb.info/rx-database.html.md)** code in Dart does not change.
+Yes. Build a JavaScript bundle that calls `startRxDBFlutterBridge()` with the premium `getRxStoragePremiumSQLite()` storage and pass it to `createRxDatabase()` with `jsBundleAsset`. The premium storage uses the same `getSQLiteBasicsFlutter()` adapter, so the data is still stored with the sqlite3 package in Dart. Your **[RxDB](https://rxdb.info/rx-database.html.md)** code in Dart does not change.
 
 Android, iOS, macOS, Linux, and Windows. Flutter Web is not supported because the package uses the native sqlite3 library and QuickJS through FFI. In a browser you can use **[RxDB](https://rxdb.info/rx-database.html.md)** directly with the [IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md).
 
@@ -28544,7 +29235,7 @@ const replicationState = replicateRxCollection({
 replicationState.error$.subscribe(error => console.error(error));
 ```
 
-From now on the replication runs in the background. It pushes each local write to the server, pulls the changes of other clients, and with `live: true` it keeps doing that. When a request fails because the device is offline, the replication retries. The writes that were made offline stay in the local database and are pushed when the connection is back.
+From now on the replication runs in the background. It pushes each local write to the server, pulls the changes of other clients, and with `live: true` it keeps doing that. When a request fails because the device is offline, the replication retries. The writes that were made offline stay in the local database and are pushed when the connection is back. In production you can [send the replication errors to Sentry](https://rxdb.info/articles/sentry.html.md) instead of the console.
 
 #### Handle Conflicts
 
@@ -31257,7 +31948,7 @@ async function initDB() {
 
 3. **Ready to Upgrade Later?**
 
-When you need the best performance on mobile devices, purchase the RxDB [Premium](/premium/) [SQLite Storage](https://rxdb.info/rx-storage-sqlite.html.md) and replace `getRxStorageLocalstorage()` with `getRxStorageSQLite()` - your app logic remains largely the same. You only have to change the configuration.
+When you need the best performance on mobile devices, purchase the RxDB [Premium](/premium/) [SQLite Storage](https://rxdb.info/rx-storage-sqlite.html.md) and replace `getRxStorageLocalstorage()` with `getRxStoragePremiumSQLite()` - your app logic remains largely the same. You only have to change the configuration.
 
 ### Encryption Example
 
@@ -33794,14 +34485,14 @@ A database on a phone works under conditions that a server database does not hav
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-  getRxStorageSQLiteTrial,
+  getRxStorageSQLite,
   getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
   name: 'mobiledb',
-  storage: getRxStorageSQLiteTrial({
+  storage: getRxStorageSQLite({
     sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
   })
 });
@@ -33841,8 +34532,8 @@ What RxDB adds on top of the storage:
 
 - **Native Swift or Kotlin apps.** RxDB is a JavaScript database. Use SwiftData, Core Data, or Room.
 - **Only settings.** A key-value store is enough.
-- **Heavy relational queries on the device.** RxDB is a document database. When the app needs joins over many tables, use SQLite directly.
-- **Free production storage on mobile.** The SQLite trial storage in the RxDB core is made for evaluation. The production storages for React Native and Capacitor are part of the paid [Premium Plugins](/premium/) .
+- **Heavy relational queries on the device.** RxDB is a document database. When the app needs joins over many tables, [use SQLite directly](https://rxdb.info/articles/plain-sqlite-vs-rxdb.html.md).
+- **Faster storages on mobile.** The SQLite storage in the RxDB core is free. The faster storages for React Native and Capacitor are part of the paid [Premium Plugins](/premium/) .
 
 ### FAQ
 
@@ -34175,7 +34866,7 @@ Create the database in its own file. The schema has an `updatedAt` field, which 
 // database.ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
@@ -34183,7 +34874,7 @@ import * as SQLite from 'expo-sqlite';
 export async function getDatabase() {
     const db = await createRxDatabase({
         name: 'todoapp',
-        storage: getRxStorageSQLiteTrial({
+        storage: getRxStorageSQLite({
             sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
         }),
         multiInstance: false
@@ -34210,7 +34901,7 @@ export async function getDatabase() {
 }
 ```
 
-The trial storage is part of the open source RxDB core and is limited to `500` non-deleted documents and `500` operations per collection instance. For production, change the import to the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) or the [Expo Filesystem storage](https://rxdb.info/rx-storage-filesystem-expo.html.md) of [RxDB Premium ](/premium/). The rest of the code stays the same.
+The SQLite storage is part of the open source RxDB core. For a faster storage, change the import to the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) or the [Expo Filesystem storage](https://rxdb.info/rx-storage-filesystem-expo.html.md) of [RxDB Premium ](/premium/). The rest of the code stays the same.
 
 #### Provide the Database to the App
 
@@ -34365,7 +35056,7 @@ When two phones change the same to-do while one of them is offline, the server r
 
 ### What to Add for Production
 
-- **A production storage.** The trial storage is limited to `500` documents and `500` operations per collection instance and runs queries in memory.
+- **A faster storage.** The premium storages are faster than the core SQLite storage, see the [measurement](https://rxdb.info/rx-storage-sqlite.html.md#core-version-vs-premium-version).
 - **Authentication.** Send the token of the user in the `headers` of both `fetch()` calls and check it on the server. Store the token in [secure storage](https://rxdb.info/articles/react-native-storage.html.md#secure-storage-for-tokens), not in the database.
 - **Partial sync.** Pull only the documents of the current user or team, as described in [partial sync](https://rxdb.info/partial-sync.html.md).
 - **Schema migration.** Each installed app migrates its own data after an update with the [migration plugin](https://rxdb.info/migration-schema.html.md). Old app versions stay in use for months, so the server has to accept them for a while.
@@ -34614,6 +35305,183 @@ When the action often fails on the server, when it cannot be undone, or when sho
 - Build an app where each write shows up at once and syncs later: [How to Build a Local-First App with Sync](https://rxdb.info/articles/how-to-build-local-first-app.html.md).
 - Read how the [replication](https://rxdb.info/replication.html.md) and the [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md) work.
 - The source code is on [GitHub](/code/).
+
+---
+
+## Why Not Just Use SQLite? Plain SQLite vs RxDB on SQLite
+
+import {Faq, FaqItem} from '@site/src/components/faq';
+
+
+
+**Plain SQLite** is the default local database on Android, iOS, [Electron](https://rxdb.info/articles/electron-sqlite.html.md) and Node.js, and for many apps it is all you need. [RxDB](https://rxdb.info/) does not replace SQLite. With the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) your documents still live in a normal SQLite file, and RxDB adds [observable queries](https://rxdb.info/rx-query.html.md), a [Sync Engine](https://rxdb.info/replication.html.md), [conflict handling](https://rxdb.info/transactions-conflicts-revisions.html.md) and [schema migrations](https://rxdb.info/migration-schema.html.md) on top. So the real decision is not SQLite or RxDB. It is whether you write that layer yourself or use one that exists. This page shows what plain SQLite gives you, what you have to build on top of it for an offline app that syncs, and when plain SQLite is the better choice.
+
+### What Plain SQLite Gives You
+
+SQLite is a library that runs inside your process and reads and writes one file. It is fast and stable, and the SQLite team estimates that [over one trillion SQLite databases](https://www.sqlite.org/mostdeployed.html) are in active use. You get:
+
+- **SQL**: Joins, aggregations (`GROUP BY`, `SUM`), subqueries and window functions.
+- **Transactions**: ACID writes to a single file.
+- **Indexes**: B-tree indexes on any column or expression.
+- **JSON functions**: [JSON1](https://www.sqlite.org/json1.html) is built in, so you can store and query JSON columns.
+
+What SQLite does not do is talk to anything outside the process. There is no server, no network protocol and no way for one part of your app to observe what another part wrote. Everything in the next section sits on top of SQLite in your own code.
+
+### What You Have to Build on Top of Plain SQLite
+
+Let's say you have an app that shows a list of todos, works offline, and syncs with your backend. Each user has a few thousand to tens of thousands of documents. With plain SQLite these are the parts you write and maintain yourself:
+
+#### 1. Live Queries
+
+SQLite has no observable queries. The closest feature is [`sqlite3_update_hook()`](https://www.sqlite.org/c3ref/update_hook.html), which calls a function when a row changes, but only for writes on the same database connection, and it is not exposed by every SQLite binding. Writes from another connection, another process, or another browser tab or Electron window are not reported. So you add your own event system, decide which queries a write affects, and run them again.
+
+In RxDB every query is an RxJS observable. A component subscribes to `.$` and gets a new result whenever a matching document changes, also when the write came from another tab, window, or the replication.
+
+#### 2. Sync With Your Backend
+
+SQLite has no replication. The [Session Extension](https://www.sqlite.org/sessionintro.html) records changes into changeset blobs, but it is disabled by default and has no transport, no checkpoints and no retry. You have to track which local changes are not yet pushed, pull the server changes since the last checkpoint, and handle a device that was offline for a week. [SQLite Sync](https://rxdb.info/articles/sqlite-sync.html.md) explains these parts in detail.
+
+In RxDB the [Sync Engine](https://rxdb.info/replication.html.md) does this with checkpoints and an offline queue. It replicates with [any HTTP backend](https://rxdb.info/replication-http.html.md), [GraphQL](https://rxdb.info/replication-graphql.html.md), [CouchDB](https://rxdb.info/replication-couchdb.html.md), [Firestore](https://rxdb.info/replication-firestore.html.md) and others. On master of the RxDB repository (December 18, 2026) the replication protocol and the replication plugin are 3,697 lines of TypeScript (`src/replication-protocol` and `src/plugins/replication`), covered by 118 test cases in `test/unit/replication-protocol.test.ts` and `test/unit/replication.test.ts`. This is the size of the code a rewrite to plain SQLite has to replace.
+
+#### 3. Conflict Handling
+
+When two devices change the same record while offline, one of the writes conflicts on the server. The conflict handler of the Session Extension can only [omit or replace a row](https://www.sqlite.org/session/sqlite3changeset_apply.html), so it keeps one side and drops the other. Merging fields is up to you.
+
+RxDB calls a [conflict handler](https://rxdb.info/transactions-conflicts-revisions.html.md) that you define per collection, so you can merge fields by your own rules.
+
+#### 4. Schema Migrations
+
+With plain SQLite you write `ALTER TABLE` statements, track the schema version, and migrate the data on the device. When the app syncs, old clients still send data in the old shape, so the server has to accept both.
+
+In RxDB the schema is a [JSON schema](https://rxdb.info/rx-schema.html.md) with a version number. The [migration plugin](https://rxdb.info/migration-schema.html.md) runs your migration strategies per document on the device. The migration code is 1,512 lines with 78 test cases in `test/unit/migration-schema.test.ts` (same date and commit).
+
+#### 5. Encryption on Disk
+
+SQLite stores data as plain text. The official [SQLite Encryption Extension](https://www.sqlite.org/com/see.html) costs US $2000 for a perpetual source code license (sqlite.org, checked December 18, 2026). Free alternatives like SQLCipher exist but have to be compiled into your build.
+
+RxDB encrypts the fields you mark in the schema with the [encryption plugin](https://rxdb.info/encryption.html.md) before they are written, on every storage.
+
+#### 6. The Same Code on Every Runtime
+
+SQLite on the web needs a WebAssembly build and OPFS, which has [its own limits](https://rxdb.info/articles/rxdb-vs-sqlite-wasm-vs-pglite.html.md). If your app also runs in a browser, plain SQLite means a second data layer. In RxDB the [storage](https://rxdb.info/rx-storage.html.md) is a configuration option, so the same collections and queries run on SQLite in React Native, Capacitor or Electron and on IndexedDB or OPFS in the browser. See [storage per runtime](https://rxdb.info/storage-per-runtime.html.md) for which storage to use where.
+
+### Code Sample: A Live Todo List
+
+The following shows the same feature twice, a list of open todos that updates when data changes.
+
+#### Plain SQLite
+
+```ts
+import { DatabaseSync } from 'node:sqlite';
+import { EventEmitter } from 'node:events';
+
+const db = new DatabaseSync('todos.db');
+db.exec(`CREATE TABLE IF NOT EXISTS todos(
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    done INTEGER NOT NULL DEFAULT 0
+)`);
+
+// SQLite does not tell you when data changes, so every write
+// has to go through a function that emits an event.
+const changes = new EventEmitter();
+function insertTodo(id: string, name: string) {
+    db.prepare('INSERT INTO todos (id, name) VALUES (?, ?)').run(id, name);
+    changes.emit('todos');
+}
+
+function watchOpenTodos(onResult: (rows: unknown[]) => void) {
+    const run = () => onResult(
+        db.prepare('SELECT * FROM todos WHERE done = 0').all()
+    );
+    run();
+    changes.on('todos', run);
+}
+
+watchOpenTodos(rows => console.log(rows.length));
+insertTodo('todo1', 'Learn RxDB');
+```
+
+This works inside one process. A second window, a second tab, or the sync code that writes pulled documents does not go through `insertTodo()`, so the list does not update. Each of these needs more code.
+
+#### RxDB on SQLite
+
+```ts
+import { createRxDatabase } from 'rxdb';
+import {
+    getRxStorageSQLite,
+    getSQLiteBasicsNodeNative
+} from 'rxdb/plugins/storage-sqlite';
+import { DatabaseSync } from 'node:sqlite';
+
+const myDatabase = await createRxDatabase({
+    name: 'tododb',
+    storage: getRxStorageSQLite({
+        sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
+    })
+});
+await myDatabase.addCollections({
+    todos: {
+        schema: {
+            version: 0,
+            primaryKey: 'id',
+            type: 'object',
+            properties: {
+                id: { type: 'string', maxLength: 100 },
+                name: { type: 'string' },
+                done: { type: 'boolean', default: false }
+            },
+            required: ['id', 'name']
+        }
+    }
+});
+
+// Reactive query: emits a new array whenever a matching document changes,
+// no matter which part of the app or the replication wrote it.
+myDatabase.todos
+    .find({ selector: { done: false } })
+    .$.subscribe(todos => console.log(todos.length));
+
+await myDatabase.todos.insert({ id: 'todo1', name: 'Learn RxDB' });
+```
+
+To sync this collection, add one [replication](https://rxdb.info/replication-http.html.md) call with a pull and a push handler.
+
+### Performance
+
+RxDB stores each document as JSON in SQLite, so it adds a layer between your code and the SQL engine. How much that layer costs depends on the storage. The free `getRxStorageSQLite()` of the RxDB core and `getRxStoragePremiumSQLite()` of [RxDB Premium ](/premium/) were measured on the same `node:sqlite` module with 3000 documents per collection (December 17, 2026): 50 serial inserts took 644.79 ms on the core storage and 4.98 ms on the premium storage, and 50 serial reads by id took 481.4 ms and 1.81 ms. The full table is in [Core Version vs Premium Version](https://rxdb.info/rx-storage-sqlite.html.md#core-version-vs-premium-version), and [RxStorage Performance](https://rxdb.info/rx-storage-performance.html.md) compares all storages. You can reproduce the numbers with `runPerformanceTests()` from the RxDB repository.
+
+Plain SQLite with hand-written SQL and the right indexes has no such layer. When raw query speed on one device is all your app needs, plain SQLite is the faster option.
+
+### When Plain SQLite Is the Better Choice
+
+- **The data never leaves the device**: Without sync, most of the work above does not exist.
+- **Your data is relational**: When the app needs joins over many tables or aggregations, write SQL. RxDB is a document database with [MongoDB-style (Mango) queries](https://rxdb.info/rx-query.html.md) and has no joins.
+- **One screen, no live updates**: When nothing has to react to writes from other parts of the app, an event system is not needed.
+- **Reports and analytics**: Aggregations over a large local dataset are what SQL is made for.
+
+RxDB is the better fit when the app has to work offline, sync with a backend, update the UI from live queries, and run the same data code on mobile, desktop and the web. Because RxDB keeps the data in SQLite, you do not give up the SQLite file format by using it.
+
+### FAQ
+
+It depends on what the app does with the data. Use SQLite directly when the data stays on the device and is relational. Use a layer on top when the app needs live queries, sync and conflict handling, because SQLite has none of these. **[RxDB](https://rxdb.info/rx-database.html.md)** is such a layer and stores its data in SQLite with the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md).
+
+No. RxDB uses SQLite as one of its storages. The data stays in a SQLite file, and RxDB adds observable queries, replication, conflict handling, schema migrations and encryption. In the browser the same RxDB code runs on IndexedDB or OPFS instead. Read more about the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)**.
+
+No. `getRxStorageSQLite()` of the RxDB core has no limit on the number of documents or write operations and can be used in production. RxDB 17.7.2 and older had a trial version with a limit of 500 documents. The **[RxDB Premium ](/premium/)** storage `getRxStoragePremiumSQLite()` is faster, see the [measurement](https://rxdb.info/rx-storage-sqlite.html.md#core-version-vs-premium-version).
+
+Only partly. `sqlite3_update_hook()` reports row changes made on the same database connection, and not every SQLite binding exposes it. Changes from other connections, processes or browser tabs are not reported. **[RxDB](https://rxdb.info/rx-query.html.md)** queries are observables that emit on every matching change across tabs and windows.
+
+Yes, for offline apps it is the biggest part of the work. You need change tracking, checkpoints, an offline queue, retries and conflict handling, and SQLite brings none of it. The **[RxDB Sync Engine](https://rxdb.info/replication.html.md)** adds these on top of SQLite and works with any backend.
+
+### Follow Up
+
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md)
+- [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) and [storage per runtime](https://rxdb.info/storage-per-runtime.html.md)
+- [SQLite Sync](https://rxdb.info/articles/sqlite-sync.html.md) and [Electron SQLite](https://rxdb.info/articles/electron-sqlite.html.md)
+- [RxDB vs. SQLite-Wasm vs. PGlite](https://rxdb.info/articles/rxdb-vs-sqlite-wasm-vs-pglite.html.md) for the browser
+- [Mobile database](https://rxdb.info/articles/mobile-database.html.md) and [Expo database](https://rxdb.info/articles/expo-database.html.md) options
+- [RxDB on GitHub](/code/), leave a star ⭐
 
 ---
 
@@ -35719,14 +36587,14 @@ SQLite gives you queries, indexes, and transactions. What it does not give you:
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     }),
     multiInstance: false
@@ -35773,7 +36641,7 @@ function TodoList() {
 }
 ```
 
-The trial storage in this sample is part of the open source RxDB core. It is limited to `500` non-deleted documents and `500` operations per collection instance and is made for evaluation. Production apps use the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) or the [Expo Filesystem storage](https://rxdb.info/rx-storage-filesystem-expo.html.md) from [RxDB Premium ](/premium/). The [React Native database](https://rxdb.info/react-native-database.html.md) page has the setup for both, and the guide on [how to build an offline-first React Native app](https://rxdb.info/articles/offline-first-react-native-app.html.md) adds the sync.
+The SQLite storage in this sample is part of the open source RxDB core. For a faster storage use the [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) or the [Expo Filesystem storage](https://rxdb.info/rx-storage-filesystem-expo.html.md) from [RxDB Premium ](/premium/). The [React Native database](https://rxdb.info/react-native-database.html.md) page has the setup for both, and the guide on [how to build an offline-first React Native app](https://rxdb.info/articles/offline-first-react-native-app.html.md) adds the sync.
 
 ### Which Storage to Use
 
@@ -35789,7 +36657,7 @@ Many apps combine them: the token in SecureStore, the settings in MMKV, and the 
 
 - **You only store settings.** A key-value store is enough.
 - **You want to write SQL with joins.** Use SQLite directly.
-- **You need a fully free production storage.** The free trial storage is limited to `500` documents and `500` operations per collection instance.
+- **You need the fastest storage.** The premium storages are faster than the free core SQLite storage, see the [measurement](https://rxdb.info/rx-storage-sqlite.html.md#core-version-vs-premium-version).
 
 ### FAQ
 
@@ -36486,7 +37354,7 @@ Realm's Flexible Sync subscriptions, which limited what a device downloads, map 
 
 1. Run the new RxDB code path behind a feature flag while Realm remains the authoritative store.
 2. Ship the transition release that imports Realm data into RxDB on first launch and switches reads and writes to RxDB.
-3. Monitor the import success rate and replication errors through `replicationState.error$`.
+3. Monitor the import success rate and replication errors through `replicationState.error$`, for example by [reporting them to Sentry](https://rxdb.info/articles/sentry.html.md).
 4. Ship the cleanup release that removes the `realm` dependency, deletes the Realm file and drops the migration code.
 
 Keep the import code tolerant: a device that updated from a version older than the transition release must still find and export its Realm file.
@@ -37111,13 +37979,219 @@ More resources:
 
 ---
 
+## Monitor RxDB with Sentry - Replication Errors and Timings
+
+import {Faq, FaqItem} from '@site/src/components/faq';
+
+## Monitor RxDB with Sentry
+
+In a [local-first app](https://rxdb.info/articles/local-first-future.html.md) the database runs on the device of your user. When the [replication](https://rxdb.info/replication.html.md) fails there, your server logs might not show it. With **Sentry** you can collect these errors from all clients. This page explains how to report the replication errors of [RxDB](https://rxdb.info/), how to keep document data out of the events, and how to measure the storage operations.
+
+The smallest version sends only the error code:
+
+```ts
+import * as Sentry from '@sentry/browser';
+
+replicationState.error$.subscribe(error => {
+    Sentry.captureMessage('RxDB error ' + error.code);
+});
+```
+
+The `error$` observable is part of the [RxReplicationState](https://rxdb.info/rx-replication-state.html.md), so this works with all replication plugins. The meaning of each code is listed on the [error page](https://rxdb.info/errors.html.md).
+
+### Report Replication Errors
+
+The minimal version has no stack trace, and it sends too many events. When a pull or push handler throws, RxDB emits the error and runs the handler again after the `retryTime` (default: 5 seconds). This means one broken endpoint can emit the same error up to 720 times per hour on each client. You have to throttle the reports.
+
+There is a second problem. An `RxError` contains its parameters in the error message, and for a failed push these parameters contain the documents. If you pass the error directly to `Sentry.captureException()`, you also send the data of your users. So the message has to be replaced before the event is sent.
+
+The following file solves both problems:
+
+```ts
+// sentry-rxdb.ts
+import * as Sentry from '@sentry/browser';
+import type { ErrorEvent } from '@sentry/browser';
+import type { RxReplicationState } from 'rxdb/plugins/replication';
+
+const RXDB_ERROR_TYPE = /^Rx(?:Type)?Error \((.+)\)$/;
+
+/**
+ * Removes the document data from all RxDB errors
+ * and adds the error code to the grouping.
+ */
+export function scrubRxDBErrors(event: ErrorEvent): ErrorEvent {
+    for (const exception of event.exception?.values ?? []) {
+        const code = exception.type?.match(RXDB_ERROR_TYPE)?.[1];
+        if (code) {
+            exception.value = 'RxDB error ' + code
+                + ', see https://rxdb.info/errors.html#' + code;
+            event.tags = { ...event.tags, 'rxdb.code': code };
+            event.fingerprint = ['{{ default }}', 'rxdb', code];
+        }
+    }
+    return event;
+}
+
+/**
+ * Reports the errors of a replication,
+ * at most once per error code in each time window.
+ */
+export function reportReplicationErrors(
+    replicationState: RxReplicationState<any, any>,
+    throttleTime = 10 * 60 * 1000
+) {
+    const lastReport = new Map<string, number>();
+    return replicationState.error$.subscribe((error: any) => {
+        // Being offline is a normal state, not an error.
+        if (navigator.onLine === false) {
+            return;
+        }
+        const key = error.code ?? error.name;
+        const now = Date.now();
+        if (now - (lastReport.get(key) ?? -Infinity) < throttleTime) {
+            return;
+        }
+        lastReport.set(key, now);
+        Sentry.captureException(error, {
+            tags: {
+                'rxdb.collection': replicationState.collection.name,
+                'rxdb.replication': replicationState.replicationIdentifier
+            }
+        });
+    });
+}
+```
+
+Set `scrubRxDBErrors` as the [beforeSend](https://docs.sentry.io/platforms/javascript/configuration/filtering/) hook, so that it also runs for uncaught RxDB errors which Sentry collects by itself:
+
+```ts
+import * as Sentry from '@sentry/browser';
+import { replicateRxCollection } from 'rxdb/plugins/replication';
+import {
+    scrubRxDBErrors,
+    reportReplicationErrors
+} from './sentry-rxdb';
+
+Sentry.init({
+    dsn: 'https://examplePublicKey@o0.ingest.sentry.io/0',
+    integrations: [Sentry.browserTracingIntegration()],
+    // only trace 10% of the page loads and navigations
+    tracesSampleRate: 0.1,
+    beforeSend: scrubRxDBErrors
+});
+
+const replicationState = replicateRxCollection({
+    collection: myDatabase.todos,
+    replicationIdentifier: 'todos-http',
+    pull: { /* ... */ },
+    push: { /* ... */ }
+});
+reportReplicationErrors(replicationState);
+```
+
+In Sentry you can now filter by the tags `rxdb.code`, `rxdb.collection`, and `rxdb.replication`.
+
+Keep in mind that:
+
+- **The original message is removed**: The error that your handler has thrown can contain a server response, so its message is not sent. If you need more details, add a tag with a value that you know is safe, like the HTTP status code.
+- **Only RxDB errors are scrubbed**: An error from your own code or from the `pull.stream$` is sent as it is.
+- **Console logs are recorded**: Sentry stores `console` calls as [breadcrumbs](https://docs.sentry.io/platforms/javascript/enriching-events/breadcrumbs/). When you log an RxDB error with `console.error()`, its full message can be attached to the next event. Log only `error.code` in production.
+
+### Measure Storage Operations
+
+The [logger plugin](https://rxdb.info/logger.html.md)  calls a hook at the start and at the end of each operation on the [RxStorage](https://rxdb.info/rx-storage.html.md). With these hooks you can create one Sentry [span](https://docs.sentry.io/platforms/javascript/tracing/instrumentation/) per operation:
+
+```ts
+// sentry-rxdb-spans.ts
+import * as Sentry from '@sentry/browser';
+
+const openSpans = new Map<unknown, ReturnType<typeof Sentry.startInactiveSpan>>();
+
+function endSpan(logId: unknown, failed: boolean) {
+    const span = openSpans.get(logId);
+    if (!span) {
+        return;
+    }
+    openSpans.delete(logId);
+    if (failed) {
+        // 2 = error
+        span.setStatus({ code: 2 });
+    }
+    span.end();
+}
+
+export const sentryLoggerHooks = {
+    // The third parameter 'args' can contain documents, so it is not used.
+    onOperationStart: (operationsName: string, logId: unknown) => {
+        openSpans.set(logId, Sentry.startInactiveSpan({
+            name: 'rxdb.' + operationsName,
+            op: 'db',
+            // do not create a new transaction for each storage operation
+            onlyIfParent: true,
+            attributes: { 'db.system.name': 'rxdb' }
+        }));
+    },
+    onOperationEnd: (_name: string, logId: unknown) => endSpan(logId, false),
+    onOperationError: (_name: string, logId: unknown) => endSpan(logId, true)
+};
+```
+
+Then wrap your storage with the logger when you create the [RxDatabase](https://rxdb.info/rx-database.html.md):
+
+```ts
+import { createRxDatabase } from 'rxdb/plugins/core';
+import { wrappedLoggerStorage } from 'rxdb-premium/plugins/logger';
+import {
+    getRxStorageIndexedDB
+} from 'rxdb-premium/plugins/storage-indexeddb';
+import { sentryLoggerHooks } from './sentry-rxdb-spans';
+
+const myDatabase = await createRxDatabase({
+    name: 'mydatabase',
+    storage: wrappedLoggerStorage({
+        storage: getRxStorageIndexedDB({}),
+        settings: {
+            // do not log the internal replication metadata
+            metaStorageInstances: false
+        },
+        ...sentryLoggerHooks
+    })
+});
+```
+
+The spans show up inside of the page load or navigation trace. There you can see how much of the loading time is spent in the storage. When it is too much, compare the [performance of the RxStorages](https://rxdb.info/rx-storage-performance.html.md).
+
+### Limitations
+
+- **Only during page loads and navigations**: Because of `onlyIfParent`, operations that run later are not measured. To measure one of them, run it inside of `Sentry.startSpan()`.
+- **No Queries dashboard**: The [Queries dashboard](https://docs.sentry.io/product/dashboards/sentry-dashboards/backend/queries/) of Sentry is only available for backend projects. RxDB spans from the browser are visible in the traces instead.
+
+### FAQ
+
+No. You do not need one, because the replication errors are available on the `error$` observable of the [RxReplicationState](https://rxdb.info/rx-replication-state.html.md) and the storage operations on the hooks of the [logger plugin](https://rxdb.info/logger.html.md).
+
+No. Reporting errors works with the open source version of RxDB. Only the storage timings need the [logger plugin](https://rxdb.info/logger.html.md), which is part of [RxDB Premium](/premium/).
+
+Yes, when you pass an `RxError` to Sentry without a `beforeSend` hook, because the error message contains the error parameters. With the `scrubRxDBErrors()` function from this page, the message is replaced by the [error code](https://rxdb.info/errors.html.md).
+
+The full error messages are not included in the production build of RxDB to keep the build size small. Look up the code on the [error page](https://rxdb.info/errors.html.md), or reproduce the problem with the [dev-mode plugin](https://rxdb.info/dev-mode.html.md) during development.
+
+### Follow Up
+
+- Start with the [RxDB Quickstart](https://rxdb.info/quickstart.html.md).
+- Read how the [replication handles errors](https://rxdb.info/rx-replication-state.html.md#error-handling).
+- Inspect the replication on your own device with the [database viewer](https://rxdb.info/db-viewer.html.md).
+- Ask questions in the [RxDB chat](/chat/).
+
+---
+
 ## SQLite Sync - How to Sync Local Data to Any Backend
 
 import {Faq, FaqItem} from '@site/src/components/faq';
 
 ## SQLite Sync and Device-to-Server Sync: How to Sync Local Data With Any Backend
 
-**SQLite sync** and device-to-server sync in general mean keeping the local database on each device and the data on your server in the same state, in both directions, also when a device was offline for a while. [SQLite](https://www.sqlite.org/) is the default local database on Android, iOS, [Electron](https://rxdb.info/articles/electron-sqlite.html.md) and Node.js, and in the browser the same job falls to [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or [OPFS](https://rxdb.info/rx-storage-opfs.html.md). None of them has a network layer. Every app that keeps data on the device and wants it on a server or a second device has to add sync on top. This page explains what device-to-server sync has to solve, its downsides, why a NoSQL document model makes it easier to sync with any backend, and how [RxDB](https://rxdb.info/) does it with its [Sync Engine](https://rxdb.info/replication.html.md).
+**SQLite sync** and device-to-server sync in general mean keeping the local database on each device and the data on your server in the same state, in both directions, also when a device was offline for a while. [SQLite](https://www.sqlite.org/) is the default local database on Android, iOS, [Electron](https://rxdb.info/articles/electron-sqlite.html.md) and Node.js, and in the browser the same job falls to [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or [OPFS](https://rxdb.info/rx-storage-opfs.html.md). None of them has a network layer. Every app that keeps data on the device and wants it on a server or a second device has to [add sync on top of SQLite](https://rxdb.info/articles/plain-sqlite-vs-rxdb.html.md). This page explains what device-to-server sync has to solve, its downsides, why a NoSQL document model makes it easier to sync with any backend, and how [RxDB](https://rxdb.info/) does it with its [Sync Engine](https://rxdb.info/replication.html.md).
 
 ### What Device-to-Server Sync Has to Solve
 
@@ -37226,7 +38300,7 @@ The tools that call themselves SQLite sync solve different problems. Some replic
 
 #### 1. SQLite or Any Other Storage on the Device
 
-On mobile and desktop the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) runs on top of the SQLite library that your platform already has: `expo-sqlite` or `react-native-nitro-sqlite` in [React Native](https://rxdb.info/react-native-database.html.md), the Capacitor SQLite plugin in [Capacitor](https://rxdb.info/capacitor-database.html.md), `node:sqlite` in Node.js and Electron, and the Tauri SQL plugin in a [Tauri app](https://rxdb.info/tauri-database.html.md). RxDB Core ships a trial version that is limited to 500 documents and 500 operations per collection instance. The production version is part of [RxDB Premium ](/premium/). In a browser you would usually pick [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or [OPFS](https://rxdb.info/rx-storage-opfs.html.md) instead, because they need no WebAssembly download. Switching storages is a configuration change, not a rewrite.
+On mobile and desktop the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) runs on top of the SQLite library that your platform already has: `expo-sqlite` or `react-native-nitro-sqlite` in [React Native](https://rxdb.info/react-native-database.html.md), the Capacitor SQLite plugin in [Capacitor](https://rxdb.info/capacitor-database.html.md), `node:sqlite` in Node.js and Electron, and the Tauri SQL plugin in a [Tauri app](https://rxdb.info/tauri-database.html.md). RxDB Core ships a free SQLite storage. The faster version is part of [RxDB Premium ](/premium/). In a browser you would usually pick [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) or [OPFS](https://rxdb.info/rx-storage-opfs.html.md) instead, because they need no WebAssembly download. Switching storages is a configuration change, not a rewrite.
 
 #### 2. A Sync Engine With Checkpoints
 
@@ -37249,7 +38323,7 @@ import { createRxDatabase } from 'rxdb';
 import { replicateRxCollection } from 'rxdb/plugins/replication';
 import { deepEqual } from 'rxdb/plugins/utils';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb-premium/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
@@ -37258,7 +38332,7 @@ import * as SQLite from 'expo-sqlite';
 const myDatabase = await createRxDatabase({
     name: 'tododb',
     multiInstance: false,
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     })
 });
@@ -38068,14 +39142,14 @@ For production hybrid apps the recommended option is the [SQLite RxStorage](http
 
 Two versions of the SQLite storage exist:
 
-- **Trial version**: ships free with RxDB core as `getRxStorageSQLiteTrial`. It passes the full storage test suite but uses no indexes, is limited to `500` non-deleted documents and `500` operations per collection instance, and runs queries in memory. Use it for evaluation and prototypes only.
-- **[RxDB Premium ](/premium/) version**: the production-ready `getRxStorageSQLite` with full query support and performance optimizations.
+- **Core version**: ships free with RxDB core as `getRxStorageSQLite`. It passes the full storage test suite. The premium version is faster.
+- **[RxDB Premium ](/premium/) version**: the production-ready `getRxStoragePremiumSQLite` with full query support and performance optimizations.
 
 While testing and prototyping you can also use the free [localStorage-based storage](https://rxdb.info/rx-storage-localstorage.html.md) inside the webview and switch to SQLite later. Switching storages is a configuration change, not a rewrite. Your TanStack DB code does not change at all.
 
 ### Example: Todo App with Capacitor, SQLite, and TanStack DB
 
-The following example wires up an Ionic React todo list. RxDB owns durability through SQLite, TanStack DB sits on top as the reactive query layer. Every write on the TanStack DB collection is persisted to disk, and every change in RxDB streams back into memory through the change feed. The example uses the free trial storage so that you can run it without a license. For production you swap in the [premium ](/premium/) storage with the same `sqliteBasics` adapter.
+The following example wires up an Ionic React todo list. RxDB owns durability through SQLite, TanStack DB sits on top as the reactive query layer. Every write on the TanStack DB collection is persisted to disk, and every change in RxDB streams back into memory through the change feed. The example uses the free core storage so that you can run it without a license. For production you swap in the [premium ](/premium/) storage with the same `sqliteBasics` adapter.
 
 #### Install the Packages
 
@@ -38105,7 +39179,7 @@ For iOS apps, set the database location in your Capacitor config:
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsCapacitor
 } from 'rxdb/plugins/storage-sqlite';
 import {
@@ -38118,7 +39192,7 @@ const sqlite = new SQLiteConnection(CapacitorSQLite);
 
 const db = await createRxDatabase({
     name: 'todosdb',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         // The sqliteBasics adapter bridges the capacitor
         // sqlite API into the RxDB SQLite storage.
         sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor)
@@ -38143,7 +39217,7 @@ await db.addCollections({
 });
 ```
 
-For production, import `getRxStorageSQLite` and `getSQLiteBasicsCapacitor` from `rxdb-premium/plugins/storage-sqlite` and replace `getRxStorageSQLiteTrial` with `getRxStorageSQLite`. Everything else stays the same.
+For production, import `getRxStoragePremiumSQLite` and `getSQLiteBasicsCapacitor` from `rxdb-premium/plugins/storage-sqlite` and replace `getRxStorageSQLite` with `getRxStoragePremiumSQLite`. Everything else stays the same.
 
 #### Wrap the RxCollection in a TanStack DB Collection
 
@@ -38219,7 +39293,7 @@ Yes. TanStack DB is plain JavaScript and runs in the Capacitor webview with Reac
 
 Yes, but only for prototyping. Webview storages work inside Capacitor, and the OS can delete them when the device runs low on space. For production, use the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** which writes to the device filesystem and is not subject to webview cleanup.
 
-No, not the full version. The production SQLite storage is part of the **[RxDB Premium ](/premium/)** plugins. A free trial version (`getRxStorageSQLiteTrial`) ships with RxDB core and is limited to `500` documents and `500` operations per collection instance without indexes, and the free localStorage-based storage works for testing inside the webview.
+Yes. The core version (`getRxStorageSQLite`) ships with the free RxDB core. The faster version (`getRxStoragePremiumSQLite`) is part of the **[RxDB Premium ](/premium/)** plugins. Also the free localStorage-based storage works for testing inside the webview.
 
 Yes. The `rxdbCollectionOptions()` function targets the framework-independent `createCollection()` API, so it works with `@tanstack/angular-db`, `@tanstack/vue-db`, and the other official bindings. **[RxDB](https://rxdb.info/rx-database.html.md)** itself is framework-agnostic as well.
 
@@ -38789,7 +39863,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 
 
-**TanStack DB in Electron** gives your desktop app live queries and optimistic mutations, but TanStack DB itself is an in-memory store: persistence and sync belong to the collection implementation you choose. The official `@tanstack/rxdb-db-collection` package puts [RxDB](https://rxdb.info/) underneath, a [local-first](https://rxdb.info/articles/local-first-future.html.md) NoSQL database with [storage engines](https://rxdb.info/rx-storage.html.md) for SQLite and the Node.js filesystem and a [Sync Engine](https://rxdb.info/replication.html.md) for any backend. The combination is described in the [TanStack DB + RxDB](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md) hub article. This page explains where the database belongs in Electron's process model, which storages the repo recommends for desktop, and how to wire a complete example with the free SQLite trial storage and `useLiveQuery` in the renderer.
+**TanStack DB in Electron** gives your desktop app live queries and optimistic mutations, but TanStack DB itself is an in-memory store: persistence and sync belong to the collection implementation you choose. The official `@tanstack/rxdb-db-collection` package puts [RxDB](https://rxdb.info/) underneath, a [local-first](https://rxdb.info/articles/local-first-future.html.md) NoSQL database with [storage engines](https://rxdb.info/rx-storage.html.md) for SQLite and the Node.js filesystem and a [Sync Engine](https://rxdb.info/replication.html.md) for any backend. The combination is described in the [TanStack DB + RxDB](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md) hub article. This page explains where the database belongs in Electron's process model, which storages the repo recommends for desktop, and how to wire a complete example with the free core SQLite storage and `useLiveQuery` in the renderer.
 
 ### The Two Electron Processes and Where the Database Belongs
 
@@ -38803,7 +39877,7 @@ This is exactly the shape of the TanStack DB integration. RxDB persists document
 
 RxDB abstracts persistence behind the [RxStorage](https://rxdb.info/rx-storage.html.md) interface, and several storages fit the Electron main process:
 
-- **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)**: The recommended production option. It stores everything in a single `.sqlite` file, and since Node.js version 22 the `node:sqlite` module ships with Node itself, which recent Electron versions include. No native module rebuilds needed. A free **trial version** (`getRxStorageSQLiteTrial`) comes with RxDB Core for evaluation. It is limited to 500 non-deleted documents and 500 operations per collection instance, skips indexes, and runs queries in memory. The full version is part of [RxDB Premium ](/premium/).
+- **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)**: The recommended production option. It stores everything in a single `.sqlite` file, and since Node.js version 22 the `node:sqlite` module ships with Node itself, which recent Electron versions include. No native module rebuilds needed. A free **core version** (`getRxStorageSQLite`) comes with RxDB Core. The faster premium version is part of [RxDB Premium ](/premium/).
 - **[Filesystem Node RxStorage](https://rxdb.info/rx-storage-filesystem-node.html.md)** : Stores documents as plain JSON files through the Node.js filesystem API. It is a bit faster than the SQLite storage because it skips the boundary between the JavaScript process and the SQLite engine, and its setup is less complex.
 - **[LocalStorage](https://rxdb.info/rx-storage-localstorage.html.md) or [IndexedDB](https://rxdb.info/rx-storage-indexeddb.html.md) in the renderer**: Good for a quick prototype without any main-process code, slower for large datasets.
 - **[Memory RxStorage](https://rxdb.info/rx-storage-memory.html.md)**: Keeps everything in RAM, useful for tests.
@@ -38825,7 +39899,7 @@ The renderer then creates a normal [RxDatabase](https://rxdb.info/rx-database.ht
 
 ### Example: TanStack DB on RxDB with SQLite in Electron
 
-The following example uses the free SQLite trial storage in the main process and a React renderer. The TanStack DB parts are identical to the [hub setup](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md), only the storage wiring is Electron-specific.
+The following example uses the free core SQLite storage in the main process and a React renderer. The TanStack DB parts are identical to the [hub setup](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md), only the storage wiring is Electron-specific.
 
 #### Install the Packages
 
@@ -38835,14 +39909,14 @@ npm install rxdb rxjs @tanstack/react-db @tanstack/rxdb-db-collection
 
 #### Expose the SQLite Storage in the Main Process
 
-The trial storage ships with RxDB Core. The `sqliteBasics` adapter tells RxDB how to talk to the `node:sqlite` module that comes with Node.js 22 and newer.
+The core storage ships with RxDB Core. The `sqliteBasics` adapter tells RxDB how to talk to the `node:sqlite` module that comes with Node.js 22 and newer.
 
 ```ts
 // main.js (Electron main process)
 import { app, ipcMain } from 'electron';
 import { exposeIpcMainRxStorage } from 'rxdb/plugins/electron';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
@@ -38850,7 +39924,7 @@ import { DatabaseSync } from 'node:sqlite';
 app.on('ready', () => {
     exposeIpcMainRxStorage({
         key: 'main-storage',
-        storage: getRxStorageSQLiteTrial({
+        storage: getRxStorageSQLite({
             sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
         }),
         ipcMain
@@ -38954,17 +40028,17 @@ The mutation applies to the in-memory state instantly, travels over IPC into SQL
 
 #### Switch to a Production Storage
 
-The trial storage is for evaluation and prototypes only. For production, exchange the storage in the main process for the [Premium SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)  or the [Filesystem Node RxStorage](https://rxdb.info/rx-storage-filesystem-node.html.md) . Nothing else changes.
+For more speed, exchange the storage in the main process for the [Premium SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)  or the [Filesystem Node RxStorage](https://rxdb.info/rx-storage-filesystem-node.html.md) . Nothing else changes.
 
 ```ts
 // main.js, production variant
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
 });
 ```
@@ -38979,7 +40053,7 @@ TanStack also ships a first-party persistence adapter for Electron, the `@tansta
 
 ### FAQ
 
-Yes. The `@tanstack/rxdb-db-collection` package connects TanStack DB to an RxDB collection, and the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** persists that collection to a single `.sqlite` file in the Electron main process. A free trial version of the storage ships with RxDB Core for evaluation.
+Yes. The `@tanstack/rxdb-db-collection` package connects TanStack DB to an RxDB collection, and the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** persists that collection to a single `.sqlite` file in the Electron main process. A free version of the storage ships with RxDB Core.
 
 The storage runs in the main process and the RxDatabase runs in the renderer. The **[Electron plugin](https://rxdb.info/electron.html.md)** connects them with `exposeIpcMainRxStorage` and `getRxStorageIpcRenderer`, so database work never blocks the UI and SQLite stays where Node.js can reach it.
 
@@ -38987,7 +40061,7 @@ Yes. Each `BrowserWindow` connects to the same main-process storage through `get
 
 No, not when you use the `node:sqlite` module that ships with Node.js 22 and newer, which recent Electron versions include. The `getSQLiteBasicsNodeNative()` adapter of the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** wraps it directly. Third-party packages like `sqlite3` are native addons and must be rebuilt with @electron/rebuild on every Electron upgrade.
 
-Yes. The SQLite trial storage comes with RxDB Core and passes the full storage test suite, limited to 500 non-deleted documents and 500 operations per collection instance and without indexes. You can also run the free **[localStorage-based storage](https://rxdb.info/rx-storage-localstorage.html.md)** in the renderer for a prototype. For production, the full SQLite and filesystem storages are part of [RxDB Premium ](/premium/).
+Yes. The SQLite storage comes with RxDB Core and passes the full storage test suite. You can also run the free **[localStorage-based storage](https://rxdb.info/rx-storage-localstorage.html.md)** in the renderer for a prototype. The faster SQLite and filesystem storages are part of [RxDB Premium ](/premium/).
 
 ### Follow Up
 
@@ -40596,8 +41670,8 @@ React Native does not ship a database engine, so RxDB brings its own storage lay
 
 The [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) works on all mobile platforms and uses the SQLite engine that Android and iOS already ship. There are two versions:
 
-- The **trial version** ships directly with RxDB Core as `getRxStorageSQLiteTrial()`. It passes the full storage test suite, but it is made for evaluation and prototypes only: it does not use indexes, has no attachment support, is limited to `500` non-deleted documents and `500` operations per collection instance, and fetches the whole storage state to run queries in memory.
-- The **[RxDB Premium ](/premium/)** version `getRxStorageSQLite()` is the production-ready storage with full query support and performance optimizations.
+- The **core version** ships directly with RxDB Core as `getRxStorageSQLite()`. It passes the full storage test suite. The premium version `getRxStoragePremiumSQLite()` is faster.
+- The **[RxDB Premium ](/premium/)** version `getRxStoragePremiumSQLite()` is the production-ready storage with full query support and performance optimizations.
 
 Both versions connect to the concrete SQLite library through a so called `sqliteBasics` adapter:
 
@@ -40622,7 +41696,7 @@ The RxDB collection is the better fit when you want a full database under your s
 
 ### Example: Expo App with SQLite Storage
 
-The following example uses the free SQLite trial storage with `expo-sqlite`. For production you would swap in the [premium  storage](/premium/) or the [Expo Filesystem storage](https://rxdb.info/rx-storage-filesystem-expo.html.md), the rest of the code stays the same. The basics of `rxdbCollectionOptions()` are explained in the [hub article](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md).
+The following example uses the free core SQLite storage with `expo-sqlite`. For production you would swap in the [premium  storage](/premium/) or the [Expo Filesystem storage](https://rxdb.info/rx-storage-filesystem-expo.html.md), the rest of the code stays the same. The basics of `rxdbCollectionOptions()` are explained in the [hub article](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md).
 
 #### Install the Packages
 
@@ -40637,14 +41711,14 @@ npm install rxdb rxjs @tanstack/react-db @tanstack/rxdb-db-collection
 // database.ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 export const db = await createRxDatabase({
     name: 'todosdb',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     }),
     // React Native runs a single JavaScript process.
@@ -40749,7 +41823,7 @@ For production, only the storage import changes:
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb-premium/plugins/storage-sqlite';
 ```
@@ -40764,7 +41838,7 @@ Yes. TanStack DB is plain JavaScript without DOM dependencies, so it runs in Rea
 
 Yes, this works through the collection implementation. The `@tanstack/rxdb-db-collection` package stores all documents in **[RxDB](https://rxdb.info/rx-database.html.md)**, which persists them to SQLite or the Expo filesystem on the device. On the next app start the TanStack DB collection reloads its state from disk.
 
-Yes. Install `expo-sqlite` and create the RxDatabase with the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** using the `getSQLiteBasicsExpoSQLiteAsync()` adapter. The free trial version is fine for prototypes, the production version is part of [RxDB Premium ](/premium/).
+Yes. Install `expo-sqlite` and create the RxDatabase with the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** using the `getSQLiteBasicsExpoSQLiteAsync()` adapter. The free version is fine for prototypes, the production version is part of [RxDB Premium ](/premium/).
 
 Yes, there is a clear answer: the premium **[Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md)**. It skips the SQL engine and writes documents directly through `expo-file-system`, which makes it significantly faster than SQLite in RxDB's performance test suite. It requires Expo SDK 54 or newer.
 
@@ -40797,14 +41871,14 @@ SQLite is already there on most platforms where your app runs. Android and iOS s
 
 TanStack DB keeps its collections in memory. When you combine it with the RxDB collection, every optimistic mutation is persisted through RxDB into SQLite, and on the next app start the TanStack DB collection loads its initial state back from the SQLite file. Changes that reach RxDB from [replication](https://rxdb.info/replication.html.md) or from direct RxDB code stream into the TanStack DB collection automatically. The [how it works](https://rxdb.info/articles/tanstack-db/rxdb-collection-for-tanstack-db.html.md) section of the hub article describes the two loops in detail.
 
-### Trial Version and Premium Version
+### Core Version and Premium Version
 
 The SQLite storage exists in two versions:
 
-- **Trial version**: Shipped for free with the RxDB core package. Import `getRxStorageSQLiteTrial` from `rxdb/plugins/storage-sqlite`. It passes the full RxDB storage test suite, but it is limited to `500` non-deleted documents and `500` operations per collection instance, does not use indexes, has no [attachment](https://rxdb.info/rx-attachment.html.md) support, and fetches the whole storage state to run queries in memory. Use it for evaluation and prototypes only.
-- **[RxDB Premium ](/premium/) version**: The production-ready storage. Import `getRxStorageSQLite` from `rxdb-premium/plugins/storage-sqlite`. It has full query support with indexes and a load of performance optimizations.
+- **Core version**: Shipped for free with the RxDB core package. Import `getRxStorageSQLite` from `rxdb/plugins/storage-sqlite`. It passes the full RxDB storage test suite. The premium version `getRxStoragePremiumSQLite()` is faster.
+- **[RxDB Premium ](/premium/) version**: The production-ready storage. Import `getRxStoragePremiumSQLite` from `rxdb-premium/plugins/storage-sqlite`. It has full query support with indexes and a load of performance optimizations.
 
-Both versions share the same API. Moving from the trial to the premium storage is an import change, not a rewrite, so you can build your whole TanStack DB integration on the trial version first.
+Both versions share the same API. Moving from the core to the premium storage is an import change, not a rewrite, so you can build your whole TanStack DB integration on the core version first.
 
 ### The sqliteBasics Adapters
 
@@ -40823,7 +41897,7 @@ Notice that the storage requires SQLite version `3.38.0` or newer because it use
 
 ### Example: TanStack DB on SQLite in Node.js
 
-The following example runs on plain Node.js 22 or newer with the free trial storage and the built-in `node:sqlite` module. No native compilation step is needed.
+The following example runs on plain Node.js 22 or newer with the free core storage and the built-in `node:sqlite` module. No native compilation step is needed.
 
 #### Install the Packages
 
@@ -40838,14 +41912,14 @@ The `@tanstack/react-db` package exports the framework-independent `createCollec
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 
 const db = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
     })
 });
@@ -40906,12 +41980,12 @@ To go to production, swap the storage import for the premium version:
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
 });
 ```
@@ -40927,7 +42001,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsWasm
 } from 'rxdb-premium/plugins/storage-sqlite';
 
@@ -40938,7 +42012,7 @@ const sqlite3 = SQLite.Factory(sqliteModule);
 
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsWasm(sqlite3)
     })
 });
@@ -40961,7 +42035,7 @@ import {
     createRxDatabase
 } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb-premium/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
@@ -40969,7 +42043,7 @@ import * as SQLite from 'expo-sqlite';
 const myRxDatabase = await createRxDatabase({
     name: 'exampledb',
     multiInstance: false,
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     })
 });
@@ -40991,7 +42065,7 @@ The RxDB SQLite storage covers a different scope. It puts a full database under 
 
 ### FAQ
 
-Yes. The trial version of the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** ships with the free RxDB core package as `getRxStorageSQLiteTrial`. It is limited to `500` non-deleted documents and `500` operations per collection instance and is meant for evaluation and prototypes. The production version with indexes and full query support is part of [RxDB Premium ](/premium/).
+Yes. The core version of the **[SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md)** ships with the free RxDB core package as `getRxStorageSQLite`. The faster version is part of [RxDB Premium ](/premium/).
 
 Yes. The premium SQLite storage supports `wa-sqlite` through the `getSQLiteBasicsWasm()` adapter, so your TanStack DB collections persist into WebAssembly SQLite. In most browser apps the **[IndexedDB storage](https://rxdb.info/rx-storage-indexeddb.html.md)** or [OPFS storage](https://rxdb.info/rx-storage-opfs.html.md) is the faster choice, and your TanStack DB code stays identical when you switch.
 
@@ -42803,9 +43877,9 @@ The downside of SQLite is that it is lacking many features that are handful when
 
 Because RxDB is made for Web applications, most of the [available RxStorage](https://rxdb.info/rx-storage.html.md) plugins can be used to store and query data in a Capacitor app. However it is recommended to use the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) because it stores the data on the filesystem of the device, not in the JavaScript runtime (like IndexedDB). Storing data on the filesystem ensures it is persistent and will not be cleaned up by any process. Also the performance of SQLite is [much faster](https://rxdb.info/rx-storage-performance.html.md#performance-comparison) compared to IndexedDB, because SQLite does not have to go through a browsers permission layers. For the SQLite binding you should use the [@capacitor-community/sqlite](https://github.com/capacitor-community/sqlite) package.
 
-Because the SQLite RxStorage is part of the [ Premium Plugins](/premium/) which must be purchased, it is recommended to use the [LocalStorage RxStorage](https://rxdb.info/rx-storage-localstorage.html.md) while testing and prototyping your Capacitor app. See [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) for what is free and what is premium on Capacitor and the other runtimes.
+The RxDB core contains a free [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) that works in Capacitor. The faster [premium version](https://rxdb.info/rx-storage-sqlite.html.md#core-version-vs-premium-version) is part of the [ Premium Plugins](/premium/). See [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) for what is free and what is premium on Capacitor and the other runtimes.
 
-To use the SQLite RxStorage in Capacitor you have to install all dependencies via `npm install rxdb rxjs rxdb-premium @capacitor-community/sqlite`.
+To use the premium SQLite RxStorage in Capacitor you have to install all dependencies via `npm install rxdb rxjs rxdb-premium @capacitor-community/sqlite`.
 
 For iOS apps you should add a database location in your Capacitor settings:
 
@@ -42841,7 +43915,7 @@ const sqlite = new SQLiteConnection(CapacitorSQLite);
 
 ```ts
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsCapacitor
 } from 'rxdb/plugins/storage-sqlite';
 ```
@@ -42850,7 +43924,7 @@ import {
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsCapacitor
 } from 'rxdb-premium/plugins/storage-sqlite';
 ```
@@ -42863,7 +43937,7 @@ import {
 // create database
 const myDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor)
     })
 });
@@ -42875,7 +43949,7 @@ const myDatabase = await createRxDatabase({
 // create database
 const myDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor)
     })
 });
@@ -44030,30 +45104,30 @@ Another alternative storage is the [SQLite RxStorage](https://rxdb.info/rx-stora
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsNode
 } from 'rxdb-premium/plugins/storage-sqlite';
 import sqlite3 from 'sqlite3';
 const myRxDatabase = await createRxDatabase({
     name: 'path/to/database/file/foobar.db',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsNode(sqlite3)
     })
 });
 ```
 
-Because the SQLite RxStorage is not free and you might not want to set up a FoundationDB cluster, there is also the [SQLite trial storage](https://rxdb.info/rx-storage-sqlite.html.md) which ships with RxDB Core. It uses the `node:sqlite` module that is built into Node.js. The trial storage is limited to 500 non-deleted documents and 500 operations per collection instance, and it does not use indexes, so it works for prototypes but is not made for production. See [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) for what is free and what is premium on Node.js and the other runtimes.
+When you do not want to set up a FoundationDB cluster, there is also the free [SQLite storage](https://rxdb.info/rx-storage-sqlite.html.md) which ships with RxDB Core. It uses the `node:sqlite` module that is built into Node.js. The premium SQLite storage is faster. See [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) for what is free and what is premium on Node.js and the other runtimes.
 
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsNodeNative
 } from 'rxdb/plugins/storage-sqlite';
 import { DatabaseSync } from 'node:sqlite';
 const myRxDatabase = await createRxDatabase({
     name: 'path/to/database/file/foobar.db',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsNodeNative(DatabaseSync)
     })
 });
@@ -44654,7 +45728,7 @@ There is no single best database for React Native. Use this table to find the ri
 
 ### Quick Start
 
-The following example creates a database, adds a collection, and subscribes to a query. It uses the trial version of the SQLite storage, which ships with the open-source RxDB core, together with `expo-sqlite`.
+The following example creates a database, adds a collection, and subscribes to a query. It uses the core version of the SQLite storage, which ships with the open-source RxDB core, together with `expo-sqlite`.
 
 ```bash
 npx expo install expo-sqlite
@@ -44664,14 +45738,14 @@ npm install rxdb rxjs
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     }),
     multiInstance: false
@@ -44708,11 +45782,11 @@ RxDB does not write to disk itself. It uses a swappable [RxStorage](https://rxdb
 
 | RxStorage | Tier | Use it for |
 |:--- |:--- |:--- |
-| **[SQLite Trial](https://rxdb.info/rx-storage-sqlite.html.md#trial-version)** | Free, part of the RxDB core | Evaluation and prototypes. It is limited to `500` non-deleted documents and `500` operations per collection instance and runs queries in memory. |
+| **[SQLite](https://rxdb.info/rx-storage-sqlite.html.md#core-version)** | Free, part of the RxDB core | Free. The premium storages are faster. |
 | **[SQLite](https://rxdb.info/rx-storage-sqlite.html.md)** |  [Premium](/premium/) | Production apps. Uses SQLite indexes and translates queries to SQL. |
 | **[Expo Filesystem](https://rxdb.info/rx-storage-filesystem-expo.html.md)** |  [Premium](/premium/) | Production apps that need the highest read and write speed. |
 
-Notice that the trial storage is not made for production. A production React Native app needs one of the two [Premium](/premium/) storages. See [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) for what is free and what is premium on each runtime.
+The two [Premium](/premium/) storages are faster than the core SQLite storage. See [Storage per Runtime](https://rxdb.info/storage-per-runtime.html.md) for what is free and what is premium on each runtime.
 
 ####  Expo Filesystem (Highest Performance)
 
@@ -44737,14 +45811,14 @@ npm install rxdb rxjs react-native-nitro-sqlite react-native-nitro-modules
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsQuickSQLite
 } from 'rxdb-premium/plugins/storage-sqlite';
 import { open } from 'react-native-nitro-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsQuickSQLite(open)
     }),
     multiInstance: false,
@@ -44766,14 +45840,14 @@ npm install rxdb rxjs
 ```ts
 import { createRxDatabase } from 'rxdb';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb-premium/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
 
 const db = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     }),
     multiInstance: false,
@@ -44908,7 +45982,7 @@ All numbers and quotes in this section were checked on December 9, 2026.
 - **Realm**: A fast object store, but MongoDB deprecated the Atlas Device SDKs in September 2024, and "Device Sync has reached its end-of-life status" and was removed on September 30, 2025 ([deprecation notice](https://www.mongodb.com/docs/atlas/app-services/sync/device-sync-deprecation/)). The on-device database "continues to exist as an open source project", but without sync you should not start new projects on it. The last commit on the `main` branch of [realm-js](https://github.com/realm/realm-js) is from October 16, 2025, . The [Realm migration guide](https://rxdb.info/articles/realm-to-rxdb-migration.html.md) shows how to move to RxDB.
 - **PowerSync**: [PowerSync](https://www.powersync.com/) pairs a local SQLite database with a sync service for Postgres and MongoDB, with MySQL and SQL Server in beta ([overview](https://docs.powersync.com/intro/powersync-overview)). It is a good fit when you have one of these backends and want a managed service. You query with SQL strings and you depend on the sync service. See the [PowerSync comparison](https://rxdb.info/articles/alternatives/powersync-alternative.html.md).
 - **Firestore**: A hosted document database that is easy to start with. Its offline mode is a cache with a default size of `100 MB` on mobile, and "it's last write wins" on conflicts ([offline data docs](https://firebase.google.com/docs/firestore/manage-data/enable-offline)). RxDB can [replicate with Firestore](https://rxdb.info/replication-firestore.html.md) so that reads and writes stay local. See the [Firestore comparison](https://rxdb.info/articles/firestore-alternative.html.md).
-- **RxDB**: A NoSQL document database with observable queries, a JSON schema, and replication with any backend. Its downside in React Native is that the production storages are part of the paid [Premium Plugins](/premium/).
+- **RxDB**: A NoSQL document database with observable queries, a JSON schema, and replication with any backend. In React Native the SQLite storage of the core is free, and the faster storages are part of the paid [Premium Plugins](/premium/).
 
 Performance claims are cheap. You can find measured numbers for the different RxDB storages on the [RxStorage performance page](https://rxdb.info/rx-storage-performance.html.md), and it is recommended to run your own measurements with the access patterns of your app.
 
@@ -44917,7 +45991,7 @@ Performance claims are cheap. You can find measured numbers for the different Rx
 - **You only store settings**: Use MMKV or AsyncStorage. A database is more than you need.
 - **You need SQL**: When your data is strongly relational and you want joins and SQL transactions on the device, use SQLite directly or with an ORM.
 - **Your app is online-only**: When the app has no offline requirement and the server renders the truth, a plain API client with a cache is simpler.
-- **You have no budget for the storage**: The free trial storage is limited to `500` documents and `500` operations per collection instance. When a paid storage is not an option, pick a fully free library.
+- **You need the fastest storage**: The premium storages are faster than the free core SQLite storage.
 
 ### FAQ
 
@@ -44925,7 +45999,7 @@ For small key-value data like settings, AsyncStorage or MMKV are enough. For rel
 
 Yes. The Expo documentation lists RxDB in its [local-first guide](https://docs.expo.dev/guides/local-first/) and states that "RxDB works with Expo using the SQLite storage adapter, which wraps `expo-sqlite`". For higher performance you can use the **[Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md)**. The [Expo database guide](https://rxdb.info/articles/expo-database.html.md) has the details.
 
-The RxDB core, the React hooks, and all replication plugins are open source under the Apache 2.0 license. The storages that are made for production in React Native, the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) and the [Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md), are part of the paid [Premium Plugins](/premium/). The free trial storage is limited to `500` documents and `500` operations per collection instance and is made for evaluation.
+The RxDB core, the React hooks, and all replication plugins are open source under the Apache 2.0 license. The faster storages for React Native, the premium [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) and the [Expo Filesystem RxStorage](https://rxdb.info/rx-storage-filesystem-expo.html.md), are part of the paid [Premium Plugins](/premium/).
 
 No. AsyncStorage is an unencrypted key-value store without queries, indexes, or schemas. On Android its total storage size "is capped at 6 MB by default" ([known limits](https://react-native-async-storage.github.io/2.0/advanced/Limits/)), so storing your app's documents in it will bite back as soon as the dataset grows. Use it for settings and use a **[database](https://rxdb.info/rx-database.html.md)** for data.
 
@@ -47961,7 +49035,7 @@ Depending on your use case, it might be ok to just write the duplicate document 
 But for a more resilient error handling you could compare the last write timestamps or add a unique write id field to the document. This field can then be used to detect duplicates and ignore re-sent data.
 
 Also the replication has an `.error$` stream that emits all [RxError](https://rxdb.info/errors.html.md) objects that arise during replication.
-Notice that these errors contain an inner `.parameters.errors` field that contains the original error. Also they contain a `.parameters.direction` field that indicates if the error was thrown during `pull` or `push`. You can use these to properly handle errors. For example when the client is outdated, the server might respond with a `426 Upgrade Required` error code that can then be used to force a page reload.
+Notice that these errors contain an inner `.parameters.errors` field that contains the original error. Also they contain a `.parameters.direction` field that indicates if the error was thrown during `pull` or `push`. You can use these to properly handle errors. For example when the client is outdated, the server might respond with a `426 Upgrade Required` error code that can then be used to force a page reload. To collect the errors of all clients in production, you can [report the replication errors to Sentry](https://rxdb.info/articles/sentry.html.md).
 
 ```ts
 replicationState.error$.subscribe((error) => {

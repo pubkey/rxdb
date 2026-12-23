@@ -157,14 +157,14 @@ Import the SQL plugin and pass it to `getSQLiteBasicsTauri()`. This function wra
 ```ts
 import { createRxDatabase } from 'rxdb/plugins/core';
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsTauri
 } from 'rxdb/plugins/storage-sqlite';
 import sqlite3 from '@tauri-apps/plugin-sql';
 
 const myDatabase = await createRxDatabase({
     name: 'mydatabase',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsTauri(sqlite3)
     })
 });
@@ -197,18 +197,18 @@ const openTodos = await myDatabase.todos.find({
 
 ### Switch to the Premium SQLite Storage for Production
 
-The example above uses the trial version of the SQLite RxStorage that ships with RxDB Core. The trial version is made for evaluation. It does not use indexes, has no [attachment support](https://rxdb.info/rx-attachment.html.md), stores at most `500` non-deleted documents, runs at most `500` operations per collection instance, and runs queries in memory.
+The example above uses the core version of the SQLite RxStorage that ships with RxDB Core. [Attachments](https://rxdb.info/rx-attachment.html.md) are supported.
 
 For production, use the SQLite RxStorage from [RxDB Premium ](/premium/). It [translates the query operators into SQL](https://rxdb.info/rx-storage-sqlite.html.md#query-operators) so that SQLite uses its indexes and only returns the matching rows. Only the import changes:
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsTauri
 } from 'rxdb-premium/plugins/storage-sqlite';
 import sqlite3 from '@tauri-apps/plugin-sql';
 
-const storage = getRxStorageSQLite({
+const storage = getRxStoragePremiumSQLite({
     sqliteBasics: getSQLiteBasicsTauri(sqlite3)
 });
 ```
@@ -253,7 +253,7 @@ The full handlers are explained in the [HTTP replication tutorial](https://rxdb.
 - **RxDB runs in the webview, not in Rust**: RxDB is a JavaScript library. There is no Rust API. When a Rust command needs data from the database, pass that data as an argument when you invoke the command.
 - **Do not write to the RxDB tables from Rust**: RxDB emits its change events in JavaScript. A row that is changed directly in the SQLite file is not noticed by RxDB, so reactive queries and the replication do not see it.
 - **Each storage call crosses the IPC**: With the SQLite RxStorage every read and write is sent from the webview to the Rust core and the result comes back as JSON. Prefer [bulk operations](https://rxdb.info/rx-collection.html.md#bulkinsert) like `bulkInsert()` over many single writes.
-- **The trial storage is not made for production**: It is limited to `500` documents and `500` operations per collection instance and runs queries in memory.
+- **The premium storage is faster**: See the [measurement](https://rxdb.info/rx-storage-sqlite.html.md#core-version-vs-premium-version) of the core and the premium SQLite storage.
 
 ## FAQ
 
@@ -267,7 +267,7 @@ Yes. The Tauri frontend runs in the webview of the operating system, which provi
 
 No. **[RxDB](https://rxdb.info/rx-database.html.md)** is a JavaScript library and runs in the webview of your Tauri app. Your Rust code can still take part in the data flow: a Rust server can implement the endpoints of the [HTTP replication](https://rxdb.info/replication-http.html.md), and Rust commands can receive documents as JSON arguments.
 
-Yes, for evaluation. The trial version of the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) is part of the open source **[RxDB](https://rxdb.info/rx-database.html.md)** Core and includes `getSQLiteBasicsTauri()`. It is limited to `500` documents and `500` operations per collection instance and does not use indexes. The production version is part of [RxDB Premium ](/premium/).
+Yes. The core version of the [SQLite RxStorage](https://rxdb.info/rx-storage-sqlite.html.md) is part of the open source **[RxDB](https://rxdb.info/rx-database.html.md)** Core and includes `getSQLiteBasicsTauri()`. The faster version is part of [RxDB Premium ](/premium/).
 
 Yes. All reads and writes go to the local database on the device, so the app does not need a connection to work. When you use the [Sync Engine](https://rxdb.info/replication.html.md), the changes that were made offline are replicated as soon as the device is online again. Read more about this in the [offline-first](https://rxdb.info/offline-first.html.md) guide.
 
