@@ -755,7 +755,8 @@ const sidebars = {
         'articles/electron-sqlite',
         'articles/sqlite-sync',
         'articles/plain-sqlite-vs-rxdb',
-        'articles/realm-to-rxdb-migration'
+        'articles/realm-to-rxdb-migration',
+        'articles/sentry'
       ],
     },
     'contribute',
