@@ -1,6 +1,0 @@
-{
-    "$schema": "./schema.json",
-    "text": "ADD attachments support to the SQLite RxStorage of the core. Attachments are stored as base64 strings in a separate table per collection",
-    "links": [],
-    "priority": 6
-}

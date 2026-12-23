@@ -129,7 +129,7 @@ The default SQLite storage is the core one. For a faster storage, switch to the 
 1. Install the npm packages in a folder next to your app. The `rxdb` npm version must match the version of this Dart package.
 
    ```bash
-   npm install rxdb@17.7.2 rxdb-premium@17.7.2 esbuild --save-exact
+   npm install rxdb@17.8.0 rxdb-premium@17.8.0 esbuild --save-exact
    ```
 
 2. Create `index.js` that starts the bridge with the premium storage. All other database options are still set from Dart.

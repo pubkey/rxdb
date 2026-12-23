@@ -1,6 +1,0 @@
-{
-    "$schema": "./schema.json",
-    "text": "CHANGE deprecate `getRxStorageSQLiteTrial()` in favor of `getRxStorageSQLite()`. The old function is still exported and returns the same storage, which is not a trial version and has no limit on documents or write operations. Its doc comment says so. The class `RxStorageSQLiteTrial` is renamed to `RxStorageSQLite`. The docs name the production function of RxDB Premium `getRxStoragePremiumSQLite()`",
-    "links": [],
-    "priority": 4
-}

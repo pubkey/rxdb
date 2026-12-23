@@ -1,6 +1,0 @@
-{
-    "$schema": "./schema.json",
-    "text": "CHANGE remove the limit of 500 documents and the limit of 500 operations from the SQLite RxStorage of the core, and the errors `SQL2` and `SQL3`. The storage prints one message to the console that points to the faster `getRxStoragePremiumSQLite()` of RxDB Premium",
-    "links": [],
-    "priority": 6
-}
