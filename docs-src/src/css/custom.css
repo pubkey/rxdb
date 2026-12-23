@@ -2162,7 +2162,7 @@ pre[data-theme] span[style*="--shiki-token-keyword"] {
     position: absolute;
     top: 0;
     right: 0;
-    background: linear-gradient(90deg, var(--color-top) 0%, var(--color-middle) 100%);
+    background: linear-gradient(90deg, var(--color-middle) 0%, var(--color-top) 100%);
     color: white;
     font-size: 11px;
     font-weight: bold;
