@@ -5,7 +5,8 @@ import type {
     RxCollection,
     ReplicationPullOptions,
     ReplicationPushOptions,
-    RxReplicationWriteToMasterRow
+    RxReplicationWriteToMasterRow,
+    RxReplicationPullStreamItem
 } from '../../types/index.d.ts';
 import {
     RxReplicationState,
@@ -21,6 +22,7 @@ import type {
     OneDriveState,
     SyncOptionsOneDrive
 } from './microsoft-onedrive-types.ts';
+import { Subject } from 'rxjs';
 import { DriveStructure, initDriveStructure } from './init.ts';
 import { handleUpstreamBatch } from './upstream.ts';
 import { fetchChanges } from './downstream.ts';
@@ -119,6 +121,11 @@ export async function replicateMicrosoftOneDrive<RxDocType>(
 
     let replicationState: RxOneDriveReplicationState<RxDocType>;
 
+    /**
+     * Emits 'RESYNC' when another client pings this one over WebRTC,
+     * so that the replication pulls from its last checkpoint.
+     */
+    const pullStream$: Subject<RxReplicationPullStreamItem<RxDocType, OneDriveCheckpointType>> = new Subject();
     let replicationPrimitivesPull: ReplicationPullOptions<RxDocType, OneDriveCheckpointType> | undefined;
 
     options.live = typeof options.live === 'undefined' ? true : options.live;
@@ -158,6 +165,7 @@ export async function replicateMicrosoftOneDrive<RxDocType>(
             },
             batchSize: options.pull.batchSize,
             modifier: options.pull.modifier,
+            stream$: options.live ? pullStream$.asObservable() : undefined,
             initialCheckpoint: options.pull.initialCheckpoint
         };
     }
@@ -260,7 +268,7 @@ export async function replicateMicrosoftOneDrive<RxDocType>(
             );
 
             const sub = replicationState.signalingState.resync$.subscribe(() => {
-                replicationState.reSync();
+                pullStream$.next('RESYNC');
             });
 
             return () => {

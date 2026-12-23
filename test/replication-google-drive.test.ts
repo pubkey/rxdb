@@ -1168,7 +1168,14 @@ describe('replication-google-drive.test.ts', function () {
         skipEndpointChecks: [
             'push-reject-unknown-field',
             'push-reject-wrong-type',
-            'push-reject-long-primary-key'
+            'push-reject-long-primary-key',
+            /**
+             * The pull.stream$ only emits when another client pings
+             * over WebRTC, and the tester is the only client.
+             */
+            'stream-emits-writes',
+            'stream-emits-updates',
+            'stream-emits-deletes'
         ],
         cleanUpServer: async () => { /* fresh folder path from beforeEach */ },
         startReplication: async (collection: RxCollection<any>) => {

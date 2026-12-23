@@ -259,7 +259,11 @@ export function runReplicationBaseTestSuite(config: ReplicationBaseTestSuiteConf
                     waitAfterPush: waitTime,
                     skipChecks: config.skipEndpointChecks
                 });
-                if (replicationState.pull && replicationState.pull.stream$) {
+                if (
+                    replicationState.pull &&
+                    replicationState.pull.stream$ &&
+                    !(config.skipEndpointChecks || []).includes('stream-emits-writes')
+                ) {
                     const streamResult = report.results.find(result => result.id === 'stream-emits-writes');
                     assert.strictEqual(ensureNotFalsy(streamResult).status, 'passed');
                 }
