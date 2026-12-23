@@ -251,7 +251,7 @@ No. The plugin uses the RxDB Sync Engine over the normal CouchDB HTTP API. This 
 </FaqItem>
 <FaqItem question="Is RxDB free?">
 
-The RxDB core, including the CouchDB replication the localStorage storage, and a [SQLite storage](../../rx-storage-sqlite.md), is open source under Apache 2.0. Faster storages like IndexedDB, OPFS, and Premium SQLite are part of [RxDB Premium](/premium/).
+The RxDB core, including the CouchDB replication, the localStorage storage, and a [SQLite storage](../../rx-storage-sqlite.md), is open source under Apache 2.0. Faster storages like IndexedDB, OPFS, and Premium SQLite are part of [RxDB Premium](/premium/).
 
 </FaqItem>
 </Faq>
