@@ -70,7 +70,7 @@ export function replicateSupabase<RxDocType>(
 
     const pullStream$: Subject<RxReplicationPullStreamItem<RxDocType, SupabaseCheckpoint>> = new Subject();
     let replicationPrimitivesPull: ReplicationPullOptions<RxDocType, SupabaseCheckpoint> | undefined;
-    let pushCount = 0;
+    let pushedDuringFetch: Set<string> | undefined;
 
 
     function docToRow(doc: WithDeleted<RxDocType>): Record<string, any> {
@@ -187,7 +187,6 @@ export function replicateSupabase<RxDocType>(
         async handler(
             rows: RxReplicationWriteToMasterRow<RxDocType>[]
         ) {
-            pushCount = pushCount + 1;
             async function insertOrReturnConflict(doc: WithDeleted<RxDocType>): Promise<WithDeleted<RxDocType> | undefined> {
                 const id = (doc as any)[primaryPath];
                 const { error } = await options.client.from(options.tableName).insert(docToRow(doc))
@@ -278,6 +277,7 @@ export function replicateSupabase<RxDocType>(
                 })
             );
 
+            rows.forEach(row => pushedDuringFetch?.add((row.newDocumentState as any)[primaryPath]));
             return conflicts;
         }
     } : undefined;
@@ -294,9 +294,10 @@ export function replicateSupabase<RxDocType>(
     );
 
     /**
-     * The row of a realtime event can be older than the last push of this client.
-     * So only the id is taken from the event and the current row is fetched
-     * while no push is running.
+     * The row of a realtime event can be older than the last push of this client,
+     * so only the id is taken from the event and the current row is fetched.
+     * Rows that were pushed in the meantime are left out,
+     * because their push causes another event.
      */
     const openEvents = new Map<string, SupabaseCheckpoint>();
     let eventQueue = PROMISE_RESOLVE_VOID;
@@ -310,24 +311,23 @@ export function replicateSupabase<RxDocType>(
 
         const upstreamActive$ = ensureNotFalsy(replicationState.internalReplicationState).events.active.up;
         const quotedIds = events.map(event => quotePostgrestFilterValue(event.id));
-        let rows: any[] = [];
-        let pushCountBefore: number;
-        do {
+        const pushedIds = pushedDuringFetch = new Set<string>();
+        const { data, error } = await options.client
+            .from(options.tableName)
+            .select('*')
+            .filter(primaryPath, 'in', '(' + quotedIds.join(',') + ')');
+        if (error) {
+            throw error;
+        }
+        while (upstreamActive$.getValue()) {
             await firstValueFrom(upstreamActive$.pipe(filter(active => !active)));
-            pushCountBefore = pushCount;
-            const { data, error } = await options.client
-                .from(options.tableName)
-                .select('*')
-                .filter(primaryPath, 'in', '(' + quotedIds.join(',') + ')');
-            if (error) {
-                throw error;
-            }
-            rows = data;
-        } while (upstreamActive$.getValue() || pushCountBefore !== pushCount);
+        }
 
         pullStream$.next({
             checkpoint,
-            documents: rows.map(row => rowToDoc(row))
+            documents: data
+                .filter((row: any) => !pushedIds.has(row[primaryPath]))
+                .map((row: any) => rowToDoc(row))
         });
     }
 
