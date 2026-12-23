@@ -45,7 +45,7 @@ const PRODUCT_JSON_LD = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     'name': 'RxDB Premium Plugins',
-    'description': 'Commercial RxDB plugins with better performance, a smaller build size, flexible storage engines and secure encryption for production workloads.',
+    'description': 'Paid plugins for the open-source RxDB with better performance, a smaller build size, flexible storage engines and secure encryption. One license per app, billed annually, unlimited developers.',
     'image': 'https://rxdb.info/files/logo/logo.svg',
     'url': 'https://rxdb.info/premium/',
     'brand': {
@@ -170,7 +170,7 @@ export default function Premium() {
 
             <Layout
                 title="RxDB Premium Pricing"
-                description={`RxDB Premium pricing: Pro is $${PRICE_PRO_MONTHLY} and Pro Plus is $${PRICE_PRO_PLUS_MONTHLY} per month, billed annually. One license per app, unlimited developers, faster storages and encryption.`}
+                description={`Prices for RxDB Premium, the paid plugins for the open-source RxDB. One license per app with unlimited developers, billed annually, Pro is $${PRICE_PRO_MONTHLY} / month.`}
             >
                 <main>
                     <SemResponsiveStyles />
