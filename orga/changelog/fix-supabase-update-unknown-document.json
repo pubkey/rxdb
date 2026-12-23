@@ -1,6 +1,6 @@
 {
     "$schema": "./schema.json",
-    "text": "FIX the Supabase replication threw on a push of an update when the document did not exist on the server. The update is now written like an insert.",
+    "text": "FIX the Supabase replication threw on a push of an update when the document did not exist on the server. The update is now written like an insert, because a missing document means that its tombstone has been removed.",
     "links": [
         {
             "url": "https://github.com/pubkey/rxdb/pull/10248",
