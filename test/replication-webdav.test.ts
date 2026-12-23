@@ -975,6 +975,23 @@ describe('replication-webdav.test.ts', function () {
             });
 
             runReplicationBaseTestSuite({
+                /**
+                 * A WebDAV server stores the documents as JSON files without a schema,
+                 * so documents with unknown fields, fields of the wrong type
+                 * or a primary key that is too long are accepted.
+                 */
+                skipEndpointChecks: [
+                    'push-reject-unknown-field',
+                    'push-reject-wrong-type',
+                    'push-reject-long-primary-key',
+                    /**
+                     * The pull.stream$ only emits when another client has written,
+                     * and the tester is the only client.
+                     */
+                    'stream-emits-writes',
+                    'stream-emits-updates',
+                    'stream-emits-deletes'
+                ],
                 cleanUpServer: async () => { /* fresh folder path from beforeEach */ },
                 startReplication: async (collection: RxCollection<any>) => {
                     const replicationState = await replicateWebDAV<any>({
