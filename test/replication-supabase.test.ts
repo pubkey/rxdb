@@ -494,6 +494,11 @@ describe('replication-supabase.test.ts', function () {
      * across all replication plugins.
      */
     runReplicationBaseTestSuite({
+        /**
+         * PostgREST converts a JSON number into the text columns,
+         * so a field of the wrong type is accepted.
+         */
+        skipEndpointChecks: ['push-reject-wrong-type'],
         startReplication(collection) {
             const replicationState = replicateSupabase({
                 tableName,
@@ -551,6 +556,7 @@ describe('replication-supabase.test.ts', function () {
         isDeleted: (doc) => !!(doc as any)._deleted,
         getPrimaryOfServerDoc: (doc) => doc.passportId,
         waitTime: 1500,
+        endpointWaitAfterPush: 0,
     });
 
     describe('issues', () => {

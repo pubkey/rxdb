@@ -130,6 +130,10 @@ export async function replicateGoogleDrive<RxDocType>(
 
     let replicationState: RxGoogleDriveReplicationState<RxDocType>;
 
+    /**
+     * Emits 'RESYNC' when another client pings this one over WebRTC,
+     * so that the replication pulls from its last checkpoint.
+     */
     const pullStream$: Subject<RxReplicationPullStreamItem<RxDocType, GoogleDriveCheckpointType>> = new Subject();
     let replicationPrimitivesPull: ReplicationPullOptions<RxDocType, GoogleDriveCheckpointType> | undefined;
 
@@ -170,7 +174,7 @@ export async function replicateGoogleDrive<RxDocType>(
             },
             batchSize: options.pull.batchSize,
             modifier: options.pull.modifier,
-            stream$: pullStream$.asObservable(),
+            stream$: options.live ? pullStream$.asObservable() : undefined,
             initialCheckpoint: options.pull.initialCheckpoint
         };
     }
@@ -280,7 +284,7 @@ export async function replicateGoogleDrive<RxDocType>(
             );
 
             const sub = replicationState.signalingState.resync$.subscribe(() => {
-                replicationState.reSync();
+                pullStream$.next('RESYNC');
             });
 
             return () => {

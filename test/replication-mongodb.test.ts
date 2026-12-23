@@ -100,13 +100,15 @@ describe('replication-mongodb.test.ts', function () {
     async function syncCollectionOnce<RxDocType = TestDocType>(
         collection: RxCollection<RxDocType>,
         push: boolean = true,
-        pull: boolean = true
+        pull: boolean = true,
+        deletedField?: string
     ) {
         const replicationState = replicateMongoDB<RxDocType>({
             mongodb: {
                 collectionName: mongoCollectionName,
                 connection: mongoConnectionString,
-                databaseName: mongoDatabaseName
+                databaseName: mongoDatabaseName,
+                deletedField
             },
             replicationIdentifier: 'sync-once',
             collection,
@@ -157,7 +159,27 @@ describe('replication-mongodb.test.ts', function () {
             const mongoClient = new MongoClient(mongoConnectionString, MONGO_OPTIONS_DRIVER_INFO);
             const mongoDatabase = mongoClient.db(mongoDatabaseName);
             mongoCollection = await mongoDatabase.createCollection(mongoCollectionName, {
-                changeStreamPreAndPostImages: { enabled: true }
+                changeStreamPreAndPostImages: { enabled: true },
+                /**
+                 * Rejects documents with fields that are not in the
+                 * human schemas of the tests, like a client with
+                 * a wrong or outdated schema would send them.
+                 */
+                validator: {
+                    $jsonSchema: {
+                        bsonType: 'object',
+                        required: ['passportId'],
+                        additionalProperties: false,
+                        properties: {
+                            _id: { bsonType: 'objectId' },
+                            passportId: { bsonType: 'string', maxLength: 100 },
+                            firstName: { bsonType: 'string' },
+                            lastName: { bsonType: 'string' },
+                            age: { bsonType: 'number' },
+                            _deleted: { bsonType: 'bool' }
+                        }
+                    }
+                }
             });
             /**
              * Without a unique index on the primary key,
@@ -441,6 +463,61 @@ describe('replication-mongodb.test.ts', function () {
 
             await collection.database.remove();
         });
+        it('should keep the deleted document with deletedField and pull it as deleted', async () => {
+            await cleanUpServer();
+            const collectionA = await humansCollection.create(0);
+            const collectionB = await humansCollection.create(0);
+            await collectionA.insert(schemaObjects.humanData('soft-delete-me', 1, 'alice'));
+            await syncCollectionOnce(collectionA, true, true, '_deleted');
+            await syncCollectionOnce(collectionB, true, true, '_deleted');
+            assert.ok(await collectionB.findOne('soft-delete-me').exec());
+
+            const doc = await collectionA.findOne('soft-delete-me').exec(true);
+            await doc.remove();
+            await syncCollectionOnce(collectionA, true, true, '_deleted');
+
+            const state = await getServerState();
+            assert.strictEqual(state.length, 1, 'must keep the document on the server');
+            const serverDoc: any = state[0];
+            assert.strictEqual(serverDoc._deleted, true, 'must flag the document as deleted');
+            assert.strictEqual(serverDoc.firstName, 'alice');
+
+            await syncCollectionOnce(collectionB, true, true, '_deleted');
+            assert.strictEqual(
+                await collectionB.findOne('soft-delete-me').exec(),
+                null,
+                'other client must have pulled the deletion'
+            );
+
+            const collectionC = await humansCollection.create(0);
+            await syncCollectionOnce(collectionC, true, true, '_deleted');
+            assert.strictEqual(await collectionC.count().exec(), 0, 'new client must not get the deleted doc');
+
+            await collectionA.database.remove();
+            await collectionB.database.remove();
+            await collectionC.database.remove();
+        });
+        it('should set deletedField to false when a soft deleted document is inserted again', async () => {
+            await cleanUpServer();
+            const collection = await humansCollection.create(0);
+            await collection.insert(schemaObjects.humanData('reinsert-soft', 1, 'alice'));
+            await syncCollectionOnce(collection, true, true, '_deleted');
+
+            const doc = await collection.findOne('reinsert-soft').exec(true);
+            await doc.remove();
+            await syncCollectionOnce(collection, true, true, '_deleted');
+            assert.strictEqual((await getServerState() as any[])[0]._deleted, true);
+
+            await collection.insert(schemaObjects.humanData('reinsert-soft', 2, 'bob'));
+            await syncCollectionOnce(collection, true, true, '_deleted');
+
+            const state: any[] = await getServerState();
+            assert.strictEqual(state.length, 1);
+            assert.strictEqual(state[0].firstName, 'bob');
+            assert.strictEqual(state[0]._deleted, false, 'must have set the deleted flag to false');
+
+            await collection.database.remove();
+        });
     });
     describe('cancel()', () => {
         it('should close the MongoClient of the replication', async () => {
@@ -652,7 +729,8 @@ describe('replication-mongodb.test.ts', function () {
                 mongodb: {
                     collectionName: mongoCollectionName,
                     connection: mongoConnectionString,
-                    databaseName: mongoDatabaseName
+                    databaseName: mongoDatabaseName,
+                    deletedField: '_deleted'
                 },
                 replicationIdentifier: randomToken(10),
                 collection,
@@ -671,7 +749,8 @@ describe('replication-mongodb.test.ts', function () {
                 mongodb: {
                     collectionName: mongoCollectionName,
                     connection: mongoConnectionString,
-                    databaseName: mongoDatabaseName
+                    databaseName: mongoDatabaseName,
+                    deletedField: '_deleted'
                 },
                 replicationIdentifier: 'sync-once',
                 collection,
@@ -694,8 +773,10 @@ describe('replication-mongodb.test.ts', function () {
         async cleanUpServer() {
             await mongoCollection.deleteMany({});
         },
-        softDeletes: false,
+        softDeletes: true,
+        isDeleted: (doc) => doc._deleted === true,
         getPrimaryOfServerDoc: (doc) => doc.passportId,
         waitTime: 300,
+        endpointWaitAfterPush: 0,
     });
 });

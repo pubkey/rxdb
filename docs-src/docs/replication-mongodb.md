@@ -145,6 +145,10 @@ await mongoDatabase.collection('my-collection').createIndex(
 );
 ```
 
+:::note
+To check that the MongoDB collection rejects invalid documents and detects conflicts, [test the MongoDB collection with the replication endpoint tester](#testing-the-mongodb-collection).
+:::
+
 
 ### Create a RxDB Database and Collection
 
@@ -202,7 +206,8 @@ const replicationState = replicateMongoDB({
   mongodb: {
     collectionName: 'my-collection',
     connection: 'mongodb://localhost:27017',
-    databaseName: 'my-database'
+    databaseName: 'my-database',
+    deletedField: '_deleted'
   },
   collection: db.todos,
   replicationIdentifier: 'todos-mongodb-sync',
@@ -222,6 +227,29 @@ observing errors or doing start/stop
 operations.
 :::
 
+### Soft Deletes with a Deleted Field
+
+By default, a document that is deleted in RxDB is removed from the MongoDB collection. With the `deletedField` option the replication writes a boolean field to every document instead, and a deleted document stays in the MongoDB collection with the value `true`. This is called a **soft delete**. The example above uses `deletedField: '_deleted'`.
+
+```json
+{
+  "_id": "6650c5e2f1a2b3c4d5e6f708",
+  "id": "todo1",
+  "name": "Learn RxDB",
+  "done": false,
+  "_deleted": true
+}
+```
+
+When the replication pulls a document where the field is `true`, the document is deleted on the RxDB side. When a deleted document is inserted again, the field is set back to `false`.
+
+It is recommended to use soft deletes:
+
+- A client that was offline when the document was deleted pulls the deletion later, because the deleted document is still there.
+- An insert of a document that was deleted before is detected as a conflict.
+- Other software that reads the MongoDB collection can see which documents are deleted, for example with the query `{ _deleted: { $ne: true } }`.
+
+The deleted documents stay in the collection and use disk space. When you remove them from the server later with `deleteMany({ _deleted: true })`, clients that have not pulled the deletion before keep these documents.
 
 ### Start a RxServer
 
@@ -307,6 +335,61 @@ const replicationState = replicateServer({
 </Steps>
 
 
+
+## Testing the MongoDB Collection
+
+The settings of the MongoDB collection decide which writes the replication accepts. Without a unique index on the primary key, two concurrent inserts of the same document are both accepted. Without a validator, a client with a wrong or outdated schema can write documents that the other clients fail to store. With the [replication endpoint tester](./replication-endpoint-tester.md) you can check the MongoDB collection together with the replication plugin before the clients use it.
+
+At first, add a [$jsonSchema validator](https://www.mongodb.com/docs/manual/core/schema-validation/specify-json-schema/) that matches the schema of the RxDB collection:
+
+```ts
+//> server.ts
+await mongoDatabase.createCollection('my-collection', {
+  changeStreamPreAndPostImages: { enabled: true },
+  validator: {
+    $jsonSchema: {
+      bsonType: 'object',
+      required: ['id', 'name', 'done'],
+      additionalProperties: false,
+      properties: {
+        _id: { bsonType: 'objectId' },
+        id: { bsonType: 'string', maxLength: 100 },
+        name: { bsonType: 'string' },
+        done: { bsonType: 'bool' },
+        _deleted: { bsonType: 'bool' }
+      }
+    }
+  }
+});
+```
+
+Then run the tester with the handlers of the `RxMongoDBReplicationState`:
+
+```ts
+//> server.ts
+import {
+  testReplicationEndpoint,
+  replicationEndpointTestReportToString
+} from 'rxdb/plugins/replication-endpoint-tester';
+
+const report = await testReplicationEndpoint<TodoDocType, any>({
+  schema: db.todos.schema.jsonSchema,
+  createDocument: () => ({
+    id: crypto.randomUUID(),
+    name: 'Learn RxDB',
+    done: false
+  }),
+  modifyDocument: doc => ({ ...doc, name: doc.name + '!' }),
+  pull: {
+    handler: replicationState.pull.handler,
+    stream$: replicationState.pull.stream$
+  },
+  push: { handler: replicationState.push.handler }
+});
+console.log(replicationEndpointTestReportToString(report));
+```
+
+The `_id` field is set by MongoDB and the `_deleted` field is set by the [soft deletes](#soft-deletes-with-a-deleted-field) of the replication, so the validator must allow both. Without `deletedField`, deleted documents are removed from the MongoDB collection and two checks fail. In `push-conflict-deleted-insert`, an insert of a document that was deleted before is written as a new document instead of a conflict. In `push-update-unknown-document`, a document that is missing on the server is returned as a deleted conflict, because the replication cannot tell a deleted document from a purged one. Run the tester against a test database, because it writes test documents to the collection.
 
 ## Follow Up
 

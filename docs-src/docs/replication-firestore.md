@@ -105,6 +105,18 @@ To observe and cancel the replication, you can use any other methods from the [R
 
 RxDB requires you to never [fully delete documents](./replication.md#data-layout-on-the-server). This is needed to be able to replicate the deletion state of a document to other instances. The firestore replication will set a boolean `_deleted` field to all documents to indicate the deletion state. You can change this by setting a different `deletedField` in the sync options.
 
+## Primary Keys
+
+The primary key of an RxDB document is used as the Firestore document id. Firestore does not allow a forward slash `/` in a document id, and the id must not be `.` or `..` (see the [Firestore limits](https://firebase.google.com/docs/firestore/quotas#collections_documents_and_fields)). A push of a document with such a primary key fails. Add a `pattern` to the primary key in your [schema](./rx-schema.md) so that these ids cannot be inserted:
+
+```ts
+id: {
+    type: 'string',
+    maxLength: 100,
+    pattern: '^(?!\\.\\.?$)[^/]+$'
+}
+```
+
 ## Do not set `enableIndexedDbPersistence()`
 
 Firestore has the `enableIndexedDbPersistence()` feature which caches document states locally to [IndexedDB](./rx-storage-indexeddb.md). This is not needed when you replicate your Firestore with RxDB because RxDB itself will store the data locally already.

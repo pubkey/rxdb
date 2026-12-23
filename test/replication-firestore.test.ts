@@ -155,7 +155,11 @@ describe('replication-firestore.test.ts', function () {
      * Run the base test suite that is shared
      * across all replication plugins.
      */
-    const baseFirestoreState = getFirestoreState();
+    /**
+     * The security rules of the schema-validated collection
+     * reject documents that do not match the human schema.
+     */
+    const baseFirestoreState = getFirestoreState('schema-validated');
     runReplicationBaseTestSuite({
         startReplication(collection) {
             const replicationState = replicateFirestore({

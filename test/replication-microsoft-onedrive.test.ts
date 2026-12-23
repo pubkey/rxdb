@@ -1340,6 +1340,23 @@ describe('replication-microsoft-onedrive.test.ts', function () {
      * `cleanUpServer` is a no-op here.
      */
     runReplicationBaseTestSuite({
+        /**
+         * OneDrive stores the documents as JSON files without a schema,
+         * so documents with unknown fields, fields of the wrong type
+         * or a primary key that is too long are accepted.
+         */
+        skipEndpointChecks: [
+            'push-reject-unknown-field',
+            'push-reject-wrong-type',
+            'push-reject-long-primary-key',
+            /**
+             * The pull.stream$ only emits when another client pings
+             * over WebRTC, and the tester is the only client.
+             */
+            'stream-emits-writes',
+            'stream-emits-updates',
+            'stream-emits-deletes'
+        ],
         cleanUpServer: async () => { /* fresh folder path from beforeEach */ },
         startReplication: async (collection: RxCollection<any>) => {
             const replicationState = await replicateMicrosoftOneDrive<any>({

@@ -37,6 +37,18 @@ export type MongoDbConnectionConfig = {
     databaseName: string;
     collectionName: string;
     pushTransactionOptions?: TransactionOptions;
+    /**
+     * (optional) Soft deletes.
+     * By default, a document that is deleted on the client
+     * is removed from the MongoDB collection.
+     * When deletedField is set, every written document gets this boolean field.
+     * A deleted document stays in the collection with the value true.
+     * Pulled documents with the value true are deleted documents on the client.
+     * This makes the deletion visible to clients that pull later,
+     * and to other software that reads the MongoDB collection.
+     * @example '_deleted'
+     */
+    deletedField?: string;
 };
 
 export type SyncOptionsMongoDB<RxDocType> = Omit<

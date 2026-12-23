@@ -11,6 +11,7 @@ import {
     isFastMode,
     HumanWithTimestampDocumentType
 } from '../../plugins/test-utils/index.mjs';
+import { ensureReplicationEndpointIsValid } from '../../plugins/replication-endpoint-tester/index.mjs';
 import {
     startWebsocketServer,
     replicateWithWebsocketServer
@@ -91,6 +92,50 @@ describe('replication-websocket.test.ts', () => {
         assert.strictEqual(serverDocs.length, 2);
         const clientDocs = await localCollection.find().exec();
         assert.strictEqual(clientDocs.length, 2);
+
+        localCollection.database.close();
+        remoteCollection.database.close();
+    });
+    it('the endpoint must be valid according to the replication endpoint tester', async function () {
+        this.timeout(1000 * 120);
+        const { localCollection, remoteCollection } = await getTestCollections({
+            local: 0,
+            remote: 0
+        });
+        const portAndUrl = await nextPortAndUrl();
+        await startWebsocketServer({
+            database: remoteCollection.database,
+            port: portAndUrl.port
+        });
+        const replicationState = await replicateWithWebsocketServer({
+            replicationIdentifier: randomToken(10),
+            collection: localCollection,
+            url: portAndUrl.url
+        });
+        await replicationState.awaitInSync();
+        /**
+         * The handlers are tested directly, so the client
+         * does not have to replicate the test documents.
+         */
+        await replicationState.pause();
+
+        await ensureReplicationEndpointIsValid(replicationState, {
+            createDocument: () => ({
+                id: 'doc-' + randomToken(10),
+                name: 'alice',
+                age: 1,
+                updatedAt: 1
+            }),
+            modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
+            /**
+             * The trial SQLite storage throws SQL3 after 500 operations
+             * and these checks write more documents than that.
+             */
+            skipChecks: config.storage.name === 'sqlite-trial' ? [
+                'pull-batch-size-large',
+                'pull-full-batches-with-updates-and-deletes'
+            ] : []
+        });
 
         localCollection.database.close();
         remoteCollection.database.close();
