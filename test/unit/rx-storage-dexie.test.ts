@@ -20,7 +20,8 @@ import {
 } from '../../plugins/test-utils/index.mjs';
 import {
     indexedDB as fakeIndexedDB,
-    IDBKeyRange as fakeIDBKeyRange
+    IDBKeyRange as fakeIDBKeyRange,
+    IDBIndex as FakeIDBIndex
 } from 'fake-indexeddb';
 import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
 import type { RxJsonSchema } from '../../plugins/core/index.mjs';
@@ -107,6 +108,34 @@ describe('rx-storage-dexie.test.js', () => {
                 );
                 await db.close();
             }
+        });
+        it('.query() should reject when the IndexedDB cursor request fails', async () => {
+            const db = await createRxDatabase<{ todos: RxCollection<TodoDocType>; }>({
+                name: randomToken(10),
+                storage: getDexieStorage()
+            });
+            await db.addCollections({
+                todos: {
+                    schema: getTodoSchema(['id', 'name', 'assignee'], ['name'])
+                }
+            });
+
+            const originalOpenCursor = FakeIDBIndex.prototype.openCursor;
+            FakeIDBIndex.prototype.openCursor = function () {
+                const request: any = { error: new Error('cursor failed') };
+                setTimeout(() => request.onerror && request.onerror(), 0);
+                return request;
+            };
+            try {
+                await assertThrows(
+                    () => db.todos.find().exec(),
+                    'Error',
+                    'cursor failed'
+                );
+            } finally {
+                FakeIDBIndex.prototype.openCursor = originalOpenCursor;
+            }
+            await db.remove();
         });
     });
     if (config.storage.name !== 'dexie') {
