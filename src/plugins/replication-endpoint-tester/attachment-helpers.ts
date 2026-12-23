@@ -16,37 +16,10 @@ import {
     newDocument,
     latestCheckpoint,
     push,
-    expectPulled
+    expectPulled,
+    attachmentStubs,
+    withoutAttachmentData
 } from './helpers.ts';
-
-/**
- * Returns the meta data of the attachments of a document without the binary data.
- * A missing _attachments field is handled like a document without attachments.
- */
-export function attachmentStubs(doc: any): Record<string, any> {
-    const ret: Record<string, any> = {};
-    const attachments = isPlainObject(doc) && isPlainObject(doc._attachments) ? doc._attachments : {};
-    Object.keys(attachments).sort().forEach(id => {
-        const attachment = attachments[id] || {};
-        ret[id] = {
-            digest: attachment.digest,
-            length: attachment.length,
-            type: attachment.type
-        };
-    });
-    return ret;
-}
-
-/**
- * Returns the document in the format of an assumedMasterState,
- * where the attachments have no data.
- */
-export function withoutAttachmentData(doc: any): any {
-    if (!isPlainObject(doc) || !doc._attachments) {
-        return doc;
-    }
-    return Object.assign({}, doc, { _attachments: attachmentStubs(doc) });
-}
 
 export async function createAttachment(
     ctx: TesterContext,

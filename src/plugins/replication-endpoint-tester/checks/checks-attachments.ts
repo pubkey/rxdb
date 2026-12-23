@@ -18,10 +18,10 @@ import {
     expectUnchanged,
     expectConflict,
     observeStream,
-    streamEventWith
+    streamEventWith,
+    withoutAttachmentData
 } from '../helpers.ts';
 import {
-    withoutAttachmentData,
     createAttachment,
     withAttachments,
     pushWithAttachments,
