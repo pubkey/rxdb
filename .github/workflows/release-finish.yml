@@ -89,6 +89,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run flutter-publish.yml --ref ${{ inputs.version }}
 
+      # The npm registry needs some minutes after the publish until it serves
+      # the new version. rxdb-server reads the latest version from the registry
+      # when it gets notified, so the notification must not be sent before that.
+      - name: Wait until the npm registry serves the new version
+        run: |
+          for i in $(seq 1 90); do
+            SERVED=$(npm view rxdb@${{ inputs.version }} version --prefer-online 2>/dev/null || true)
+            if [ "$SERVED" = "${{ inputs.version }}" ]; then
+              echo "npm serves rxdb@${{ inputs.version }}"
+              exit 0
+            fi
+            echo "npm does not serve rxdb@${{ inputs.version }} yet, attempt $i"
+            sleep 10
+          done
+          echo "::warning::npm did not serve rxdb@${{ inputs.version }} after 15 minutes. Start the 'Update RxDB Version' workflow of rxdb-server by hand when it does."
+
       # Notify rxdb-server to update its rxdb dependency
       # @link https://github.com/pubkey/rxdb-server/pull/376
       - name: Notify rxdb-server of new release
