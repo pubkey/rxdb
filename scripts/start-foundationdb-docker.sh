@@ -34,25 +34,20 @@ rm /tmp/fdb.cluster
 echo "# Cluster file contents:"
 cat "$FDB_CLUSTER_FILE"
 
-# Wait for the FoundationDB server to be reachable
-echo "# Waiting for FoundationDB to be reachable..."
+# Configure the database for single-machine operation with in-memory storage engine.
+# "status minimal" fails as long as no database is configured,
+# so the configure command itself is repeated until the server accepts it.
+echo "# Configuring database..."
 SECONDS_WAITED=0
 while [ "$SECONDS_WAITED" -lt "$TIMEOUT_SECONDS" ]; do
-    if fdbcli --exec "status minimal" --timeout 5 2>/dev/null; then
-        echo "# FoundationDB server is reachable."
+    CONFIGURE_OUTPUT=$(fdbcli --exec "configure new single memory" --timeout 5 2>&1 || true)
+    echo "$CONFIGURE_OUTPUT"
+    if echo "$CONFIGURE_OUTPUT" | grep -qE "Database created|already exists"; then
         break
     fi
     sleep 1
     SECONDS_WAITED=$((SECONDS_WAITED + 1))
 done
-
-if [ "$SECONDS_WAITED" -ge "$TIMEOUT_SECONDS" ]; then
-    echo "# WARNING: Timed out waiting for FoundationDB to be reachable."
-fi
-
-# Configure the database for single-machine operation with in-memory storage engine
-echo "# Configuring database..."
-fdbcli --exec "configure new single memory" --timeout "$TIMEOUT_SECONDS" || true
 
 # Wait for the database to become available after configuration
 echo "# Waiting for database to become available..."

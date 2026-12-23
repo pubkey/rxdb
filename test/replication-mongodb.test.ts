@@ -777,5 +777,6 @@ describe('replication-mongodb.test.ts', function () {
         isDeleted: (doc) => doc._deleted === true,
         getPrimaryOfServerDoc: (doc) => doc.passportId,
         waitTime: 300,
+        endpointWaitAfterPush: 0,
     });
 });

@@ -556,6 +556,7 @@ describe('replication-supabase.test.ts', function () {
         isDeleted: (doc) => !!(doc as any)._deleted,
         getPrimaryOfServerDoc: (doc) => doc.passportId,
         waitTime: 1500,
+        endpointWaitAfterPush: 0,
     });
 
     describe('issues', () => {

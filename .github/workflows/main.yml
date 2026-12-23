@@ -31,7 +31,7 @@ env:
 jobs:
   changes:
     runs-on: ubuntu-22.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     outputs:
       code: ${{ steps.check.outputs.code }}
     steps:
@@ -69,6 +69,13 @@ jobs:
           echo "code=$CODE"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
 
+      # All other jobs restore the node_modules folder from this cache.
+      - name: ensure node_modules is cached
+        if: steps.check.outputs.code == 'true'
+        uses: ./.github/actions/setup-rxdb
+        with:
+          prime-cache: 'true'
+
   core:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -76,32 +83,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
+      - uses: ./.github/actions/setup-rxdb
 
       - name: log versions
         run: |
           node --version
           npm -v
-
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: |
-            ~/.npm
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
-
-      - name: install npm dependencies
-        run: npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
-
-      - name: build
-        run: npm run build
 
       - name: test:typings
         run: npm run test:typings
@@ -162,24 +149,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
+      - uses: ./.github/actions/setup-rxdb
 
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: |
-            ~/.npm
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
-
-      - run: npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
-      - run: npm run build
       - run: npm run test:node:localstorage
 
   storage-dexie:
@@ -189,36 +160,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: |
-            ~/.npm
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
-
-      - name: install npm dependencies
-        run: npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
-
-      - name: build
-        run: npm run build
+      - uses: ./.github/actions/setup-rxdb
 
       - run: npm run test:node:dexie
 
       - run: npm run test:fast:dexie
-
-      - name: npm run test:browser:dexie
-        uses: coactions/setup-xvfb@v1
-        with:
-          run: npm run test:browser:dexie
 
   storage-memory:
     needs: changes
@@ -227,35 +173,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: |
-            ~/.npm
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
-
-      - run: npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
-
-      - run: npm run build
+      - uses: ./.github/actions/setup-rxdb
 
       - run: npm run test:node:memory
       - run: npm run test:fast:memory
-
-      - name: npm run test:browser:memory
-        uses: coactions/setup-xvfb@v1
-        with:
-          run: npm run test:browser:memory
-
-      - run: timeout 30m bash -lc "until npm run test:fast:memory-random-delay; do sleep 5; done"
 
       - name: node example
         working-directory: ./examples/node
@@ -270,34 +191,38 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: |
-            ~/.npm
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
-
-      - name: install npm dependencies
-        run: npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
-
-      - name: build
-        run: npm run build
+      - uses: ./.github/actions/setup-rxdb
 
       - run: npm run test:node:remote
 
-      - name: npm run test:browser:remote
+  storage-memory-random-delay:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-rxdb
+
+      - run: timeout 30m bash -lc "until npm run test:fast:memory-random-delay; do sleep 5; done"
+
+  storage-browser:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        storage: [remote, dexie, memory]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-rxdb
+
+      - name: npm run test:browser:${{ matrix.storage }}
         uses: coactions/setup-xvfb@v1
         with:
-          run: npm run test:browser:remote
+          run: npm run test:browser:${{ matrix.storage }}
 
   storage-electron-ipc:
     needs: changes
@@ -306,27 +231,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: |
-            ~/.npm
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
-
-      - name: install npm dependencies
-        run: npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
-
-      - name: build
-        run: npm run build
+      - uses: ./.github/actions/setup-rxdb
 
       # runs the unit tests in the renderer process of a real electron app
       - name: npm run test:electron
@@ -341,22 +246,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: |
-            ~/.npm
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
-
       - name: Reuse docker layers cache
         uses: actions/cache@v6
         with:
@@ -365,30 +254,25 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-buildx-foundationdb-v1-
 
-      - name: pre-pull foundationdb docker images
-        # ensure it has downloaded the image
+      # runs in the background while the npm dependencies are installed
+      - name: install and start FoundationDB
+        id: foundationdb
+        background: true
         run: |
           docker pull foundationdb/foundationdb:7.3.59
+          (cd ./scripts && sh install-foundationdb.sh)
+          sh ./scripts/start-foundationdb-docker.sh
 
-      - name: install FoundationDB client
-        working-directory: ./scripts
-        run: sh install-foundationdb.sh
+      - uses: ./.github/actions/setup-rxdb
 
-      - name: Start FoundationDB Docker container
-        run: sh ./scripts/start-foundationdb-docker.sh
-
-      - name: install npm dependencies
-        run: npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
+      - name: wait for FoundationDB
+        wait: foundationdb
 
       - run: npm install foundationdb@2.0.1 || (sleep 60 && npm install foundationdb@2.0.1) || (sleep 120 && npm install foundationdb@2.0.1)
 
-      - name: build
-        run: npm run build
-
-      # Run them twice to ensure no test has persistence
+      # Both runs use the same server, so the second one
+      # also ensures that no test depends on an empty database.
       - run: npm run test:node:foundationdb
-      - run: npm run test:node:foundationdb
-
       - run: npm run test:fast:foundationdb
 
   storage-sqlite-trial:
@@ -398,24 +282,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
+      - uses: ./.github/actions/setup-rxdb
 
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: |
-            ~/.npm
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
-
-      - run: npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
-      - run: npm run build
       - run: npm run test:node:sqlite-trial
 
   storage-mongodb:
@@ -426,35 +294,45 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: |
-            ~/.npm
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
-
+      # runs in the background while the npm dependencies are installed
       - name: Start MongoDB
+        id: mongodb
+        background: true
         uses: supercharge/mongodb-github-action@1.12.1
         with:
           mongodb-version: 8.0.4
           mongodb-replica-set: rs0
 
-      - name: install npm dependencies
-        run: npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
-      - run: npm run build
+      - uses: ./.github/actions/setup-rxdb
+
+      - name: wait for MongoDB
+        wait: mongodb
 
       - run: node ./config/mongodb-connection-tester.js
       - run: npm run test:node:mongodb
       - run: npm run test:fast:mongodb
+
+  replication-mongodb:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      # runs in the background while the npm dependencies are installed
+      - name: Start MongoDB
+        id: mongodb
+        background: true
+        uses: supercharge/mongodb-github-action@1.12.1
+        with:
+          mongodb-version: 8.0.4
+          mongodb-replica-set: rs0
+
+      - uses: ./.github/actions/setup-rxdb
+
+      - name: wait for MongoDB
+        wait: mongodb
+
       - run: timeout 30m bash -c 'until npm run test:replication-mongodb; do sleep 15; done'
 
   example-angular:
@@ -469,28 +347,9 @@ jobs:
         uses: browser-actions/setup-chrome@v2
         with:
           chrome-version: 141
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: |
-            ~/.npm
-          # invalidate cache when any package.json changes
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
-
-      - name: prepare RxDB core
-        run: |
-          npm install --legacy-peer-deps || (sleep 60 && npm install --legacy-peer-deps) || (sleep 120 && npm install --legacy-peer-deps)
-          npm run build
-          rm -r node_modules
+      - uses: ./.github/actions/setup-rxdb
+      # the examples must not resolve packages from the node_modules of the repository root
+      - run: rm -rf node_modules
 
       - name: angular build
         working-directory: ./examples/angular
@@ -521,26 +380,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: |
-            ~/.npm
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
-
-      - name: prepare RxDB core
-        run: |
-          npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
-          npm run build
+      - uses: ./.github/actions/setup-rxdb
 
       - name: measure build size
         run: npm run build:size
@@ -559,16 +399,19 @@ jobs:
       - name: check docs titles and h1 headings
         run: node ./scripts/check-docs-titles.js
 
-      - name: npm run docs:build
+      - name: install docs dependencies
         run: |
           npm -v
           (cd docs-src && (npm install || (sleep 60 && npm install) || (sleep 120 && npm install)))
-          npm run docs:build
 
-      # The docusaurus build does not type-check, so a wrong
-      # prop in a .tsx file of the docs would pass without this.
-      - name: typecheck docs-src
-        run: (cd docs-src && npm run typecheck)
+      - parallel:
+          - name: npm run docs:build
+            run: npm run docs:build
+
+          # The docusaurus build does not type-check, so a wrong
+          # prop in a .tsx file of the docs would pass without this.
+          - name: typecheck docs-src
+            run: (cd docs-src && npm run typecheck)
 
   test-code-style:
     runs-on: ubuntu-22.04
@@ -592,22 +435,6 @@ jobs:
                   errors += 1
           sys.exit(1 if errors else 0)
           "
-
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: |
-            ~/.npm
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
 
       - name: spelling readme
         uses: codespell-project/actions-codespell@v2.4.3
@@ -643,10 +470,7 @@ jobs:
           ignore_words_file: config/codespellignore.txt
           path: test
 
-      - name: prepare RxDB core
-        run: |
-          npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
-          npm run build
+      - uses: ./.github/actions/setup-rxdb
 
       - name: validate changelog entries against orga/changelog/schema.json
         run: node ./scripts/check-changelog-entries.js
@@ -698,20 +522,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-
       - name: Setup Chrome to specific version
         id: chrome
         uses: browser-actions/setup-chrome@v2
         with:
           chrome-version: 141
-      - name: prepare RxDB core
-        run: |
-          npm install --legacy-peer-deps || (sleep 60 && npm install --legacy-peer-deps) || (sleep 120 && npm install --legacy-peer-deps)
-          npm run build
+      - uses: ./.github/actions/setup-rxdb
 
       - name: electron install
         working-directory: ./examples/electron
@@ -735,10 +551,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
       # install system dependencies that Tauri needs to compile on Linux.
       # note the extra dependencies for `tauri-driver` to run which are: `webkit2gtk-driver` and `xvfb`
       # the packages are cached so that apt does not have to download and install them on every run.
@@ -770,10 +582,8 @@ jobs:
       # note: the tauri-driver version is independent of any other Tauri versions
       - name: Install tauri-driver
         run: cargo install tauri-driver --version 2.2.0 --locked
-      - name: prepare RxDB core
-        run: |
-          npm install --legacy-peer-deps || (sleep 60 && npm install --legacy-peer-deps) || (sleep 120 && npm install --legacy-peer-deps)
-          npm run build
+      - uses: ./.github/actions/setup-rxdb
+
       - name: tauri install
         working-directory: ./examples/tauri
         run: |
@@ -791,22 +601,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-
       - name: Setup Chrome to specific version
         id: chrome
         uses: browser-actions/setup-chrome@v2
         with:
           chrome-version: 141
 
-      - name: prepare RxDB core
-        run: |
-          npm install --legacy-peer-deps || (sleep 60 && npm install --legacy-peer-deps) || (sleep 120 && npm install --legacy-peer-deps)
-          npm run build
-          rm -r node_modules
+      - uses: ./.github/actions/setup-rxdb
+      # the examples must not resolve packages from the node_modules of the repository root
+      - run: rm -rf node_modules
+
       - name: react install
         working-directory: ./examples/react
         run: |
@@ -831,16 +635,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
+      - uses: ./.github/actions/setup-rxdb
+      # the examples must not resolve packages from the node_modules of the repository root
+      - run: rm -rf node_modules
 
-      - name: prepare RxDB core
-        run: |
-          npm install --legacy-peer-deps || (sleep 60 && npm install --legacy-peer-deps) || (sleep 120 && npm install --legacy-peer-deps)
-          npm run build
-          rm -rf node_modules
       - name: react-native test dev
         run: |
           cd ./examples/react-native
@@ -867,15 +665,10 @@ jobs:
         uses: browser-actions/setup-chrome@v2
         with:
           chrome-version: 141
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-      - name: prepare RxDB core
-        run: |
-          npm install --legacy-peer-deps || (sleep 60 && npm install --legacy-peer-deps) || (sleep 120 && npm install --legacy-peer-deps)
-          npm run build
-          rm -r node_modules
+      - uses: ./.github/actions/setup-rxdb
+      # the examples must not resolve packages from the node_modules of the repository root
+      - run: rm -rf node_modules
+
       - name: vue build
         working-directory: ./examples/vue
         run: |
@@ -905,15 +698,10 @@ jobs:
         uses: browser-actions/setup-chrome@v2
         with:
           chrome-version: 141
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-      - name: prepare RxDB core
-        run: |
-          npm install --legacy-peer-deps || (sleep 60 && npm install --legacy-peer-deps) || (sleep 120 && npm install --legacy-peer-deps)
-          npm run build
-          rm -r node_modules
+      - uses: ./.github/actions/setup-rxdb
+      # the examples must not resolve packages from the node_modules of the repository root
+      - run: rm -rf node_modules
+
       - name: svelte build
         working-directory: ./examples/svelte
         run: |
@@ -941,15 +729,10 @@ jobs:
         uses: browser-actions/setup-chrome@v2
         with:
           chrome-version: 141
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-      - name: prepare RxDB core
-        run: |
-          npm install --legacy-peer-deps || (sleep 60 && npm install --legacy-peer-deps) || (sleep 120 && npm install --legacy-peer-deps)
-          npm run build
-          rm -r node_modules
+      - uses: ./.github/actions/setup-rxdb
+      # the examples must not resolve packages from the node_modules of the repository root
+      - run: rm -rf node_modules
+
       - name: vite vanilla ts build
         working-directory: ./examples/vite-vanilla-ts
         run: |
@@ -976,15 +759,10 @@ jobs:
         uses: browser-actions/setup-chrome@v2
         with:
           chrome-version: 141
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-      - name: prepare RxDB core
-        run: |
-          npm install --legacy-peer-deps || (sleep 60 && npm install --legacy-peer-deps) || (sleep 120 && npm install --legacy-peer-deps)
-          npm run build
-          rm -r node_modules
+      - uses: ./.github/actions/setup-rxdb
+      # the examples must not resolve packages from the node_modules of the repository root
+      - run: rm -rf node_modules
+
       - name: ionic build
         working-directory: ./examples/ionic
         run: |
@@ -1011,14 +789,7 @@ jobs:
         uses: browser-actions/setup-chrome@v2
         with:
           chrome-version: 141
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-      - name: prepare RxDB core
-        run: |
-          npm install --legacy-peer-deps || (sleep 60 && npm install --legacy-peer-deps) || (sleep 120 && npm install --legacy-peer-deps)
-          npm run build
+      - uses: ./.github/actions/setup-rxdb
 
       - name: install
         working-directory: ./examples/graphql
@@ -1044,19 +815,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup-rxdb
         with:
-          node-version-file: ".nvmrc"
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.npm
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
-      - run: npm install
+          build: 'false'
       - name: build the RxDB JavaScript bundle for Flutter
         run: npm run build:flutter
       - uses: subosito/flutter-action@v2
@@ -1104,14 +865,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-      - name: prepare RxDB core
-        run: |
-          npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
-          npm run build
+      - uses: ./.github/actions/setup-rxdb
+
       - name: test tutorials
         working-directory: ./test/tutorials/
         run: |
@@ -1185,6 +940,18 @@ jobs:
   #       with:
   #         run: npm run test:replication-appwrite
 
+  replication-cloud-drives:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-rxdb
+
+      - run: npm run test:replication-google-drive
+      - run: npm run test:replication-microsoft-onedrive
+
   test-others-replications:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -1192,10 +959,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
       # the firestore emulator of firebase-tools requires Java 21 or newer
       - name: Set java version
         uses: actions/setup-java@v6
@@ -1203,30 +966,13 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: |
-            ~/.npm
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
+      - uses: ./.github/actions/setup-rxdb
 
-      - name: prepare RxDB core
-        run: |
-          npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
-          npm run build
-
-          
-      - run: npm run test:replication-google-drive
-      - run: npm run test:replication-microsoft-onedrive
-
-      # supabase
-      - run: npm run supabase:start
-      - run: timeout 30m bash -c 'until npm run test:replication-supabase; do sleep 5; done'
-      - run: npm run supabase:stop
+      # starting supabase takes more than a minute, so the other replications are tested meanwhile
+      - name: start supabase
+        id: supabase
+        background: true
+        run: npm run supabase:start
 
       - run: npm run test:replication-couchdb
 
@@ -1241,6 +987,11 @@ jobs:
           docker pull nats:2.9.17
           npm run test:replication-nats
 
+      - name: wait for supabase
+        wait: supabase
+      - run: timeout 30m bash -c 'until npm run test:replication-supabase; do sleep 5; done'
+      - run: npm run supabase:stop
+
   test-others-runtimes:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -1248,26 +999,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - name: Set node version
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-
-      - name: Reuse npm cache folder
-        uses: actions/cache@v6
-        env:
-          cache-name: cache-node-modules
-        with:
-          path: |
-            ~/.npm
-          key: ${{ runner.os }}-npm-root-v1-${{ hashFiles('**/package.json', '**/.npmrc') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-root-v1-
-
-      - name: prepare RxDB core
-        run: |
-          npm install || (sleep 60 && npm install) || (sleep 120 && npm install)
-          npm run build
+      - uses: ./.github/actions/setup-rxdb
 
       # bun
       - uses: oven-sh/setup-bun@v2
@@ -1293,11 +1025,16 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           # https://github.com/denoland/deno/releases
-          # deno 2.6.6 and newer deadlock while resolving the module graph of
-          # the test suite, so the run produces no output and never exits.
-          # 2.6.5 is the newest version that runs the tests, renovate is
-          # capped to it in renovate.json.
           deno-version: "v2.9.9"
+      # With an empty module cache, deno can deadlock while it loads the module graph
+      # of the test suite. It then prints nothing and never exits. The files that were loaded
+      # until then stay in the cache, so the next start works. The grep matches no test.
+      - name: fill deno module cache
+        env:
+          DEFAULT_STORAGE: dexie
+        run: >
+          timeout -k 5s 30s deno run --unstable-broadcast-channel --unstable-byonm
+          --import-map=config/deno-import-map.json -A npm:mocha ./test/unit.test.ts --grep "fill-module-cache" || true
       - name: run deno tests:dexie
         timeout-minutes: 12
         run: |

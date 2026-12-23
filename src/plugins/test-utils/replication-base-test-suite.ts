@@ -68,6 +68,15 @@ export type ReplicationBaseTestSuiteConfig = {
     waitTime?: number;
 
     /**
+     * Time in milliseconds that the replication endpoint tester waits after each push.
+     * Set this to 0 when a pull directly returns the pushed documents
+     * and only the events of the live stream arrive later,
+     * because the tester polls for these events.
+     * [default=waitTime]
+     */
+    endpointWaitAfterPush?: number;
+
+    /**
      * Ids of checks of the replication endpoint tester
      * that the backend cannot fulfill by design.
      */
@@ -113,6 +122,7 @@ export type ReplicationBaseTestSuiteConfig = {
  */
 export function runReplicationBaseTestSuite(config: ReplicationBaseTestSuiteConfig): void {
     const waitTime = config.waitTime || 0;
+    const endpointWaitAfterPush = config.endpointWaitAfterPush ?? waitTime;
 
     describe('base test suite', () => {
         describe('live replication', () => {
@@ -256,7 +266,12 @@ export function runReplicationBaseTestSuite(config: ReplicationBaseTestSuiteConf
                 const report = await ensureReplicationEndpointIsValid<any>(replicationState, {
                     createDocument: () => schemaObjects.humanData(randomToken(12), 1),
                     modifyDocument: doc => ({ ...doc, age: doc.age + 1 }),
-                    waitAfterPush: waitTime,
+                    waitAfterPush: endpointWaitAfterPush,
+                    /**
+                     * The stream is observed for the same time, no matter if the
+                     * waitTime is spent after the push or while polling for events.
+                     */
+                    streamTimeout: 3000 + waitTime - endpointWaitAfterPush,
                     skipChecks: config.skipEndpointChecks
                 });
                 if (
