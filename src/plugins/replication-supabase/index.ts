@@ -251,7 +251,7 @@ export function replicateSupabase<RxDocType>(
                 }
                 /**
                  * The document does not exist on the server,
-                 * for example because the table was reset.
+                 * so the server has already removed its tombstone.
                  * Then the update is written like an insert.
                  */
                 return insertOrReturnConflict(doc);
