@@ -344,7 +344,7 @@ Realm's Flexible Sync subscriptions, which limited what a device downloads, map 
 
 1. Run the new RxDB code path behind a feature flag while Realm remains the authoritative store.
 2. Ship the transition release that imports Realm data into RxDB on first launch and switches reads and writes to RxDB.
-3. Monitor the import success rate and replication errors through `replicationState.error$`.
+3. Monitor the import success rate and replication errors through `replicationState.error$`, for example by [reporting them to Sentry](./sentry.md).
 4. Ship the cleanup release that removes the `realm` dependency, deletes the Realm file and drops the migration code.
 
 Keep the import code tolerant: a device that updated from a version older than the transition release must still find and export its Realm file.

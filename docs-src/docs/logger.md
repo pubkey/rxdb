@@ -12,7 +12,7 @@ import {Steps} from '@site/src/components/steps';
 
 With the logger plugin you can log all operations to the [storage layer](./rx-storage.md) of your [RxDatabase](./rx-database.md).
 
-This is useful to debug performance problems and for monitoring with Application Performance Monitoring (APM) tools like **Bugsnag**, **Datadog**, **Elastic**, **Sentry** and others. When you want to browse and edit the stored documents instead of logging operations, use the [database viewer](./db-viewer.md).
+This is useful to debug performance problems and for monitoring with Application Performance Monitoring (APM) tools like **Bugsnag**, **Datadog**, **Elastic**, **[Sentry](./articles/sentry.md)** and others. When you want to browse and edit the stored documents instead of logging operations, use the [database viewer](./db-viewer.md).
 
 <PremiumBlock />
 
@@ -101,7 +101,7 @@ const loggingStorage = wrappedLoggerStorage({
 
 ## Using custom logging functions
 
-With the logger plugin you can also run custom log functions for all operations.
+With the logger plugin you can also run custom log functions for all operations. For example you can use them to [create Sentry spans for the storage operations](./articles/sentry.md#measure-storage-operations).
 
 ```ts
 const loggingStorage = wrappedLoggerStorage({
