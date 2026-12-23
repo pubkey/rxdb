@@ -45,7 +45,7 @@ const PRODUCT_JSON_LD = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     'name': 'RxDB Premium Plugins',
-    'description': 'Commercial RxDB plugins with better performance, a smaller build size, flexible storage engines and secure encryption for production workloads.',
+    'description': 'Paid plugins for the open-source RxDB with better performance, a smaller build size, flexible storage engines and secure encryption. One license per app, billed annually, unlimited developers.',
     'image': 'https://rxdb.info/files/logo/logo.svg',
     'url': 'https://rxdb.info/premium/',
     'brand': {
@@ -56,7 +56,7 @@ const PRODUCT_JSON_LD = {
         {
             '@type': 'Offer',
             'name': 'Free',
-            'description': 'Open-source core under the Apache 2.0 license. Includes the RxDB core, replication, schema validation and migration, the default storages and up to ' + NON_PREMIUM_COLLECTION_LIMIT + ' open collections in parallel. No signup, no key.',
+            'description': 'Open-source core under the Apache 2.0 license. Includes the RxDB core, replication, schema validation and migration, the default storages (SQLite, Dexie.js, Memory and localStorage) and up to ' + NON_PREMIUM_COLLECTION_LIMIT + ' open collections in parallel. No signup, no key.',
             'price': '0',
             'priceCurrency': 'USD',
             'url': 'https://rxdb.info/premium/',
@@ -67,7 +67,7 @@ const PRODUCT_JSON_LD = {
         {
             '@type': 'Offer',
             'name': 'Pro',
-            'description': 'Price per month for one app, billed annually as ' + yearlyPrice(PRICE_PRO_MONTHLY * 12) + '. Unlimited developers. Everything in Free plus the OPFS, IndexedDB, SQLite and Filesystem storages, WebCrypto encryption and fulltext search.',
+            'description': 'Price per month for one app, billed annually as ' + yearlyPrice(PRICE_PRO_MONTHLY * 12) + '. Unlimited developers. Everything in Free plus the OPFS, IndexedDB, Premium SQLite and Filesystem storages, WebCrypto encryption and fulltext search. Premium SQLite is 266x faster than the free SQLite storage at serial reads by id, measured with node:sqlite: https://rxdb.info/rx-storage-sqlite.html#core-version-vs-premium-version',
             'price': String(PRICE_PRO_MONTHLY),
             'priceCurrency': 'USD',
             'priceSpecification': monthlyBilledAnnually(PRICE_PRO_MONTHLY),
@@ -170,7 +170,7 @@ export default function Premium() {
 
             <Layout
                 title="RxDB Premium Pricing"
-                description={`RxDB Premium pricing: Pro is $${PRICE_PRO_MONTHLY} and Pro Plus is $${PRICE_PRO_PLUS_MONTHLY} per month, billed annually. One license per app, unlimited developers, faster storages and encryption.`}
+                description={`Prices for RxDB Premium, the paid plugins for the open-source RxDB. One license per app with unlimited developers, billed annually, Pro is $${PRICE_PRO_MONTHLY} / month.`}
             >
                 <main>
                     <SemResponsiveStyles />
@@ -397,9 +397,9 @@ export default function Premium() {
                                 <a href="/rx-storage-sqlite.html" target="_blank">
                                     <div className="premium-block hover-shadow-middle bg-gradient-right-top">
                                         <div className="premium-block-inner">
-                                            <h4>RxStorage SQLite</h4>
+                                            <h4>RxStorage Premium SQLite</h4>
                                             <p>
-                                                A fast storage based on <b>SQLite</b> for Servers and Hybrid Apps. Can be used with{' '}
+                                                A storage based on <b>SQLite</b> for Servers and Hybrid Apps. It is 266x faster than the free SQLite storage at serial reads by id. Can be used with{' '}
                                                 <b>Node.js</b>, <b>Electron</b>, <b>React Native</b>, <b>Capacitor</b>.
                                             </p>
                                         </div>
