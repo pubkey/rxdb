@@ -545,7 +545,7 @@
     }
   },
   "dependencies": {
-    "@babel/runtime": "8.1.7",
+    "@babel/runtime": "8.1.8",
     "@types/simple-peer": "9.11.9",
     "@types/ws": "8.18.2",
     "ajv": "8.20.0",
@@ -572,8 +572,8 @@
   },
   "devDependencies": {
     "@angular/core": "22.3.3",
-    "@babel/cli": "8.1.7",
-    "@babel/core": "8.1.7",
+    "@babel/cli": "8.1.8",
+    "@babel/core": "8.1.8",
     "@babel/plugin-external-helpers": "8.1.5",
     "@babel/plugin-transform-class-properties": "8.1.5",
     "@babel/plugin-transform-explicit-resource-management": "8.1.5",
@@ -582,9 +582,9 @@
     "@babel/plugin-transform-react-jsx": "8.1.5",
     "@babel/plugin-transform-runtime": "8.1.6",
     "@babel/plugin-transform-template-literals": "8.1.5",
-    "@babel/plugin-transform-typescript": "8.1.7",
+    "@babel/plugin-transform-typescript": "8.1.8",
     "@babel/preset-env": "8.1.5",
-    "@babel/preset-typescript": "8.1.5",
+    "@babel/preset-typescript": "8.1.8",
     "@eslint/compat": "2.1.1",
     "@eslint/eslintrc": "3.3.7",
     "@eslint/js": "10.0.1",
