@@ -45,8 +45,8 @@ export function setCustomStorage(storage: RxStorage<any, any>) {
     customStorage = storage;
 }
 /**
- * Only creates the trial storage when it is used,
- * so that its trial warning is not logged when another storage is set.
+ * Only creates the core SQLite storage when it is used,
+ * so that its console message is not logged when another storage is set.
  */
 function getStorage(): RxStorage<any, any> {
     return customStorage ? customStorage : getRxStorageFlutterDefault();

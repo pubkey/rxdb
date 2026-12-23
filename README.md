@@ -118,7 +118,7 @@ RxDB is based on a [storage interface](https://rxdb.info/rx-storage.html?github=
 | Server | [MongoDB](https://rxdb.info/rx-storage-mongodb.html?github=readme), [FoundationDB](https://rxdb.info/rx-storage-foundationdb.html?github=readme) |
 | Everywhere | [Memory](https://rxdb.info/rx-storage-memory.html?github=readme), [Memory Mapped](https://rxdb.info/rx-storage-memory-mapped.html?github=readme), [Remote](https://rxdb.info/rx-storage-remote.html?github=readme) |
 
-Some of these storages are part of [RxDB Premium](https://rxdb.info/premium/?github=readme). The page [Storage per Runtime](https://rxdb.info/storage-per-runtime.html?github=readme) lists for each runtime which storage is free, which is limited, and which is paid. On React Native and Expo, the storages for production are paid.
+Some of these storages are part of [RxDB Premium](https://rxdb.info/premium/?github=readme). The page [Storage per Runtime](https://rxdb.info/storage-per-runtime.html?github=readme) lists for each runtime which storage is free and which is paid. The premium storages are faster than the free SQLite storage of the core.
 
 No matter what kind of runtime you have, as long as it runs JavaScript, it can run RxDB:
 
@@ -216,7 +216,7 @@ Then follow the [quickstart](https://rxdb.info/quickstart.html?github=readme), r
 - [Join the Discord](https://rxdb.info/chat?github=readme) to get help and to talk with other RxDB users.
 - [Read this when you have found a bug](./orga/bug-checklist.md).
 - [Check out how you can contribute to this project](https://rxdb.info/contribution.html?github=readme).
-- [Get RxDB Premium](https://rxdb.info/premium/?github=readme) for the production storages on React Native and Expo, faster storages on other runtimes, and more plugins. The premium plugins fund the work on the open-source core.
+- [Get RxDB Premium](https://rxdb.info/premium/?github=readme) for faster storages on all runtimes and more plugins. The premium plugins fund the work on the open-source core.
 - Follow RxDB on [LinkedIn](https://www.linkedin.com/company/rxdb/) and [Twitter](https://twitter.com/rxdbjs), or subscribe to the [newsletter](https://rxdb.info/newsletter?github=readme).
 
 ## License

@@ -103,7 +103,7 @@ You have to add them by your own, like we do [here](https://github.com/pubkey/rx
 
 ## Adapters
 
-[PouchDB has many adapters for all JavaScript runtimes](./adapters.md).
+[PouchDB has many adapters for all JavaScript runtimes](/adapters.html).
 
 
 ## Using the internal PouchDB Database

@@ -35,7 +35,6 @@ function flyPacket(
     rect.setAttribute('y', String(y1 - h / 2));
     rect.setAttribute('width', String(w));
     rect.setAttribute('height', String(h));
-    rect.setAttribute('rx', '5.5');
     rect.setAttribute('fill', '#0D0F18');
     rect.setAttribute('stroke', color);
     const text = document.createElementNS(SVGNS, 'text');
@@ -166,20 +165,20 @@ export function WorkerStorage() {
                 aria-label="RxDB on the main thread sends storage calls as messages to a worker, where the wrapped IndexedDB storage runs them and answers, while the main thread keeps rendering UI frames."
             >
                 <defs>
-                    <clipPath id={clipId}><rect x="14" y="132" width="98" height="10" rx="2" /></clipPath>
+                    <clipPath id={clipId}><rect x="14" y="132" width="98" height="10" /></clipPath>
                 </defs>
-                <rect className="ws-lane" x="6" y="6" width="114" height="148" rx="6" />
-                <rect className="ws-lane" x="180" y="6" width="114" height="148" rx="6" />
+                <rect className="ws-lane" x="6" y="6" width="114" height="148" />
+                <rect className="ws-lane" x="180" y="6" width="114" height="148" />
                 <text className="ws-label" x="14" y="20">main thread</text>
                 <text className="ws-label" x="188" y="20">worker</text>
                 <svg className="ws-db" x="35" y="30" width="56" height="75.9" viewBox="0 0 103.33 140" overflow="visible">
                     <LogoParts />
                 </svg>
                 <text className="ws-sub" x="63" y="118" textAnchor="middle">RxDatabase</text>
-                <rect className="ws-strip" x="14" y="132" width="98" height="10" rx="2" />
+                <rect className="ws-strip" x="14" y="132" width="98" height="10" />
                 <g clipPath={'url(#' + clipId + ')'}>
                     <g className="ws-ticks">
-                        {TICKS.map(x => <rect key={x} className="ws-tick" x={x} y="134" width="6" height="6" rx="1" />)}
+                        {TICKS.map(x => <rect key={x} className="ws-tick" x={x} y="134" width="6" height="6" />)}
                     </g>
                 </g>
                 <text className="ws-sub" x="14" y="128">UI frames</text>
@@ -189,8 +188,8 @@ export function WorkerStorage() {
                 <path className="ws-cyl" d="M215 46v40a22 6 0 0 0 44 0V46a22 6 0 0 0-44 0a22 6 0 0 0 44 0" />
                 <path className="ws-cyl-line" d="M215 59a22 6 0 0 0 44 0M215 72a22 6 0 0 0 44 0" />
                 <text className="ws-sub" x="237" y="108" textAnchor="middle">IndexedDB</text>
-                <rect className="ws-cpu-bg" x="188" y="132" width="98" height="10" rx="2" />
-                <rect className="ws-cpu" x="189" y="133" width="96" height="8" rx="1.5" />
+                <rect className="ws-cpu-bg" x="188" y="132" width="98" height="10" />
+                <rect className="ws-cpu" x="189" y="133" width="96" height="8" />
                 <text className="ws-sub" x="188" y="128">CPU</text>
                 <g className="ws-msgs"></g>
             </svg>

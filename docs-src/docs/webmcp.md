@@ -79,7 +79,7 @@ WebMCP introduces massive structural advantages over traditional browser automat
 
 ## Why Local-First and RxDB work great with WebMCP
 
-WebMCP is uniquely powerful when paired with [local-first](/articles/local-first-future.md) databases like RxDB:
+WebMCP is uniquely powerful when paired with [local-first](./articles/local-first-future.md) databases like RxDB:
 - **Unlimited Options**: Traditional websites must code a specific WebMCP tool for every possible action (e.g. `getProductsByPrice`, `searchProductsByColor`, `additemToCart`). By exposing a local-first database, the AI Agent has unlimited generic query and mutation options mathematically bound only by your schema.
 - **Zero Latency**: Agents query data instantly from the [local database](./articles/local-database.md) on the user's device.
 - **Offline Capable**: Because the data and the API are local, AI Agents can assist users completely offline.
@@ -405,6 +405,6 @@ To learn more about WebMCP and see it in action, check out these resources:
 - [WebMCP Chrome Developer Blog Post](https://developer.chrome.com/blog/webmcp-epp?hl=en)
 - [RxDB WebMCP Quickstart Repository](https://github.com/pubkey/rxdb-quickstart)
 - [Live WebMCP RxDB Demo](https://pubkey.github.io/rxdb-quickstart/)
-- Read: [Why Local-First Software Is the Future and what are its Limitations](/articles/local-first-future.md)
+- Read: [Why Local-First Software Is the Future and what are its Limitations](./articles/local-first-future.md)
 
 

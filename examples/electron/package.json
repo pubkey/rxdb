@@ -13,11 +13,11 @@
   "//": "NOTICE: For the Github CI we use the local RxDB build (rxdb-local.tgz). In your app should just install 'rxdb' from npm instead",
   "dependencies": {
     "rxdb": "file:rxdb-local.tgz",
-    "electron": "44.12.2",
+    "electron": "45.7.0",
     "rxjs": "7.8.2"
   },
   "devDependencies": {
     "mocha": "12.0.3",
-    "playwright-core": "1.65.2"
+    "playwright-core": "1.66.0"
   }
 }

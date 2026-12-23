@@ -62,7 +62,7 @@ int _lastDatabaseId = 0;
 ///   Defaults to the application support directory. Use [inMemory] for tests.
 /// - [runtime] is the JavaScript runtime, defaults to [FjsRuntime] (QuickJS).
 /// - [jsBundle] is the JavaScript code to run. Defaults to the bundle that ships
-///   with this package, which uses the SQLite trial storage.
+///   with this package, which uses the SQLite storage of the RxDB core.
 /// - [jsBundleAsset] is the asset key of a custom bundle in your app, for example
 ///   `assets/rxdb-premium.js`, which is built with the RxDB Premium SQLite storage or
 ///   additional plugins. See https://rxdb.info/articles/flutter-database.html

@@ -7,7 +7,7 @@ import type {
     OneDriveState
 } from './microsoft-onedrive-types.ts';
 import { DriveStructure } from './init.ts';
-import { docIdFromFileName, getDriveBaseUrl } from './microsoft-onedrive-helper.ts';
+import { getDriveBaseUrl } from './microsoft-onedrive-helper.ts';
 
 export async function fetchChanges<DocType>(
     oneDriveState: OneDriveState,
@@ -49,25 +49,22 @@ export async function fetchChangesFiles(
 
     const baseUrl = getDriveBaseUrl(oneDriveState);
 
-    // Intentionally overfetch in case multiple docs have the same lastModifiedDateTime.
-    const OVERFETCH_AMOUNT = 6;
-    let url = `${baseUrl}/items/${init.docsFolderId}/children?`;
-
+    /**
+     * Microsoft Graph does not support $filter on lastModifiedDateTime,
+     * it returns 400 for it. So the files are listed from the newest
+     * to the oldest and the listing stops at the first file that is
+     * older than the checkpoint. This only reads the files that changed
+     * since the checkpoint, plus the rest of the last page.
+     */
     const params = new URLSearchParams();
-    params.set('$top', (batchSize + OVERFETCH_AMOUNT).toString());
+    params.set('$top', checkpoint ? '200' : batchSize.toString());
     params.set('$select', 'id,name,eTag,lastModifiedDateTime,size,file');
-    params.set('$orderby', 'lastModifiedDateTime asc,name asc');
-
-    if (checkpoint) {
-        // Warning: MS Graph $filter with string timestamps 
-        params.set('$filter', `lastModifiedDateTime ge '${checkpoint.lastModifiedDateTime}'`);
-    }
-
-    url += params.toString();
+    params.set('$orderby', checkpoint ? 'lastModifiedDateTime desc,name desc' : 'lastModifiedDateTime asc,name asc');
+    const url = `${baseUrl}/items/${init.docsFolderId}/children?` + params.toString();
 
     let files: OneDriveItem[] = [];
     let nextUrl: string | undefined = url;
-    while (nextUrl && files.length < batchSize) {
+    while (nextUrl) {
         const res = await fetch(nextUrl, {
             headers: {
                 Authorization: `Bearer ${oneDriveState.authToken}`,
@@ -79,45 +76,64 @@ export async function fetchChangesFiles(
         }
 
         const data: { value: OneDriveItem[], '@odata.nextLink'?: string } = await res.json();
-
-        let pageFiles = data.value || [];
-        if (checkpoint) {
-            pageFiles = pageFiles.filter(file => {
-                if (file.lastModifiedDateTime === checkpoint.lastModifiedDateTime) {
-                    // If it's the exact same time, check if we already processed it
-                    const docId = docIdFromFileName(file.name);
-                    return !(checkpoint as any).docIdsWithSameModifiedTime?.includes(docId);
-                }
-                return true;
-            });
-        }
+        const pageFiles = data.value || [];
         files = files.concat(pageFiles);
         nextUrl = data['@odata.nextLink'];
+
+        if (!checkpoint) {
+            break;
+        }
+        const oldest = lastOfArray(pageFiles);
+        if (!oldest || Date.parse(oldest.lastModifiedDateTime) < Date.parse(checkpoint.lastModifiedDateTime)) {
+            break;
+        }
+    }
+
+    if (checkpoint) {
+        const processedETags = checkpoint.eTagsWithSameModifiedTime || [];
+        const checkpointTime = Date.parse(checkpoint.lastModifiedDateTime);
+        files = files
+            .filter(file => {
+                const fileTime = Date.parse(file.lastModifiedDateTime);
+                if (fileTime > checkpointTime) {
+                    return true;
+                }
+                return fileTime === checkpointTime &&
+                    !processedETags.includes(file.eTag);
+            })
+            .sort((a, b) => {
+                const timeA = Date.parse(a.lastModifiedDateTime);
+                const timeB = Date.parse(b.lastModifiedDateTime);
+                if (timeA !== timeB) {
+                    return timeA - timeB;
+                }
+                return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0);
+            });
     }
 
     files = files.slice(0, batchSize);
-    const first = files[0];
 
     let newCheckpoint = checkpoint;
     const last = lastOfArray(files);
-
     if (last) {
-        const lastModified = ensureNotFalsy(last.lastModifiedDateTime);
-        let docIdsWithSameModifiedTime = files
-            .filter(file => file.lastModifiedDateTime === lastModified)
-            .map(file => docIdFromFileName(file.name));
-
-        if (checkpoint && first && first.lastModifiedDateTime === checkpoint.lastModifiedDateTime) {
-            const oldIds = (checkpoint as any).docIdsWithSameModifiedTime || [];
-            docIdsWithSameModifiedTime = docIdsWithSameModifiedTime.concat(oldIds);
+        /**
+         * OneDrive stores lastModifiedDateTime with seconds only,
+         * so many files can have the same time as the checkpoint.
+         * The eTags of the files that were already pulled at that time are stored,
+         * not the document ids, because a document that is written again
+         * in the same second keeps its time but gets a new eTag.
+         */
+        const lastTime = Date.parse(ensureNotFalsy(last.lastModifiedDateTime));
+        let eTagsWithSameModifiedTime = files
+            .filter(file => Date.parse(file.lastModifiedDateTime) === lastTime)
+            .map(file => file.eTag);
+        if (checkpoint && Date.parse(checkpoint.lastModifiedDateTime) === lastTime) {
+            eTagsWithSameModifiedTime = eTagsWithSameModifiedTime.concat(checkpoint.eTagsWithSameModifiedTime || []);
         }
-
         newCheckpoint = {
-            docIdsWithSameModifiedTime,
-            lastModifiedDateTime: lastModified
-        } as any;
-        // using 'any' to dynamically assign docIdsWithSameModifiedTime, 
-        // as doing it on the type strictly might conflict with standard Checkpoint usage in RxDB.
+            lastModifiedDateTime: last.lastModifiedDateTime,
+            eTagsWithSameModifiedTime
+        };
     }
 
     return {

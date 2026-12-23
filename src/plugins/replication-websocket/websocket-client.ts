@@ -106,6 +106,9 @@ export async function createWebSocketClient<RxDocType>(
     return websocketClient;
 }
 
+/**
+ * Documentation: https://rxdb.info/replication-websocket.html
+ */
 export async function replicateWithWebsocketServer<RxDocType, CheckpointType>(
     options: WebsocketClientOptions<RxDocType>
 ): Promise<RxReplicationState<RxDocType, CheckpointType>> {

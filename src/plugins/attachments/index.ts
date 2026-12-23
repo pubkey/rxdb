@@ -279,6 +279,9 @@ export async function preMigrateDocument<RxDocType>(
     }
 }
 
+/**
+ * Documentation: https://rxdb.info/rx-attachment.html
+ */
 export const RxDBAttachmentsPlugin: RxPlugin = {
     name: 'attachments',
     rxdb: true,

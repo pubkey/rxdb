@@ -6,7 +6,7 @@ import {
     ensureProcessNextTickIsSet,
     SimplePeerConfig,
     SimplePeerWrtc
-} from '../replication-webrtc/connection-handler-simple-peer';
+} from '../replication-webrtc/connection-handler-simple-peer.ts';
 import {
     ensureNotFalsy,
     getFromMapOrCreate,
@@ -26,7 +26,7 @@ import {
     applyDriveSpace,
     deleteFile,
     insertMultipartFile,
-    readJsonFileContent
+    downloadJsonFileContent
 } from './google-drive-helper.ts';
 import { Subject } from 'rxjs';
 import { newRxFetchError } from '../../rx-error.ts';
@@ -324,7 +324,7 @@ export async function readMessages(
 
     const filesContent = await Promise.all(
         useFiles.map(async (file) => {
-            const fileContent = await readJsonFileContent(
+            const fileContent = await downloadJsonFileContent(
                 googleDriveOptions,
                 file.id
             );

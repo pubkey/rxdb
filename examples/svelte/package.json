@@ -13,18 +13,18 @@
   "//": "NOTICE: For the Github CI we use the local RxDB build (rxdb-local.tgz). In your app should just install 'rxdb' from npm instead",
   "devDependencies": {
     "rxdb": "file:rxdb-local.tgz",
-    "@rollup/plugin-commonjs": "29.1.0",
-    "@rollup/plugin-node-resolve": "16.0.3",
+    "@rollup/plugin-commonjs": "29.1.2",
+    "@rollup/plugin-node-resolve": "16.1.0",
     "async-test-util": "2.5.0",
     "concurrently": "10.1.0",
-    "rollup": "4.70.2",
+    "rollup": "4.71.0",
     "rollup-plugin-css-only": "4.5.5",
     "rollup-plugin-livereload": "2.0.5",
     "rollup-plugin-node-builtins": "2.1.2",
     "rollup-plugin-svelte": "7.2.3",
     "@rollup/plugin-terser": "1.1.0",
     "rxjs": "7.8.2",
-    "svelte": "5.60.2",
+    "svelte": "5.61.0",
     "testcafe": "3.7.9"
   },
   "dependencies": {

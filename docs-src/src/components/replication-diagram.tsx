@@ -275,7 +275,6 @@ export function ReplicationDiagram({
               <div
                 style={{
                   position: 'absolute',
-                  borderRadius: 5,
                   left: centerX + offsetX,
                   top: centerY + offsetY,
                   width: lineLength,

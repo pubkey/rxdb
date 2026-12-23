@@ -161,7 +161,7 @@ const sqlite = new SQLiteConnection(CapacitorSQLite);
 
 ```ts
 import {
-    getRxStorageSQLiteTrial,
+    getRxStorageSQLite,
     getSQLiteBasicsCapacitor
 } from 'rxdb/plugins/storage-sqlite';
 ```
@@ -170,7 +170,7 @@ import {
 
 ```ts
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsCapacitor
 } from 'rxdb-premium/plugins/storage-sqlite';
 ```
@@ -187,7 +187,7 @@ import {
 // create database
 const myDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLiteTrial({
+    storage: getRxStorageSQLite({
         sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor)
     })
 });
@@ -199,7 +199,7 @@ const myDatabase = await createRxDatabase({
 // create database
 const myDatabase = await createRxDatabase({
     name: 'exampledb',
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsCapacitor(sqlite, Capacitor)
     })
 });

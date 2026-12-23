@@ -470,6 +470,9 @@ async function removeCRDTDocument(doc: RxDocument): Promise<RxDocument> {
     return result.success[0];
 }
 
+/**
+ * Documentation: https://rxdb.info/crdt.html
+ */
 export const RxDBcrdtPlugin: RxPlugin = {
     name: 'crdt',
     rxdb: true,

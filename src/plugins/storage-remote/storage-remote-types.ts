@@ -52,6 +52,9 @@ export type RemoteMessageChannel = {
     close(): Promise<void>;
 };
 
+/**
+ * Documentation: https://rxdb.info/rx-storage-remote.html
+ */
 export type RxStorageRemoteSettings = {
     identifier: string;
     /**

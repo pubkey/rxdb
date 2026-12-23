@@ -9,7 +9,7 @@ import {Faq, FaqItem} from '@site/src/components/faq';
 
 # SQLite Sync and Device-to-Server Sync: How to Sync Local Data With Any Backend
 
-**SQLite sync** and device-to-server sync in general mean keeping the local database on each device and the data on your server in the same state, in both directions, also when a device was offline for a while. [SQLite](https://www.sqlite.org/) is the default local database on Android, iOS, [Electron](./electron-sqlite.md) and Node.js, and in the browser the same job falls to [IndexedDB](../rx-storage-indexeddb.md) or [OPFS](../rx-storage-opfs.md). None of them has a network layer. Every app that keeps data on the device and wants it on a server or a second device has to add sync on top. This page explains what device-to-server sync has to solve, its downsides, why a NoSQL document model makes it easier to sync with any backend, and how [RxDB](https://rxdb.info/) does it with its [Sync Engine](../replication.md).
+**SQLite sync** and device-to-server sync in general mean keeping the local database on each device and the data on your server in the same state, in both directions, also when a device was offline for a while. [SQLite](https://www.sqlite.org/) is the default local database on Android, iOS, [Electron](./electron-sqlite.md) and Node.js, and in the browser the same job falls to [IndexedDB](../rx-storage-indexeddb.md) or [OPFS](../rx-storage-opfs.md). None of them has a network layer. Every app that keeps data on the device and wants it on a server or a second device has to [add sync on top of SQLite](./plain-sqlite-vs-rxdb.md). This page explains what device-to-server sync has to solve, its downsides, why a NoSQL document model makes it easier to sync with any backend, and how [RxDB](https://rxdb.info/) does it with its [Sync Engine](../replication.md).
 
 <RxdbLogo alt="SQLite sync" />
 
@@ -120,7 +120,7 @@ The tools that call themselves SQLite sync solve different problems. Some replic
 
 ### 1. SQLite or Any Other Storage on the Device
 
-On mobile and desktop the [SQLite RxStorage](../rx-storage-sqlite.md) runs on top of the SQLite library that your platform already has: `expo-sqlite` or `react-native-nitro-sqlite` in [React Native](../react-native-database.md), the Capacitor SQLite plugin in [Capacitor](../capacitor-database.md), `node:sqlite` in Node.js and Electron, and the Tauri SQL plugin in a [Tauri app](../tauri-database.md). RxDB Core ships a trial version that is limited to 500 documents and 500 operations per collection instance. The production version is part of [RxDB Premium <PremiumIcon />](/premium/). In a browser you would usually pick [IndexedDB](../rx-storage-indexeddb.md) or [OPFS](../rx-storage-opfs.md) instead, because they need no WebAssembly download. Switching storages is a configuration change, not a rewrite.
+On mobile and desktop the [SQLite RxStorage](../rx-storage-sqlite.md) runs on top of the SQLite library that your platform already has: `expo-sqlite` or `react-native-nitro-sqlite` in [React Native](../react-native-database.md), the Capacitor SQLite plugin in [Capacitor](../capacitor-database.md), `node:sqlite` in Node.js and Electron, and the Tauri SQL plugin in a [Tauri app](../tauri-database.md). RxDB Core ships a free SQLite storage. The faster version is part of [RxDB Premium <PremiumIcon />](/premium/). In a browser you would usually pick [IndexedDB](../rx-storage-indexeddb.md) or [OPFS](../rx-storage-opfs.md) instead, because they need no WebAssembly download. Switching storages is a configuration change, not a rewrite.
 
 ### 2. A Sync Engine With Checkpoints
 
@@ -143,7 +143,7 @@ import { createRxDatabase } from 'rxdb';
 import { replicateRxCollection } from 'rxdb/plugins/replication';
 import { deepEqual } from 'rxdb/plugins/utils';
 import {
-    getRxStorageSQLite,
+    getRxStoragePremiumSQLite,
     getSQLiteBasicsExpoSQLiteAsync
 } from 'rxdb-premium/plugins/storage-sqlite';
 import * as SQLite from 'expo-sqlite';
@@ -152,7 +152,7 @@ import * as SQLite from 'expo-sqlite';
 const myDatabase = await createRxDatabase({
     name: 'tododb',
     multiInstance: false,
-    storage: getRxStorageSQLite({
+    storage: getRxStoragePremiumSQLite({
         sqliteBasics: getSQLiteBasicsExpoSQLiteAsync(SQLite.openDatabaseAsync)
     })
 });

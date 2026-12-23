@@ -469,7 +469,7 @@ void main() {
   });
 
   group('custom storage', () {
-    test('a bundle can switch out the default SQLite trial storage', () async {
+    test('a bundle can switch out the default core SQLite storage', () async {
       final dir = await Directory.systemTemp.createTemp('rxdb-dart-test-');
       final name = randomDatabaseName();
       final db = await createTestDatabase(name: name, directory: dir.path, jsBundle: await loadCustomStorageBundle!());
@@ -484,7 +484,7 @@ void main() {
       expect(files.any((f) => f.startsWith('custom-storage')), isTrue, reason: files.join(', '));
       await dir.delete(recursive: true);
     }, skip: loadCustomStorageBundle == null ? 'custom storage bundle not available' : false);
-    test('the default bundle uses the trial storage without a prefix', () async {
+    test('the default bundle uses the core SQLite storage without a prefix', () async {
       final dir = await Directory.systemTemp.createTemp('rxdb-dart-test-');
       final db = await createTestDatabase(directory: dir.path);
       await db['heroes'].insert(hero('alice'));

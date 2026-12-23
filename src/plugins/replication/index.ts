@@ -1079,6 +1079,9 @@ export class RxReplicationState<RxDocType, CheckpointType> {
 }
 
 
+/**
+ * Documentation: https://rxdb.info/replicate-rx-collection.html
+ */
 export function replicateRxCollection<RxDocType, CheckpointType>(
     {
         replicationIdentifier,

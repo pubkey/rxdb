@@ -24,6 +24,9 @@ export type {
 } from '../../types/plugins/local-documents.d.ts';
 
 
+/**
+ * Documentation: https://rxdb.info/rx-local-document.html
+ */
 export const RxDBLocalDocumentsPlugin: RxPlugin = {
     name: 'local-documents',
     rxdb: true,
