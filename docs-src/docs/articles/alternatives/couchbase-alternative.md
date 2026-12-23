@@ -536,7 +536,7 @@ Yes. Couchbase Lite stores data as JSON documents, and RxDB stores data as JSON 
 </FaqItem>
 <FaqItem question="What is the licensing difference?">
 
-Couchbase has a Community Edition (open source) and an Enterprise Edition (commercial). Some features, including advanced encryption and certain enterprise security options, are only available in the Enterprise Edition. Sync Gateway has its own licensing terms. RxDB's core is open source. Advanced storage plugins like IndexedDB, OPFS, and SQLite are available under a commercial [premium license](https://rxdb.info/premium/). The premium license is a one-time purchase and does not require ongoing cloud service fees.
+Couchbase has a Community Edition (open source) and an Enterprise Edition (commercial). Some features, including advanced encryption and certain enterprise security options, are only available in the Enterprise Edition. Sync Gateway has its own licensing terms. RxDB's core is open source and includes a free [SQLite storage](../../rx-storage-sqlite.md). Advanced storage plugins like IndexedDB, OPFS, and Premium SQLite are available under a commercial [premium license](https://rxdb.info/premium/). The premium license is a one-time purchase and does not require ongoing cloud service fees.
 
 </FaqItem>
 </Faq>

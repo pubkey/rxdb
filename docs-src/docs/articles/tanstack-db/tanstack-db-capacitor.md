@@ -189,7 +189,7 @@ Yes, but only for prototyping. Webview storages work inside Capacitor, and the O
 
 <FaqItem question="Is the RxDB SQLite storage for Capacitor free?">
 
-No, not the full version. The production SQLite storage is part of the **[RxDB Premium <PremiumIcon />](/premium/)** plugins. A free version (`getRxStorageSQLite`) ships with RxDB core, and the free localStorage-based storage works for testing inside the webview.
+Yes. The core version (`getRxStorageSQLite`) ships with the free RxDB core. The faster version (`getRxStoragePremiumSQLite`) is part of the **[RxDB Premium <PremiumIcon />](/premium/)** plugins. Also the free localStorage-based storage works for testing inside the webview.
 
 </FaqItem>
 

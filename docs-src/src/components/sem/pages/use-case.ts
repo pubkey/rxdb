@@ -87,7 +87,7 @@ export const SEM_PAGE_USE_CASE: SemPageData = {
             title: 'React Native Database Questions',
             items: [
                 { question: 'Does RxDB work with Expo?', answer: 'Yes. RxDB runs on Expo with the [SQLite storage](/rx-storage-sqlite.html) and `expo-sqlite`. No native module besides that is needed.' },
-                { question: 'Is the SQLite storage free?', answer: 'There is a free core version of the [SQLite storage](/rx-storage-sqlite.html) for development. The production version is part of [RxDB Premium](/premium/).' },
+                { question: 'Is the SQLite storage free?', answer: 'Yes. There is a free [SQLite storage](/rx-storage-sqlite.html) in the RxDB core. The faster version is part of [RxDB Premium](/premium/).' },
                 { question: 'Can I share code between React Native and the web?', answer: 'Yes. The schema, queries and replication code are the same. Only the storage changes, for example to IndexedDB in the browser.' },
             ]
         },
