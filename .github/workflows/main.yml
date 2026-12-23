@@ -254,26 +254,25 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-buildx-foundationdb-v1-
 
-      - name: pre-pull foundationdb docker images
-        # ensure it has downloaded the image
+      # runs in the background while the npm dependencies are installed
+      - name: install and start FoundationDB
+        id: foundationdb
+        background: true
         run: |
           docker pull foundationdb/foundationdb:7.3.59
-
-      - name: install FoundationDB client
-        working-directory: ./scripts
-        run: sh install-foundationdb.sh
-
-      - name: Start FoundationDB Docker container
-        run: sh ./scripts/start-foundationdb-docker.sh
+          (cd ./scripts && sh install-foundationdb.sh)
+          sh ./scripts/start-foundationdb-docker.sh
 
       - uses: ./.github/actions/setup-rxdb
 
+      - name: wait for FoundationDB
+        wait: foundationdb
+
       - run: npm install foundationdb@2.0.1 || (sleep 60 && npm install foundationdb@2.0.1) || (sleep 120 && npm install foundationdb@2.0.1)
 
-      # Run them twice to ensure no test has persistence
+      # Both runs use the same server, so the second one
+      # also ensures that no test depends on an empty database.
       - run: npm run test:node:foundationdb
-      - run: npm run test:node:foundationdb
-
       - run: npm run test:fast:foundationdb
 
   storage-sqlite-trial:
@@ -295,13 +294,19 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+      # runs in the background while the npm dependencies are installed
       - name: Start MongoDB
+        id: mongodb
+        background: true
         uses: supercharge/mongodb-github-action@1.12.1
         with:
           mongodb-version: 8.0.4
           mongodb-replica-set: rs0
 
       - uses: ./.github/actions/setup-rxdb
+
+      - name: wait for MongoDB
+        wait: mongodb
 
       - run: node ./config/mongodb-connection-tester.js
       - run: npm run test:node:mongodb
@@ -314,13 +319,19 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      # runs in the background while the npm dependencies are installed
       - name: Start MongoDB
+        id: mongodb
+        background: true
         uses: supercharge/mongodb-github-action@1.12.1
         with:
           mongodb-version: 8.0.4
           mongodb-replica-set: rs0
 
       - uses: ./.github/actions/setup-rxdb
+
+      - name: wait for MongoDB
+        wait: mongodb
 
       - run: timeout 30m bash -c 'until npm run test:replication-mongodb; do sleep 15; done'
 
@@ -388,16 +399,19 @@ jobs:
       - name: check docs titles and h1 headings
         run: node ./scripts/check-docs-titles.js
 
-      - name: npm run docs:build
+      - name: install docs dependencies
         run: |
           npm -v
           (cd docs-src && (npm install || (sleep 60 && npm install) || (sleep 120 && npm install)))
-          npm run docs:build
 
-      # The docusaurus build does not type-check, so a wrong
-      # prop in a .tsx file of the docs would pass without this.
-      - name: typecheck docs-src
-        run: (cd docs-src && npm run typecheck)
+      - parallel:
+          - name: npm run docs:build
+            run: npm run docs:build
+
+          # The docusaurus build does not type-check, so a wrong
+          # prop in a .tsx file of the docs would pass without this.
+          - name: typecheck docs-src
+            run: (cd docs-src && npm run typecheck)
 
   test-code-style:
     runs-on: ubuntu-22.04
@@ -951,10 +965,11 @@ jobs:
 
       - uses: ./.github/actions/setup-rxdb
 
-      # supabase
-      - run: npm run supabase:start
-      - run: timeout 30m bash -c 'until npm run test:replication-supabase; do sleep 5; done'
-      - run: npm run supabase:stop
+      # starting supabase takes more than a minute, so the other replications are tested meanwhile
+      - name: start supabase
+        id: supabase
+        background: true
+        run: npm run supabase:start
 
       - run: npm run test:replication-couchdb
 
@@ -968,6 +983,11 @@ jobs:
         run: |
           docker pull nats:2.9.17
           npm run test:replication-nats
+
+      - name: wait for supabase
+        wait: supabase
+      - run: timeout 30m bash -c 'until npm run test:replication-supabase; do sleep 5; done'
+      - run: npm run supabase:stop
 
   test-others-runtimes:
     needs: changes
