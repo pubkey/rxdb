@@ -297,7 +297,7 @@ export function replicateSupabase<RxDocType>(
      * The row of a realtime event can be older than the last push of this client,
      * so only the id is taken from the event and the current row is fetched.
      * Rows that were pushed in the meantime are left out,
-     * because their push causes another event.
+     * because the push returns their conflict or causes another event.
      */
     const openEvents = new Map<string, SupabaseCheckpoint>();
     let eventQueue = PROMISE_RESOLVE_VOID;
