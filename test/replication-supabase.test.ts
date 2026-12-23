@@ -8,7 +8,8 @@ import {
     WithDeleted
 } from '../plugins/core/index.mjs';
 import {
-    lastOfArray
+    lastOfArray,
+    promiseWait
 } from '../plugins/utils/index.mjs';
 
 import {
@@ -357,6 +358,77 @@ describe('replication-supabase.test.ts', function () {
 
             await collection.database.remove();
         });
+        it('should not lose a deletion when the realtime event of an older write arrives late', async () => {
+            await cleanUpServer();
+            const docId = 'late-event';
+            let observerSubscribed = false;
+            const insertEventReceived = new Promise<void>(res => {
+                supabase
+                    .channel('late-event-observer')
+                    .on(
+                        'postgres_changes',
+                        { event: 'INSERT', schema: 'public', table: tableName, filter: primaryPath + '=eq.' + docId },
+                        () => res()
+                    )
+                    .subscribe((status: string) => observerSubscribed = status === 'SUBSCRIBED');
+            });
+            await waitUntil(() => observerSubscribed);
+
+            /**
+             * On a slow connection, the response of the insert
+             * arrives after its realtime event.
+             */
+            let insertSent = false;
+            const slowClient = createClient(SUPABASE_URL, SUPABASE_TOKEN, {
+                global: {
+                    fetch: async (input, init) => {
+                        const response = await fetch(input, init);
+                        if (init?.method === 'POST') {
+                            insertSent = true;
+                            await insertEventReceived;
+                            await promiseWait(200);
+                        }
+                        return response;
+                    }
+                }
+            });
+
+            const collection = await humansCollection.createPrimary(0, undefined, false);
+            const replicationState = replicateSupabase<TestDocType>({
+                tableName,
+                client: slowClient,
+                replicationIdentifier: randomToken(10),
+                collection: collection as any,
+                pull: { batchSize },
+                push: { batchSize }
+            });
+            ensureReplicationHasNoErrors(replicationState);
+            await replicationState.awaitInitialReplication();
+            const firstNames: string[] = [];
+            collection.findOne(docId).$.subscribe(d => d && firstNames.push(d.firstName));
+
+            const doc = await collection.insert(schemaObjects.humanData(docId, 1, 'first'));
+            await waitUntil(() => insertSent);
+            await doc.incrementalPatch({ firstName: 'updated' });
+            await replicationState.awaitInSync();
+            await promiseWait(20);
+            await doc.getLatest().remove();
+            await replicationState.awaitInSync();
+
+            const serverState = await getServerState();
+            assert.strictEqual(serverState.length, 1);
+            assert.strictEqual(serverState[0]._deleted, true, 'must have deleted the doc on the server');
+            assert.strictEqual(await collection.findOne(docId).exec(), null);
+            assert.deepStrictEqual(
+                firstNames.slice(firstNames.indexOf('updated')).filter(name => name !== 'updated'),
+                [],
+                'must not go back to the older state'
+            );
+
+            await collection.database.remove();
+            await slowClient.removeAllChannels();
+            await supabase.removeAllChannels();
+        });
     });
     describe('conflict handling', () => {
         it('INSERT: should keep the master state as default conflict handler', async () => {
@@ -432,6 +504,42 @@ describe('replication-supabase.test.ts', function () {
             });
 
             await collection.database.close();
+        });
+        it('should pull remote changes while the client keeps writing to another document', async () => {
+            await cleanUpServer();
+            const slowClient = createClient(SUPABASE_URL, SUPABASE_TOKEN, {
+                global: {
+                    fetch: async (input, init) => {
+                        const response = await fetch(input, init);
+                        await promiseWait(100);
+                        return response;
+                    }
+                }
+            });
+            const collection = await humansCollection.createPrimary(0, undefined, false);
+            const replicationState = replicateSupabase<TestDocType>({
+                tableName,
+                client: slowClient,
+                replicationIdentifier: randomToken(10),
+                collection: collection as any,
+                pull: { batchSize },
+                push: { batchSize }
+            });
+            ensureReplicationHasNoErrors(replicationState);
+            const doc = await collection.insert(schemaObjects.humanData('local', 1));
+            await replicationState.awaitInSync();
+
+            await insertDocument(schemaObjects.humanData('remote', 1));
+            let remoteDoc = null;
+            for (let i = 0; i < 30 && !remoteDoc; i++) {
+                await doc.incrementalPatch({ firstName: 'write-' + i });
+                await promiseWait(170);
+                remoteDoc = await collection.findOne('remote').exec();
+            }
+            assert.ok(remoteDoc, 'must have pulled the remote document');
+
+            await collection.database.remove();
+            await slowClient.removeAllChannels();
         });
         it('should respect the pull query builder on live realtime events', async () => {
             await cleanUpServer();
