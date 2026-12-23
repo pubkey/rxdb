@@ -6,6 +6,7 @@
     "dev": "webpack serve",
     "start": "concurrently \"npm run server\" \"npm run dev\"",
     "server": "node ./server/index.js",
+    "test:endpoint": "concurrently \"npm run server\" \"sleep 5 && node ./server/endpoint-tester.js\" --kill-others --success first",
     "refresh": "rimraf -r node_modules/rxdb/ && npm i ",
     "build": "webpack",
     "build:serve": "ws -p 8888 -d dist/",

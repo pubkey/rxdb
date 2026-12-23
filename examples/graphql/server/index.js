@@ -17,6 +17,7 @@ import {
     GRAPHQL_SUBSCRIPTION_PORT,
     GRAPHQL_SUBSCRIPTION_PATH,
     graphQLGenerationInput,
+    heroSchema,
     JWT_BEARER_TOKEN,
 } from '../shared.js';
 
@@ -68,8 +69,29 @@ export function validateBearerToken(token) {
     }
 }
 
+/**
+ * Throws if the document cannot be stored by the clients.
+ * Fields that are not in the schema are already rejected by the GraphQL input type.
+ */
+export function validateHero(doc) {
+    if (doc.id.length > heroSchema.properties.id.maxLength) {
+        throw new Error('id is longer than ' + heroSchema.properties.id.maxLength + ' characters');
+    }
+}
+
+/**
+ * Returns true if both states have the same values.
+ * The updatedAt field is set by the server, so it is not compared.
+ */
+function isEqualState(a, b) {
+    return a.name === b.name &&
+        a.color === b.color &&
+        !!a.deleted === !!b.deleted;
+}
+
 export async function run() {
     let documents = [];
+    let lastUpdatedAt = 0;
     const app = express();
 
     /**
@@ -146,6 +168,16 @@ export async function run() {
             authenticateRequest(context.request);
 
             const rows = args.heroPushRow;
+
+            /**
+             * Reject documents that the clients cannot store.
+             * In a real world app you would validate the full document,
+             * for example with a JSON Schema validator like ajv.
+             */
+            rows.forEach((row) => {
+                validateHero(row.newDocumentState);
+            });
+
             const lastCheckpoint = {
                 id: '',
                 updatedAt: 0,
@@ -160,18 +192,30 @@ export async function run() {
 
                 /**
                  * Detect conflicts.
+                 * The write is a conflict when the document exists on the server
+                 * and the client does not know its current state.
+                 * Deleted documents are kept on the server, so they cause conflicts too.
                  */
                 if (
                     docCurrentMaster &&
-                    row.assumedMasterState &&
-                    docCurrentMaster.updatedAt !==
-                    row.assumedMasterState.updatedAt
+                    (
+                        !row.assumedMasterState ||
+                        !isEqualState(docCurrentMaster, row.assumedMasterState)
+                    )
                 ) {
                     conflicts.push(docCurrentMaster);
                     return;
                 }
 
-                const doc = row.newDocumentState;
+                /**
+                 * The server sets updatedAt on each write and ignores the value of the client,
+                 * so that each write moves the document to the end of the sort order
+                 * and a client cannot hide later writes with an updatedAt in the future.
+                 */
+                const doc = Object.assign({}, row.newDocumentState, {
+                    updatedAt: Math.max(Date.now(), lastUpdatedAt + 1)
+                });
+                lastUpdatedAt = doc.updatedAt;
                 documents = documents.filter((d) => d.id !== doc.id);
                 documents.push(doc);
 
@@ -180,12 +224,14 @@ export async function run() {
                 writtenDocs.push(doc);
             });
 
-            pubsub.publish('streamHero', {
-                streamHero: {
-                    documents: writtenDocs,
-                    checkpoint: lastCheckpoint,
-                },
-            });
+            if (writtenDocs.length > 0) {
+                pubsub.publish('streamHero', {
+                    streamHero: {
+                        documents: writtenDocs,
+                        checkpoint: lastCheckpoint,
+                    },
+                });
+            }
 
             console.log('## current documents:');
             console.log(JSON.stringify(documents, null, 4));

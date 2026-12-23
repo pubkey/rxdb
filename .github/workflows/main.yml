@@ -1028,6 +1028,9 @@ jobs:
       - name: build
         working-directory: ./examples/graphql
         run: npm run build
+      - name: test the server with the replication endpoint tester
+        working-directory: ./examples/graphql
+        run: npm run test:endpoint
       - name: test test:localstorage
         uses: coactions/setup-xvfb@v1
         env:
