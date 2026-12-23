@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX Supabase replication lost a local deletion or update when the realtime event of an older write arrived late. The event reset the local document to the older state, so the next local write ended up in a conflict and was dropped.",
+    "links": [],
+    "priority": 6
+}

@@ -13,7 +13,7 @@ import {
     RxReplicationWriteToMasterRow,
     WithDeleted
 } from '../../types/index';
-import { Subject } from 'rxjs';
+import { Subject, filter, firstValueFrom } from 'rxjs';
 import {
     DEFAULT_DELETED_FIELD,
     DEFAULT_MODIFIED_FIELD,
@@ -21,7 +21,9 @@ import {
     addDocEqualityToQuery,
     quotePostgrestFilterValue
 } from './helper.ts';
-import { ensureNotFalsy, flatClone, lastOfArray } from '../utils/index.ts';
+import { PROMISE_RESOLVE_VOID, ensureNotFalsy, flatClone, lastOfArray } from '../utils/index.ts';
+
+const EVENT_FETCH_BATCH_SIZE = 50;
 
 
 
@@ -68,6 +70,7 @@ export function replicateSupabase<RxDocType>(
 
     const pullStream$: Subject<RxReplicationPullStreamItem<RxDocType, SupabaseCheckpoint>> = new Subject();
     let replicationPrimitivesPull: ReplicationPullOptions<RxDocType, SupabaseCheckpoint> | undefined;
+    let pushCount = 0;
 
 
     function docToRow(doc: WithDeleted<RxDocType>): Record<string, any> {
@@ -184,6 +187,7 @@ export function replicateSupabase<RxDocType>(
         async handler(
             rows: RxReplicationWriteToMasterRow<RxDocType>[]
         ) {
+            pushCount = pushCount + 1;
             async function insertOrReturnConflict(doc: WithDeleted<RxDocType>): Promise<WithDeleted<RxDocType> | undefined> {
                 const id = (doc as any)[primaryPath];
                 const { error } = await options.client.from(options.tableName).insert(docToRow(doc))
@@ -290,6 +294,44 @@ export function replicateSupabase<RxDocType>(
     );
 
     /**
+     * The row of a realtime event can be older than the last push of this client.
+     * So only the id is taken from the event and the current row is fetched
+     * while no push is running.
+     */
+    const openEvents = new Map<string, SupabaseCheckpoint>();
+    let eventQueue = PROMISE_RESOLVE_VOID;
+    async function processOpenEvents(): Promise<void> {
+        const events = Array.from(openEvents.values()).slice(0, EVENT_FETCH_BATCH_SIZE);
+        const checkpoint = lastOfArray(events);
+        if (!checkpoint) {
+            return;
+        }
+        events.forEach(event => openEvents.delete(event.id));
+
+        const upstreamActive$ = ensureNotFalsy(replicationState.internalReplicationState).events.active.up;
+        const quotedIds = events.map(event => quotePostgrestFilterValue(event.id));
+        let rows: any[] = [];
+        let pushCountBefore: number;
+        do {
+            await firstValueFrom(upstreamActive$.pipe(filter(active => !active)));
+            pushCountBefore = pushCount;
+            const { data, error } = await options.client
+                .from(options.tableName)
+                .select('*')
+                .filter(primaryPath, 'in', '(' + quotedIds.join(',') + ')');
+            if (error) {
+                throw error;
+            }
+            rows = data;
+        } while (upstreamActive$.getValue() || pushCountBefore !== pushCount);
+
+        pullStream$.next({
+            checkpoint,
+            documents: rows.map(row => rowToDoc(row))
+        });
+    }
+
+    /**
      * Subscribe to changes for the pull.stream$
      */
     if (options.live && options.pull) {
@@ -323,15 +365,15 @@ export function replicateSupabase<RxDocType>(
                             return;
                         }
 
-                        const row = payload.new;
-                        const doc = rowToDoc(row);
-                        pullStream$.next({
-                            checkpoint: {
-                                id: (doc as any)[primaryPath],
-                                modified: (row as any)[modifiedField]
-                            },
-                            documents: [doc as any],
+                        const id = payload.new[primaryPath];
+                        openEvents.delete(id);
+                        openEvents.set(id, {
+                            id,
+                            modified: payload.new[modifiedField]
                         });
+                        eventQueue = eventQueue
+                            .then(() => processOpenEvents())
+                            .catch(() => pullStream$.next('RESYNC'));
                     }
                 )
                 .subscribe((status: string) => {
