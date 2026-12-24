@@ -17,6 +17,7 @@ import type {
     RxCollection,
     RxDatabase,
     RxDocumentData,
+    RxDocumentMeta,
     RxDocumentWriteData,
     RxJsonSchema,
     RxStorageWriteError,
@@ -38,6 +39,7 @@ import {
     ensureNotFalsy,
     flatClone,
     getFromMapOrCreate,
+    getHeightOfRevision,
     lastOfArray,
     now,
     promiseWait,
@@ -563,6 +565,18 @@ export function flatCloneDocWithMeta<RxDocType>(
     } as any;
 }
 
+function preserveDownstreamOrigin<RxDocType>(
+    document: RxDocumentData<RxDocType>,
+    origin: RxDocumentMeta['o']
+) {
+    if (origin) {
+        document._meta = {
+            ...document._meta,
+            o: { hash: origin.hash, _rev: getHeightOfRevision(document._rev) }
+        };
+    }
+}
+
 export type WrappedRxStorageInstance<RxDocumentType, Internals, InstanceCreationOptions> = RxStorageInstance<RxDocumentType, any, InstanceCreationOptions> & {
     originalStorageInstance: RxStorageInstance<RxDocumentType, Internals, InstanceCreationOptions>;
     /**
@@ -671,6 +685,7 @@ export function getWrappedStorageInstance<
              * in place and reuse the input array, avoiding redundant
              * flatClone() and wrapper-object allocations on every insert row.
              */
+            const isDownstreamWrite = context.startsWith('replication-downstream-');
             const isMutableContext = MUTABLE_DOCUMENT_WRITE_CONTEXTS.has(context);
             let toStorageWriteRows: BulkWriteRow<RxDocType>[];
 
@@ -712,6 +727,9 @@ export function getWrappedStorageInstance<
                         document = flatClone(writeRow.document);
                         document._meta = insertMeta;
                         document._rev = firstRevision;
+                    }
+                    if (isDownstreamWrite) {
+                        preserveDownstreamOrigin(document, writeRow.document._meta.o);
                     }
                     toStorageWriteRows[index] = {
                         document,
@@ -773,20 +791,18 @@ export function getWrappedStorageInstance<
                 const reInserts: BulkWriteRow<RxDocType>[] = reInsertErrors
                     .map((error) => {
                         reInsertIds.add(error.documentId);
-                        return {
-                            previous: error.documentInDb,
-                            document: Object.assign(
-                                {},
-                                error.writeRow.document,
-                                {
-                                    _meta: reInsertMeta,
-                                    _rev: createRevision(
-                                        database.token,
-                                        error.documentInDb
-                                    )
-                                }
-                            )
-                        };
+                        const document = Object.assign(
+                            {},
+                            error.writeRow.document,
+                            {
+                                _meta: reInsertMeta,
+                                _rev: createRevision(database.token, error.documentInDb)
+                            }
+                        );
+                        if (isDownstreamWrite) {
+                            preserveDownstreamOrigin(document, error.writeRow.document._meta.o);
+                        }
+                        return { previous: error.documentInDb, document };
                     });
 
                 const subResult = await trackPendingWrite(database.lockedRun(
