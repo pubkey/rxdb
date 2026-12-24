@@ -39,8 +39,8 @@
     "zone.js": "0.16.4"
   },
   "devDependencies": {
-    "@angular/build": "22.3.1",
-    "@angular/cli": "22.3.1",
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
     "@angular/compiler-cli": "22.3.3",
     "@capacitor/cli": "9.2.0",
     "async-test-util": "2.5.0",
