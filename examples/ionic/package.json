@@ -31,7 +31,7 @@
     "@capacitor/android": "9.2.0",
     "@capacitor/core": "9.2.0",
     "@capacitor/ios": "9.2.0",
-    "@ionic/angular": "9.1.0",
+    "@ionic/angular": "9.1.1",
     "ionicons": "8.1.1",
     "rxdb": "file:rxdb-local.tgz",
     "rxjs": "7.8.2",
