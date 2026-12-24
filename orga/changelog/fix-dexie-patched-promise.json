@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX Dexie.js storage: writes and reads threw a `PrematureCommitError` when `Promise.prototype.then()` was patched, for example by zone.js",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/issues/6008",
+            "linkText": "#6008"
+        }
+    ],
+    "priority": 6
+}

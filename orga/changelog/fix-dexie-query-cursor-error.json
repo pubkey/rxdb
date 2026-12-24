@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX Dexie.js storage: `query()` never settled when the IndexedDB cursor request failed. It now rejects with the error of the request",
+    "links": [],
+    "priority": 5
+}

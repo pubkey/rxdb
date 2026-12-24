@@ -4,6 +4,7 @@ import type {
     RxJsonSchema
 } from '../../types/index.d.ts';
 import { Dexie } from 'dexie';
+import type { PromiseExtended } from 'dexie';
 import type { DexieSettings } from '../../types/index.d.ts';
 import { flatClone, getFromMapOrCreate, getProperty, setOwnProperty, setProperty, toArray, uniqueArray } from '../utils/index.ts';
 import {
@@ -299,13 +300,13 @@ export function getDexieStoreSchema(
  * Returns all documents in the database.
  * Non-deleted plus deleted ones.
  */
-export async function getDocsInDb<RxDocType>(
-    internals: DexieStorageInternals,
+export function getDocsInDb<RxDocType>(
+    state: Awaited<DexieStorageInternals>,
     docIds: string[]
-): Promise<RxDocumentData<RxDocType>[]> {
-    const state = await internals;
-    const docsInDb = await state.dexieTable.bulkGet(docIds);
-    return docsInDb.map((d: any) => fromDexieToStorage(state.booleanIndexes, d));
+): PromiseExtended<RxDocumentData<RxDocType>[]> {
+    return state.dexieTable.bulkGet(docIds).then(
+        docsInDb => docsInDb.map((d: any) => fromDexieToStorage(state.booleanIndexes, d))
+    );
 }
 
 
