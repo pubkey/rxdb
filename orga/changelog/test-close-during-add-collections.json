@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "ADD a test that reproduces a storage leak when the database closes during `addCollections()`",
+    "links": [],
+    "priority": 1
+}
