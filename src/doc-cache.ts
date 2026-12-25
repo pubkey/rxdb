@@ -69,10 +69,34 @@ declare type CacheItem<RxDocType, OrmMethods> = [
  * @link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/FinalizationRegistry
  */
 declare type FinalizationRegistryValue = {
+    docCacheRef: WeakRef<DocumentCache<any, any>>;
     docId: string;
     rev: string;
     lwt: number;
 };
+
+/**
+ * One FinalizationRegistry for all DocumentCache instances.
+ * When a FinalizationRegistry with pending cleanup callbacks is garbage collected
+ * before the callbacks have run, V8 (Node.js 22 and 24) no longer runs the cleanup
+ * callbacks of any FinalizationRegistry in the process.
+ * This registry is never garbage collected, so that cannot happen when a DocumentCache
+ * is garbage collected. The DocumentCache is referenced weakly
+ * so that it can still be garbage collected.
+ *
+ * Some JavaScript runtimes like QuickJS,
+ * so not have a FinalizationRegistry or WeakRef.
+ * Therefore we need a workaround which might waste a lot of memory,
+ * but at least works.
+ */
+const DOCUMENT_CACHE_REGISTRY: FinalizationRegistry<FinalizationRegistryValue> | undefined = typeof FinalizationRegistry === 'function' ?
+    new FinalizationRegistry<FinalizationRegistryValue>(docMeta => {
+        const docCache = docMeta.docCacheRef.deref();
+        if (docCache) {
+            docCache.onDocumentCollected(docMeta);
+        }
+    }) as any :
+    undefined;
 
 /**
  * The DocumentCache stores RxDocument objects
@@ -93,47 +117,9 @@ export class DocumentCache<RxDocType, OrmMethods> {
      */
     public readonly tasks = new Set<Function>();
 
-    /**
-     * Some JavaScript runtimes like QuickJS,
-     * so not have a FinalizationRegistry or WeakRef.
-     * Therefore we need a workaround which might waste a lot of memory,
-     * but at least works.
-     */
-    public readonly registry?: FinalizationRegistry<FinalizationRegistryValue> = typeof FinalizationRegistry === 'function' ?
-        new FinalizationRegistry<FinalizationRegistryValue>(docMeta => {
-            const docId = docMeta.docId;
-            const cacheItem = this.cacheItemByDocId.get(docId);
-            if (cacheItem) {
-                const byRev = cacheItem[0];
-                const weakRef = byRev.get(docMeta.rev);
-                /**
-                 * Only remove entries whose RxDocument is garbage collected.
-                 * An entry might already have been replaced by another document state
-                 * which must not be removed.
-                 */
-                if (weakRef && !weakRef.deref()) {
-                    byRev.delete(docMeta.rev);
-                }
-                const byRevAndLwt = cacheItem[2];
-                if (byRevAndLwt) {
-                    const key = revAndLwtKey(docMeta.rev, docMeta.lwt);
-                    const otherWeakRef = byRevAndLwt.get(key);
-                    if (otherWeakRef && !otherWeakRef.deref()) {
-                        byRevAndLwt.delete(key);
-                    }
-                    if (byRevAndLwt.size === 0) {
-                        cacheItem[2] = undefined;
-                    }
-                }
-                if (byRev.size === 0 && !cacheItem[2]) {
-                    /**
-                     * No state of the document is cached anymore,
-                     * so we can clean up.
-                     */
-                    this.cacheItemByDocId.delete(docId);
-                }
-            }
-        }) as any :
+    public readonly registry?: FinalizationRegistry<FinalizationRegistryValue> = DOCUMENT_CACHE_REGISTRY;
+    public readonly docCacheRef?: WeakRef<DocumentCache<RxDocType, OrmMethods>> = DOCUMENT_CACHE_REGISTRY ?
+        new WeakRef(this) :
         undefined;
 
     /**
@@ -197,6 +183,44 @@ export class DocumentCache<RxDocType, OrmMethods> {
         }
         this.tasks.forEach(task => task());
         this.tasks.clear();
+    }
+
+    /**
+     * Called when a cached RxDocument has been garbage collected.
+     */
+    public onDocumentCollected(docMeta: FinalizationRegistryValue) {
+        const docId = docMeta.docId;
+        const cacheItem = this.cacheItemByDocId.get(docId);
+        if (cacheItem) {
+            const byRev = cacheItem[0];
+            const weakRef = byRev.get(docMeta.rev);
+            /**
+             * Only remove entries whose RxDocument is garbage collected.
+             * An entry might already have been replaced by another document state
+             * which must not be removed.
+             */
+            if (weakRef && !weakRef.deref()) {
+                byRev.delete(docMeta.rev);
+            }
+            const byRevAndLwt = cacheItem[2];
+            if (byRevAndLwt) {
+                const key = revAndLwtKey(docMeta.rev, docMeta.lwt);
+                const otherWeakRef = byRevAndLwt.get(key);
+                if (otherWeakRef && !otherWeakRef.deref()) {
+                    byRevAndLwt.delete(key);
+                }
+                if (byRevAndLwt.size === 0) {
+                    cacheItem[2] = undefined;
+                }
+            }
+            if (byRev.size === 0 && !cacheItem[2]) {
+                /**
+                 * No state of the document is cached anymore,
+                 * so we can clean up.
+                 */
+                this.cacheItemByDocId.delete(docId);
+            }
+        }
     }
 
     /**
@@ -344,6 +368,7 @@ function getCachedRxDocumentSingle<RxDocType, OrmMethods>(
     const primaryPath = docCache.primaryPath;
     const cacheItemByDocId = docCache.cacheItemByDocId;
     const registry = docCache.registry;
+    const docCacheRef = docCache.docCacheRef as WeakRef<DocumentCache<any, any>>;
     const deepFreezeWhenDevMode = overwritable.deepFreezeWhenDevMode;
     const documentCreator = docCache.documentCreator;
 
@@ -362,6 +387,7 @@ function getCachedRxDocumentSingle<RxDocType, OrmMethods>(
             if (registry) {
                 docCache.tasks.add(() => {
                     registry.register(newDoc, {
+                        docCacheRef,
                         docId: newDoc.primary,
                         rev,
                         lwt
@@ -389,6 +415,7 @@ function getCachedRxDocumentSingle<RxDocType, OrmMethods>(
                 const registeredDoc = cachedRxDocument;
                 docCache.tasks.add(() => {
                     registry.register(registeredDoc, {
+                        docCacheRef,
                         docId: registeredDoc.primary,
                         rev,
                         lwt
@@ -417,6 +444,7 @@ function getCachedRxDocumentMonad<RxDocType, OrmMethods>(
     const primaryPath = docCache.primaryPath;
     const cacheItemByDocId = docCache.cacheItemByDocId;
     const registry = docCache.registry;
+    const docCacheRef = docCache.docCacheRef as WeakRef<DocumentCache<any, any>>;
     const deepFreezeWhenDevMode = overwritable.deepFreezeWhenDevMode;
     const documentCreator = docCache.documentCreator;
     const fn: (docsData: RxDocumentData<RxDocType>[]) => RxDocument<RxDocType, OrmMethods>[] = (docsData: RxDocumentData<RxDocType>[]) => {
@@ -478,6 +506,7 @@ function getCachedRxDocumentMonad<RxDocType, OrmMethods>(
                 for (let index = 0; index < tasks.length; index++) {
                     const task = tasks[index];
                     registry.register(task.doc, {
+                        docCacheRef,
                         docId: task.doc.primary,
                         rev: task.rev,
                         lwt: task.lwt
