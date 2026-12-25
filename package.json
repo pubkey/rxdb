@@ -682,11 +682,11 @@
     "webpack": "5.113.0",
     "webpack-bundle-analyzer": "5.4.3",
     "webpack-cli": "7.3.3",
-    "webpack-dev-server": "6.4.0"
+    "webpack-dev-server": "6.4.1"
   },
   "overrides": {
     "eslint": "10.17.0",
-    "webpack-dev-server": "6.4.0",
+    "webpack-dev-server": "6.4.1",
     "dexie": "4.4.2",
     "graphql-http": {
       "graphql": "$graphql"
