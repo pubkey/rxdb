@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX after a closed `RxCollection` was garbage collected, RxDB documents and signals could no longer be released from memory in the whole process, because V8 stops running all `FinalizationRegistry` callbacks when a `FinalizationRegistry` with pending callbacks is garbage collected. All `DocumentCache` instances now share one `FinalizationRegistry`.",
+    "links": [],
+    "priority": 5
+}
