@@ -129,7 +129,7 @@ export const todoConflictHandler: RxConflictHandler<TodoDocType> = {
 
 ### 4. Any Backend
 
-The replication protocol is not bound to a vendor. There are plugins for [Firestore](../replication-firestore.md), [Supabase](../replication-supabase.md), [MongoDB](../replication-mongodb.md), [Appwrite](../replication-appwrite.md), [CouchDB](../replication-couchdb.md), and [GraphQL](../replication-graphql.md). For your own server you implement two [HTTP endpoints](../replication-http.md). When you switch the backend, you replace the replication plugin. The schemas, queries, and UI code of your app stay the same.
+The replication protocol is not bound to a vendor. There are plugins for [Firestore](../replication-firestore.md), [Supabase](../replication-supabase.md), [MongoDB](../replication-mongodb.md), [Appwrite](../replication-appwrite.md), [CouchDB](../replication-couchdb.md), and [GraphQL](../replication-graphql.md). For your own server you implement two [HTTP endpoints](../replication-http.md), or you sync to a plain [WebDAV folder](../replication-webdav.md) on Nextcloud without writing any endpoint. When you switch the backend, you replace the replication plugin. The schemas, queries, and UI code of your app stay the same.
 
 ### 5. Queries Without Server Limits
 

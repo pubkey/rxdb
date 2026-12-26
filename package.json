@@ -183,6 +183,12 @@
       "import": "./dist/esm/plugins/replication-firestore/index.js",
       "default": "./dist/esm/plugins/replication-firestore/index.js"
     },
+    "./plugins/replication-webdav": {
+      "types": "./dist/types/plugins/replication-webdav/index.d.ts",
+      "require": "./dist/cjs/plugins/replication-webdav/index.js",
+      "import": "./dist/esm/plugins/replication-webdav/index.js",
+      "default": "./dist/esm/plugins/replication-webdav/index.js"
+    },
     "./plugins/replication-google-drive": {
       "types": "./dist/types/plugins/replication-google-drive/index.d.ts",
       "require": "./dist/cjs/plugins/replication-google-drive/index.js",
@@ -444,6 +450,7 @@
     "test:replication-nats": "npm run transpile && concurrently \"npm run nats:start\" \"cross-env DEFAULT_STORAGE=dexie mocha --config ./config/.mocharc.cjs ./test_tmp/replication-nats.test.js\" --success first --kill-others",
     "test:replication-mongodb": "node ./config/mongodb-connection-tester.js && npm run transpile && cross-env DEFAULT_STORAGE=dexie mocha --config ./config/.mocharc.cjs ./test_tmp/replication-mongodb.test.js",
     "test:replication-supabase": "npm run transpile && cross-env DEFAULT_STORAGE=dexie mocha --config ./config/.mocharc.cjs ./test_tmp/replication-supabase.test.js",
+    "test:replication-webdav": "npm run transpile && cross-env DEFAULT_STORAGE=dexie tsx ./node_modules/mocha/bin/mocha --config ./config/.mocharc.cjs ./test/replication-webdav.test.ts",
     "test:replication-google-drive": "npm run transpile && cross-env DEFAULT_STORAGE=dexie tsx ./node_modules/mocha/bin/mocha --config ./config/.mocharc.cjs ./test/replication-google-drive.test.ts",
     "test:replication-google-drive:browser": "npm run transpile && cross-env CI=true DEFAULT_STORAGE=dexie karma start ./config/karma.replication-google-drive.conf.cjs --single-run",
     "test:replication-microsoft-onedrive": "npm run transpile && cross-env DEFAULT_STORAGE=dexie tsx ./node_modules/mocha/bin/mocha --config ./config/.mocharc.cjs ./test/replication-microsoft-onedrive.test.ts",

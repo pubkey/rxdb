@@ -1,22 +1,10 @@
-import type {
-    Instance as SimplePeerInstance
-} from 'simple-peer';
-import _Peer from 'simple-peer';
 import {
-    ensureProcessNextTickIsSet,
-    SimplePeerConfig,
-    SimplePeerWrtc
-} from '../replication-webrtc/connection-handler-simple-peer.ts';
-import {
-    ensureNotFalsy,
-    getFromMapOrCreate,
-    lastOfArray,
-    now,
-    PROMISE_RESOLVE_VOID,
-    promiseWait,
-    promiseWaitSkippable,
-    randomToken
-} from '../utils/index.ts';
+    FILE_SIGNAL,
+    FILE_SIGNALING_DEFAULT_MAX_AGE_MS,
+    FileSignalingOptions,
+    FileSignalingState,
+    parseFileSignalingMessageName
+} from '../replication-webrtc/file-signaling.ts';
 import { DriveStructure } from './init.ts';
 import {
     DriveFileMetadata,
@@ -28,241 +16,39 @@ import {
     insertMultipartFile,
     downloadJsonFileContent
 } from './google-drive-helper.ts';
-import { Subject } from 'rxjs';
 import { newRxFetchError } from '../../rx-error.ts';
 
 
-export type SignalingOptions = {
-    wrtc?: SimplePeerWrtc;
-    config?: SimplePeerConfig;
-};
+export type SignalingOptions = FileSignalingOptions;
 
-/**
- * Timings on when to call the google drive
- * api to check for new messages.
- */
-const BACKOFF_STEPS = [
-    50,
-    50,
-    100,
-    100,
-    200,
-    400,
-    600,
-    1_000,
-    2_000,
-    4_000,
-    8_000,
-    15_000,
-    30_000,
-    60_000,
-    120_000
-];
-const MAX_BACKOFF_STEP_ID = BACKOFF_STEPS.length - 1;
+export type SIGNAL = FILE_SIGNAL;
 
-
-export type SIGNAL = 'RESYNC' | 'NEW_PEER';
-
-export class SignalingState {
-    public readonly sessionId = randomToken(12);
-    public readonly processedMessageIds = new Set<string>();
-
-    /**
-     * Emits whenever a new connection
-     * is there or some connection
-     * told us to RESYNC
-     */
-    private _resync$ = new Subject<void>();
-    public resync$ = this._resync$.asObservable();
-
-    public peerBySenderId = new Map<string, SimplePeerInstance>();
-
-    private processQueue: Promise<any> = PROMISE_RESOLVE_VOID;
-    private backoffStepId = 0;
-    private skipBackoffTime?: () => void;
-
-
-    public closed = false;
-    public resetReaderFn = () => {
-        this.resetReadLoop();
-    };
-
+export class SignalingState extends FileSignalingState {
     constructor(
-        private googleDriveOptions: GoogleDriveOptionsWithDefaults,
-        private init: DriveStructure,
-        private signalingOptions: SignalingOptions
+        googleDriveOptions: GoogleDriveOptionsWithDefaults,
+        init: DriveStructure,
+        signalingOptions: SignalingOptions
     ) {
-        ensureProcessNextTickIsSet();
-        cleanupOldSignalingMessages(
-            this.googleDriveOptions,
-            this.init.signalingFolderId
-        ).catch(() => { });
-
-        // Send "i exist" message
-        this.sendMessage({ i: 'exist' }).catch(() => { });
-        this.processNewMessages();
-
-        if (typeof window !== 'undefined') {
-            window.addEventListener('online', this.resetReaderFn);
-            document.addEventListener('visibilitychange', this.resetReaderFn);
-
-        }
-
-        // start processing loop
-        (async () => {
-            while (!this.closed) {
-                const time = BACKOFF_STEPS[this.backoffStepId];
-                await this.processNewMessages();
-                const skippable = promiseWaitSkippable(time);
-                this.skipBackoffTime = skippable.skip;
-                await skippable.promise;
-                this.backoffStepId = this.backoffStepId + 1;
-                if (this.backoffStepId > MAX_BACKOFF_STEP_ID) {
-                    this.backoffStepId = MAX_BACKOFF_STEP_ID;
-                }
-            }
-        })();
-    }
-
-    async sendMessage(data: any) {
-        const messageId = randomToken(12);
-        const fileName = [
-            this.sessionId,
-            now(),
-            messageId
-        ].join('_') + '.json';
-
-        // add here so we skip these
-        this.processedMessageIds.add(messageId);
-
-        await insertMultipartFile(
-            this.googleDriveOptions,
-            this.init.signalingFolderId,
-            fileName,
-            data
+        super(
+            {
+                writeMessage: (fileName, data) => insertMultipartFile(
+                    googleDriveOptions,
+                    init.signalingFolderId,
+                    fileName,
+                    data
+                ).then(() => { }),
+                readNewMessages: processedMessageIds => readMessages(
+                    googleDriveOptions,
+                    init,
+                    processedMessageIds
+                ),
+                cleanupOldMessages: () => cleanupOldSignalingMessages(
+                    googleDriveOptions,
+                    init.signalingFolderId
+                )
+            },
+            signalingOptions
         );
-    }
-
-    async pingPeers(message: SIGNAL) {
-        Array.from(this.peerBySenderId.values()).forEach(peer => {
-            if (peer.connected) {
-                peer.send(message);
-            }
-        });
-    }
-
-
-    async resetReadLoop() {
-        await this.processNewMessages();
-        this.backoffStepId = 0;
-        if (this.skipBackoffTime) {
-            this.skipBackoffTime();
-        }
-    }
-
-    async processNewMessages() {
-        this.processQueue = this.processQueue.then(
-            () => this._processNewMessages().catch(() => { })
-        );
-        return this.processQueue;
-    }
-
-    async _processNewMessages() {
-        if (this.closed) {
-            return;
-        }
-        const messages = await readMessages(
-            this.googleDriveOptions,
-            this.init,
-            this.processedMessageIds
-        );
-        if (this.closed) {
-            return;
-        }
-        if (messages.length > 0) {
-            this._resync$.next();
-        }
-        messages.forEach(message => {
-            const senderId = message.senderId;
-            if (senderId === this.sessionId) {
-                return;
-            }
-            let peerInstance: SimplePeerInstance;
-
-            peerInstance = getFromMapOrCreate(
-                this.peerBySenderId,
-                senderId,
-                () => {
-                    const initiator = senderId > this.sessionId;
-                    if (!initiator) {
-                        /**
-                         * The other session only finds this session
-                         * by its messages, which can have been cleaned up already.
-                         */
-                        this.sendMessage({ i: 'exist' }).catch(() => { });
-                    }
-                    const peer = new _Peer({
-                        initiator,
-                        trickle: true,
-                        wrtc: this.signalingOptions.wrtc,
-                        config: this.signalingOptions.config
-                    })
-                    peer.on("signal", (signalData: any) => {
-                        this.sendMessage(Object.assign({ to: senderId }, signalData)).catch(() => { });
-                    });
-                    peer.on('connect', () => {
-                        this._resync$.next();
-                        peer.send('RESYNC');
-                    });
-                    peer.on('data', (dataBuffer: any) => {
-                        const data = dataBuffer + '';
-                        switch (data) {
-                            case 'NEW_PEER':
-                                this.resetReadLoop();
-                                break;
-                            case 'RESYNC':
-                                this._resync$.next();
-                                break;
-                            default:
-                                console.error('Signaling UNKNOWN DATA ' + data);
-                        }
-                    });
-                    peer.on('error', () => {
-                        this._resync$.next();
-                    });
-                    peer.on('close', () => {
-                        this.peerBySenderId.delete(senderId);
-                        this._resync$.next();
-                    });
-
-
-                    /**
-                     * If we find a new peer,
-                     * we tell everyone else.
-                     */
-                    this.pingPeers('NEW_PEER');
-                    promiseWait().then(() => this._resync$.next());
-                    return peer;
-                }
-            );
-
-            if (
-                !message.data.i &&
-                (!message.data.to || message.data.to === this.sessionId)
-            ) {
-                peerInstance.signal(message.data);
-            }
-        });
-    }
-
-    close() {
-        this.closed = true;
-        if (typeof window !== 'undefined') {
-            window.removeEventListener('online', this.resetReaderFn);
-            document.removeEventListener('visibilitychange', this.resetReaderFn);
-        }
-        Array.from(this.peerBySenderId.values()).forEach(peer => peer.destroy())
-        this._resync$.complete();
     }
 }
 
@@ -318,7 +104,7 @@ export async function readMessages(
     folderData = folderData.reverse();
 
     const useFiles = folderData.filter(file => {
-        const messageId = messageIdByFilename(file.name);
+        const messageId = parseFileSignalingMessageName(file.name).messageId;
         return !processedMessageIds.has(messageId);
     });
 
@@ -328,7 +114,7 @@ export async function readMessages(
                 googleDriveOptions,
                 file.id
             );
-            const senderId = file.name.split('_')[0];
+            const senderId = parseFileSignalingMessageName(file.name).senderId;
             return {
                 senderId,
                 data: fileContent.content
@@ -341,7 +127,7 @@ export async function readMessages(
      * (No need for async map here.)
      */
     useFiles.forEach((file) => {
-        const messageId = messageIdByFilename(file.name);
+        const messageId = parseFileSignalingMessageName(file.name).messageId;
         processedMessageIds.add(messageId);
     });
 
@@ -352,23 +138,11 @@ export async function readMessages(
 
 
 
-/**
- * File names have the format [sessionId]_[now()]_[messageId].json
- * where now() can contain a decimal point, so only the
- * .json ending is stripped before the name is split.
- */
-function messageIdByFilename(name: string): string {
-    const fileName = name.endsWith('.json') ? name.slice(0, -5) : name;
-    const messageId = ensureNotFalsy(lastOfArray(fileName.split('_')));
-    return messageId;
-}
-
-const DEFAULT_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 1 day
 
 export async function cleanupOldSignalingMessages(
     googleDriveOptions: GoogleDriveOptionsWithDefaults,
     signalingFolderId: string,
-    maxAgeMs: number = DEFAULT_MAX_AGE_MS
+    maxAgeMs: number = FILE_SIGNALING_DEFAULT_MAX_AGE_MS
 ): Promise<number> {
     const cutoffDate = new Date(Date.now() - maxAgeMs).toISOString();
 
