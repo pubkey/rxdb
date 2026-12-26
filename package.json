@@ -678,7 +678,7 @@
     "ts-loader": "9.6.2",
     "tsx": "4.23.16",
     "typescript": "6.0.3",
-    "vue": "3.5.47",
+    "vue": "3.5.48",
     "webpack": "5.113.0",
     "webpack-bundle-analyzer": "5.4.3",
     "webpack-cli": "7.3.3",
