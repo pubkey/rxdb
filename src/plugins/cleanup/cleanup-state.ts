@@ -4,6 +4,7 @@ import { REPLICATION_STATE_BY_COLLECTION } from '../replication/index.ts';
 import { DEFAULT_CLEANUP_POLICY, awaitReplicationInSyncOrCanceled } from './cleanup-helper.ts';
 import { initialCleanupWait } from './cleanup.ts';
 import { Subscription, firstValueFrom } from 'rxjs';
+import { runInCleanupLock } from './cleanup-lock.ts';
 
 let RXSTATE_CLEANUP_QUEUE: Promise<any> = PROMISE_RESOLVE_TRUE;
 
@@ -37,7 +38,7 @@ export async function startCleanupForRxState(state: RxState<unknown, unknown>) {
 export async function cleanupRxState(
     state: RxState<unknown, unknown>,
     cleanupPolicy: RxCleanupPolicy
-) {
+): Promise<boolean> {
     const rxCollection = state.collection;
     const rxDatabase = rxCollection.database;
 
@@ -57,7 +58,7 @@ export async function cleanupRxState(
             }
         }
         if (rxCollection.closed) {
-            return;
+            return false;
         }
         RXSTATE_CLEANUP_QUEUE = RXSTATE_CLEANUP_QUEUE
             .then(async () => {
@@ -81,7 +82,7 @@ export async function cleanupRxState(
                 });
                 try {
                     return await Promise.race([
-                        state._cleanup(),
+                        runInCleanupLock(rxCollection, () => state._cleanup()),
                         closedPromise
                     ]);
                 } catch (err) {
@@ -95,6 +96,7 @@ export async function cleanupRxState(
             });
         isDone = await RXSTATE_CLEANUP_QUEUE;
     }
+    return isDone;
 }
 
 export async function runCleanupAfterWrite(

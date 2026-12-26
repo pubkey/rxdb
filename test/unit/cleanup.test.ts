@@ -17,7 +17,9 @@ import {
     RxJsonSchema,
     ensureNotFalsy,
     removeRxDatabase,
-    RxStorage
+    RxStorage,
+    getDefaultRevision,
+    getDefaultRxDocumentMeta
 } from '../../plugins/core/index.mjs';
 
 import { replicateRxCollection } from '../../plugins/replication/index.mjs';
@@ -28,7 +30,11 @@ import {
     getRxStorageLocalstorage,
     getLocalStorageMock
 } from '../../plugins/storage-localstorage/index.mjs';
-import { DEFAULT_CLEANUP_POLICY } from '../../plugins/cleanup/index.mjs';
+import {
+    CLEANUP_LOCK_DOCUMENT_ID,
+    CLEANUP_LOCK_TIMING,
+    DEFAULT_CLEANUP_POLICY
+} from '../../plugins/cleanup/index.mjs';
 import { RxDBStatePlugin } from '../../plugins/state/index.mjs';
 addRxPlugin(RxDBCleanupPlugin);
 addRxPlugin(RxDBStatePlugin);
@@ -98,6 +104,165 @@ describe('cleanup.test.js', () => {
                 true
             );
             assert.ok(deletedDocInStorage.length >= 1);
+
+            await db.close();
+        });
+        it('cleanup runs must never overlap on multiple instances, no matter how they have been started', async function () {
+            if (!config.storage.hasMultiInstance) {
+                return;
+            }
+            const name = randomToken(10);
+            let running = 0;
+            let maxRunning = 0;
+            const createDb = async () => {
+                const db = await createRxDatabase({
+                    name,
+                    storage: config.storage.getStorage(),
+                    ignoreDuplicate: true,
+                    cleanupPolicy: {
+                        minimumCollectionAge: 0,
+                        minimumDeletedTime: 0,
+                        runEach: 10,
+                        waitForLeadership: false
+                    }
+                });
+                const cols = await db.addCollections({
+                    humans: {
+                        schema: schemas.human
+                    }
+                });
+                const collection = cols.humans;
+                const calls: number[] = [];
+                const storageInstance = collection.storageInstance;
+                const cleanupBefore = storageInstance.cleanup.bind(storageInstance);
+                storageInstance.cleanup = async (t: number) => {
+                    calls.push(t);
+                    running++;
+                    maxRunning = Math.max(maxRunning, running);
+                    await wait(10);
+                    try {
+                        return await cleanupBefore(t);
+                    } finally {
+                        running--;
+                    }
+                };
+                return { db, calls, collection };
+            };
+            const instances = await Promise.all([createDb(), createDb(), createDb()]);
+
+            // trigger the automatic cleanup on all instances and run manual ones in parallel
+            const manualRuns: Promise<boolean>[] = [];
+            for (let i = 0; i < 5; i++) {
+                const doc = await instances[0].collection.insert(schemaObjects.humanData());
+                await doc.remove();
+                instances.forEach(instance => manualRuns.push(instance.collection.cleanup(0)));
+                await wait(15);
+            }
+            const results = await Promise.all(manualRuns);
+            results.forEach(result => assert.strictEqual(result, true));
+            await waitUntil(() => running === 0);
+
+            assert.strictEqual(maxRunning, 1);
+            instances.forEach(instance => assert.ok(instance.calls.length > 0));
+
+            await Promise.all(instances.map(instance => instance.db.close()));
+        });
+        it('must not take over the cleanup lock of an instance whose cleanup runs longer than the lock timeout', async function () {
+            if (!config.storage.hasMultiInstance) {
+                return;
+            }
+            const name = randomToken(10);
+            let running = 0;
+            let maxRunning = 0;
+            const createCollection = async () => {
+                const db = await createRxDatabase({
+                    name,
+                    storage: config.storage.getStorage(),
+                    ignoreDuplicate: true
+                });
+                const cols = await db.addCollections({
+                    humans: {
+                        schema: schemas.human
+                    }
+                });
+                const storageInstance = cols.humans.storageInstance;
+                const cleanupBefore = storageInstance.cleanup.bind(storageInstance);
+                storageInstance.cleanup = async (t: number) => {
+                    running++;
+                    maxRunning = Math.max(maxRunning, running);
+                    // runs much longer than the timeout of the lock
+                    await wait(400);
+                    try {
+                        return await cleanupBefore(t);
+                    } finally {
+                        running--;
+                    }
+                };
+                return cols.humans;
+            };
+            const collections = await Promise.all([createCollection(), createCollection()]);
+
+            const timingBefore = Object.assign({}, CLEANUP_LOCK_TIMING);
+            CLEANUP_LOCK_TIMING.timeout = 100;
+            CLEANUP_LOCK_TIMING.heartbeatInterval = 20;
+            try {
+                const results = await Promise.all(
+                    collections.map(collection => collection.cleanup(0))
+                );
+                assert.deepStrictEqual(results, [true, true]);
+                assert.strictEqual(maxRunning, 1);
+            } finally {
+                Object.assign(CLEANUP_LOCK_TIMING, timingBefore);
+            }
+
+            await Promise.all(collections.map(collection => collection.database.close()));
+        });
+        it('must take over the cleanup lock of an instance that no longer refreshes it', async function () {
+            if (!config.storage.hasMultiInstance) {
+                return;
+            }
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage()
+            });
+            const cols = await db.addCollections({
+                humans: {
+                    schema: schemas.human
+                }
+            });
+            const collection = cols.humans;
+
+            // simulate an instance that was frozen while it held the lock
+            const timeoutBefore = CLEANUP_LOCK_TIMING.timeout;
+            CLEANUP_LOCK_TIMING.timeout = 300;
+            const lockTime = Date.now();
+            await db.internalStore.bulkWrite([{
+                document: {
+                    id: CLEANUP_LOCK_DOCUMENT_ID,
+                    context: 'OTHER',
+                    key: 'rx-cleanup-lock',
+                    data: {
+                        holder: 'frozen-instance',
+                        time: lockTime,
+                        webLock: false
+                    },
+                    _deleted: false,
+                    _meta: getDefaultRxDocumentMeta(),
+                    _rev: getDefaultRevision(),
+                    _attachments: {}
+                }
+            }], 'test-cleanup-lock');
+
+            try {
+                assert.strictEqual(await collection.cleanup(0), true);
+                assert.ok(Date.now() - lockTime >= 300);
+
+                // the lock must be released after the cleanup
+                const lockDoc = await db.internalStore.findDocumentsById([CLEANUP_LOCK_DOCUMENT_ID], false);
+                assert.strictEqual(lockDoc[0].data.holder, '');
+            } finally {
+                CLEANUP_LOCK_TIMING.timeout = timeoutBefore;
+            }
 
             await db.close();
         });

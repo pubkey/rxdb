@@ -112,6 +112,8 @@ await myRxCollection.cleanup(1000);
 await myRxCollection.cleanup(0);
 ```
 
+When the database is used with `multiInstance: true`, the cleanup never runs in parallel on multiple browser tabs.
+
 ## Using the cleanup plugin to empty a collection
 
 When you have a collection with documents and you want to empty it by purging all documents, the recommended way is to call `myRxCollection.remove()`. However, this will destroy the JavaScript class of the collection and stop all listeners and observables.

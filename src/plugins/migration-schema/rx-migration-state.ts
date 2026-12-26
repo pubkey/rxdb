@@ -6,6 +6,7 @@ import {
     distinctUntilChanged,
     filter,
     firstValueFrom,
+    from,
     map,
     shareReplay
 } from 'rxjs';
@@ -42,8 +43,6 @@ import {
     errorToPlainJson,
     getDefaultRevision,
     getDefaultRxDocumentMeta,
-    now,
-    promiseWait
 } from '../utils/index.ts';
 import type {
     MigrationStatusUpdate,
@@ -57,10 +56,8 @@ import {
     observeSingle,
     writeSingle
 } from '../../rx-storage-helper.ts';
-import {
-    BroadcastChannel,
-    createLeaderElection
-} from 'broadcast-channel';
+import { acquireInternalLock } from '../../rx-database-internal-lock.ts';
+import type { RxInternalLock } from '../../rx-database-internal-lock.ts';
 import {
     META_INSTANCE_SCHEMA_TITLE,
     awaitRxStorageReplicationFirstInSync,
@@ -94,7 +91,7 @@ export class RxMigrationState {
     private errorStatusReset?: Promise<void>;
     /**
      * True while this instance writes the documents of the migration itself.
-     * With multiInstance: true, this is only the case on the leader instance.
+     * With multiInstance: true, this is only the case on the instance that holds the migration lock.
      */
     private runsMigration: boolean = false;
     public readonly oldCollectionMeta: ReturnType<typeof getOldCollectionMeta>;
@@ -138,8 +135,11 @@ export class RxMigrationState {
     private readonly interruptedPromise: Promise<void> = new Promise<void>(res => {
         this.resolveInterrupted = res;
     });
-    public broadcastChannel?: BroadcastChannel;
-    public heartbeatInterval?: ReturnType<typeof setInterval>;
+    /**
+     * With multiInstance: true, the instance that runs the migration
+     * holds this lock so that the other instances do not migrate the same collection.
+     */
+    public lock?: RxInternalLock;
     private readonly cancelOnClose = () => this.cancel();
     constructor(
         public readonly collection: RxCollection,
@@ -170,10 +170,6 @@ export class RxMigrationState {
         )).pipe(
             filter((d: RxMigrationStatusDocument | null) => !!d),
             map((d: RxMigrationStatusDocument | null) => ensureNotFalsy(d).data),
-            /**
-             * The heartbeat of the leader rewrites the status document
-             * without changing its data, which must not emit here.
-             */
             distinctUntilChanged((a, b) => deepEqual(a, b)),
             /**
              * The replay must be placed before the async concatMap(),
@@ -244,8 +240,8 @@ export class RxMigrationState {
         /**
          * Ensure the migration is cleaned up when the collection or the
          * database is closed. Registering this here (instead of inside
-         * migrateStorage()) guarantees the broadcastChannel / leader
-         * election is released even if the migration throws before the
+         * migrateStorage()) guarantees the migration lock
+         * is released even if the migration throws before the
          * replication is set up.
          * This must be done before the first await, because close() only
          * calls the handlers that are registered at the time it is called.
@@ -279,20 +275,16 @@ export class RxMigrationState {
                 throw err;
             }
         } finally {
-            this.stopHeartbeat();
             if (this.canceled) {
                 await this.replicationsStopped;
                 await this.closeOpenStorageInstances();
             }
             /**
-             * Always close the broadcastChannel so that the tab does not
-             * stay leader forever if the migration throws on any code path.
+             * Always release the lock so that the other instances are not
+             * blocked when the migration throws on any code path.
              * @link https://github.com/pubkey/rxdb/pull/7827
              */
-            if (this.broadcastChannel) {
-                await this.broadcastChannel.close();
-                this.broadcastChannel = undefined;
-            }
+            await this.releaseLock();
         }
     }
 
@@ -301,8 +293,7 @@ export class RxMigrationState {
      * so it can still contain the error of a migration run
      * that has failed before the database was opened this time.
      * A new run must start with the 'RUNNING' status, otherwise
-     * migratePromise() rejects with the stored error
-     * and the heartbeat does not refresh the status document.
+     * migratePromise() rejects with the stored error.
      */
     private async resetErrorStatus(): Promise<void> {
         const statusDoc = await getSingleDocument<RxMigrationStatusDocument>(
@@ -324,34 +315,33 @@ export class RxMigrationState {
     private async runMigration(batchSize: number): Promise<void> {
         /**
          * To ensure that multiple tabs do not migrate the same collection,
-         * we use a new broadcastChannel/leaderElector for each collection.
+         * the migration of each collection has its own lock.
          * This is required because collections can be added dynamically and
          * not all tabs might know about this collection.
          */
         if (this.database.multiInstance) {
-            this.broadcastChannel = new BroadcastChannel([
-                'rx-migration-state',
-                this.database.name,
-                this.collection.name,
-                this.collection.schema.version
-            ].join('|'));
-            const leaderElector = createLeaderElection(this.broadcastChannel);
-            const waitResult = await this.awaitLeadershipOrStalledLeader(
-                () => leaderElector.awaitLeadership()
+            this.lock = await acquireInternalLock(
+                this.database,
+                [
+                    'rx-migration-lock',
+                    this.collection.name,
+                    this.collection.schema.version
+                ].join('|'),
+                MIGRATION_LEADER_TIMING,
+                from(this.canceledPromise),
+                () => this.canceled
             );
             /**
-             * The leadership can be acquired after the previous leader
+             * The lock can be acquired after the previous holder
              * has finished the migration. Then there is nothing left to migrate.
              */
             if (
-                waitResult === 'DONE' ||
                 this.canceled ||
                 !(await mustMigrate(this))
             ) {
                 this.collection.migrationInProgress = false;
                 return;
             }
-            this.startHeartbeat();
         }
         if (this.canceled) {
             return;
@@ -469,12 +459,12 @@ export class RxMigrationState {
              * This must not be stored as a failed migration, because the
              * migration continues the next time the collection is created.
              */
-            if (this.canceled) {
+            if (this.canceled || (this.lock && this.lock.isLost())) {
                 return;
             }
             await this.updateStatus(s => {
                 /**
-                 * When a frozen leader was taken over by another tab
+                 * When a frozen instance was taken over by another tab
                  * and continues later, it can fail because the other tab
                  * has already finished the migration and removed the old storages.
                  * A finished migration must not be marked as failed.
@@ -535,126 +525,11 @@ export class RxMigrationState {
         return this.migrateOldCollections(batchSize);
     }
 
-    /**
-     * Waits until this instance is the leader of the migration.
-     * Returns 'STALLED' when the current leader did not write
-     * the status document for longer than MIGRATION_LEADER_TIMING.timeout,
-     * because then the leader is likely frozen, throttled or discarded
-     * by the browser and this instance takes over the migration.
-     * Returns 'DONE' when another instance has finished the migration.
-     * Returns 'CANCELED' when the migration is canceled while waiting,
-     * because cancel() closes the broadcastChannel and the leadership
-     * can no longer be acquired then.
-     * @link https://github.com/pubkey/rxdb/issues/9191
-     */
-    public async awaitLeadershipOrStalledLeader(
-        awaitLeadership: () => Promise<any>
-    ): Promise<'LEADER' | 'STALLED' | 'DONE' | 'CANCELED'> {
-        let waiting = true;
-        const startTime = now();
-        const leadershipPromise = awaitLeadership().then(() => 'LEADER' as const);
-        const donePromise = firstValueFrom(
-            this.$.pipe(
-                filter((d: RxMigrationStatus) => d.status === 'DONE')
-            )
-        ).then(
-            /**
-             * A DONE status only ends the waiting when the old collection is gone.
-             * The status document can also be DONE while old data still has to be migrated,
-             * for example when a previous migration to this version did not reach all documents.
-             */
-            async () => (await mustMigrate(this).catch(() => true)) ? new Promise<never>(() => { }) : 'DONE' as const,
-            /**
-             * The status stream ends without a DONE status when the database is closed,
-             * then the other promises of the race decide the result.
-             */
-            () => new Promise<never>(() => { })
-        );
-        const stalledPromise = (async () => {
-            while (waiting && !this.canceled) {
-                await promiseWait(MIGRATION_LEADER_TIMING.heartbeatInterval);
-                if (!waiting || this.canceled) {
-                    break;
-                }
-                const statusDoc = await getSingleDocument<RxMigrationStatusDocument>(
-                    this.database.internalStore,
-                    this.statusDocId
-                );
-                if (statusDoc && statusDoc.data.status === 'DONE') {
-                    return 'DONE' as const;
-                }
-                const lastActivity = Math.max(
-                    startTime,
-                    statusDoc ? statusDoc._meta.lwt : 0
-                );
-                if (now() - lastActivity > MIGRATION_LEADER_TIMING.timeout) {
-                    return 'STALLED' as const;
-                }
-            }
-            /**
-             * Waiting has ended because of leadership or cancellation,
-             * the other promise of the race decides the result.
-             */
-            return new Promise<never>(() => { });
-        })();
-        try {
-            return await Promise.race([
-                leadershipPromise,
-                stalledPromise,
-                donePromise,
-                this.canceledPromise.then(() => 'CANCELED' as const)
-            ]);
-        } finally {
-            waiting = false;
-        }
-    }
-
-    /**
-     * Regularly rewrites the status document while this instance
-     * runs the migration, so that other instances can see that
-     * the leader is still alive.
-     * Frozen or discarded browser tabs do not run timers,
-     * so the heartbeat stops when the leader stops working.
-     */
-    public startHeartbeat() {
-        this.stopHeartbeat();
-        this.heartbeatInterval = setInterval(() => {
-            this.updateStatusQueue = this.updateStatusQueue.then(async () => {
-                if (this.canceled) {
-                    return;
-                }
-                try {
-                    const previous = await getSingleDocument<RxMigrationStatusDocument>(
-                        this.database.internalStore,
-                        this.statusDocId
-                    );
-                    if (!previous || previous.data.status !== 'RUNNING') {
-                        return;
-                    }
-                    const newDoc = clone(previous);
-                    newDoc._meta.lwt = now();
-                    await writeSingle<RxMigrationStatusDocument>(
-                        this.database.internalStore,
-                        {
-                            previous,
-                            document: newDoc
-                        },
-                        INTERNAL_CONTEXT_MIGRATION_STATUS
-                    );
-                } catch (_err) {
-                    /**
-                     * A failed heartbeat is not a problem,
-                     * conflicts mean another write has refreshed the document anyway.
-                     */
-                }
-            });
-        }, MIGRATION_LEADER_TIMING.heartbeatInterval);
-    }
-
-    public stopHeartbeat() {
-        if (this.heartbeatInterval) {
-            clearInterval(this.heartbeatInterval);
-            this.heartbeatInterval = undefined;
+    private async releaseLock(): Promise<void> {
+        const lock = this.lock;
+        if (lock) {
+            this.lock = undefined;
+            await lock.release();
         }
     }
 
@@ -932,7 +807,6 @@ export class RxMigrationState {
     public async cancel() {
         this.canceled = true;
         this.resolveCanceled();
-        this.stopHeartbeat();
         const interrupted = this.collection.migrationInProgress;
         this.collection.migrationInProgress = false;
         this.replicationsStopped = Promise.all(
@@ -977,9 +851,7 @@ export class RxMigrationState {
             this.resolveInterrupted();
         }
 
-        if (this.broadcastChannel) {
-            await this.broadcastChannel.close();
-        }
+        await this.releaseLock();
     }
 
     private async closeOpenStorageInstances() {
