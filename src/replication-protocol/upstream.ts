@@ -484,6 +484,34 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
                 nonPersistedFromMaster.docs = Object.assign(notSentDocs, nonPersistedFromMaster.docs);
             }
 
+            /**
+             * When the response of a push gets lost after the master has stored the write,
+             * the retry returns the pushed state itself as conflict.
+             * The master already has the pushed state, so this is a successful write.
+             * Resolving it as a conflict would keep the old assumed master state,
+             * and newer local writes would then conflict with the client's own write.
+             */
+            await Promise.all(
+                Object.entries(conflictsById).map(async ([docId, realMasterState]) => {
+                    if (
+                        state.input.conflictHandler.isEqual(
+                            realMasterState,
+                            writeRowsBeforeMasterWrite[docId].newDocumentState,
+                            'upstream-check-if-conflict-is-own-write'
+                        )
+                    ) {
+                        conflictIds.delete(docId);
+                        delete conflictsById[docId];
+                        const assumedMasterDoc = assumedMasterState[docId];
+                        writeRowsToMeta[docId] = await getMetaWriteRow(
+                            state,
+                            realMasterState,
+                            assumedMasterDoc ? assumedMasterDoc.metaDocument : undefined
+                        );
+                    }
+                })
+            );
+
             const useWriteRowsToMeta: BulkWriteRow<RxStorageReplicationMeta<RxDocType, any>>[] = [];
 
             writeRowsToMasterIds.forEach(docId => {
