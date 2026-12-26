@@ -4870,6 +4870,76 @@ describe('replication.test.ts', () => {
                 }
             });
         });
+        describe('#10370 a lost push response must not drop the next local write', () => {
+            /**
+             * The first push reaches the remote but its response is lost.
+             */
+            async function startWithLostPushResponse() {
+                const localCollection = await humansCollection.createHumanWithTimestamp(0, randomToken(10), false);
+                const remoteCollection = await humansCollection.createHumanWithTimestamp(0, randomToken(10), false);
+                const docId = 'lost-response-doc';
+                await remoteCollection.insert(schemaObjects.humanWithTimestampData({ id: docId, name: 'original' }));
+
+                const realPushHandler = getPushHandler(remoteCollection);
+                let loseNextResponse = true;
+                const replicationState = replicateRxCollection<TestDocType, CheckpointType>({
+                    collection: localCollection,
+                    replicationIdentifier: REPLICATION_IDENTIFIER_TEST,
+                    live: true,
+                    retryTime: 100,
+                    pull: {
+                        handler: getPullHandler(remoteCollection)
+                    },
+                    push: {
+                        handler: async (rows) => {
+                            const result = await realPushHandler(rows);
+                            if (loseNextResponse) {
+                                loseNextResponse = false;
+                                throw new Error('response lost');
+                            }
+                            return result;
+                        }
+                    }
+                });
+                const conflicts: RxReplicationConflict<TestDocType>[] = [];
+                replicationState.conflict$.subscribe(c => conflicts.push(c));
+                await replicationState.awaitInitialReplication();
+
+                const responseLost = firstValueFrom(replicationState.error$);
+                const localDoc = await localCollection.findOne(docId).exec(true);
+                await localDoc.incrementalPatch({ name: 'first' });
+                await responseLost;
+                assert.strictEqual((await remoteCollection.findOne(docId).exec(true)).name, 'first');
+
+                return { localCollection, remoteCollection, replicationState, conflicts, docId, localDoc };
+            }
+            it('should keep a write that is done before the retry', async () => {
+                const { localCollection, remoteCollection, replicationState, conflicts, docId, localDoc } = await startWithLostPushResponse();
+                await localDoc.incrementalPatch({ name: 'second' });
+                await replicationState.awaitInSync();
+
+                assert.strictEqual((await localCollection.findOne(docId).exec(true)).name, 'second');
+                assert.strictEqual((await remoteCollection.findOne(docId).exec(true)).name, 'second');
+                assert.strictEqual(conflicts.length, 0);
+
+                await localCollection.database.close();
+                await remoteCollection.database.close();
+            });
+            it('should still resolve a conflict when another client has changed the document before the retry', async () => {
+                const { localCollection, remoteCollection, replicationState, conflicts, docId, localDoc } = await startWithLostPushResponse();
+                const remoteDoc = await remoteCollection.findOne(docId).exec(true);
+                await remoteDoc.incrementalPatch({ name: 'other-client' });
+                await localDoc.incrementalPatch({ name: 'second' });
+                await replicationState.awaitInSync();
+
+                assert.strictEqual((await localCollection.findOne(docId).exec(true)).name, 'other-client');
+                assert.strictEqual((await remoteCollection.findOne(docId).exec(true)).name, 'other-client');
+                assert.ok(conflicts.length > 0);
+
+                await localCollection.database.close();
+                await remoteCollection.database.close();
+            });
+        });
     });
     describe('push-only', () => {
         it('replicateAppwrite() must use the push.batchSize and push.modifier options', async () => {

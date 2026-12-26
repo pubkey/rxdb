@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX replication dropped a local write when the response of the previous push was lost. The retry got the client's own write back as a conflict, so the next local write was resolved to the older state.",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/issues/10370",
+            "linkText": "#10370"
+        }
+    ],
+    "priority": 6
+}
