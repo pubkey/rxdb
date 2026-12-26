@@ -102,10 +102,6 @@ export function HeroSection_B(props: {
                     <ReplicationDiagram
                         dark={true}
                         hasIcon={false}
-                        onPlayClick={() => {
-                            setOpenVideo(true);
-                            triggerTrackingEvent('hero_section_video_open_diagram', 0.4);
-                        }}
                     />
                 </div>
             </div>
