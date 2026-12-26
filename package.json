@@ -580,7 +580,7 @@
   "devDependencies": {
     "@angular/core": "22.3.4",
     "@babel/cli": "8.1.8",
-    "@babel/core": "8.1.8",
+    "@babel/core": "8.1.9",
     "@babel/plugin-external-helpers": "8.1.5",
     "@babel/plugin-transform-class-properties": "8.1.5",
     "@babel/plugin-transform-explicit-resource-management": "8.1.5",
