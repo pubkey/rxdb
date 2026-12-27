@@ -478,13 +478,12 @@ export async function startReplicationDownstream<RxDocType, CheckpointType = any
                             state.input.keepMeta &&
                             (masterState as any)._meta
                         ) {
-                            newForkState._meta = (masterState as any)._meta;
+                            newForkState._meta = flatClone((masterState as any)._meta);
                         }
 
-
-
+                        newForkState._rev = newForkState._rev || createRevision(identifierHash, forkStateFullDoc);
                         newForkState._meta.o = {
-                            _rev: !forkStateFullDoc ? 1 : getHeightOfRevision(forkStateFullDoc._rev) + 1,
+                            _rev: getHeightOfRevision(newForkState._rev),
                             hash: identifierHash
                         };
 
@@ -492,11 +491,6 @@ export async function startReplicationDownstream<RxDocType, CheckpointType = any
                             previous: forkStateFullDoc,
                             document: newForkState
                         };
-
-                        forkWriteRow.document._rev = forkWriteRow.document._rev ? forkWriteRow.document._rev : createRevision(
-                            identifierHash,
-                            forkWriteRow.previous
-                        );
 
                         writeRowsToFork.push(forkWriteRow);
                         writeRowsToForkById[docId] = forkWriteRow;
