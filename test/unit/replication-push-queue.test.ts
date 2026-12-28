@@ -305,6 +305,82 @@ describe('replication-push-queue.test.ts', () => {
     // Blobs are broken in Deno with fake-indexeddb, see replication.test.ts
     const testAttachments = config.storage.hasAttachments && !(isDeno && config.storage.name === 'dexie');
 
+    it('must resend a big batch after a restart without storing big queue documents', async () => {
+        const name = randomToken(10);
+        const master = new Map<string, any>();
+        let loseAnswer = false;
+        let offline = false;
+        const open = async () => {
+            const db = await createRxDatabase({ name, storage: config.storage.getStorage(), multiInstance: false });
+            await db.addCollections({ notes: { schema: getSchema() } });
+            return db;
+        };
+        const replicate = (db: RxDatabase) => replicateRxCollection<NoteDocType, number>({
+            collection: db.notes as any,
+            replicationIdentifier: 'push-queue-big-batch',
+            live: true,
+            retryTime: 50,
+            waitForLeadership: false,
+            push: {
+                handler: (rows) => {
+                    if (offline) {
+                        return Promise.reject(new Error('offline'));
+                    }
+                    const conflicts: any[] = [];
+                    rows.forEach(row => {
+                        const current = master.get(row.newDocumentState.id);
+                        if (current && current.text !== row.assumedMasterState?.text) {
+                            conflicts.push(current);
+                        } else {
+                            master.set(row.newDocumentState.id, row.newDocumentState);
+                        }
+                    });
+                    if (loseAnswer) {
+                        offline = true;
+                        return Promise.reject(new Error('answer lost'));
+                    }
+                    return Promise.resolve(conflicts);
+                }
+            }
+        });
+        let database = await open();
+        let replication = replicate(database);
+        await database.notes.insert({ id: 'big', text: '0' + 'x'.repeat(80 * 1000) });
+        await replication.awaitInitialReplication();
+        await replication.awaitInSync();
+
+        loseAnswer = true;
+        const big = await database.notes.findOne('big').exec(true);
+        await Promise.all([
+            big.patch({ text: '1' + 'x'.repeat(80 * 1000) }),
+            database.notes.bulkInsert(new Array(30).fill(0).map((_, i) => ({ id: 'bulk-' + i, text: 'first' + 'x'.repeat(15000) })))
+        ]);
+        await waitUntil(() => offline);
+
+        const queueIds = [PUSH_QUEUE_ITEM_ID].concat(new Array(40).fill(0).map((_, i) => 'q' + i.toString(36).padStart(3, '0')));
+        const getQueueDocs = () => (replication.metaInstance as any).findDocumentsById(queueIds.map(id => id + '|1'), false);
+        const queueDocs = await getQueueDocs();
+        assert.ok(queueDocs.length > 1);
+        queueDocs.forEach((doc: any) => assert.ok(JSON.stringify(doc).length < 90 * 1000));
+
+        await database.close();
+        database = await open();
+        const ids = (await database.notes.find().exec()).map((doc: any) => doc.primary);
+        for (const id of ids) {
+            await (await database.notes.findOne(id).exec(true)).patch({ text: 'second' });
+        }
+        loseAnswer = false;
+        offline = false;
+        replication = replicate(database);
+        await replication.awaitInitialReplication();
+        await replication.awaitInSync();
+        assert.strictEqual(master.size, 31);
+        master.forEach(doc => assert.strictEqual(doc.text, 'second'));
+        (await database.notes.find().exec()).forEach((doc: any) => assert.strictEqual(doc.text, 'second'));
+        (await getQueueDocs()).forEach((doc: any) => assert.deepStrictEqual(doc.docData[PUSH_QUEUE_ROWS_KEY], []));
+        await database.close();
+    });
+
     it('must not store encrypted fields or attachments of the queue in plain text', async () => {
         const written: string[] = [];
         const baseStorage = config.storage.getStorage();

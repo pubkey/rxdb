@@ -123,6 +123,7 @@ export function replicateRxStorageInstance<RxDocType>(
         },
         checkpointQueue: PROMISE_RESOLVE_VOID,
         pushQueue: {
+            docs: [],
             writeQueue: PROMISE_RESOLVE_VOID
         },
         lastCheckpointDoc: {}
