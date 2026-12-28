@@ -68,8 +68,8 @@ import {
     cancelRxStorageReplication,
     defaultConflictHandler,
     getRxReplicationMetaInstanceSchema,
-    isPushQueueDocument,
     migratePushQueueDocData,
+    PUSH_QUEUE_ITEM_ID,
     replicateRxStorageInstance,
     rxStorageInstanceToReplicationHandler
 } from '../../replication-protocol/index.ts';
@@ -808,7 +808,10 @@ export class RxMigrationState {
                                 let newDocData = row.newDocumentState;
                                 if (newStorage.schema.title === META_INSTANCE_SCHEMA_TITLE) {
                                     newDocData = row.newDocumentState.docData;
-                                    if (isPushQueueDocument(row.newDocumentState)) {
+                                    if (
+                                        row.newDocumentState.isCheckpoint === '1' &&
+                                        row.newDocumentState.itemId === PUSH_QUEUE_ITEM_ID
+                                    ) {
                                         const migratedQueue = await migratePushQueueDocData(
                                             newDocData,
                                             async (docState) => {

@@ -310,7 +310,7 @@ export type RxStorageInstanceReplicationState<RxDocType> = {
      */
     pushQueue: {
         loaded?: Promise<void>;
-        docs: RxDocumentData<RxStorageReplicationMeta<RxDocType, any>>[];
+        doc?: RxDocumentData<RxStorageReplicationMeta<RxDocType, any>>;
         writeQueue: Promise<any>;
         /**
          * Rows that will be stored with the next write to the queue.
