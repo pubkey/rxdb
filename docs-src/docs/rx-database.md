@@ -342,7 +342,7 @@ By default, RxDB will use `crypto.subtle.digest('SHA-256', data)` for hashing. I
 
 ```ts
 // example hash function that runs in plain JavaScript
-import { sha256 } from 'ohash';
+import { digest } from 'ohash';
 import { blobToBase64String } from 'rxdb';
 async function myOwnHashFunction(input: string | ArrayBuffer | Blob) {
     if (typeof Blob !== 'undefined' && input instanceof Blob) {
@@ -350,7 +350,7 @@ async function myOwnHashFunction(input: string | ArrayBuffer | Blob) {
     } else if (input instanceof ArrayBuffer) {
         input = new TextDecoder().decode(new Uint8Array(input));
     }
-    return sha256(input);
+    return digest(input as string);
 }
 const myDatabase = await createRxDatabase({
   hashFunction: myOwnHashFunction
