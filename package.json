@@ -634,7 +634,7 @@
     "firebase-tools": "15.40.0",
     "get-port": "7.2.0",
     "global-jsdom": "30.0.0",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "google-drive-mock": "1.3.3",
     "graphql-http": "1.23.3",
     "graphql-subscriptions": "3.1.0",
