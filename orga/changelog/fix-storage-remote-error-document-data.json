@@ -1,0 +1,6 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX the `could not requestRemote` error of the remote storage contained the request params, for `bulkWrite()` the written documents, and the parameters, stack and url of the remote error. Error messages often end up in logs and error reporting tools, so document data leaked there. The message now holds the method name and the name, code and message of the remote error.",
+    "links": [],
+    "priority": 4
+}

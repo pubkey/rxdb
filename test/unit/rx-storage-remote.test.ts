@@ -8,6 +8,7 @@ import {
     createRxDatabase,
     ensureNotFalsy,
     fillWithDefaultSettings,
+    newRxError,
     randomToken
 } from '../../plugins/core/index.mjs';
 import {
@@ -828,6 +829,71 @@ describe('rx-storage-remote.test.ts', () => {
              * together with the destroyed renderer process.
              */
             await closeMessageChannel(rendererInstance.internals.messageChannel);
+        });
+    });
+    describe('errors of the remote', () => {
+        it('should not put the written documents into the error message when the remote fails', async () => {
+            const memoryStorage = getRxStorageMemory();
+            const failingStorage: RxStorage<any, any> = {
+                name: memoryStorage.name,
+                rxdbVersion: memoryStorage.rxdbVersion,
+                async createStorageInstance(params) {
+                    const memoryInstance = await memoryStorage.createStorageInstance(params);
+                    memoryInstance.bulkWrite = (rows) => Promise.reject(newRxError('SNH', {
+                        document: rows[0].document
+                    }));
+                    return memoryInstance;
+                }
+            };
+            const toRemote$ = new Subject<MessageToRemote>();
+            const fromRemote$ = new Subject<MessageFromRemote>();
+            exposeRxStorageRemote({
+                storage: failingStorage,
+                messages$: toRemote$,
+                send(msg) {
+                    fromRemote$.next(msg);
+                }
+            });
+            const remoteStorage = getRxStorageRemote({
+                identifier: 'in-process-' + randomToken(10),
+                mode: 'storage',
+                messageChannelCreator: () => Promise.resolve({
+                    messages$: fromRemote$,
+                    send(msg) {
+                        toRemote$.next(msg);
+                    },
+                    close() {
+                        return Promise.resolve();
+                    }
+                })
+            });
+            const instance = await remoteStorage.createStorageInstance<HumanDocumentType>({
+                databaseInstanceToken: randomToken(10),
+                databaseName: randomToken(10),
+                collectionName: 'humans',
+                devMode: true,
+                multiInstance: false,
+                options: {},
+                schema: fillWithDefaultSettings(schemas.human)
+            });
+
+            const secret = 'secret-' + randomToken(10);
+            const document = Object.assign(schemaObjects.humanData(), {
+                firstName: secret,
+                _deleted: false,
+                _attachments: {},
+                _rev: '1-' + randomToken(10),
+                _meta: { lwt: Date.now() }
+            });
+            const error = await assertThrows(
+                () => instance.bulkWrite([{ document }], 'remote-error-test'),
+                Error,
+                ['could not requestRemote', 'bulkWrite', 'SNH']
+            );
+            assert.ok(!error.message.includes(secret), error.message);
+            assert.ok(!error.message.includes('Parameters:'), error.message);
+
+            await instance.close();
         });
     });
     if (config.storage.name !== 'remote') {

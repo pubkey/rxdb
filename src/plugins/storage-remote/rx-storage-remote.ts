@@ -250,10 +250,28 @@ export class RxStorageInstanceRemote<RxDocType> implements RxStorageInstance<RxD
         this.internals.messageChannel.send(message);
         const response = await responsePromise;
         if (response.error) {
+            /**
+             * The params and the parameters, stack and url of the remote error
+             * are not put into the message because they can contain document data,
+             * for bulkWrite the params are the written documents.
+             * The message of an RxError ends with its parameters (see parametersToString()
+             * in rx-error.ts), so it is cut there.
+             */
+            const remoteError = response.error;
+            let errorMessage = remoteError.message;
+            if (typeof errorMessage === 'string') {
+                const parametersIndex = errorMessage.indexOf('\n' + '-'.repeat(20) + '\nParameters:');
+                if (parametersIndex !== -1) {
+                    errorMessage = errorMessage.slice(0, parametersIndex);
+                }
+            }
             throw new Error('could not requestRemote: ' + JSON.stringify({
                 methodName,
-                params,
-                error: response.error
+                error: {
+                    name: remoteError.name,
+                    code: remoteError.code,
+                    message: errorMessage
+                }
             }, null, 4));
         } else {
             return getMessageReturn(response);
