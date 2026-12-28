@@ -9,133 +9,64 @@
  * - 'npm run test:browser' so it runs in the browser
  */
 import assert from 'assert';
-import AsyncTestUtil from 'async-test-util';
+import { firstValueFrom } from 'rxjs';
 import config from './config.ts';
-
 import {
+    createPromiseWithResolvers,
     createRxDatabase,
     randomToken
 } from '../../plugins/core/index.mjs';
-import {
-    isNode
-} from '../../plugins/test-utils/index.mjs';
+import { schemas } from '../../plugins/test-utils/index.mjs';
+
 describe('bug-report.test.js', () => {
-    it('should fail because it reproduces the bug', async function () {
-
-        /**
-         * If your test should only run in nodejs or only run in the browser,
-         * you should comment in the return operator and adapt the if statement.
-         */
-        if (
-            !isNode // runs only in node
-            // isNode // runs only in the browser
-        ) {
-            // return;
-        }
-
-        if (!config.storage.hasMultiInstance) {
-            return;
-        }
-
-        // create a schema
-        const mySchema = {
-            version: 0,
-            primaryKey: 'passportId',
-            type: 'object',
-            properties: {
-                passportId: {
-                    type: 'string',
-                    maxLength: 100
-                },
-                firstName: {
-                    type: 'string'
-                },
-                lastName: {
-                    type: 'string'
-                },
-                age: {
-                    type: 'integer',
-                    minimum: 0,
-                    maximum: 150
+    it('closes storage that finishes opening after the database closes during addCollections()', async () => {
+        const storage = config.storage.getStorage();
+        const release = createPromiseWithResolvers<void>();
+        let secondClosed = false;
+        let closeSecond: (() => Promise<void>) | undefined;
+        const db = await createRxDatabase({
+            name: randomToken(10),
+            multiInstance: false,
+            eventReduce: false,
+            storage: {
+                ...storage,
+                async createStorageInstance(params) {
+                    const instance = await storage.createStorageInstance(params);
+                    if (params.collectionName === 'second') {
+                        const close = instance.close.bind(instance);
+                        closeSecond = instance.close = async () => {
+                            await close();
+                            secondClosed = true;
+                        };
+                        await release.promise;
+                    }
+                    return instance;
                 }
             }
-        };
-
-        /**
-         * Always generate a random database-name
-         * to ensure that different test runs do not affect each other.
-         */
-        const name = randomToken(10);
-
-        // create a database
-        const db = await createRxDatabase({
-            name,
-            /**
-             * By calling config.storage.getStorage(),
-             * we can ensure that all variations of RxStorage are tested in the CI.
-             */
-            storage: config.storage.getStorage(),
-            eventReduce: true,
-            ignoreDuplicate: true
         });
-        // create a collection
-        const collections = await db.addCollections({
-            mycollection: {
-                schema: mySchema
+
+        const firstAdded = firstValueFrom(db.collections$);
+        const adding = db.addCollections({
+            first: { schema: schemas.simpleHuman },
+            second: { schema: schemas.simpleHuman }
+        });
+        try {
+            await Promise.race([
+                firstAdded,
+                adding.then(() => assert.fail('addCollections() finished before the second storage was released'))
+            ]);
+            await db.close();
+            release.resolve();
+            await Promise.allSettled([adding]);
+            assert.strictEqual(secondClosed, true, 'The second storage instance is still open');
+        } finally {
+            release.resolve();
+            await Promise.allSettled([adding]);
+            await db.close();
+            await db.collections.second?.close();
+            if (!secondClosed) {
+                await closeSecond?.();
             }
-        });
-
-        // insert a document
-        await collections.mycollection.insert({
-            passportId: 'foobar',
-            firstName: 'Bob',
-            lastName: 'Kelso',
-            age: 56
-        });
-
-        /**
-         * to simulate the event-propagation over multiple browser-tabs,
-         * we create the same database again
-         */
-        const dbInOtherTab = await createRxDatabase({
-            name,
-            storage: config.storage.getStorage(),
-            eventReduce: true,
-            ignoreDuplicate: true
-        });
-        // create a collection
-        const collectionInOtherTab = await dbInOtherTab.addCollections({
-            mycollection: {
-                schema: mySchema
-            }
-        });
-
-        // find the document in the other tab
-        const myDocument = await collectionInOtherTab.mycollection
-            .findOne()
-            .where('firstName')
-            .eq('Bob')
-            .exec();
-
-        /*
-         * assert things,
-         * here your tests should fail to show that there is a bug
-         */
-        assert.strictEqual(myDocument.age, 56);
-
-
-        // you can also wait for events
-        const emitted: any[] = [];
-        const sub = collectionInOtherTab.mycollection
-            .findOne().$
-            .subscribe(doc => {
-                emitted.push(doc);
-            });
-        await AsyncTestUtil.waitUntil(() => emitted.length === 1);
-
-        // clean up afterwards
-        sub.unsubscribe();
-        db.close();
-        dbInOtherTab.close();
+        }
     });
 });
