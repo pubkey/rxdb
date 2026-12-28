@@ -68,6 +68,8 @@ import {
     cancelRxStorageReplication,
     defaultConflictHandler,
     getRxReplicationMetaInstanceSchema,
+    migratePushQueueDocData,
+    PUSH_QUEUE_ITEM_ID,
     replicateRxStorageInstance,
     rxStorageInstanceToReplicationHandler
 } from '../../replication-protocol/index.ts';
@@ -767,6 +769,22 @@ export class RxMigrationState {
             true
         );
 
+        /**
+         * The replication protocol stores the assumed master state
+         * with attachment stubs without the attachment data,
+         * or without the _attachments field when the collection has no attachments.
+         * The migrated assumed master state must have the same shape
+         * because it is sent to the push handler which might compare it
+         * with the master document.
+         */
+        const toMetaDocData = (migratedDocData: any) => {
+            if (this.collection.schema.jsonSchema.attachments) {
+                return stripAttachmentsDataFromDocument(migratedDocData);
+            }
+            delete migratedDocData._attachments;
+            return migratedDocData;
+        };
+
         const replicationState = replicateRxStorageInstance({
             keepMeta: true,
             skipStoringPullMeta: false,
@@ -790,6 +808,26 @@ export class RxMigrationState {
                                 let newDocData = row.newDocumentState;
                                 if (newStorage.schema.title === META_INSTANCE_SCHEMA_TITLE) {
                                     newDocData = row.newDocumentState.docData;
+                                    if (
+                                        row.newDocumentState.isCheckpoint === '1' &&
+                                        row.newDocumentState.itemId === PUSH_QUEUE_ITEM_ID
+                                    ) {
+                                        const migratedQueue = await migratePushQueueDocData(
+                                            newDocData,
+                                            async (docState) => {
+                                                const migrated = await migrateDocumentData(
+                                                    this.collection,
+                                                    oldStorage.schema.version,
+                                                    docState
+                                                );
+                                                return migrated ? toMetaDocData(migrated) : null;
+                                            }
+                                        );
+                                        return {
+                                            assumedMasterState: undefined,
+                                            newDocumentState: Object.assign({}, row.newDocumentState, { docData: migratedQueue })
+                                        };
+                                    }
                                     if (row.newDocumentState.isCheckpoint === '1') {
                                         return {
                                             assumedMasterState: undefined,
@@ -811,20 +849,8 @@ export class RxMigrationState {
                                     return null;
                                 }
 
-                                /**
-                                 * The replication protocol stores the assumed master state
-                                 * with attachment stubs without the attachment data,
-                                 * or without the _attachments field when the collection has no attachments.
-                                 * The migrated assumed master state must have the same shape
-                                 * because it is sent to the push handler which might compare it
-                                 * with the master document.
-                                 */
                                 if (newStorage.schema.title === META_INSTANCE_SCHEMA_TITLE) {
-                                    if (this.collection.schema.jsonSchema.attachments) {
-                                        migratedDocData = stripAttachmentsDataFromDocument(migratedDocData);
-                                    } else {
-                                        delete (migratedDocData as any)._attachments;
-                                    }
+                                    migratedDocData = toMetaDocData(migratedDocData);
                                 }
 
                                 const newRow: RxReplicationWriteToMasterRow<any> = {
@@ -1039,6 +1065,19 @@ export class RxMigrationState {
                             hasEncryption(this.collection.schema.jsonSchema)
                         );
                         newSchema.version = this.collection.schema.version;
+
+                        /**
+                         * The stored schema can be from a RxDB version where the
+                         * meta instance did not have attachments,
+                         * but the push queue might have stored some.
+                         */
+                        const oldSchema = getRxReplicationMetaInstanceSchema(
+                            clone(oldCollectionMeta.data.schema),
+                            hasEncryption(oldCollectionMeta.data.schema)
+                        );
+                        const oldMetaSchema = oldSchema.attachments ?
+                            Object.assign({}, connectedStorage.schema, { attachments: oldSchema.attachments }) :
+                            connectedStorage.schema;
                         const [oldStorage, newStorage] = await Promise.all([
                             this.database.storage.createStorageInstance({
                                 databaseInstanceToken: this.database.token,
@@ -1046,7 +1085,7 @@ export class RxMigrationState {
                                 devMode: overwritable.isDevMode(),
                                 multiInstance: this.database.multiInstance,
                                 options: {},
-                                schema: connectedStorage.schema,
+                                schema: oldMetaSchema,
                                 password: this.database.password,
                                 collectionName: connectedStorage.collectionName
                             }),

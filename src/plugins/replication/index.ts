@@ -410,7 +410,8 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                     return useResult;
                 },
                 masterWrite: async (
-                    rows: RxReplicationWriteToMasterRow<RxDocType>[]
+                    rows: RxReplicationWriteToMasterRow<RxDocType>[],
+                    beforeSend?: () => Promise<boolean>
                 ) => {
                     if (!this.push) {
                         return [];
@@ -468,6 +469,12 @@ export class RxReplicationState<RxDocType, CheckpointType> {
                     if (useRows.length === 0) {
                         done = true;
                         result = [];
+                    } else if (
+                        beforeSend &&
+                        !this.isStoppedOrPaused() &&
+                        !(await beforeSend())
+                    ) {
+                        return MASTER_WRITE_NOT_SENT;
                     }
 
                     while (!done && !this.isStoppedOrPaused()) {

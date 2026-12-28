@@ -6,6 +6,8 @@ import type {
 import type { RxError, RxTypeError } from './rx-error.d.ts';
 import type {
     BulkWriteRow,
+    RxAttachmentData,
+    RxAttachmentWriteData,
     RxDocumentData,
     WithDeleted,
     WithDeletedAndAttachments
@@ -59,6 +61,17 @@ export type RxReplicationWriteToMasterRow<RxDocType> = {
     newDocumentState: WithDeletedAndAttachments<RxDocType>;
 };
 
+/**
+ * A row that was sent to the master
+ * but where the master has not answered yet.
+ */
+export type RxReplicationPushQueueRow<RxDocType> = RxReplicationWriteToMasterRow<RxDocType> & {
+    /**
+     * Revision of the fork document that was pushed.
+     */
+    forkRevision: string;
+};
+
 
 export type DocumentsWithCheckpoint<RxDocType, CheckpointType> = {
     documents: WithDeletedAndAttachments<RxDocType>[];
@@ -101,9 +114,15 @@ export type RxReplicationHandler<RxDocType, MasterCheckpointType> = {
      * Writes the fork changes to the master.
      * Only returns the conflicts if there are any.
      * (otherwise returns an empty array.)
+     *
+     * When the answer of the master can get lost, the handler must
+     * call and await beforeSend() directly before the rows are sent the first time.
+     * The rows are then stored so that they can be sent again after a restart.
+     * If it resolves with false, the replication was canceled and the rows must not be sent.
      */
     masterWrite(
-        rows: RxReplicationWriteToMasterRow<RxDocType>[]
+        rows: RxReplicationWriteToMasterRow<RxDocType>[],
+        beforeSend?: () => Promise<boolean>
     ): Promise<WithDeleted<RxDocType>[]>;
 };
 
@@ -284,6 +303,24 @@ export type RxStorageInstanceReplicationState<RxDocType> = {
     };
 
     checkpointQueue: Promise<any>;
+
+    /**
+     * Contains the rows that were sent to the master
+     * but where the master has not answered yet.
+     */
+    pushQueue: {
+        loaded?: Promise<void>;
+        doc?: RxDocumentData<RxStorageReplicationMeta<RxDocType, any>>;
+        writeQueue: Promise<any>;
+        /**
+         * Rows that will be stored with the next write to the queue.
+         */
+        pendingAdd?: {
+            rows: RxReplicationPushQueueRow<RxDocType>[];
+            attachments: { [id: string]: RxAttachmentData | RxAttachmentWriteData; };
+            stored: Promise<boolean>;
+        };
+    };
 
     /**
      * For better performance we store the last known checkpoint

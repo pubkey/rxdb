@@ -20,6 +20,7 @@ import type {
 import {
     batchArray,
     clone,
+    deepEqual,
     ensureNotFalsy,
     flatClone,
     getHeightOfRevision,
@@ -41,6 +42,12 @@ import {
     getAssumedMasterState,
     getMetaWriteRow
 } from './meta-instance.ts';
+import {
+    addToPushQueue,
+    getPushQueueDocumentState,
+    getPushQueueRows,
+    removeFromPushQueue
+} from './push-queue.ts';
 import { fillWriteDataForAttachmentsChange } from '../plugins/attachments/index.ts';
 import { newRxError } from '../rx-error.ts';
 
@@ -148,6 +155,14 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
 
         state.checkpointQueue = state.checkpointQueue.then(() => getLastCheckpointDoc(state, 'up'));
         let lastCheckpoint: CheckpointType = await state.checkpointQueue;
+
+        /**
+         * The rows of the push queue must also be sent again
+         * when no document of the fork has to be pushed.
+         */
+        if (Object.keys(await getPushQueueRows(state)).length > 0) {
+            await persistToMaster([], undefined as any);
+        }
 
         const promises: Set<Promise<any>> = new Set();
 
@@ -278,6 +293,328 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
         });
     }
 
+    type PushResult = {
+        hadConflictWrites: boolean;
+        // ids of the documents for which the master has not answered.
+        notSentDocIds: Set<string>;
+    };
+
+    /**
+     * Sends the rows of the push queue to the master again.
+     * The master might have stored them already while only its answer was lost.
+     * This must be done before a newer state of the same documents is pushed,
+     * otherwise the newer state conflicts with the own previous write.
+     */
+    async function resendPushQueue(): Promise<PushResult> {
+        const queueRows = await getPushQueueRows(state);
+        const docIds = Object.keys(queueRows);
+        if (docIds.length === 0) {
+            return { hadConflictWrites: false, notSentDocIds: new Set() };
+        }
+        const assumedMasterState = await getAssumedMasterState(state, docIds);
+        const writeRowsToMaster: ById<RxReplicationWriteToMasterRow<RxDocType>> = Object.create(null);
+        const forkRevisionById = new Map<string, string>();
+        const answered = new Map<string, string>();
+        await Promise.all(
+            docIds.map(async (docId) => {
+                const row = queueRows[docId];
+                const assumedMasterDoc = assumedMasterState[docId];
+                /**
+                 * The answer was processed already,
+                 * only the queue was not cleared.
+                 */
+                if (assumedMasterDoc && deepEqual(assumedMasterDoc.docData, row.newDocumentState)) {
+                    answered.set(docId, row.forkRevision);
+                    return;
+                }
+                let newDocumentState: WithDeleted<RxDocType>;
+                try {
+                    newDocumentState = await getPushQueueDocumentState(state, row);
+                } catch (err) {
+                    /**
+                     * The attachments of this state no longer exist, for example because
+                     * a schema migration has changed them. The state cannot be sent again,
+                     * so only the current fork state is pushed.
+                     */
+                    answered.set(docId, row.forkRevision);
+                    return;
+                }
+                forkRevisionById.set(docId, row.forkRevision);
+                writeRowsToMaster[docId] = {
+                    assumedMasterState: row.assumedMasterState,
+                    newDocumentState
+                };
+            })
+        );
+        if (answered.size > 0) {
+            await removeFromPushQueue(state, answered);
+        }
+        return pushRowsToMaster(
+            writeRowsToMaster,
+            assumedMasterState,
+            forkRevisionById,
+            true
+        );
+    }
+
+    async function pushRowsToMaster(
+        writeRowsToMaster: ById<RxReplicationWriteToMasterRow<RxDocType>>,
+        assumedMasterState: Awaited<ReturnType<typeof getAssumedMasterState<RxDocType>>>,
+        forkRevisionById: Map<string, string>,
+        isInPushQueue: boolean
+    ): Promise<PushResult> {
+        const conflictsById: ById<WithDeleted<RxDocType>> = Object.create(null);
+        /**
+         * The replicationHandler.masterWrite() can change the rows.
+         * The conflict handler must get the states of the fork.
+         */
+        const writeRowsBeforeMasterWrite: ById<RxReplicationWriteToMasterRow<RxDocType>> = Object.create(null);
+
+        /**
+         * To always respect the push.batchSize,
+         * we have to split the write rows into batches
+         * to ensure that replicationHandler.masterWrite() is never
+         * called with more documents than what the batchSize limits.
+         */
+        const writeBatches = batchArray(Object.values(writeRowsToMaster), state.input.pushBatchSize);
+        const notSentDocIds = new Set<string>();
+        await Promise.all(
+            writeBatches.map(async (writeBatch) => {
+
+                // enhance docs with attachments
+                if (state.hasAttachments) {
+                    await Promise.all(
+                        writeBatch.map(async (row) => {
+                            row.newDocumentState = await fillWriteDataForAttachmentsChange(
+                                state.primaryPath,
+                                state.input.forkInstance,
+                                clone(row.newDocumentState),
+                                row.assumedMasterState
+                            );
+                        })
+                    );
+                }
+                const batchDocIds = writeBatch.map(row => {
+                    const docId: string = (row.newDocumentState as any)[state.primaryPath];
+                    writeRowsBeforeMasterWrite[docId] = flatClone(row);
+                    return docId;
+                });
+                const masterWriteResult = await replicationHandler.masterWrite(
+                    writeBatch,
+                    () => isInPushQueue ?
+                        Promise.resolve(!state.events.canceled.getValue()) :
+                        addToPushQueue(
+                            state,
+                            batchDocIds.map(docId => Object.assign(
+                                { forkRevision: ensureNotFalsy(forkRevisionById.get(docId)) },
+                                writeRowsBeforeMasterWrite[docId]
+                            ))
+                        )
+                );
+                if (masterWriteResult === MASTER_WRITE_NOT_SENT) {
+                    batchDocIds.forEach(docId => notSentDocIds.add(docId));
+                    return;
+                }
+                masterWriteResult.forEach(conflictDoc => {
+                    conflictsById[(conflictDoc as any)[state.primaryPath]] = conflictDoc;
+                });
+            })
+        );
+
+        if (state.events.canceled.getValue()) {
+            return { hadConflictWrites: false, notSentDocIds };
+        }
+
+        /**
+         * The documents can have been changed while the push was running.
+         * Conflicts must be resolved with the newest fork state.
+         */
+        const forkStateById = new Map<string, RxDocumentData<RxDocType>>();
+        const returnedConflictIds = Object.keys(conflictsById);
+        if (returnedConflictIds.length > 0) {
+            const forkStates = await state.input.forkInstance.findDocumentsById(returnedConflictIds, true);
+            forkStates.forEach(doc => forkStateById.set((doc as any)[state.primaryPath], doc));
+        }
+
+        // contains the rows for which the master has answered
+        const answered = new Map<string, string>();
+        const useWriteRowsToMeta: BulkWriteRow<RxStorageReplicationMeta<RxDocType, any>>[] = [];
+        await Promise.all(
+            Object.keys(writeRowsToMaster).map(async (docId) => {
+                if (notSentDocIds.has(docId)) {
+                    return;
+                }
+                const pushedState = writeRowsBeforeMasterWrite[docId].newDocumentState;
+                const realMasterState = conflictsById[docId];
+                /**
+                 * When the response of a push gets lost after the master has stored the write,
+                 * the retry returns the pushed state itself as conflict.
+                 * The master already has the pushed state, so this is a successful write.
+                 * Resolving it as a conflict would keep the old assumed master state,
+                 * and newer local writes would then conflict with the client's own write.
+                 */
+                if (
+                    realMasterState &&
+                    !state.input.conflictHandler.isEqual(
+                        realMasterState,
+                        pushedState,
+                        'upstream-check-if-conflict-is-own-write'
+                    )
+                ) {
+                    return;
+                }
+                delete conflictsById[docId];
+                answered.set(docId, ensureNotFalsy(forkRevisionById.get(docId)));
+                /**
+                 * Skip the processed.up emission for rows that were
+                 * filtered out by the replicationHandler.masterWrite()
+                 * wrapper (e.g. via a push modifier returning null).
+                 * Such rows have their newDocumentState set to null to
+                 * signal they were not actually sent to the master.
+                 * We still persist their meta state so that the upstream
+                 * does not keep retrying them.
+                 */
+                if (writeRowsToMaster[docId].newDocumentState !== null) {
+                    state.events.processed.up.next(writeRowsToMaster[docId]);
+                }
+                const assumedMasterDoc = assumedMasterState[docId];
+                useWriteRowsToMeta.push(
+                    await getMetaWriteRow(
+                        state,
+                        realMasterState ? realMasterState : pushedState,
+                        assumedMasterDoc ? assumedMasterDoc.metaDocument : undefined
+                    )
+                );
+            })
+        );
+        await writeMetaAndClearQueue(useWriteRowsToMeta, answered, 'replication-up-write-meta');
+
+        /**
+         * Resolve conflicts by writing a new document
+         * state to the fork instance and the 'real' master state
+         * to the meta instance.
+         * Non-409 errors will be detected by resolveConflictError()
+         */
+        const conflicts = Object.entries(conflictsById);
+        if (conflicts.length === 0) {
+            return { hadConflictWrites: false, notSentDocIds };
+        }
+
+        state.stats.up.persistToMasterHadConflicts = state.stats.up.persistToMasterHadConflicts + 1;
+        const conflictWriteFork: BulkWriteRow<RxDocType>[] = [];
+        const conflictWriteMeta: BulkWriteRowById<RxStorageReplicationMeta<RxDocType, any>> = Object.create(null);
+        await Promise.all(
+            conflicts.map(async ([docId, realMasterState]) => {
+                const forkState = forkStateById.get(docId);
+                if (!forkState) {
+                    return;
+                }
+                const pushedRow = writeRowsBeforeMasterWrite[docId];
+                const input = {
+                    newDocumentState: forkState._rev === forkRevisionById.get(docId) ?
+                        pushedRow.newDocumentState :
+                        writeDocToDocState(forkState, state.hasAttachments, !!state.input.keepMeta),
+                    assumedMasterState: pushedRow.assumedMasterState,
+                    realMasterState
+                };
+                const resolved = await resolveConflictError(
+                    state,
+                    input,
+                    forkState
+                );
+                if (resolved) {
+                    state.events.resolvedConflicts.next({
+                        input,
+                        output: resolved
+                    });
+                    conflictWriteFork.push({
+                        previous: forkState,
+                        document: resolved
+                    });
+                    const assumedMasterDoc = assumedMasterState[docId];
+                    conflictWriteMeta[docId] = await getMetaWriteRow(
+                        state,
+                        ensureNotFalsy(realMasterState),
+                        assumedMasterDoc ? assumedMasterDoc.metaDocument : undefined,
+                        resolved._rev
+                    );
+                }
+            })
+        );
+
+        /**
+         * The replication might have been canceled while the conflicts
+         * were resolved. Then the storage instances might already be closed.
+         */
+        if (state.events.canceled.getValue() || conflictWriteFork.length === 0) {
+            return { hadConflictWrites: false, notSentDocIds };
+        }
+
+        state.stats.up.persistToMasterConflictWrites = state.stats.up.persistToMasterConflictWrites + 1;
+        const forkWriteResult = await state.input.forkInstance.bulkWrite(
+            conflictWriteFork,
+            'replication-up-write-conflict'
+        );
+
+        let mustThrow: RxError | undefined;
+        forkWriteResult.error.forEach(error => {
+            /**
+             * Conflict-Errors in the forkWriteResult must not be handled
+             * because they have been caused by a write to the forkInstance
+             * in between which will anyway trigger a new upstream cycle
+             * that will then resolved the conflict again.
+             */
+            if (error.status === 409) {
+                return;
+            }
+            // other non-conflict errors must be handled
+            const throwMe = newRxError('RC_PUSH', {
+                writeError: error
+            });
+            state.events.error.next(throwMe);
+            mustThrow = throwMe;
+        });
+        if (mustThrow) {
+            throw mustThrow;
+        }
+
+        const resolvedIds = new Map<string, string>();
+        const useMetaWrites = getWrittenDocumentsFromBulkWriteResponse(
+            state.primaryPath,
+            conflictWriteFork,
+            forkWriteResult
+        ).map(docData => {
+            const docId: string = (docData as any)[state.primaryPath];
+            resolvedIds.set(docId, ensureNotFalsy(forkRevisionById.get(docId)));
+            return conflictWriteMeta[docId];
+        });
+        await writeMetaAndClearQueue(useMetaWrites, resolvedIds, 'replication-up-write-conflict-meta');
+        // TODO what to do with conflicts while writing to the metaInstance?
+
+        return { hadConflictWrites: true, notSentDocIds };
+    }
+
+    /**
+     * Stores the new assumed master states
+     * and removes the answered rows from the push queue in the same write.
+     */
+    async function writeMetaAndClearQueue(
+        metaRows: BulkWriteRow<RxStorageReplicationMeta<RxDocType, any>>[],
+        answered: Map<string, string>,
+        context: string
+    ): Promise<void> {
+        if (state.skipStoringPullMeta || metaRows.length === 0 || state.events.canceled.getValue()) {
+            return;
+        }
+        const useRows = stripAttachmentsDataFromMetaWriteRows(state, metaRows);
+        const queueRows = await getPushQueueRows(state);
+        if (Array.from(answered.keys()).some(docId => queueRows[docId])) {
+            await removeFromPushQueue(state, answered, useRows);
+        } else {
+            await state.input.metaInstance.bulkWrite(useRows, context);
+        }
+    }
+
     /**
      * Returns true if had conflicts,
      * false if not.
@@ -324,9 +661,15 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
             };
 
 
+            const resendResult = await resendPushQueue();
+            if (state.events.canceled.getValue() || resendResult.notSentDocIds.size > 0) {
+                nonPersistedFromMaster.docs = Object.assign(upDocsById, nonPersistedFromMaster.docs);
+                return false;
+            }
+
             if (docIds.length === 0) {
                 rememberCheckpointBeforeReturn();
-                return false;
+                return resendResult.hadConflictWrites;
             }
 
             const [assumedMasterState, currentForkStates] = await Promise.all([
@@ -346,121 +689,68 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
 
             const writeRowsToMaster: ById<RxReplicationWriteToMasterRow<RxDocType>> = Object.create(null);
             const writeRowsToMasterIds: string[] = [];
-            const writeRowsToMeta: BulkWriteRowById<RxStorageReplicationMeta<RxDocType, any>> = Object.create(null);
-            const forkStateById: ById<RxDocumentData<RxDocType>> = Object.create(null);
+            const forkRevisionById = new Map<string, string>();
 
-            await Promise.all(
-                docIds.map(async (docId) => {
-                    const fullDocData: RxDocumentData<RxDocType> = upDocsById[docId];
-                    forkStateById[docId] = fullDocData;
-                    const docData: WithDeleted<RxDocType> = writeDocToDocState(fullDocData, state.hasAttachments, !!state.input.keepMeta);
-                    const assumedMasterDoc = assumedMasterState[docId];
+            docIds.forEach((docId) => {
+                const fullDocData: RxDocumentData<RxDocType> = upDocsById[docId];
+                forkRevisionById.set(docId, fullDocData._rev);
+                const docData: WithDeleted<RxDocType> = writeDocToDocState(fullDocData, state.hasAttachments, !!state.input.keepMeta);
+                const assumedMasterDoc = assumedMasterState[docId];
 
-                    /**
-                     * If the master state is equal to the
-                     * fork state, we can assume that the document state is already
-                     * replicated.
-                     */
-                    if (
+                /**
+                 * If the master state is equal to the
+                 * fork state, we can assume that the document state is already
+                 * replicated.
+                 */
+                if (
+                    (
+                        assumedMasterDoc &&
+                        // if the isResolvedConflict is correct, we do not have to compare the documents.
+                        assumedMasterDoc.metaDocument.isResolvedConflict !== fullDocData._rev
+                        &&
                         (
-                            assumedMasterDoc &&
-                            // if the isResolvedConflict is correct, we do not have to compare the documents.
-                            assumedMasterDoc.metaDocument.isResolvedConflict !== fullDocData._rev
-                            &&
-                            (
-                                state.input.conflictHandler.isEqual(
-                                    assumedMasterDoc.docData,
-                                    docData,
-                                    'upstream-check-if-equal'
-                                )
+                            state.input.conflictHandler.isEqual(
+                                assumedMasterDoc.docData,
+                                docData,
+                                'upstream-check-if-equal'
                             )
                         )
-                        ||
-                        /**
-                         * If the master works with _rev fields,
-                         * we use that to check if our current doc state
-                         * is different from the assumedMasterDoc.
-                         */
-                        (
-                            assumedMasterDoc &&
-                            (assumedMasterDoc.docData as any)._rev &&
-                            getHeightOfRevision(fullDocData._rev) === fullDocData._meta[state.input.identifier]
-                        )
-                    ) {
-                        return;
-                    }
+                    )
+                    ||
+                    /**
+                     * If the master works with _rev fields,
+                     * we use that to check if our current doc state
+                     * is different from the assumedMasterDoc.
+                     */
+                    (
+                        assumedMasterDoc &&
+                        (assumedMasterDoc.docData as any)._rev &&
+                        getHeightOfRevision(fullDocData._rev) === fullDocData._meta[state.input.identifier]
+                    )
+                ) {
+                    return;
+                }
 
-                    writeRowsToMasterIds.push(docId);
+                writeRowsToMasterIds.push(docId);
 
-                    writeRowsToMaster[docId] = {
-                        assumedMasterState: assumedMasterDoc ? assumedMasterDoc.docData : undefined,
-                        newDocumentState: docData
-                    };
-                    writeRowsToMeta[docId] = await getMetaWriteRow(
-                        state,
-                        docData,
-                        assumedMasterDoc ? assumedMasterDoc.metaDocument : undefined
-                    );
-                })
-            );
+                writeRowsToMaster[docId] = {
+                    assumedMasterState: assumedMasterDoc ? assumedMasterDoc.docData : undefined,
+                    newDocumentState: docData
+                };
+            });
 
             if (writeRowsToMasterIds.length === 0) {
                 rememberCheckpointBeforeReturn();
-                return false;
+                return resendResult.hadConflictWrites;
             }
 
 
-            const writeRowsArray = Object.values(writeRowsToMaster);
-            const conflictIds: Set<string> = new Set();
-            const conflictsById: ById<WithDeleted<RxDocType>> = Object.create(null);
-            /**
-             * The replicationHandler.masterWrite() can change the rows.
-             * The conflict handler must get the states of the fork.
-             */
-            const writeRowsBeforeMasterWrite: ById<RxReplicationWriteToMasterRow<RxDocType>> = Object.create(null);
-
-            /**
-             * To always respect the push.batchSize,
-             * we have to split the write rows into batches
-             * to ensure that replicationHandler.masterWrite() is never
-             * called with more documents than what the batchSize limits.
-             */
-            const writeBatches = batchArray(writeRowsArray, state.input.pushBatchSize);
-            const notSentDocIds = new Set<string>();
-            await Promise.all(
-                writeBatches.map(async (writeBatch) => {
-
-                    // enhance docs with attachments
-                    if (state.hasAttachments) {
-                        await Promise.all(
-                            writeBatch.map(async (row) => {
-                                row.newDocumentState = await fillWriteDataForAttachmentsChange(
-                                    state.primaryPath,
-                                    state.input.forkInstance,
-                                    clone(row.newDocumentState),
-                                    row.assumedMasterState
-                                );
-                            })
-                        );
-                    }
-                    const batchDocIds = writeBatch.map(row => {
-                        const docId: string = (row.newDocumentState as any)[state.primaryPath];
-                        writeRowsBeforeMasterWrite[docId] = flatClone(row);
-                        return docId;
-                    });
-                    const masterWriteResult = await replicationHandler.masterWrite(writeBatch);
-                    if (masterWriteResult === MASTER_WRITE_NOT_SENT) {
-                        batchDocIds.forEach(docId => notSentDocIds.add(docId));
-                        return;
-                    }
-                    masterWriteResult.forEach(conflictDoc => {
-                        const id = (conflictDoc as any)[state.primaryPath];
-                        conflictIds.add(id);
-                        conflictsById[id] = conflictDoc;
-                    });
-                })
+            const { hadConflictWrites, notSentDocIds } = await pushRowsToMaster(
+                writeRowsToMaster,
+                assumedMasterState,
+                forkRevisionById,
+                false
             );
-
             if (state.events.canceled.getValue()) {
                 nonPersistedFromMaster.docs = Object.assign(upDocsById, nonPersistedFromMaster.docs);
                 return false;
@@ -469,7 +759,7 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
             /**
              * When the replication is paused during a push retry,
              * masterWrite() returns MASTER_WRITE_NOT_SENT for the batches
-             * that were not sent. Only the documents of these batches
+             * that got no answer. Only the documents of these batches
              * must not be marked as pushed. They are put back into the
              * non-persisted list and no checkpoint is stored in this cycle,
              * so that a later cycle, which stores a checkpoint behind them, pushes them too.
@@ -485,171 +775,6 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
             }
 
             /**
-             * When the response of a push gets lost after the master has stored the write,
-             * the retry returns the pushed state itself as conflict.
-             * The master already has the pushed state, so this is a successful write.
-             * Resolving it as a conflict would keep the old assumed master state,
-             * and newer local writes would then conflict with the client's own write.
-             */
-            await Promise.all(
-                Object.entries(conflictsById).map(async ([docId, realMasterState]) => {
-                    if (
-                        state.input.conflictHandler.isEqual(
-                            realMasterState,
-                            writeRowsBeforeMasterWrite[docId].newDocumentState,
-                            'upstream-check-if-conflict-is-own-write'
-                        )
-                    ) {
-                        conflictIds.delete(docId);
-                        delete conflictsById[docId];
-                        const assumedMasterDoc = assumedMasterState[docId];
-                        writeRowsToMeta[docId] = await getMetaWriteRow(
-                            state,
-                            realMasterState,
-                            assumedMasterDoc ? assumedMasterDoc.metaDocument : undefined
-                        );
-                    }
-                })
-            );
-
-            const useWriteRowsToMeta: BulkWriteRow<RxStorageReplicationMeta<RxDocType, any>>[] = [];
-
-            writeRowsToMasterIds.forEach(docId => {
-                if (!conflictIds.has(docId) && !notSentDocIds.has(docId)) {
-                    /**
-                     * Skip the processed.up emission for rows that were
-                     * filtered out by the replicationHandler.masterWrite()
-                     * wrapper (e.g. via a push modifier returning null).
-                     * Such rows have their newDocumentState set to null to
-                     * signal they were not actually sent to the master.
-                     * We still persist their meta state so that the upstream
-                     * does not keep retrying them.
-                     */
-                    if (writeRowsToMaster[docId].newDocumentState !== null) {
-                        state.events.processed.up.next(writeRowsToMaster[docId]);
-                    }
-                    useWriteRowsToMeta.push(writeRowsToMeta[docId]);
-                }
-            });
-
-            if (!state.skipStoringPullMeta && useWriteRowsToMeta.length > 0) {
-                await state.input.metaInstance.bulkWrite(
-                    stripAttachmentsDataFromMetaWriteRows(state, useWriteRowsToMeta),
-                    'replication-up-write-meta'
-                );
-                // TODO what happens when we have conflicts here?
-            }
-
-            /**
-             * Resolve conflicts by writing a new document
-             * state to the fork instance and the 'real' master state
-             * to the meta instance.
-             * Non-409 errors will be detected by resolveConflictError()
-             */
-            let hadConflictWrites = false;
-            if (conflictIds.size > 0) {
-                state.stats.up.persistToMasterHadConflicts = state.stats.up.persistToMasterHadConflicts + 1;
-                const conflictWriteFork: BulkWriteRow<RxDocType>[] = [];
-                const conflictWriteMeta: BulkWriteRowById<RxStorageReplicationMeta<RxDocType, any>> = Object.create(null);
-                await Promise.all(
-                    Object
-                        .entries(conflictsById)
-                        .map(([docId, realMasterState]) => {
-                            const writeToMasterRow = writeRowsBeforeMasterWrite[docId];
-                            const input = {
-                                newDocumentState: writeToMasterRow.newDocumentState,
-                                assumedMasterState: writeToMasterRow.assumedMasterState,
-                                realMasterState
-                            };
-                            return resolveConflictError(
-                                state,
-                                input,
-                                forkStateById[docId]
-                            ).then(async (resolved) => {
-                                if (resolved) {
-                                    state.events.resolvedConflicts.next({
-                                        input,
-                                        output: resolved
-                                    });
-                                    conflictWriteFork.push({
-                                        previous: forkStateById[docId],
-                                        document: resolved
-                                    });
-                                    const assumedMasterDoc = assumedMasterState[docId];
-                                    conflictWriteMeta[docId] = await getMetaWriteRow(
-                                        state,
-                                        ensureNotFalsy(realMasterState),
-                                        assumedMasterDoc ? assumedMasterDoc.metaDocument : undefined,
-                                        resolved._rev
-                                    );
-                                }
-                            });
-                        })
-                );
-
-                /**
-                 * The replication might have been canceled while the conflicts
-                 * were resolved. Then the storage instances might already be closed.
-                 */
-                if (state.events.canceled.getValue()) {
-                    return false;
-                }
-
-                if (conflictWriteFork.length > 0) {
-                    hadConflictWrites = true;
-
-                    state.stats.up.persistToMasterConflictWrites = state.stats.up.persistToMasterConflictWrites + 1;
-                    const forkWriteResult = await state.input.forkInstance.bulkWrite(
-                        conflictWriteFork,
-                        'replication-up-write-conflict'
-                    );
-
-                    let mustThrow: RxError | undefined;
-                    forkWriteResult.error.forEach(error => {
-                        /**
-                         * Conflict-Errors in the forkWriteResult must not be handled
-                         * because they have been caused by a write to the forkInstance
-                         * in between which will anyway trigger a new upstream cycle
-                         * that will then resolved the conflict again.
-                         */
-                        if (error.status === 409) {
-                            return;
-                        }
-                        // other non-conflict errors must be handled
-                        const throwMe = newRxError('RC_PUSH', {
-                            writeError: error
-                        });
-                        state.events.error.next(throwMe);
-                        mustThrow = throwMe;
-                    });
-                    if (mustThrow) {
-                        throw mustThrow;
-                    }
-
-                    const useMetaWrites: BulkWriteRow<RxStorageReplicationMeta<RxDocType, any>>[] = [];
-                    const success = getWrittenDocumentsFromBulkWriteResponse(
-                        state.primaryPath,
-                        conflictWriteFork,
-                        forkWriteResult
-                    );
-                    success
-                        .forEach(docData => {
-                            const docId = (docData as any)[state.primaryPath];
-                            useMetaWrites.push(
-                                conflictWriteMeta[docId]
-                            );
-                        });
-                    if (useMetaWrites.length > 0 && !state.events.canceled.getValue()) {
-                        await state.input.metaInstance.bulkWrite(
-                            stripAttachmentsDataFromMetaWriteRows(state, useMetaWrites),
-                            'replication-up-write-conflict-meta'
-                        );
-                    }
-                    // TODO what to do with conflicts while writing to the metaInstance?
-                }
-            }
-
-            /**
              * For better performance we do not await checkpoint writes,
              * but to ensure order on parallel checkpoint writes,
              * we have to use a queue.
@@ -658,7 +783,7 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
                 rememberCheckpointBeforeReturn();
             }
 
-            return hadConflictWrites;
+            return hadConflictWrites || resendResult.hadConflictWrites;
         }).catch(unhandledError => {
             /**
              * The documents of a failed cycle are not persisted to the master.
