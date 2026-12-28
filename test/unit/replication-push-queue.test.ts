@@ -170,7 +170,7 @@ class TestClient {
         fail: 'answer-lost' | 'request-lost',
         reopen: boolean,
         firstEdit: () => Promise<any>,
-        inBetween: () => Promise<any>
+        beforeRetry: () => Promise<any>
     ) {
         this.failNextPush = fail;
         this.goOfflineAfterFail = true;
@@ -180,7 +180,7 @@ class TestClient {
             await this.database.close();
             await this.open();
         }
-        await inBetween();
+        await beforeRetry();
         this.offline = false;
         if (reopen) {
             this.startReplication();
