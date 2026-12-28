@@ -375,4 +375,6 @@ export async function cancelRxStorageReplication(
     replicationState.events.resolvedConflicts.complete();
     replicationState.events.canceled.complete();
     await replicationState.checkpointQueue;
+    await replicationState.pushQueue.loaded;
+    await replicationState.pushQueue.writeQueue;
 }

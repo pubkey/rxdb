@@ -16,6 +16,7 @@ import {
     hasOwnProperty,
     now,
     PROMISE_RESOLVE_FALSE,
+    PROMISE_RESOLVE_VOID,
     setOwnProperty
 } from '../plugins/utils/index.ts';
 import { fillWriteDataForAttachmentsChange } from '../plugins/attachments/index.ts';
@@ -72,6 +73,13 @@ export function loadPushQueue(
     state: RxStorageInstanceReplicationState<any>
 ): Promise<void> {
     if (!state.pushQueue.loaded) {
+        /**
+         * The meta instance might already be removed
+         * when the replication was canceled.
+         */
+        if (state.events.canceled.getValue()) {
+            return PROMISE_RESOLVE_VOID;
+        }
         state.pushQueue.loaded = state.input.metaInstance.findDocumentsById([
             getComposedPrimaryKeyOfDocumentData(
                 state.input.metaInstance.schema,
