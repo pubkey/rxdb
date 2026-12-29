@@ -43,7 +43,7 @@
     "copy-webpack-plugin": "14.0.0",
     "eslint": "10.17.0",
     "eslint-plugin-vue": "10.13.0",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "local-web-server": "5.4.2",
     "sass": "1.109.0",
     "sass-loader": "17.2.0",
