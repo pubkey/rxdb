@@ -42,7 +42,7 @@
     "concurrently": "10.1.0",
     "copy-webpack-plugin": "14.0.0",
     "eslint": "10.17.0",
-    "eslint-plugin-vue": "10.13.0",
+    "eslint-plugin-vue": "10.14.0",
     "globals": "17.15.1",
     "local-web-server": "5.4.2",
     "sass": "1.109.0",
