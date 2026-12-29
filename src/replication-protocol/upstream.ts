@@ -607,9 +607,15 @@ export async function startReplicationUpstream<RxDocType, CheckpointType>(
                     success
                         .forEach(docData => {
                             const docId = (docData as any)[state.primaryPath];
-                            useMetaWrites.push(
-                                conflictWriteMeta[docId]
-                            );
+                            const metaWriteRow = conflictWriteMeta[docId];
+                            /**
+                             * When forkInstance is wrapped (e.g. collection.storageInstance in
+                             * replicateRxCollection), bulkWrite() replaces _rev with a revision
+                             * derived from database.token. Sync isResolvedConflict with the
+                             * actual post-write _rev stored on the fork document.
+                             */
+                            metaWriteRow.document.isResolvedConflict = docData._rev;
+                            useMetaWrites.push(metaWriteRow);
                         });
                     if (useMetaWrites.length > 0 && !state.events.canceled.getValue()) {
                         await state.input.metaInstance.bulkWrite(
