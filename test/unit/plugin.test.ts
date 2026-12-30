@@ -169,6 +169,11 @@ describe('plugin.test.js', () => {
             await runInOwnProcess('full.node.js');
         });
     });
+    describe('dexie storage with a patched Promise.prototype.then()', () => {
+        it('#6008 should not throw a PrematureCommitError', async () => {
+            await runInOwnProcess('dexie-patched-promise.node.js');
+        }).timeout(40 * 1000);
+    });
     describe('plugins that wait for the leadership', () => {
         it('the automatic cleanup should run when only the cleanup plugin was added', async () => {
             await runInOwnProcess('cleanup-only.node.js');

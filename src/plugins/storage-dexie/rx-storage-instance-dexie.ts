@@ -142,13 +142,18 @@ export class RxStorageInstanceDexie<RxDocType> implements RxStorageInstance<
 
         const documentKeys: string[] = documentWrites.map(writeRow => writeRow.document[this.primaryPath] as any);
         let categorized: CategorizeBulkWriteRowsOutput<RxDocType> | undefined;
+
+        /**
+         * Do not use await inside of the transactions,
+         * it breaks when Promise.prototype.then() is patched.
+         * @link https://github.com/pubkey/rxdb/issues/6008
+         */
         await state.dexieDb.transaction(
             'rw',
             state.dexieTable,
             state.dexieAttachmentsTable,
-            async () => {
+            () => getDocsInDb<RxDocType>(state, documentKeys).then(docsInDbWithInternals => {
                 const docsInDbMap = new Map<string, RxDocumentData<RxDocType>>();
-                const docsInDbWithInternals = await getDocsInDb<RxDocType>(this.internals, documentKeys);
                 docsInDbWithInternals.forEach(docWithDexieInternals => {
                     const doc = docWithDexieInternals;
                     if (doc) {
@@ -179,10 +184,6 @@ export class RxStorageInstanceDexie<RxDocType> implements RxStorageInstance<
                 });
                 bulkPutDocs = bulkPutDocs.map(d => fromStorageToDexie(state.booleanIndexes, d));
 
-                if (bulkPutDocs.length > 0) {
-                    await state.dexieTable.bulkPut(bulkPutDocs);
-                }
-
                 // handle attachments
                 const putAttachments: { id: string, data: Blob }[] = [];
                 categorized.attachmentsAdd.forEach(attachment => {
@@ -197,12 +198,14 @@ export class RxStorageInstanceDexie<RxDocType> implements RxStorageInstance<
                         data: attachment.attachmentData.data
                     });
                 });
-                await state.dexieAttachmentsTable.bulkPut(putAttachments);
-                await state.dexieAttachmentsTable.bulkDelete(
-                    categorized.attachmentsRemove.map(attachment => attachmentObjectId(attachment.documentId, attachment.attachmentId))
+                const removeAttachmentIds = categorized.attachmentsRemove.map(
+                    attachment => attachmentObjectId(attachment.documentId, attachment.attachmentId)
                 );
 
-            });
+                return state.dexieTable.bulkPut(bulkPutDocs)
+                    .then(() => state.dexieAttachmentsTable.bulkPut(putAttachments))
+                    .then(() => state.dexieAttachmentsTable.bulkDelete(removeAttachmentIds));
+            }));
 
         categorized = ensureNotFalsy(categorized);
         if (categorized.eventBulk.events.length > 0) {
@@ -228,8 +231,7 @@ export class RxStorageInstanceDexie<RxDocType> implements RxStorageInstance<
         await state.dexieDb.transaction(
             'r',
             state.dexieTable,
-            async () => {
-                const docsInDb = await getDocsInDb<RxDocType>(this.internals, ids);
+            () => getDocsInDb<RxDocType>(state, ids).then(docsInDb => {
                 docsInDb.forEach(documentInDb => {
                     if (
                         documentInDb &&
@@ -238,7 +240,7 @@ export class RxStorageInstanceDexie<RxDocType> implements RxStorageInstance<
                         ret.push(documentInDb);
                     }
                 });
-            });
+            }));
         return ret;
     }
 
@@ -278,19 +280,21 @@ export class RxStorageInstanceDexie<RxDocType> implements RxStorageInstance<
         await state.dexieDb.transaction(
             'rw',
             state.dexieTable,
-            async () => {
+            () => {
                 const maxDeletionTime = now() - minimumDeletedTime;
-                const toRemove = await state.dexieTable
+                return state.dexieTable
                     .where('_meta.lwt')
                     .below(maxDeletionTime)
-                    .toArray();
-                const removeIds: string[] = [];
-                toRemove.forEach((doc: any) => {
-                    if (doc._deleted === '1') {
-                        removeIds.push(doc[this.primaryPath]);
-                    }
-                });
-                await state.dexieTable.bulkDelete(removeIds);
+                    .toArray()
+                    .then(toRemove => {
+                        const removeIds: string[] = [];
+                        toRemove.forEach((doc: any) => {
+                            if (doc._deleted === '1') {
+                                removeIds.push(doc[this.primaryPath]);
+                            }
+                        });
+                        return state.dexieTable.bulkDelete(removeIds);
+                    });
             }
         );
 

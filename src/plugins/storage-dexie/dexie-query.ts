@@ -173,7 +173,8 @@ export async function dexieQuery<RxDocType>(
             const store = tx.objectStore(DEXIE_DOCS_TABLE_NAME);
             const index = getIndexByQueryPlan(store, instance.primaryPath, queryPlanFields);
             const cursorReq = index.openCursor(keyRange);
-            await new Promise<void>(res => {
+            await new Promise<void>((res, rej) => {
+                cursorReq.onerror = () => rej(cursorReq.error);
                 cursorReq.onsuccess = function (e: any) {
                     const cursor = e.target.result;
                     if (cursor) {
