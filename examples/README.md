@@ -25,3 +25,4 @@ Technology                 | Third Party Link
 -------------------------  | ---------------------
 NativeScript               | [Link](https://github.com/herefishyfish/nativescript-angular-rxdb-lokijs-demo)
 GraphQL + Svelte + Pothos  | [Link](https://github.com/ccfiel/rxdb-graphql-prisma-sample)
+Neo.mjs (multi-window)     | [Link](https://github.com/neo-dot-mira/neo-rxdb-workbench)
