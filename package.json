@@ -598,7 +598,7 @@
     "@preact/signals-core": "1.15.0",
     "@rollup/plugin-commonjs": "29.1.2",
     "@rollup/plugin-node-resolve": "16.1.0",
-    "@stylistic/eslint-plugin": "6.1.0",
+    "@stylistic/eslint-plugin": "6.1.1",
     "@supabase/supabase-js": "2.121.0",
     "@testing-library/react": "16.3.3",
     "@types/assert": "1.5.11",
