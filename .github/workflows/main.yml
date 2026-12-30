@@ -1025,7 +1025,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           # https://github.com/denoland/deno/releases
-          deno-version: "v2.9.9"
+          deno-version: "v2.9.10"
       # With an empty module cache, deno can deadlock while it loads the module graph
       # of the test suite. It then prints nothing and never exits. The files that were loaded
       # until then stay in the cache, so the next start works. The grep matches no test.
