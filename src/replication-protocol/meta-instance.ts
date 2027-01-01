@@ -174,6 +174,8 @@ export async function getMetaWriteRow<RxDocType>(
      */
     if (isResolvedConflict) {
         newMeta.isResolvedConflict = isResolvedConflict;
+    } else {
+        delete newMeta.isResolvedConflict;
     }
 
     newMeta._meta.lwt = now();

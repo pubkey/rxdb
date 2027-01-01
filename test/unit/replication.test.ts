@@ -5221,4 +5221,260 @@ describe('replication.test.ts', () => {
             await remoteCollection.database.close();
         });
     });
+    describe('#10338 metaDocument.isResolvedConflict matches wrapped fork _rev', () => {
+        it('converges after concurrent pull and stale conflict push with defaultConflictHandler', async () => {
+            const schema: RxJsonSchema<{ id: string; v: string; }> = {
+                version: 0,
+                primaryKey: 'id',
+                type: 'object',
+                properties: {
+                    id: { type: 'string', maxLength: 64 },
+                    v: { type: 'string' },
+                },
+                required: ['id', 'v'],
+            };
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage(),
+                multiInstance: false,
+            });
+            const { items } = await db.addCollections({
+                items: { schema },
+            });
+            const replicationIdentifier = 'issue-10338-default-' + randomToken(6);
+
+            let master = { id: 'k', v: 'v1', _deleted: false };
+            let seq = 1;
+            const masterPull = (cp: { seq?: number; } | undefined) => {
+                if (cp && (cp.seq || 0) >= seq) {
+                    return Promise.resolve({ documents: [], checkpoint: cp });
+                }
+                return Promise.resolve({ documents: [{ ...master }], checkpoint: { seq } });
+            };
+            const masterPush = (rows: RxReplicationWriteToMasterRow<{ id: string; v: string; }>[]) => {
+                const conflicts: WithDeleted<{ id: string; v: string; }>[] = [];
+                for (const row of rows) {
+                    const a = row.assumedMasterState;
+                    const n = row.newDocumentState;
+                    if (a && a.v === master.v && Boolean(a._deleted) === master._deleted) {
+                        master = { id: n.id, v: n.v, _deleted: Boolean(n._deleted) };
+                        seq += 1;
+                    } else {
+                        conflicts.push({ ...master });
+                    }
+                }
+                return Promise.resolve(conflicts);
+            };
+
+            const init = replicateRxCollection<{ id: string; v: string; }, { seq?: number; }>({
+                replicationIdentifier,
+                collection: items,
+                live: false,
+                waitForLeadership: false,
+                pull: { handler: masterPull },
+                push: { handler: masterPush },
+            });
+            await init.awaitInSync();
+
+            await ensureNotFalsy(await items.findOne('k').exec()).patch({ v: 'v2' });
+            master = { id: 'k', v: 'v1b', _deleted: false };
+            seq = 2;
+
+            let releasePushReq: (() => void) | undefined;
+            let releasePushResp: (() => void) | undefined;
+            let releasePullReq: (() => void) | undefined;
+            let releasePullResp: (() => void) | undefined;
+            let pullCalls = 0;
+            let pushCalls = 0;
+            let capturedForkRevOnRetry: string | undefined;
+            let capturedMetaRevOnRetry: string | undefined;
+
+            const rep = replicateRxCollection<{ id: string; v: string; }, { seq?: number; }>({
+                replicationIdentifier,
+                collection: items,
+                live: true,
+                waitForLeadership: false,
+                pull: {
+                    handler: async (cp) => {
+                        if (++pullCalls === 1) {
+                            await new Promise<void>(r => {
+                                releasePullReq = r;
+                            });
+                            const res = await masterPull(cp);
+                            await new Promise<void>(r => {
+                                releasePullResp = r;
+                            });
+                            return res;
+                        }
+                        return masterPull(cp);
+                    }
+                },
+                push: {
+                    handler: async (rows) => {
+                        const call = ++pushCalls;
+                        if (call === 1) {
+                            await new Promise<void>(r => {
+                                releasePushReq = r;
+                            });
+                            const res = await masterPush(rows);
+                            await new Promise<void>(r => {
+                                releasePushResp = r;
+                            });
+                            return res;
+                        }
+                        if (call === 2) {
+                            const [retryForkDoc] = await items.storageInstance.findDocumentsById(['k'], true);
+                            const [retryMetaDoc] = await ensureNotFalsy(rep.metaInstance).findDocumentsById(['k|0'], true);
+                            capturedForkRevOnRetry = retryForkDoc._rev;
+                            capturedMetaRevOnRetry = retryMetaDoc.isResolvedConflict;
+                        }
+                        return masterPush(rows);
+                    }
+                },
+            });
+            ensureReplicationHasNoErrors(rep);
+
+            await waitUntil(() => Boolean(releasePullReq && releasePushReq));
+            ensureNotFalsy(releasePushReq)();
+            await waitUntil(() => Boolean(releasePushResp));
+
+            master = { id: 'k', v: 'v3', _deleted: false };
+            seq = 3;
+            ensureNotFalsy(releasePullReq)();
+            await waitUntil(() => Boolean(releasePullResp));
+            ensureNotFalsy(releasePullResp)();
+            await wait(25);
+            ensureNotFalsy(releasePushResp)();
+
+            await rep.awaitInSync();
+
+            rep.reSync();
+            await rep.awaitInSync();
+            const clientDoc = ensureNotFalsy(await items.findOne('k').exec()).toJSON();
+            const [finalMetaDoc] = await ensureNotFalsy(rep.metaInstance).findDocumentsById(['k|0'], true);
+
+            assert.strictEqual(clientDoc.v, 'v3');
+            assert.strictEqual(master.v, 'v3');
+            assert.ok(capturedForkRevOnRetry, 'follow-up push should have read fork _rev');
+            assert.strictEqual(capturedMetaRevOnRetry, capturedForkRevOnRetry);
+            assert.strictEqual(finalMetaDoc.isResolvedConflict, undefined);
+
+            await rep.cancel();
+            await db.close();
+        });
+
+        it('pushes merged conflict resolution when custom conflictHandler.isEqual compares a subset of fields', async () => {
+            type Doc = { id: string; v: string; updatedAt: number; };
+            const schema: RxJsonSchema<Doc> = {
+                version: 0,
+                primaryKey: 'id',
+                type: 'object',
+                properties: {
+                    id: { type: 'string', maxLength: 64 },
+                    v: { type: 'string' },
+                    updatedAt: { type: 'number' },
+                },
+                required: ['id', 'v', 'updatedAt'],
+            };
+            const db = await createRxDatabase({
+                name: randomToken(10),
+                storage: config.storage.getStorage(),
+                multiInstance: false,
+            });
+            const { items } = await db.addCollections({
+                items: {
+                    schema,
+                    conflictHandler: {
+                        isEqual(a: WithDeleted<Doc>, b: WithDeleted<Doc>) {
+                            return a.updatedAt === b.updatedAt && Boolean(a._deleted) === Boolean(b._deleted);
+                        },
+                        resolve(i) {
+                            return {
+                                ...i.realMasterState,
+                                v: 'merged',
+                            };
+                        }
+                    }
+                },
+            });
+            const replicationIdentifier = 'issue-10338-custom-' + randomToken(6);
+
+            let master: WithDeleted<Doc> = { id: 'm', v: 'init', updatedAt: 100, _deleted: false };
+            let seq = 1;
+            const masterPull = (cp: { seq?: number; } | undefined) => {
+                if (cp && (cp.seq || 0) >= seq) {
+                    return Promise.resolve({ documents: [], checkpoint: cp });
+                }
+                return Promise.resolve({ documents: [{ ...master }], checkpoint: { seq } });
+            };
+            const masterPush = (rows: RxReplicationWriteToMasterRow<Doc>[]) => {
+                const conflicts: WithDeleted<Doc>[] = [];
+                for (const row of rows) {
+                    const a = row.assumedMasterState;
+                    const n = row.newDocumentState;
+                    if (
+                        a &&
+                        a.v === master.v &&
+                        a.updatedAt === master.updatedAt &&
+                        Boolean(a._deleted) === Boolean(master._deleted)
+                    ) {
+                        master = { id: n.id, v: n.v, updatedAt: n.updatedAt, _deleted: Boolean(n._deleted) };
+                        seq += 1;
+                    } else {
+                        conflicts.push({ ...master });
+                    }
+                }
+                return Promise.resolve(conflicts);
+            };
+
+            const init = replicateRxCollection<Doc, { seq?: number; }>({
+                replicationIdentifier,
+                collection: items,
+                live: false,
+                waitForLeadership: false,
+                pull: { handler: masterPull },
+                push: { handler: masterPush },
+            });
+            await init.awaitInSync();
+
+            // Diverge both sides while keeping the same updatedAt timestamp
+            await ensureNotFalsy(await items.findOne('m').exec()).patch({ v: 'local', updatedAt: 200 });
+            master = { id: 'm', v: 'remote', updatedAt: 200, _deleted: false };
+            seq = 2;
+
+            let pushCalls = 0;
+            let capturedForkRevOnRetry: string | undefined;
+            let capturedMetaRevOnRetry: string | undefined;
+            const rep = replicateRxCollection<Doc, { seq?: number; }>({
+                replicationIdentifier,
+                collection: items,
+                live: true,
+                waitForLeadership: false,
+                pull: { handler: masterPull },
+                push: {
+                    handler: async (rows) => {
+                        if (++pushCalls === 2) {
+                            const [retryForkDoc] = await items.storageInstance.findDocumentsById(['m'], true);
+                            const [retryMetaDoc] = await ensureNotFalsy(rep.metaInstance).findDocumentsById(['m|0'], true);
+                            capturedForkRevOnRetry = retryForkDoc._rev;
+                            capturedMetaRevOnRetry = retryMetaDoc.isResolvedConflict;
+                        }
+                        return masterPush(rows);
+                    }
+                },
+            });
+            ensureReplicationHasNoErrors(rep);
+            await rep.awaitInSync();
+
+            const [finalMetaDoc] = await ensureNotFalsy(rep.metaInstance).findDocumentsById(['m|0'], true);
+
+            assert.strictEqual(master.v, 'merged');
+            assert.ok(capturedForkRevOnRetry, 'follow-up push should have read fork _rev');
+            assert.strictEqual(capturedMetaRevOnRetry, capturedForkRevOnRetry);
+            assert.strictEqual(finalMetaDoc.isResolvedConflict, undefined);
+
+            await rep.cancel();
+            await db.close();
+        });
+    });
 });
