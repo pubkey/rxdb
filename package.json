@@ -679,7 +679,7 @@
     "tsx": "4.23.16",
     "typescript": "6.0.3",
     "vue": "3.5.48",
-    "webpack": "5.113.0",
+    "webpack": "5.114.4",
     "webpack-bundle-analyzer": "5.4.3",
     "webpack-cli": "7.3.4",
     "webpack-dev-server": "6.4.1"
