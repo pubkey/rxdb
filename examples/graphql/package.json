@@ -56,7 +56,7 @@
     "style-loader": "4.0.0",
     "testcafe": "3.7.9",
     "testcafe-hammerhead": "31.7.10",
-    "webpack": "5.113.0",
+    "webpack": "5.114.4",
     "webpack-cli": "7.3.4",
     "webpack-dev-server": "6.4.1"
   }
