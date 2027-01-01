@@ -3691,10 +3691,12 @@ describe('rx-storage-implementations.test.ts (implementation: ' + config.storage
                     assert.ok(thrown, 'bulkWrite() must reject');
                     /**
                      * Storages that run in another process, like the remote storage,
-                     * rethrow the error with the serialized RxError in the message.
+                     * rethrow the error with only the name, code and message of the RxError
+                     * because its parameters can contain document data.
                      */
                     const errorText = JSON.stringify(errorToPlainJson(thrown));
-                    ['AT5', documentId, 'stubOne'].forEach(part => {
+                    const expectedParts = thrown.message.startsWith('could not requestRemote') ? ['AT5'] : ['AT5', documentId, 'stubOne'];
+                    expectedParts.forEach(part => {
                         assert.ok(errorText.includes(part), 'error must contain ' + part + ': ' + errorText);
                     });
                 };
