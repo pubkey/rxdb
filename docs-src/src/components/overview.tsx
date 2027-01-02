@@ -164,6 +164,7 @@ const THIRD_PARTY_REPLICATIONS = [
     'replication-supabase',
     'replication-google-drive',
     'replication-microsoft-onedrive',
+    'replication-webdav',
     'replication-nats',
     'replication-appwrite'
 ];

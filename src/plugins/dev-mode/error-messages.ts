@@ -1460,6 +1460,38 @@ export const ERROR_MESSAGES = {
 
 
 
+    // plugins/replication-webdav
+    WDV1: {
+        message: 'WebDAV: folder has content but is not a RxDB sync target',
+        cause: 'The folder at folderPath contains files or folders but no rxdb.json file.',
+        fix: 'Use an empty folder or a folder that is only used by the RxDB WebDAV replication.',
+        docs: 'https://rxdb.info/replication-webdav.html?console=errors&code=WDV1'
+    },
+    WDV2: {
+        message: 'WebDAV: the server does not store or list files correctly',
+        cause: 'A file that was written to the server was not returned by the folder listing or its name or content came back different.',
+        fix: 'Use a supported WebDAV server like Apache mod_dav or Nextcloud. Stock nginx and rclone serve webdav are not supported.',
+        docs: 'https://rxdb.info/replication-webdav.html?console=errors&code=WDV2'
+    },
+    WDV3: {
+        message: 'WebDAV: the server is not case-sensitive',
+        cause: 'Two documents whose ids only differ in upper and lower case would be stored in the same file.',
+        fix: 'Store the WebDAV folder on a case-sensitive file system.',
+        docs: 'https://rxdb.info/replication-webdav.html?console=errors&code=WDV3'
+    },
+    WDV4: {
+        message: 'WebDAV: the server does not send modification times',
+        cause: 'The folder listing has no getlastmodified property or the response has no Date header. Both are required for the pull checkpoint and the lock timeout.',
+        fix: 'Use a supported WebDAV server like Apache mod_dav or Nextcloud. In the browser, the server must expose the Date header via Access-Control-Expose-Headers.',
+        docs: 'https://rxdb.info/replication-webdav.html?console=errors&code=WDV4'
+    },
+    WDV6: {
+        message: 'WebDAV: the lock file of the transaction is gone',
+        cause: 'Another client has removed the lock because the transaction took longer than the transactionTimeout.',
+        fix: 'Increase the transactionTimeout or reduce the batchSize.',
+        docs: 'https://rxdb.info/replication-webdav.html?console=errors&code=WDV6'
+    },
+
     // plugins/replication-microsoft-onedrive
     ODR1: {
         message: 'Microsoft OneDrive: folderPath must not be the root folder or undefined',

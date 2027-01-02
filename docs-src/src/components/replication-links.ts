@@ -59,4 +59,9 @@ export const replicationLinks = [
     label: 'Microsoft OneDrive',
     iconUrl: '/files/icons/onedrive.svg',
   },
+  {
+    url: '/replication-webdav.html',
+    label: 'WebDAV',
+    iconUrl: '/files/icons/server.svg',
+  },
 ];

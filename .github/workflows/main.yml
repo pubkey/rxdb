@@ -992,6 +992,21 @@ jobs:
       - run: timeout 30m bash -c 'until npm run test:replication-supabase; do sleep 5; done'
       - run: npm run supabase:stop
 
+  test-replication-webdav:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-rxdb
+
+      # The WebDAV replication is tested against real servers (Apache mod_dav and Nextcloud).
+      - name: start WebDAV servers
+        run: bash config/webdav/start-servers.sh
+
+      - run: npm run test:replication-webdav
+
   test-others-runtimes:
     needs: changes
     if: needs.changes.outputs.code == 'true'

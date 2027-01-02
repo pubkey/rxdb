@@ -120,7 +120,7 @@ RxDB offers built-in multi-tab support, allowing data synchronization and state 
 
 
 ### Replication Algorithm can be made compatible with any backend
-RxDB's [realtime replication algorithm](../replication.md) is designed to be flexible and compatible with various backend systems. Whether you're using your own servers, [Firebase](../replication-firestore.md), [CouchDB](../replication-couchdb.md), [NATS](../replication-nats.md), [WebSocket](../replication-websocket.md), or any other backend, RxDB can be seamlessly integrated and synchronized with the backend system of your choice.
+RxDB's [realtime replication algorithm](../replication.md) is designed to be flexible and compatible with various backend systems. Whether you're using your own servers, [Firebase](../replication-firestore.md), [CouchDB](../replication-couchdb.md), [NATS](../replication-nats.md), [WebSocket](../replication-websocket.md), a [WebDAV server](../replication-webdav.md) like Nextcloud, or any other backend, RxDB can be seamlessly integrated and synchronized with the backend system of your choice.
 
 <CenteredImage src="../files/database-replication.png" alt="database replication" width={200} height={200} />
 

@@ -19,7 +19,7 @@ The `replication-microsoft-onedrive` plugin allows you to replicate your client-
 The replication uses the Microsoft Graph API.
 
 - **[Offline-First](./offline-first.md):** Users can work offline. Changes are synced when they go online.
-- **No Backend Required:** You don't need to host your own database server.
+- **No Backend Required:** You don't need to host your own database server. To store the files on a self-hosted server like Nextcloud instead, use the [WebDAV replication](./replication-webdav.md).
 - **Cross-Device:** Users can access their data from multiple devices by signing into the same Microsoft account.
 - **Realtime Sync:** Uses [WebRTC](./replication-webrtc.md) for peer-to-peer signaling to achieve near real-time updates. Uses the same onedrive folder instead of a signaling-server.
 
