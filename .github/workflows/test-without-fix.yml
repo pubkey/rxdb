@@ -22,7 +22,7 @@ permissions:
 jobs:
   test-without-fix:
     if: github.event.pull_request.user.login != 'renovate[bot]'
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
