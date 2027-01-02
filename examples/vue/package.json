@@ -45,7 +45,7 @@
     "eslint-plugin-vue": "10.14.0",
     "globals": "17.15.1",
     "local-web-server": "5.4.2",
-    "sass": "1.109.0",
+    "sass": "2.3.0",
     "sass-loader": "17.2.0",
     "testcafe": "3.7.9",
     "typescript": "5.9.3"
