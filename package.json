@@ -37,7 +37,7 @@
     "firestore"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=26"
   },
   "license": "Apache-2.0",
   "types": "./dist/types/index.d.ts",

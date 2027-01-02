@@ -2,7 +2,8 @@ import assert from 'assert';
 import { Subject } from 'rxjs';
 import {
     DocumentCache,
-    mapDocumentsDataToCacheDocs
+    mapDocumentsDataToCacheDocs,
+    requestIdlePromiseNoQueue
 } from '../../plugins/core/index.mjs';
 import type {
     RxDocumentData,
@@ -13,6 +14,7 @@ import {
     EXAMPLE_REVISION_2,
     EXAMPLE_REVISION_3
 } from '../../plugins/test-utils/index.mjs';
+import { waitUntil } from 'async-test-util';
 import './config.ts';
 
 type TestDocType = {
@@ -346,6 +348,70 @@ describe('doc-cache.test.ts', () => {
                 assert.ok(cache.tasks.size > 0);
                 cache.processTasks();
                 assert.strictEqual(cache.tasks.size, 0);
+            });
+        });
+
+        describe('garbage collection', () => {
+            /**
+             * Caches a document without keeping a reference to it
+             * and waits until the document is registered at the FinalizationRegistry.
+             */
+            async function cacheAndForgetDocument(
+                cache: DocumentCache<TestDocType, {}>,
+                docId: string
+            ) {
+                cache.getCachedRxDocument(createFakeDocData(docId, EXAMPLE_REVISION_1));
+                await requestIdlePromiseNoQueue();
+                cache.processTasks();
+            }
+            it('should remove the cache entry when the document is garbage collected', async function () {
+                this.timeout(30 * 1000);
+                const gc: (() => void) | undefined = (global as any).gc;
+                if (!gc) {
+                    return;
+                }
+                const { cache } = createDocumentCache();
+                await cacheAndForgetDocument(cache, 'doc1');
+                assert.strictEqual(cache.cacheItemByDocId.size, 1);
+                await waitUntil(() => {
+                    gc();
+                    return cache.cacheItemByDocId.size === 0;
+                }, 10 * 1000, 100);
+                cache.changesSub.unsubscribe();
+            });
+            /**
+             * When a FinalizationRegistry with pending cleanup callbacks
+             * is garbage collected before the callbacks have run,
+             * V8 of Node.js 22 and 24 no longer runs the cleanup callbacks
+             * of any FinalizationRegistry in the process.
+             * Then no DocumentCache can release its entries anymore,
+             * which is why RxDB requires Node.js 26 or newer.
+             */
+            it('should still remove cache entries after another DocumentCache with pending cleanups was garbage collected', async function () {
+                this.timeout(30 * 1000);
+                const gc: (() => void) | undefined = (global as any).gc;
+                if (!gc) {
+                    return;
+                }
+                let collectedCache: DocumentCache<TestDocType, {}> | undefined = createDocumentCache().cache;
+                await cacheAndForgetDocument(collectedCache, 'doc1');
+
+                // the document is garbage collected, so its cleanup callback is pending
+                gc();
+                collectedCache.changesSub.unsubscribe();
+                // eslint-disable-next-line no-useless-assignment
+                collectedCache = undefined;
+                // the DocumentCache is garbage collected before the cleanup callback has run
+                gc();
+
+                const { cache } = createDocumentCache();
+                await cacheAndForgetDocument(cache, 'doc2');
+                assert.strictEqual(cache.cacheItemByDocId.size, 1);
+                await waitUntil(() => {
+                    gc();
+                    return cache.cacheItemByDocId.size === 0;
+                }, 10 * 1000, 100);
+                cache.changesSub.unsubscribe();
             });
         });
 
