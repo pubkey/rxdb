@@ -1,5 +1,8 @@
 /**
- * Tracks the first time a visitor opens the database viewer.
+ * Tracks the first time a visitor connects the database viewer to a
+ * database (live over iframe or WebRTC, or a loaded dump). Opening the
+ * viewer page without a database is not tracked, so the event only
+ * counts people who run RxDB.
  *
  * The viewer is a standalone html page without gtag.js, so the event is
  * sent to the same conversion worker that the docs use in
@@ -9,11 +12,14 @@
  * - /api/gads uploads it as a Google Ads conversion when the visitor
  *   came in over an ad click (stored click id).
  * The page is served from rxdb.info, so it shares localStorage and cookies
- * (consent choice, ad click id, GA client id) with the docs pages.
+ * (consent choice, ad click id, GA client id) with the docs pages when it
+ * is opened as a top-level page. Inside the iframe of mountRxDBViewer()
+ * the browser partitions that storage, so the ad click id of an earlier
+ * docs visit is not readable there.
  */
 
-export const DBVIEWER_OPEN_EVENT_TYPE = 'dbviewer_open';
-const DBVIEWER_OPEN_EVENT_VALUE = 10;
+export const DBVIEWER_CONNECTED_EVENT_TYPE = 'dbviewer_connected';
+const DBVIEWER_CONNECTED_EVENT_VALUE = 10;
 
 const CONVERSION_WORKER_URL = 'https://rxdb-events.daniel-meyer-e90.workers.dev';
 const TRACKED_HOSTNAMES = ['rxdb.info', 'www.rxdb.info'];
@@ -138,10 +144,10 @@ function postToWorker(path: string, payload: any) {
 }
 
 /**
- * Sends the dbviewer_open event once per visitor. Self-hosted copies of
- * the viewer page never send anything.
+ * Sends the dbviewer_connected event once per visitor. Self-hosted copies
+ * of the viewer page never send anything.
  */
-export function trackFirstViewerOpen() {
+export function trackFirstViewerConnected() {
     try {
         if (!TRACKED_HOSTNAMES.includes(location.hostname)) {
             return;
@@ -150,7 +156,7 @@ export function trackFirstViewerOpen() {
         if (!consent.analytics && !consent.marketing) {
             return;
         }
-        const countKey = EVENT_COUNT_PREFIX + DBVIEWER_OPEN_EVENT_TYPE;
+        const countKey = EVENT_COUNT_PREFIX + DBVIEWER_CONNECTED_EVENT_TYPE;
         if (localStorage.getItem(countKey)) {
             return;
         }
@@ -158,8 +164,8 @@ export function trackFirstViewerOpen() {
 
         if (consent.analytics) {
             postToWorker('/api/glytics', {
-                type: DBVIEWER_OPEN_EVENT_TYPE,
-                value: DBVIEWER_OPEN_EVENT_VALUE,
+                type: DBVIEWER_CONNECTED_EVENT_TYPE,
+                value: DBVIEWER_CONNECTED_EVENT_VALUE,
                 cid: getClientId(),
                 sid: getSessionId()
             });
@@ -167,8 +173,8 @@ export function trackFirstViewerOpen() {
         const adClick = consent.marketing ? getStoredAdClickId() : null;
         if (adClick) {
             postToWorker('/api/gads', {
-                type: DBVIEWER_OPEN_EVENT_TYPE,
-                value: DBVIEWER_OPEN_EVENT_VALUE,
+                type: DBVIEWER_CONNECTED_EVENT_TYPE,
+                value: DBVIEWER_CONNECTED_EVENT_VALUE,
                 clid: adClick.v,
                 clidKind: adClick.k
             });
