@@ -1,6 +1,7 @@
 import { filter, firstValueFrom } from 'rxjs';
 import type {
-    RxCleanupPolicy
+    RxCleanupPolicy,
+    RxDatabase
 } from '../../types/index.d.ts';
 import type { RxReplicationState } from '../replication/index.ts';
 
@@ -11,6 +12,21 @@ export const DEFAULT_CLEANUP_POLICY: RxCleanupPolicy = {
     awaitReplicationsInSync: true,
     waitForLeadership: true
 };
+
+export function getCleanupPolicy(
+    database: RxDatabase,
+    minimumDeletedTime?: number
+): RxCleanupPolicy {
+    const cleanupPolicy = Object.assign(
+        {},
+        DEFAULT_CLEANUP_POLICY,
+        database.cleanupPolicy ? database.cleanupPolicy : {}
+    );
+    if (typeof minimumDeletedTime !== 'undefined') {
+        cleanupPolicy.minimumDeletedTime = minimumDeletedTime;
+    }
+    return cleanupPolicy;
+}
 
 /**
  * Resolves when the replication is in sync or when it gets canceled.

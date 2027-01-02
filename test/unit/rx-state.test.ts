@@ -33,7 +33,11 @@ addRxPlugin(RxDBStatePlugin);
 import { RxDBAttachmentsPlugin } from '../../plugins/attachments/index.mjs';
 addRxPlugin(RxDBAttachmentsPlugin);
 import { RxDBJsonDumpPlugin } from '../../plugins/json-dump/index.mjs';
-import { RxDBCleanupPlugin } from '../../plugins/cleanup/index.mjs';
+import {
+    DEFAULT_CLEANUP_POLICY,
+    RxDBCleanupPlugin,
+    cleanupRxState
+} from '../../plugins/cleanup/index.mjs';
 addRxPlugin(RxDBCleanupPlugin);
 import { wrappedValidateAjvStorage } from '../../plugins/validate-ajv/index.mjs';
 addRxPlugin(RxDBJsonDumpPlugin);
@@ -774,7 +778,7 @@ addRxPlugin(RxDBJsonDumpPlugin);
                 await state3.collection.database.close();
                 await state2.collection.database.close();
             });
-            it('should not throw when two instances run the cleanup at the same time', async () => {
+            it('should not throw when two instances start the cleanup at the same time', async () => {
                 const databaseName = randomToken(10);
                 const state1 = await getState(databaseName);
                 const state2 = await getState(databaseName);
@@ -785,26 +789,12 @@ addRxPlugin(RxDBJsonDumpPlugin);
 
                 /**
                  * The automatic cleanup of instances in different browser tabs
-                 * can run at the same time when the cleanupPolicy
+                 * can be started at the same time when the cleanupPolicy
                  * has waitForLeadership: false.
-                 * The hooks let both cleanups read the old operation documents
-                 * before one of them removes these documents.
                  */
-                const statesInRemove = new Set<RxState<TestState, ReactivityType>>();
-                let bothInRemove: () => void = () => { };
-                const bothInRemovePromise = new Promise<void>(res => bothInRemove = res);
-                [state1, state2].forEach(state => {
-                    state.collection.preRemove(async () => {
-                        statesInRemove.add(state);
-                        if (statesInRemove.size === 2) {
-                            bothInRemove();
-                        }
-                        await bothInRemovePromise;
-                    }, false);
-                });
                 await Promise.all([
-                    state1._cleanup(),
-                    state2._cleanup()
+                    cleanupRxState(state1 as any, DEFAULT_CLEANUP_POLICY),
+                    cleanupRxState(state2 as any, DEFAULT_CLEANUP_POLICY)
                 ]);
 
                 const stateDocsAfter = await state1.collection.find().exec();

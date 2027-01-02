@@ -4,6 +4,7 @@ import { REPLICATION_STATE_BY_COLLECTION, getWaitingForLeadership } from '../rep
 import { DEFAULT_CLEANUP_POLICY, awaitReplicationInSyncOrCanceled } from './cleanup-helper.ts';
 import { runAsyncPluginHooks } from '../../hooks.ts';
 import { firstValueFrom, race } from 'rxjs';
+import { runInCleanupLock } from './cleanup-lock.ts';
 
 /**
  * Even on multiple databases,
@@ -68,9 +69,53 @@ export async function initialCleanupWait(collection: RxCollection, cleanupPolicy
 }
 
 /**
- * Runs the cleanup for a single RxCollection
+ * The last cleanup run of each collection, used to ensure
+ * that the runs of one collection never overlap.
  */
-export async function cleanupRxCollection(
+const LAST_CLEANUP_RUN: WeakMap<RxCollection, Promise<any>> = new WeakMap();
+
+/**
+ * Cleanup runs that have been requested but have not started yet,
+ * by their minimumDeletedTime.
+ */
+const WAITING_CLEANUP_RUNS: WeakMap<RxCollection, Map<number, Promise<boolean>>> = new WeakMap();
+
+/**
+ * Runs the cleanup for a single RxCollection.
+ * When another cleanup of the collection is running,
+ * the new run starts after the running one is done.
+ * Calls that arrive while a run with the same minimumDeletedTime
+ * is waiting to start, share that run.
+ * A run that has already started is not shared because
+ * it might not purge documents that have been deleted after its start.
+ */
+export function cleanupRxCollection(
+    rxCollection: RxCollection,
+    cleanupPolicy: RxCleanupPolicy
+): Promise<boolean> {
+    const waitingRuns = getFromMapOrCreate(
+        WAITING_CLEANUP_RUNS,
+        rxCollection,
+        () => new Map<number, Promise<boolean>>()
+    );
+    const minimumDeletedTime = cleanupPolicy.minimumDeletedTime;
+    let run = waitingRuns.get(minimumDeletedTime);
+    if (!run) {
+        const previousRun = LAST_CLEANUP_RUN.get(rxCollection);
+        const start = () => {
+            waitingRuns.delete(minimumDeletedTime);
+            return runCleanupRxCollection(rxCollection, cleanupPolicy);
+        };
+        run = previousRun ? previousRun.then(start) : start();
+        if (previousRun) {
+            waitingRuns.set(minimumDeletedTime, run);
+        }
+        LAST_CLEANUP_RUN.set(rxCollection, run.catch(() => { }));
+    }
+    return run;
+}
+
+async function runCleanupRxCollection(
     rxCollection: RxCollection,
     cleanupPolicy: RxCleanupPolicy
 ): Promise<boolean> {
@@ -106,21 +151,23 @@ export async function cleanupRxCollection(
                 if (rxCollection.closed) {
                     return true;
                 }
-                const allDone: Promise<boolean>[] = [];
-                allDone.push(storageInstance.cleanup(cleanupPolicy.minimumDeletedTime));
-                const replicationStates = getFromMapOrCreate(
-                    REPLICATION_STATE_BY_COLLECTION,
-                    rxCollection,
-                    () => []
-                );
-                for (const replicationState of replicationStates) {
-                    const meta = replicationState.metaInstance;
-                    if (meta && !replicationState.isStopped()) {
-                        allDone.push(meta.cleanup(cleanupPolicy.minimumDeletedTime));
+                return runInCleanupLock(rxCollection, async () => {
+                    const allDone: Promise<boolean>[] = [];
+                    allDone.push(storageInstance.cleanup(cleanupPolicy.minimumDeletedTime));
+                    const replicationStates = getFromMapOrCreate(
+                        REPLICATION_STATE_BY_COLLECTION,
+                        rxCollection,
+                        () => []
+                    );
+                    for (const replicationState of replicationStates) {
+                        const meta = replicationState.metaInstance;
+                        if (meta && !replicationState.isStopped()) {
+                            allDone.push(meta.cleanup(cleanupPolicy.minimumDeletedTime));
+                        }
                     }
-                }
 
-                return (await Promise.all(allDone)).every(v => v);
+                    return (await Promise.all(allDone)).every(v => v);
+                });
             });
         isDone = await RXSTORAGE_CLEANUP_QUEUE;
     }

@@ -2,7 +2,7 @@ import type {
     RxCollection,
     RxPlugin
 } from '../../types/index.d.ts';
-import { DEFAULT_CLEANUP_POLICY } from './cleanup-helper.ts';
+import { getCleanupPolicy } from './cleanup-helper.ts';
 import { startCleanupForRxState } from './cleanup-state.ts';
 import { cleanupRxCollection, startCleanupForRxCollection } from './cleanup.ts';
 import { addRxPlugin } from '../../plugin.ts';
@@ -25,17 +25,7 @@ export const RxDBCleanupPlugin: RxPlugin = {
     prototypes: {
         RxCollection: (proto: any) => {
             proto.cleanup = async function (this: RxCollection, minimumDeletedTime?: number): Promise<boolean> {
-                const cleanupPolicy = Object.assign(
-                    {},
-                    DEFAULT_CLEANUP_POLICY,
-                    this.database.cleanupPolicy ? this.database.cleanupPolicy : {}
-                );
-
-                if (typeof minimumDeletedTime !== 'undefined') {
-                    cleanupPolicy.minimumDeletedTime = minimumDeletedTime;
-                }
-
-                // run cleanup() until it returns true
+                const cleanupPolicy = getCleanupPolicy(this.database, minimumDeletedTime);
                 return cleanupRxCollection(this, cleanupPolicy);
             };
         }
@@ -56,3 +46,5 @@ export const RxDBCleanupPlugin: RxPlugin = {
 
 export * from './cleanup.ts';
 export * from './cleanup-helper.ts';
+export * from './cleanup-state.ts';
+export * from './cleanup-lock.ts';

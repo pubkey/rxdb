@@ -170,11 +170,11 @@ export async function mustMigrate(
 export const MIGRATION_DEFAULT_BATCH_SIZE = 200;
 
 /**
- * With multiInstance: true, only the leader tab runs the migration.
- * The leader refreshes the migration status document every
- * `heartbeatInterval` milliseconds. When the status document of a migration
- * was not written for `timeout` milliseconds, the waiting tabs assume
- * that the leader is frozen, throttled or discarded by the browser
+ * With multiInstance: true, only the tab that holds the migration lock
+ * runs the migration. It refreshes the lock every
+ * `heartbeatInterval` milliseconds. When the lock
+ * was not refreshed for `timeout` milliseconds, the waiting tabs assume
+ * that the holder is frozen, throttled or discarded by the browser
  * and take over the migration.
  * @link https://github.com/pubkey/rxdb/issues/9191
  */
