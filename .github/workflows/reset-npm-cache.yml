@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   reset-npm-cache:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Delete npm cache entries used by CI
         uses: actions/github-script@v9
