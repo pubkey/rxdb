@@ -120,6 +120,10 @@ To start the replication you have to call `replicateWebRTC` on the [collection](
 As options you have to provide a `topic` and a connection handler function that implements the `P2PConnectionHandlerCreator` interface. As default you should start with the `getConnectionHandlerSimplePeer` method which uses the [simple-peer](https://github.com/feross/simple-peer) library and comes shipped with RxDB.
 
 ```ts
+// Node.js 20+ only. In browsers, omit these imports and the two options below.
+import * as wrtc from '@webrtc-node/webrtc';
+import WebSocket from 'ws';
+
 const replicationPool = await replicateWebRTC(
     {
         // Start the replication for a single collection
@@ -145,16 +149,9 @@ const replicationPool = await replicateWebRTC(
             // but in production you should use your own server instead.
             signalingServerUrl: 'wss://signaling.rxdb.info/',
 
-            // only in Node.js, we need the wrtc library
-            // because Node.js does not have WebRTC.
-            // Wrap with createSimplePeerWrtc().
-            wrtc: createSimplePeerWrtc(
-                require('node-datachannel/polyfill')
-            ),
-
-            // only in Node.js, we need the WebSocket library
-            // because Node.js does not contain the WebSocket API.
-            webSocketConstructor: require('ws').WebSocket
+            // Node.js only
+            wrtc,
+            webSocketConstructor: WebSocket
         }),
         pull: {},
         push: {}
@@ -372,28 +369,22 @@ window.process = {
 
 ### Polyfill the WebSocket and WebRTC API in Node.js
 
-While all modern browsers support the WebRTC and WebSocket APIs, they is missing in Node.js which will throw the error `No WebRTC support: Specify opts.wrtc option in this environment`. Therefore you have to polyfill it with a compatible WebRTC and WebSocket polyfill. It is recommended to use the [node-datachannel package](https://github.com/murat-dogan/node-datachannel/tree/master/src/polyfill) for WebRTC which **does not** come with RxDB but has to be installed before via `npm install node-datachannel --save`.
-For the Websocket API use the `ws` package that is included into RxDB.
+For WebRTC replication on Node.js 20 or newer, install [@webrtc-node/webrtc](https://github.com/webrtc-node/webrtc) for data channels and `ws` for signaling.
 
-Because the `node-datachannel/polyfill` has read-only properties on `RTCSessionDescription` that are incompatible with `simple-peer`, you must use the `createSimplePeerWrtc()` wrapper:
+```sh
+npm install @webrtc-node/webrtc ws
+```
 
-```ts
-import nodeDatachannelPolyfill from 'node-datachannel/polyfill';
-import { WebSocket } from 'ws';
-import { createSimplePeerWrtc } from 'rxdb/plugins/replication-webrtc';
-const replicationPool = await replicateWebRTC(
-    {
-        /* ... */
-        connectionHandlerCreator: getConnectionHandlerSimplePeer({
-            signalingServerUrl: 'wss://example.com:8080',
-            wrtc: createSimplePeerWrtc(nodeDatachannelPolyfill),
-            webSocketConstructor: WebSocket
-        }),
-        pull: {},
-        push: {}
-        /* ... */
-    }
-);
+In CommonJS, pass the WebRTC module directly to the `wrtc` option. Use the resulting `connectionHandlerCreator` in your `replicateWebRTC()` configuration.
+
+```js
+const { getConnectionHandlerSimplePeer } = require('rxdb/plugins/replication-webrtc');
+
+const connectionHandlerCreator = getConnectionHandlerSimplePeer({
+    signalingServerUrl: 'wss://example.com:8080',
+    wrtc: require('@webrtc-node/webrtc'),
+    webSocketConstructor: require('ws')
+});
 ```
 
 
