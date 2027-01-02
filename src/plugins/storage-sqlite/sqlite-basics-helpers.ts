@@ -218,6 +218,9 @@ const CAPACITOR_CONNECTION_BY_NAME = new Map();
  * open database connection. So we have to queue the open-close
  * calls so that they do not run in parallel and we do not open&close
  * database connections at the same time.
+ * A failed call must not block the later calls, so each call
+ * continues the queue even when the previous call rejected.
+ * The caller of the failed call still gets the rejection.
  */
 let capacitorOpenCloseQueue = PROMISE_RESOLVE_VOID;
 
@@ -231,7 +234,7 @@ export function getSQLiteBasicsCapacitor(
         () => {
             const innerBasics: SQLiteBasics<SQLiteCapacitorDatabase> = {
                 open(dbName: string) {
-                    capacitorOpenCloseQueue = capacitorOpenCloseQueue.then(async () => {
+                    capacitorOpenCloseQueue = capacitorOpenCloseQueue.catch(() => { }).then(async () => {
                         const db = await getFromMapOrCreate(
                             CAPACITOR_CONNECTION_BY_NAME,
                             dbName,
@@ -266,7 +269,7 @@ export function getSQLiteBasicsCapacitor(
                     return db.execute('PRAGMA ' + key + ' = ' + value, false);
                 },
                 close(db: SQLiteCapacitorDatabase) {
-                    capacitorOpenCloseQueue = capacitorOpenCloseQueue.then(() => {
+                    capacitorOpenCloseQueue = capacitorOpenCloseQueue.catch(() => { }).then(() => {
                         return db.close();
                     });
                     return capacitorOpenCloseQueue;
