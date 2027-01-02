@@ -83,6 +83,16 @@ You can specify a custom conflict handler by setting the property `conflictHandl
 
 Each conflict that the remote reports in the response of the push handler is also emitted on the [`conflict$` observable of the RxReplicationState](./rx-replication-state.md#observable), together with the resolved document state.
 
+### Lost push responses
+
+It can happen that the backend stores a pushed write, but the connection drops before the response reaches the client. To handle this, RxDB stores each pushed state together with its `assumedMasterState` in a local push queue before it is sent. The rows stay in that queue until the backend has answered. Until then, RxDB sends the same rows again before it pushes a newer state of these documents, also when the app was closed and opened again in between.
+
+When the backend has already stored the write, it answers the second push with a conflict that contains the pushed state. RxDB detects this with `isEqual()` of the conflict handler, stores the returned state as the new assumed master state, and pushes the newer local changes on top of it. This is not a real conflict, so `resolve()` is not called and `conflict$` does not emit.
+
+The push queue is only stored on the client. When the schema has [encrypted fields](./encryption.md) or encrypted [attachments](./rx-attachment.md), they are also encrypted in the push queue.
+
+When the backend changes the pushed document, for example by overwriting the `updatedAt` field, the returned state is not equal to the pushed one and is handled as a conflict. To fix this, use a [custom conflict handler](#custom-conflict-handler) where `isEqual()` ignores the fields that are set by the backend.
+
 
 ## Custom conflict handler
 

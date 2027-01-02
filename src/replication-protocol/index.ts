@@ -58,6 +58,7 @@ export * from './upstream.ts';
 export * from './meta-instance.ts';
 export * from './conflicts.ts';
 export * from './helper.ts';
+export * from './push-queue.ts';
 export * from './default-conflict-handler.ts';
 
 
@@ -121,6 +122,9 @@ export function replicateRxStorageInstance<RxDocType>(
             up: PROMISE_RESOLVE_VOID
         },
         checkpointQueue: PROMISE_RESOLVE_VOID,
+        pushQueue: {
+            writeQueue: PROMISE_RESOLVE_VOID
+        },
         lastCheckpointDoc: {}
     };
     OPEN_REPLICATION_STATES.add(state);
@@ -371,4 +375,6 @@ export async function cancelRxStorageReplication(
     replicationState.events.resolvedConflicts.complete();
     replicationState.events.canceled.complete();
     await replicationState.checkpointQueue;
+    await replicationState.pushQueue.loaded;
+    await replicationState.pushQueue.writeQueue;
 }

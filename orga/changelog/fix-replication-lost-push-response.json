@@ -1,0 +1,11 @@
+{
+    "$schema": "./schema.json",
+    "text": "FIX replication dropped a local write, or never pushed a local revert, when the response of the previous push was lost. Pushed rows are now stored in a local push queue until the server has answered and are sent again after a restart. A conflict that returns exactly the pushed state is handled as a successful push, so `resolve()` is not called and `conflict$` does not emit for it. When a document was changed during a push that ends in a real conflict, `resolve()` now runs once with the newest local state.",
+    "links": [
+        {
+            "url": "https://github.com/pubkey/rxdb/issues/10370",
+            "linkText": "#10370"
+        }
+    ],
+    "priority": 6
+}

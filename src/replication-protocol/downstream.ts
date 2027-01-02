@@ -38,6 +38,7 @@ import {
     getAssumedMasterState,
     getMetaWriteRow
 } from './meta-instance.ts';
+import { getPushQueueRows } from './push-queue.ts';
 
 /**
  * Writes all documents from the master to the fork.
@@ -321,10 +322,12 @@ export async function startReplicationDownstream<RxDocType, CheckpointType = any
                 getAssumedMasterState(
                     state,
                     docIds
-                )
+                ),
+                getPushQueueRows(state)
             ]).then(([
                 currentForkStateList,
-                assumedMasterState
+                assumedMasterState,
+                pushQueueRows
             ]) => {
                 const currentForkState = new Map<string, RxDocumentData<RxDocType>>();
                 currentForkStateList.forEach(doc => currentForkState.set((doc as any)[primaryPath], doc));
@@ -350,6 +353,16 @@ export async function startReplicationDownstream<RxDocType, CheckpointType = any
                              */
                             // return PROMISE_RESOLVE_VOID;
                             await state.streamQueue.up;
+                        }
+
+                        /**
+                         * The master has not answered the push of this document yet.
+                         * The fork state can be equal to the assumed master state when
+                         * the pushed change was reverted locally, but it is still a
+                         * local write that must be handled by the upstream.
+                         */
+                        if (pushQueueRows[docId]) {
+                            return PROMISE_RESOLVE_VOID;
                         }
 
                         let isAssumedMasterEqualToForkState = !assumedMaster || !forkStateDocData ?

@@ -94,6 +94,14 @@ export function getRxReplicationMetaInstanceSchema<RxDocType, CheckpointType>(
     if (encrypted) {
         baseSchema.encrypted = ['docData'];
     }
+    /**
+     * The push queue stores the attachments of the pushed documents.
+     */
+    if (replicatedDocumentsSchema.attachments) {
+        baseSchema.attachments = {
+            encrypted: !!replicatedDocumentsSchema.attachments.encrypted
+        };
+    }
     const metaInstanceSchema: RxJsonSchema<RxDocumentData<RxStorageReplicationMeta<RxDocType, CheckpointType>>> = fillWithDefaultSettings(baseSchema);
     return metaInstanceSchema;
 }
